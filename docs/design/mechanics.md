@@ -1,7 +1,8 @@
 # Mechanics, modifiers and synergies
 
 > Status: **proposed** (2026-12-20). Claude's design pass after P1's playtest, from the owner's ideas on the call,
-> which were ideas, not a spec. Section 7 (P1's second version) is built as **prototype defaults**. Supersedes the
+> which were ideas, not a spec. Section 7 (P1's run, third pass) is built as **prototype defaults**, except what it
+> marks **decided**. Supersedes the
 > core and layers of [foundations §3](foundations.md#3-the-core-and-the-layers) where they differ; the stacking rules
 > of [§3.4](foundations.md#34-how-modifiers-insert-stack-and-combine) still hold.
 
@@ -59,26 +60,30 @@ defensive use (hide from a slinger behind a rock).
 An entity is a hero, an enemy or an **object** (rock, barrel, bomb). Objects never count toward winning. **Marks**
 (runes, later glyphs and portals) sit on cells, never block, and trigger when something enters them.
 
-### The five verbs
+### The verbs
 
 | Verb | Forms | Emits |
 |------|-------|-------|
-| **Strike** | melee, ranged, line, around | `hit`, `killed` |
+| **Strike** | a unit, a cell, an area (cross, circle, line) | `hit`, `killed` |
 | **Displace** | push, pull | `moved` (forced), `collided` |
+| **Turn** (*Tourner*) | the target pivots: its back faces the hero | `turned` |
 | **Teleport** | the hero to a cell, swap with a unit | `teleported`, `moved` (forced) |
 | **Place** | an object (rock, bomb) or a mark (rune) | `placed` |
 | **Change** | gain or pay AP, MP, HP | `paid` |
 
-A spell is a cost, uses per turn, a target rule (range, line of sight, aligned or not) and one or two verbs.
+A spell is a cost, uses per turn (or unlimited) and layers, after Dofus: a **range** min–max, a **pattern** (any cell,
+straight lines only, diagonals only), **line of sight** or not, an **aim** (a unit, any cell, an empty cell) and an
+**area** (one cell, cross, circle, line). Then one or two verbs.
 
 ### Hits, Base × Mult
 
-- A hit deals Base × Mult. **The only core figure is *dos*** (+1 Mult when the hero strikes from the target's back
-  half-plane). It rewards placement with any spell.
-- **The chain:** within one cast, a figure's +Mult carries to the later hits (P1's rule, kept).
-- **A collision** (a push or pull stopped early) deals a flat **5** to both entities in the core: visible, never
-  decisive. Modifiers make it a figure and multiply it.
-- Explosions (barrels, bombs): Base 20 to the eight neighbours, × the cast's Mult.
+- A hit deals Base × Mult. Mult is the **turn's Mult** (*decided*, 2026-12-20): it starts at ×1 each turn, and each
+  **dos**, **collision** or **explosion** adds +1 for every later hit of the same turn. It drops back to ×1 when the
+  turn ends. Nothing else raises it, except modifiers. The meter shows the turn's total.
+- **Dos:** the hero strikes from the target's back half-plane. Strict: no flanks (*decided*). Tools reach the back:
+  teleports, swaps, *Tourner*.
+- **A collision** (a push or pull stopped early): +1 Mult, then Base 5 to both entities.
+- **Explosions** (barrels, bombs): +1 Mult, then Base 20 to the eight neighbours; the hero, if caught, loses 8 PV.
 
 ### Enemies: threat, not fixed intents
 
@@ -97,8 +102,9 @@ in range to hit means being in range to be hit.
 | **Powder-carrier** | 2 steps | adjacent | Explodes when it dies: kill it among its friends, never next to you. |
 
 *Prototype default, after the first run's playtest.* An enemy that can't strike walks the real path around rocks and
-objects toward a cell it could strike from (it used to stall behind them), and it stays out of a bomb's blast when it
-can. Objects (barrels, bombs) no longer block line of sight; rocks and units still do.
+objects toward a cell it could strike from (it used to stall behind them), and it stayed out of a bomb's blast when it
+could. Objects (barrels, bombs) no longer block line of sight; rocks and units still do. Since bombs now explode at
+the end of the hero's turn, enemies no longer avoid blasts.
 
 ## 4. Modifiers
 
@@ -125,17 +131,20 @@ Every modifier is one of these, written as data (`game/content/relics.json`):
 
 ## 5. The synergy map
 
-### Zones, after Dofus's loops
+### Archetypes, after Dofus's loops
 
-| Zone | Loop | Dofus echo | Its stat |
-|------|------|------------|----------|
-| **Force** | Hit hard and often: Base, uses, kills that refund. | Iop | AP |
-| **Choc** (collision) | Displace into things; the board multiplies. | Pandawa, Iop's pushes | PO, terrain |
-| **Ombre** (assassin) | Get behind; teleport, swap, strike *dos*. | Sram, Sacrieur's swap | PM |
-| **Terrain** | Set up, then pay off: rocks, bombs, runes. | Roublard, Huppermage, Sadida's setup | the board |
-| **Sang** (blood) | Pay HP, grow from missing HP. | Sacrieur | PV |
-| **Chance** (later) | Odds that the build tilts in your favour. | Ecaflip | — |
-| **Géométrie** (later) | Portals, lines, distances. | Eliotrope, Crâ | PO |
+*Prototype default (the owner asked for quantity and variety).* Seven archetypes; most items carry two, so they
+bridge.
+
+| Archetype | Loop | Dofus echo | Its stat |
+|-----------|------|------------|----------|
+| **Choc** | Push into things; collisions raise the Mult. | Pandawa, Iop's pushes | the board |
+| **Ombre** | Get behind: teleport, swap, turn, strike *dos*. | Sram, Sacrieur's swap | PM |
+| **Rafale** | Many cheap hits, unlimited spells, kills that refund. | Iop | PA |
+| **Artificier** | Bombs and explosions. | Roublard | PA |
+| **Géomancien** | Areas, rocks, runes. | Huppermage, Sadida's setup | the board |
+| **Tireur** | Range, diagonals, distance. | Crâ | PO |
+| **Sang** | Pay HP, grow from missing HP, heal on kills. | Sacrieur | PV |
 
 ### Three kinds of synergy
 
@@ -152,39 +161,32 @@ configuration the other exploits. How strongly depends on **reliability**: a swa
 right board. So the map has three grades, set by hand first and checked by the bot later: **strong**, **possible**
 (needs the right board), **against**.
 
-### The first pool, mapped
+### The pool, mapped
 
-| Item | Kind | Zones | Produces | Exploits | Breaks |
-|------|------|-------|----------|----------|--------|
-| Frappe | spell, start | Force | hits | adjacency | — |
-| Javelot | spell, start | Force | ranged hits | distance, line of sight | — |
-| Poussée | spell | Choc | collided, forced move, distance | enemy near a rock or unit | alignment, adjacency |
-| Grappin | spell | Choc, Ombre | pull, adjacency, collided | aligned target | distance |
-| Pas de l'ombre | spell | Ombre | teleported, hero anywhere | — | — |
-| Transposition | spell | Ombre, Choc | teleported, swap (moves an enemy) | enemy next to others | — |
-| Bombe | spell | Terrain | an object that explodes | collisions (pushed bombs), crowds | — |
-| Rempart | spell | Terrain, Choc | a rock: walls, blocked line of sight | — | your own lines and paths |
-| Percée | spell | Force | line hits | **aligned enemies** | — |
-| Tourbillon | spell | Force, Terrain | area hits | **crowd around the hero** | your HP (you stand in the crowd) |
-| Saignée | spell | Sang | +2 AP for 6 HP | missing HP | your HP |
-| Lame lourde | number | Force | — | melee hits | — |
-| Tir tendu | number | Force | — | ranged hits, **distance** | adjacency |
-| Élan | number | Choc | longer pushes and pulls | push, pull | — |
-| Mur porteur | rule | Choc | collisions as a figure, 15 Base a cell | collided | — |
-| Quilles | trigger | Choc | a second push, more collisions | collided, crowds | — |
-| Dague | number | Ombre | — | *dos* | — |
-| Voile | trigger | Ombre | +1 MP | teleported | — |
-| Curée | trigger | Force, Ombre | +1 AP | killed | — |
-| Mèche courte | number | Terrain | — | explosions | — |
-| Runes | rule + trigger | Terrain, Choc | runes under area hits | **enemies moved onto them** (walk, push, pull, swap) | — |
-| Éboulis | trigger | Terrain, Choc | a rock where an enemy dies | killed | your paths |
-| Sang chaud | number | Sang | — | **missing HP** | healing |
-| Fièvre | stat trade | Sang, Force | +1 AP, −10 max HP | — | HP |
-| Pas léger | stat trade | Ombre | +1 MP, −8 max HP | — | HP |
+The content data (`game/content/spells.json`, `relics.json`) holds each item's archetypes and text. What each
+produces and exploits:
 
-Bridges worth noticing (they're why zones are not boxes): **Grappin** (Choc and Ombre: pull an enemy to you and
-past you), **Transposition** with **Runes** (swap an enemy onto a rune), **Éboulis** feeding **Mur porteur** (each
-kill builds the next wall), **Tourbillon** with **Sang chaud** (standing in the crowd costs HP, and missing HP pays).
+| Item | Kind | Produces | Exploits | Breaks |
+|------|------|----------|----------|--------|
+| Entaille, Estoc | spell (unlimited) | melee hits | adjacency, PA | — |
+| Javelot, Carreau | spell | ranged hits (line / diagonal) | distance, sight | adjacency |
+| Bourrade, Feinte | spell | **turned** targets (*dos* next) | — | — |
+| Poussée, Onde | spell | collided, forced moves | enemy near a rock or unit | alignment |
+| Grappin | spell | pull, adjacency, collided | aligned target | distance |
+| Pas de l'ombre, Transposition | spell | teleported, hero behind | — | — |
+| Bombe, Mortier | spell | explosions; an area at range without sight | crowds | your HP if close |
+| Rempart | spell | a rock: walls, blocked sight | — | your lines and paths |
+| Percée, Tourbillon, Fracas | spell | area hits (runes with *Runes*) | **aligned enemies**, crowds | — |
+| Saignée | spell | +2 PA for 6 PV | missing HP | your HP |
+| Élan, Quilles, Mur porteur, Bousculade | relic | longer pushes, more collisions, bigger Mult, turned targets | push, collided | — |
+| Dague, Assassin, Exécution, Voile | relic | — | *dos*, teleported | — |
+| Curée, Frénésie, Crescendo, Lame lourde | relic | PA, Mult per kill or cast | kills, casts, melee | — |
+| Mèche courte, Poudre noire, Détonateur | relic | — | explosions | — |
+| Runes, Sol vivant, Éboulis | relic | runes, rocks | area hits, kills, enemies walking | your paths |
+| Tir tendu, Longue-vue, Œil de faucon | relic | range | **distance** | adjacency |
+| Sang chaud, Vampire, Fièvre, Pas léger | relic | PA, PM, PV | **missing HP**, kills | max HP |
+
+Rare relics (*Assassin*, *Crescendo*, *Œil de faucon*) multiply (×2 Mult) or grow the Mult each cast.
 
 ### Catalogue, not built yet
 
@@ -203,38 +205,45 @@ unexploded (Roublard); time: a spell that lands next turn for double (Xélor).
   unlocked.
 - **Unlocks open zones** (later): sidegrades, not straight upgrades.
 
-## 7. P1's second version: the run
+## 7. P1's run (third pass)
 
-*Prototype defaults, built.* What it tests: **does the plain kit force choices, does each reward change how you play,
-and do Choc, Ombre and Terrain feel different by the boss?**
+*Prototype defaults, built, except what is marked decided.* It answers the owner's second playtest (2026-12-20). What
+it tests: **can fight 1 be won without a scratch, does the turn's Mult make numbers climb, and do seven archetypes
+feel different by the boss?**
 
-- **The Bretteur:** 60 PV, 6 PA, 3 PM. **Frappe** (2 PA, twice a turn, Base 12, melee) and **Javelot** (3 PA, range
-  2–4, line of sight, Base 14).
-- **A run:** 6 fights, then the boss. Enemies get tougher at each fight; PV carry over, +10 after each fight won.
-- **Doors:** from the second fight on, you pick the next fight between two doors. Each door shows its enemies and its
-  reward: a spell, a relic or an upgrade.
-- **After each fight:** pick 1 of 3 of the door's kind, **reroll** them for 4 PV, or **rest** (+20 PV). An **upgrade**
-  improves a spell you hold: +Base, −1 PA, one more use a turn, +1 range or +1 push.
-- **Bombs** have a fuse: left alone, a bomb explodes at the end of the enemy phase, so there's no stacking them over
-  several turns. The blast's 3×3 shows when aiming a bomb or hovering an explosive.
-- **The boss, *le Colosse*:** a big guard with a slinger escort. Its front is immune: get behind it (Ombre), or hurt it
-  with collisions or explosions (Choc, Terrain).
-- **Win:** the boss falls. **Loss:** 0 PV; the next run starts with a new seed.
-- **How it reads:** red cells are where ending the turn costs PV (only the cells you can reach), with the number on
-  your cell and the hovered one; hovering an enemy shows its reach; the queue's damage turns red for the enemies that
-  would hit you where you stand. Spells and relics show as icons; names and text live in tooltips and on the offers.
-  Hovering a spell shows its targets and its PA cost on the pips; hovering a cell in reach shows the walk and its PM.
-  A bar under the cast's total holds the enemies' remaining PV: the total drains it, and an empty bar wins the fight.
-- **Keywords:** every tooltip ends with the keywords it uses (*Dos*, *Chaîne*, *Collision*, *Explosion*, *Mèche*,
-  *Vue*, *Garde*…), each with its one-line rule. The word "figure" is gone from the screen.
-- **The bot** (`TableauTests`, 3 seeds per direction) reaches the boss in every run and wins about two in five: a
-  floor, since it plays pushes and setups poorly.
+- **The Bretteur:** 60 PV, 6 PA, 3 PM. **Entaille** (2 PA, unlimited, melee, Base 8), **Bourrade** (1 PA, melee,
+  Base 4, pushes 1 and turns the target), **Javelot** (3 PA, twice a turn, 2–5 in sight, Base 12).
+- **A turn, within 6 PA:** Bourrade (1) pushes the brute into a rock: collision, ×2 for the rest of the turn, and it
+  now shows its back. Entaille (2) from behind: *dos*, ×3. Entaille again (2): *dos* again, ×4. 5 PA spent.
+- **Seeing spells:** hovering or holding a spell shows its range (blue in sight, grey hidden) and its targets (gold).
+  Its card says the rest in a few words: "2–5 · en vue · 2×/tour".
+- **Seeing facing:** each enemy's cell has a gold bar on its back edge (lit when you stand behind it), a red chevron
+  on its front, a steel bar there when guarded. Hovering an enemy tints its back half-plane gold, and a guard's front
+  grey.
+- **The order:** the right panel lists the turn's order (you, then each enemy) with portraits, HP and damage;
+  hovering a row lights its figurine and the reverse.
+- **Bombs** (*the owner's safeguard, an experiment*): a bomb left alone explodes at the end of the hero's turn, inside
+  the turn's Mult, before enemies move.
+- **Par and fury:** each fight has a par (4 turns, the boss 6). Past it, each turn adds a fury: enemies take +1 step
+  and deal +50 %. Stalling never pays.
+- **Escalation:** enemy HP ×1, ×1.3, ×1.7, ×2.3, ×3, ×4 over the six fights, ×3.5 for the boss. The best turn of the
+  run is kept as the **record**; beating it flashes.
+- **After a win:** gold (+5, +3 more without damage), then the **loot**: 1 of 3 of the door's kind, free, or skip at
+  no cost. Then the **shop**:
+  - 3 cards: a spell (4 or), a relic (6 or; rare: 10 or), either; **reroll** for 1 or, +1 each time a visit.
+  - a **pack** (3–9 or): pick 1 of 2–3, of one kind (spells, relics, rare relics) or one archetype.
+  - a **pact**, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade.
+  - **rest:** 3 or for +15 PV, once a visit. Start with 4 or.
+  - Leave, then pick the next door (its reward kind and its enemies).
+- **A full bar** (5 spells, 5 relics): a new pick asks which one it replaces, or cancel.
+- **The bots:** `CleanBot` finds a damage-free win of fight 1 with the start kit (2 turns), and of fights 2–3 and
+  4b; later fights cost PV. `RunBot` plays 3 seeds per archetype and wins 12 of 21; its best turns reach 240–840. The
+  boss still takes it 5–12 turns: too long.
 
 ## 8. Open questions (the owner's)
 
-1. Enemies that hit where you end your turn (Dofus), instead of P1's fixed intents (Into the Breach)? *Built that way,
-   to judge in play.*
-2. *Dos* as the only core figure, with collisions as a small flat hit?
-3. The zones and their names: Force, Choc, Ombre, Terrain, Sang (Chance and Géométrie later)?
-4. Rewards only (1 of 3, or rest); the shop and gold later?
-5. Later classes: one signature zone each, the rest shared?
+1. *Dos*, collision and explosion as the turn's Mult figures: *decided*. Is +1 each enough to make numbers climb, or
+   should relics carry the curve?
+2. Seven archetypes: the right ones and the right names?
+3. The economy: prices, pacts, par and fury, all first guesses.
+4. Later classes: one signature archetype each, the rest shared?

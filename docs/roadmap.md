@@ -15,10 +15,12 @@ Three milestones, each playable with `pwsh tools/play.ps1`.
 
 1. **The fight** ([fight.md](design/fight.md)): five tableaux, the chain, enemies with shown intents, the pixel
    board, the cast sequencer and hit kit. **Played.**
-2. **The run** ([mechanics.md §7](design/mechanics.md#7-p1s-second-version-the-run)): a two-spell start, enemies that
-   threaten where you end your turn, 7 fights with carried PV, 1 of 3 rewards or rest, the Colosse. **Played**; the
-   second pass after that playtest adds doors, upgrades, rerolls, three enemies, layout variants, bomb fuses,
-   keywords and clearer costs. **Built, waiting for the playtest.** Later: shop, escalation, the titans' screen.
+2. **The run** ([mechanics.md §7](design/mechanics.md#7-p1s-run-third-pass)): carried PV, doors, the Colosse.
+   **Played twice.** The third pass after the second playtest adds the turn's Mult, spells in layers (range,
+   pattern, sight, aim, area) with their range on screen, *Tourner*, facing drawn on the board, the turn's order with
+   portraits, bombs that explode at the end of your turn, par and fury, seven archetypes, gold, the shop, packs, pacts
+   and replacing a spell when the bar is full. **Built, waiting for the playtest.** Later: a visual pass on keyword,
+   PA and PM colours; an action log; the titans' screen.
 3. **The ambience:** the theme and the heat, sounds, the shader kit, tooltips, speed controls.
 
 **Success:** 3–5 turns and 1–2 minutes a fight; 10–20 % HP lost when played well; stalling never pays; understood
