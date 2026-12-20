@@ -1,7 +1,7 @@
 # The fight
 
-> Status: **prototype defaults** (P1, 2026-12-20), agreed with the owner as the plan for P1. Every number lives in
-> `game/content/` and is the bot's and the owner's to change. Replaces [arena-round.md](arena-round.md).
+> Status: **Superseded** by [mechanics.md](mechanics.md) (P1's second version, 2026-12-20): the kit, the enemies,
+> the figures and the run are described there. Kept for P1's first build; the chain and the cast's order still hold.
 
 ## In one line
 

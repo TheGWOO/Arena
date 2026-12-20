@@ -28,4 +28,11 @@ prototype default and may change with it.
 | Hearts *(proposed)* | cœurs (PV) | The hero's margin of error across rounds. |
 | Relic | relique | A passive modifier that bends a rule; bought in the shop, held in limited slots. |
 | Shop | boutique | Between rounds: spells, relics and services for gold. |
+| Fight *(proposed)* | combat | One board to clear: every enemy down. Replaces the round in P1. |
+| Danger *(proposed)* | danger | What a cell would cost the hero in PV if the turn ended there; shown in red. |
+| Reach *(proposed)* | portée | The cells from which one enemy could strike the hero next phase. |
+| Object *(proposed)* | objet | A unit that doesn't act and doesn't count for victory: the barrel, the bomb. |
+| Rune *(proposed)* | rune | A mark on a cell that strikes the first enemy entering it, then vanishes. |
+| Zone *(proposed)* | zone | A direction of build (Force, Choc, Ombre, Terrain, Sang): a tag on spells and relics, not a box. |
+| Offer *(proposed)* | récompense | After a fight won: 1 of 3 spells or relics, or rest. |
 | Class | classe | The run's hero type: starting deck and passive (Bretteur, Archer, Géomancien, Invocateur, Horloger). |
