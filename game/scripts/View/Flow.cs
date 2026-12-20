@@ -170,6 +170,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		var n = tokens.Count;
 		var t = Start(word);
 		Kit.Victory(t, word, Kit.VictoryEndMs(n));
+		audio.Cue("spin");
 		var stir = Start(backdrop);
 		backdrop.To(stir, Backdrop.Victory, 500);
 		backdrop.To(stir, Backdrop.Between, 700, 1300);
