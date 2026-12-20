@@ -53,15 +53,16 @@ sound, interface and feel alike. The owner's words, paraphrased: Balatro is very
 at the same time; you want to stay in it and enjoy its music, though the music is simple; its assets are simplistic,
 but shader effects make them work, readable and alive, with what's needed in the right places.
 
-**The frame: a pocket arena at night.** A small stone pit lit by four braziers, smoke drifting overhead, a crowd heard
-more than seen. At rest it is a warm, quiet place to think; when a chain goes off, the fire leaps and the crowd roars.
+**The frame: a pocket arena at night.** A small stone pit lit by four braziers, smoke drifting overhead, its own tune
+echoing off the stones. At rest it is a warm, quiet place to think; when a chain goes off, the fire leaps and the
+music opens up.
 The frame explains the figurines (the pit's fighters, as toys), the warm light on a dark palette, the music heard as
 if from the next room, and the game's name. It is deliberately not a game table: the owner chose the figurines for
 looking less like a board game.
 
 1. **Two tempos: cosy at rest, galvanizing in the chain.** One value, the **heat**, climbs with each hit of a cast and
    falls back over a few seconds after it. Everything reads it: the smoke's speed and colour, the braziers' light, the
-   embers, the music's filter and drums, the crowd, the total's flames. Planning is calm and unhurried; resolving is a
+   embers, the music's filter and percussion, the total's flames. Planning is calm and unhurried; resolving is a
    crescendo; then the arena settles. The contrast is the reward.
 2. **Tiny toys, big light.** The assets stay minimal: 12×16 figurines, flat tiles, simple vector icons, a 5×7 font
    for numbers. Life comes from light and motion, put on by shaders: a swirling dithered background, flickering light,
@@ -71,7 +72,7 @@ looking less like a board game.
    when hit, relics jiggle when they fire, spells slide out of the hand, foil passes over what matters. The sounds are
    toy foley (wood, felt, resin) and a glockenspiel for numbers. Nothing on screen is inert.
 4. **The number is the hero.** The cast's total is the largest thing on screen, the only thing that burns, and the
-   music, the crowd and the light follow it. Everything else stays quieter so it can be loud. It is never shown before
+   music and the light follow it. Everything else stays quieter so it can be loud. It is never shown before
    the cast (decided).
 
 Under all four, a constraint rather than a pillar: **readability first.** One colour, one meaning; every piece of
@@ -79,10 +80,10 @@ information in a fixed home; no effect may hide an intent, a back or a number.
 
 | Pillar | Visual | Sound | Interface | Feel |
 |--------|--------|-------|-----------|------|
-| Two tempos | Smoke slow and cool, then fast and red; light and embers rise | A muffled loop, then the filter opens, drums enter, the crowd swells | The cast box shows "?", then wakes and burns | Calm planning, accelerating hits, then the arena settles |
+| Two tempos | Smoke slow and cool, then fast and red; light and embers rise | A soft tune, then the filter opens, the drum doubles, a tambourine enters | The cast box shows "?", then wakes and burns | Calm planning, accelerating hits, then the arena settles |
 | Tiny toys, big light | Minimal sprites carried by the shader kit | Few, simple sounds in one key | Pixel frames, one number font | Effects carry the weight, not animation frames |
 | Everything answers | Hover lift, wobble, jiggle, foil | Toy foley on every touch | A hover state on every item | Squash, hit-stop, shake |
-| The number is the hero | Its size, glow and flames | A rising note per hit in the music's key, a chord and a cheer at the end | The biggest element, always in the same place | Count-up bumps, the final stamp |
+| The number is the hero | Its size, glow and flames | A rising note per hit in the music's key, a lute strum at the end | The biggest element, always in the same place | Count-up bumps, the final stamp |
 
 ---
 
@@ -544,7 +545,7 @@ chiptune in the lead. The current mock-up plays this hybrid.
 | Impact | a hard crack and a crunchy, bit-crushed thud | Into a wall, an obstacle or a unit |
 | Hit note | a glockenspiel note, one step up a **pentatonic** scale in the music's key per hit of the chain | Each hit |
 | Big hit | the note with its fifth and a shimmer | A ×Mult, a total crossing 100 |
-| Stamp | a low thump, a rising glockenspiel run and a crowd cheer | The end of the chain |
+| Stamp | a low thump, a lute strum on D minor and a short glockenspiel run | The end of the chain |
 | Kill | a figurine falling over and a falling three-note blip | A defeat |
 | Hero hurt | a dull, muffled hit | Damage taken |
 | Enemy beat | a drum tick per strike | The enemy phase |
@@ -557,21 +558,28 @@ chiptune in the lead. The current mock-up plays this hybrid.
 - **Variation without assets:** `AudioStreamRandomizer` for pitch and volume on repeated sounds.
 - **Mixing:** an SFX bus with a compressor; the music ducks briefly under stamps and impacts (a compressor's sidechain).
 
-**The theme** (*proposed*, playing in the mock-up). Warm and simple, made to be heard for hours:
+**The theme, "La fosse"** (*proposed*, playing in the mock-up). The owner found the first sketch (a four-bar loop
+of soft chords with a few notes on top) cosy but too thin: no real theme, no atmosphere. The second sketch gives the
+arena its own tune and its own instruments:
 
-- **A four-bar loop at 92 BPM in D minor:** Dm9, B♭maj9, Gm9, Asus; soft electric-piano chords, a round triangle
-  bass that lopes, a swung shaker. Every other pass, a short **motif** on a soft lead (A–C–D–C, G–F–G, A–C–D–F–D,
-  C–A). The motif is the game's signature: faster for a victory, slower and sparser for the shop, darker for a boss.
-- **Two tempos in the music itself:** the loop plays through a low-pass filter tied to the heat. At rest it is
-  muffled, as if from the next room; during a chain the filter opens, the kick doubles, a backbeat and hi-hats come
-  in; then it closes again. One loop, two moods, no crossfade needed.
-- **The crowd:** a murmur of filtered noise that swells with the heat and cheers at the stamp; silent at rest.
-- **Everything in one key:** each hit's note is in the loop's scale (D minor pentatonic), so a chain plays over the
-  music instead of against it.
-- **In Godot:** the loop as stems in an `AudioStreamInteractive` or synced players; an `AudioEffectLowPassFilter` on
-  the music bus whose cutoff follows the heat; the crowd as a looping stream whose volume follows it. The shipped
-  music is composed for real on this plan; the mock-up's synthesis only sketches it. Original in every note; no
-  imitation of any other game's music.
+- **A sixteen-bar jig in 6/8, in D Dorian,** a dotted quarter at 100. The compound metre gives a lilt, the Dorian
+  mode (minor with a bright sixth) an old, slightly mysterious colour: a fighting pit in another age, not a modern
+  club.
+- **Its instruments:** a plucked **lute** arpeggiating the chords, a bowed **drone** on the root and fifth, a **frame
+  drum** on the two beats of each bar, a breathy **flute** for the melody, all in the echo of a **stone room**
+  (a reverb).
+- **Its form:** part A is the tune, rising and answering itself (Dm G Dm C | Dm G C Dm); part B goes lower and darker
+  (B♭ C Dm Dm | B♭ C A A), and its A major (a C sharp, borrowed from the harmonic minor) pulls back to the tune. The
+  A tune is the game's signature: faster for a victory, slower and sparser for the shop, darker for a boss.
+- **Two tempos in the music itself:** the music plays through a low-pass filter tied to the heat. At rest it is soft
+  and round; during a chain the filter opens, a tambourine comes in, the drum doubles and the lute doubles the melody;
+  then it settles again. One piece, two moods, no crossfade needed.
+- **Everything in one key:** each hit's note is in the piece's scale (D minor pentatonic fits D Dorian), so a chain
+  plays over the music instead of against it; the final stamp strums the lute on a D minor chord.
+- **In Godot:** the piece as stems in an `AudioStreamInteractive` or synced players; an `AudioEffectLowPassFilter`
+  on the music bus whose cutoff follows the heat; a `AudioEffectReverb` for the stone room. The shipped music is
+  composed and played for real on this plan; the mock-up's synthesis (the lute is Karplus-Strong string synthesis)
+  only sketches it. Original in every note; no imitation of any other game's music.
 
 ### 3.7 The AI production pipeline
 
@@ -663,7 +671,7 @@ Ranked by impact per effort:
 | 8 | **The pixel font** (MSDF) and the palette applied to the UI | Medium | Low | Free |
 | 9 | **The information hierarchy**: fixed homes, tooltips for relics, spells and enemies, the run panel with the figures' levels, the idle cast meter | High: a clean first glance | Medium | None |
 | 10 | **Speed controls** (hold to fast-forward, click to skip) and the kill, hero-hurt and board-cleared set-pieces | Medium | Low | None |
-| 11 | **The theme loop and the heat**: the loop with its heat-driven filter and drums, the crowd bed, every effect reading one heat value | High: the two tempos | Low | Free: hand-made or procedural |
+| 11 | **The theme and the heat**: the theme with its heat-driven filter and percussion, every effect reading one heat value | High: the two tempos | Low | Free: hand-made or procedural |
 | 12 | **The shader kit** of 3.5: smoke swirl, brazier light, embers, wobble, dissolve, foil, flames, scanlines | High: the polish | Low to medium | None |
 
 Not now: the boss set-piece (until a boss is built), statuses, the shop's look, the motif's variations.
@@ -688,7 +696,7 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
 6. **Q6. The pillars and the frame:** the pocket arena at night and its four pillars (two tempos, tiny toys and big
    light, everything answers, the number is the hero)? *Recommendation: yes; they come from the owner's own reading
    of what makes Balatro work, and they already decide most details above.*
-7. **Q7. The theme:** the four-bar loop in D minor with its motif, filtered at rest and opened by the chain?
+7. **Q7. The theme:** "La fosse", the jig in D Dorian for lute, drone, frame drum and flute, opened by the chain?
    *Recommendation: yes as a direction; the real music is composed later on the same plan.*
 
 ---
@@ -705,3 +713,4 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **No total before a cast:** the player does not see the whole calculation or the damage before casting, as in Balatro; discovering the result and learning the orders of magnitude is part of the game. The owner will carry it into the game design (it reverses the foundations' D7). What the preview still shows (geometry, the spell's Base and the figures) is a proposal. | [3.3](#33-reading-the-board) |
 | 2026-12-20 | **Small, minimalist figurines** (about 12×16 pixels, as in the first mock-up), not detailed characters: simpler to make and better-looking. | [3.2](#32-resolution-view-and-palette) |
 | 2026-12-20 | **One action, one swelling number:** a cast's hits add to one total that swells through the chain and never resets; the per-hit Base × Mult is not played step by step. Whether the rules pool along a chain is a design question for the foundations. | [3.5](#35-screen-feel-vfx-and-timing) |
+| 2026-12-20 | **No synthesized crowd:** the owner found the crowd murmur that started with a cast strange and unpleasant; it is removed. The galvanizing side of the chain comes from the music opening up. | [3.6](#36-sound-and-music) |

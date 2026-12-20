@@ -36,8 +36,11 @@
 <canvas id="c" width="1280" height="720"></canvas>
 <footer>
 	<b>Deux temps.</b> Au repos, l'arène est calme : fumée lente, braises, musique feutrée comme dans la pièce d'à côté.
-	Pendant la chaîne, tout chauffe : la fumée accélère et rougit, la musique s'ouvre et la batterie entre, la foule
-	monte, le total gonfle et finit par brûler. Puis tout retombe.<br>
+	Pendant la chaîne, tout chauffe : la fumée accélère et rougit, la musique s'ouvre, le tambour double et un
+	tambourin entre, le total gonfle et finit par brûler. Puis tout retombe.<br>
+	<b>Le thème, « La fosse ».</b> Une gigue en 6/8 en ré dorien : un luth pincé, un bourdon d'archet, un tambour sur
+	cadre, une flûte pour la mélodie ; une partie A (l'air) et une partie B plus sombre, dans l'écho d'une salle de
+	pierre.<br>
 	<b>Le sort.</b> Un coup d'épaule frappe la brute de dos et la pousse contre le baril (collision doublée par la
 	relique <i>Mur porteur</i>) ; le baril explose et touche ses voisins ; la brute tombe et <i>Curée</i> rend 1 PA.
 	Avant le lancer, on voit la géométrie, la Base et le Mult du sort, jamais le total.<br>
@@ -81,24 +84,22 @@ const PENTA = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31, 34, 36];
 const D2 = 73.42, D3 = 146.83, D4 = 293.66;
 const st = (base, s) => base * Math.pow(2, s / 12);
 const fq = n => st(D4, PENTA[Math.min(n, PENTA.length - 1)]);
-let AC = null, SFXBUS = null, MUSBUS = null, MUSLP = null, CROWD = null, NB = null;
+let AC = null, SFXBUS = null, MUSBUS = null, MUSLP = null, NB = null;
 function audio() {
 	if (!AC) {
 		AC = new (window.AudioContext || window.webkitAudioContext)();
 		const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(AC.destination);
+		// A stone room: a synthetic impulse response (noise with a decaying tail), for the arena's echo.
+		const sr = AC.sampleRate, len = Math.floor(sr * 2.4), ir = AC.createBuffer(2, len, sr);
+		for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+		const rev = AC.createConvolver(); rev.buffer = ir;
+		const wet = AC.createGain(); wet.gain.value = 0.32; rev.connect(wet); wet.connect(comp);
 		SFXBUS = AC.createGain(); SFXBUS.gain.value = 0.5; SFXBUS.connect(comp);
-		MUSLP = AC.createBiquadFilter(); MUSLP.type = "lowpass"; MUSLP.frequency.value = 800; MUSLP.Q.value = 0.8;
-		MUSBUS = AC.createGain(); MUSBUS.gain.value = 0.24; MUSLP.connect(MUSBUS); MUSBUS.connect(comp);
+		const sfxSend = AC.createGain(); sfxSend.gain.value = 0.15; SFXBUS.connect(sfxSend); sfxSend.connect(rev);
+		MUSLP = AC.createBiquadFilter(); MUSLP.type = "lowpass"; MUSLP.frequency.value = 1600; MUSLP.Q.value = 0.5;
+		MUSBUS = AC.createGain(); MUSBUS.gain.value = 0.32; MUSLP.connect(MUSBUS); MUSBUS.connect(comp); MUSBUS.connect(rev);
 		NB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
 		const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-		// The crowd: a murmur of filtered noise, silent at rest, swelling with the chain's heat.
-		const src = AC.createBufferSource(); src.buffer = NB; src.loop = true;
-		const bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 650; bp.Q.value = 0.7;
-		const mod = AC.createGain(); mod.gain.value = 0.75;
-		const lfo = AC.createOscillator(), lfoG = AC.createGain(); lfo.frequency.value = 2.7; lfoG.gain.value = 0.25;
-		lfo.connect(lfoG); lfoG.connect(mod.gain); lfo.start();
-		CROWD = AC.createGain(); CROWD.gain.value = 0;
-		src.connect(bp); bp.connect(mod); mod.connect(CROWD); CROWD.connect(comp); src.start();
 	}
 	if (AC.state === "suspended") AC.resume();
 	return AC;
@@ -127,53 +128,95 @@ function noise({ ft = "bandpass", f = 1000, f2 = null, q = 1, a = 0.002, d = 0.1
 
 // Sound effects: toy foley (wood, felt, resin) for the board, a glockenspiel for the numbers.
 const glock = (f, v = 0.12, at = 0) => { tone({ f, d: 0.9, v, at }); tone({ f: f * 2.76, d: 0.3, v: v * 0.35, at }); tone({ f: f * 5.4, d: 0.12, v: v * 0.15, at }); };
-function cheer(k) { noise({ f: 900, q: 0.5, a: 0.08, d: 0.9 * k + 0.3, v: 0.16 * k }); noise({ f: 2300, q: 0.9, a: 0.1, d: 0.6 * k + 0.2, v: 0.06 * k }); }
 const SFX = {
 	tap() { noise({ f: 2400, q: 6, d: 0.025, v: 0.25 }); },
 	hit(h) { noise({ f: h ? 700 : 1000, q: 3, d: 0.05, v: 0.55 }); tone({ type: "triangle", f: h ? 150 : 200, f2: h ? 70 : 90, d: 0.12, v: 0.4 }); },
 	slide(ms) { noise({ ft: "lowpass", f: 1200, f2: 500, a: 0.02, d: ms / 1000, v: 0.25 }); },
 	impact() { noise({ f: 600, q: 2, d: 0.08, v: 0.9 }); noise({ ft: "lowpass", f: 300, d: 0.3, v: 0.5 }); tone({ type: "triangle", f: 95, f2: 40, d: 0.3, v: 0.7 }); },
 	note(n, big) { const f = fq(n); glock(f, 0.14); if (big) { glock(f * 1.5, 0.07, 0.03); noise({ ft: "highpass", f: 7000, d: 0.35, v: 0.05 }); } },
-	explode() { noise({ ft: "lowpass", f: 2500, f2: 120, d: 0.8, v: 0.9 }); tone({ type: "triangle", f: 70, f2: 30, d: 0.6, v: 0.8 }); cheer(0.5); },
+	explode() { noise({ ft: "lowpass", f: 2500, f2: 120, d: 0.8, v: 0.9 }); tone({ type: "triangle", f: 70, f2: 30, d: 0.6, v: 0.8 }); },
 	kill() { [9, 7, 5].forEach((n, i) => glock(fq(n), 0.08, i * 0.06)); noise({ f: 3000, q: 2, d: 0.15, v: 0.12 }); },
 	coin() { glock(fq(10), 0.09); glock(fq(12), 0.09, 0.07); },
 	stamp() {
 		tone({ type: "triangle", f: 90, f2: 45, d: 0.3, v: 0.8 }); noise({ ft: "lowpass", f: 400, d: 0.15, v: 0.4 });
-		[0, 2, 4, 5, 7].forEach((n, i) => glock(fq(n + 3), 0.07, 0.05 + i * 0.05)); cheer(1);
+		[0, 7, 12, 15, 19].forEach((n, i) => lute(st(D3, n), AC.currentTime + 0.03 + i * 0.03, 0.32, SFXBUS));
+		[0, 2, 4, 5, 7].forEach((n, i) => glock(fq(n + 3), 0.06, 0.12 + i * 0.05));
 	},
 	nope() { tone({ type: "triangle", f: 220, f2: 180, d: 0.12, v: 0.15 }); },
 };
 function sfx(name, ...a) { if (!soundOn || skipping) return; audio(); try { SFX[name](...a); } catch (e) { /* audio is optional */ } }
 
-// The theme: a four-bar loop at 92 BPM in D minor (Dm9, Bbmaj9, Gm9, Asus). At rest it plays muffled, through a
-// closed low-pass filter; the chain's heat opens the filter and brings in the drums. Every other loop, the melody.
-const BPM = 92, STEP = 60 / BPM / 4;
-const PROG = [[0, [3, 7, 10, 14]], [-4, [0, 3, 7, 10]], [5, [3, 7, 8, 12]], [7, [0, 2, 5, 7]]];
-const THEME = [[0, 0, 7, 4], [0, 4, 10, 2], [0, 6, 12, 2], [0, 8, 10, 6], [0, 14, 7, 2],
-	[1, 0, 5, 6], [1, 8, 3, 4], [1, 12, 5, 4],
-	[2, 0, 7, 4], [2, 4, 10, 2], [2, 6, 12, 2], [2, 8, 15, 4], [2, 12, 12, 4],
-	[3, 0, 10, 8], [3, 8, 7, 8]];
-const BASS = { 0: 0, 3: 0, 6: 12, 8: 7, 11: 0, 14: 10 };
+// The theme, "La fosse": a sixteen-bar jig in 6/8 in D Dorian, for a small arena at night. A plucked lute
+// (Karplus-Strong synthesis) arpeggiates the chords over a bowed drone and a frame drum; a breathy flute carries the
+// melody. Part A is the tune (Dm G Dm C | Dm G C Dm); part B goes darker (Bb C Dm Dm | Bb C A A) and its A major
+// (a C sharp) pulls back home. The chain's heat opens the filter, brings in a tambourine and doubles the drum.
+const EIGHTH = 0.2; // a dotted quarter at 100 beats per minute
+const CHORD = { Dm: [0, 3], G: [-7, 4], C: [-2, 4], Bb: [-4, 4], A: [-5, 4] };
+const FORM = ["Dm", "G", "Dm", "C", "Dm", "G", "C", "Dm", "Bb", "C", "Dm", "Dm", "Bb", "C", "A", "A"];
+const MELODY = [ // per bar: [semitones from D4, length in eighths]
+	[[7, 2], [12, 1], [14, 2], [15, 1]], [[14, 3], [12, 2], [9, 1]], [[7, 2], [5, 1], [3, 2], [5, 1]], [[7, 3], [5, 2], [2, 1]],
+	[[7, 2], [12, 1], [14, 2], [15, 1]], [[17, 3], [15, 2], [14, 1]], [[14, 2], [12, 1], [10, 2], [14, 1]], [[12, 6]],
+	[[3, 3], [0, 2], [3, 1]], [[5, 3], [2, 2], [5, 1]], [[7, 2], [10, 1], [7, 2], [5, 1]], [[3, 3], [5, 3]],
+	[[12, 3], [10, 2], [8, 1]], [[10, 3], [8, 2], [5, 1]], [[7, 2], [11, 1], [14, 2], [11, 1]], [[7, 6]],
+];
 let musStep = 0, musNext = 0, musTimer = null;
 function startMusic() {
 	if (!musicOn || musTimer) return;
 	audio(); musNext = AC.currentTime + 0.1; musStep = 0;
-	musTimer = setInterval(() => { while (musNext < AC.currentTime + 0.15) { playStep(musStep, musNext); musStep = (musStep + 1) % 128; musNext += STEP; } }, 25);
+	musTimer = setInterval(() => { while (musNext < AC.currentTime + 0.2) { playStep(musStep, musNext); musStep = (musStep + 1) % 96; musNext += EIGHTH; } }, 25);
 }
 function stopMusic() { clearInterval(musTimer); musTimer = null; }
-function keys(f, t, d, v) { tone({ f, a: 0.01, d, v, when: t, bus: MUSLP }); tone({ f: f * 2, a: 0.01, d: d * 0.5, v: v * 0.25, when: t, bus: MUSLP, det: 6 }); }
-function lead(f, t, d) { tone({ type: "triangle", f, a: 0.02, d: d * 0.9, v: 0.1, when: t, bus: MUSLP }); tone({ type: "square", f, a: 0.02, d: d * 0.6, v: 0.014, when: t, bus: MUSLP }); }
+// A plucked string: a burst of noise circulating in a delay line that averages itself (Karplus-Strong), rendered once
+// per pitch and cached.
+const KS = new Map();
+function ksBuffer(f) {
+	const key = Math.round(f * 10); if (KS.has(key)) return KS.get(key);
+	const sr = AC.sampleRate, len = Math.floor(sr * 1.8), b = AC.createBuffer(1, len, sr), d = b.getChannelData(0);
+	const n = Math.max(2, Math.round(sr / f - 0.5)), ring = new Float32Array(n);
+	for (let i = 0; i < n; i++) ring[i] = Math.random() * 2 - 1;
+	for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) ring[i] = 0.5 * (ring[i] + ring[(i + 1) % n]);
+	let p = 0;
+	for (let i = 0; i < len; i++) { const nx = (p + 1) % n; d[i] = ring[p]; ring[p] = 0.4988 * (ring[p] + ring[nx]); p = nx; }
+	KS.set(key, b); return b;
+}
+function lute(f, t, v = 0.22, bus = MUSLP) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = ksBuffer(f); g.gain.value = v; s.connect(g); g.connect(bus); s.start(t); }
+function flute(f, t, d, v = 0.085) {
+	const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), g2 = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+	o.frequency.value = f; o2.type = "triangle"; o2.frequency.value = f;
+	lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.3, d * 0.7));
+	lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+	g2.gain.value = 0.3; o2.connect(g2); g2.connect(g); o.connect(g);
+	g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.05);
+	g.gain.setValueAtTime(v, t + Math.max(0.06, d - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.14);
+	g.connect(MUSLP);
+	for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + d + 0.2); }
+	noise({ f: f * 2, q: 2, a: 0.02, d: 0.07, v: v * 0.3, when: t, bus: MUSLP });
+}
+function drone(f, t, d) {
+	for (const [m, v] of [[1, 0.045], [1.5, 0.025], [2, 0.015]]) {
+		const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
+		o.type = "sawtooth"; o.frequency.value = f * m; fl.type = "lowpass"; fl.frequency.value = 420;
+		g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.3);
+		g.gain.setValueAtTime(v, t + d - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.4);
+		o.connect(fl); fl.connect(g); g.connect(MUSLP); o.start(t); o.stop(t + d + 0.45);
+	}
+}
+function frameDrum(t, v) { tone({ f: 105, f2: 52, a: 0.003, d: 0.35, v, when: t, bus: MUSLP }); noise({ ft: "lowpass", f: 500, d: 0.05, v: v * 0.5, when: t, bus: MUSLP }); }
+function tambourine(t, v) { noise({ ft: "highpass", f: 7000, d: 0.06, v, when: t, bus: MUSLP }); noise({ ft: "highpass", f: 8000, d: 0.05, v: v * 0.6, when: t + 0.025, bus: MUSLP }); }
 function playStep(i, t) {
-	const bar = Math.floor(i / 16) % 4, s = i % 16, cycle = Math.floor(i / 64), hot = heat;
-	const T = t + (s % 2 ? STEP * 0.28 : 0), M = { bus: MUSLP, when: T };
-	const [root, voicing] = PROG[bar];
-	if (s === 0 || s === 6 || s === 10) voicing.forEach((v, k) => keys(st(D3, v), T + k * 0.012, s === 0 ? 1.2 : 0.5, s === 0 ? 0.05 : 0.032));
-	if (s in BASS) tone({ type: "triangle", f: st(D2, root + BASS[s]), a: 0.005, d: s === 0 ? 0.35 : 0.2, v: s === 0 ? 0.34 : 0.22, ...M });
-	if (s % 2 === 0) noise({ ft: "highpass", f: 6000, a: 0.003, d: 0.04, v: s % 4 === 0 ? 0.03 : 0.05, ...M });
-	if (s === 0 || s === 8 || (hot > 0.5 && s === 10)) tone({ f: 120, f2: 42, a: 0.002, d: 0.18, v: 0.3 + 0.45 * hot, ...M });
-	if (s === 4 || s === 12) noise({ f: 1900, q: 2.5, d: 0.05, v: 0.04 + 0.2 * hot, ...M });
-	if (hot > 0.35 && s % 2 === 1) noise({ ft: "highpass", f: 8000, d: 0.025, v: 0.06 * hot, ...M });
-	if (cycle % 2 === 1) for (const [b, ss, n, len] of THEME) if (b === bar && ss === s) lead(st(D4, n), T, len * STEP);
+	const bar = Math.floor(i / 6) % 16, e = i % 6, hot = heat, [r, third] = CHORD[FORM[bar]];
+	if (e === 0) drone(st(D2, r < -4 ? r + 12 : r), t, EIGHTH * 6);
+	const arp = [r, r + 7, r + 12, r + 12 + third, r + 12, r + 7][e];
+	lute(st(D3, arp), t + (e ? Math.random() * 0.01 : 0), e === 0 ? 0.26 : 0.17);
+	if (e === 0) frameDrum(t, 0.32 + 0.3 * hot);
+	if (e === 3) frameDrum(t, 0.16 + 0.2 * hot);
+	if (hot > 0.45 && e === 5) frameDrum(t, 0.18 * hot);
+	if (hot > 0.25) tambourine(t, (e % 3 === 0 ? 0.06 : 0.035) * hot);
+	let at = 0;
+	for (const [n, len] of MELODY[bar]) {
+		if (at === e) { flute(st(D4, n), t, len * EIGHTH * 0.95); if (hot > 0.55) lute(st(D3, n), t, 0.14); }
+		at += len;
+	}
 }
 
 // ---------- Pixel font (5×7), for every number on screen
@@ -865,8 +908,7 @@ function frame(now) {
 	heat += (heatTarget - heat) * Math.min(1, (heatTarget > heat ? 6 : 0.45) * dt / 1000);
 	swirlT += dg / 1000 * (0.1 + 0.7 * heat);
 	if (AC && MUSLP) {
-		MUSLP.frequency.setTargetAtTime(700 + 7300 * Math.pow(heat, 1.5), AC.currentTime, 0.08);
-		CROWD.gain.setTargetAtTime(soundOn ? 0.2 * Math.pow(heat, 1.4) : 0, AC.currentTime, 0.15);
+		MUSLP.frequency.setTargetAtTime(1600 + 7400 * Math.pow(heat, 1.5), AC.currentTime, 0.08);
 	}
 
 	// What the pointer is over.
