@@ -11,6 +11,15 @@ public sealed class Pcg32
 	ulong state;
 	readonly ulong increment;
 
+	Pcg32(ulong state, ulong increment, bool _)
+	{
+		this.state = state;
+		this.increment = increment;
+	}
+
+	/// <summary>A copy at the same position: it draws the same numbers from here on.</summary>
+	public Pcg32 Clone() => new(state, increment, true);
+
 	public Pcg32(ulong seed, ulong stream = 0)
 	{
 		increment = (stream << 1) | 1UL;

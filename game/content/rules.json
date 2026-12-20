@@ -1,5 +1,9 @@
 {
   "grid_size": 7,
   "action_points": 6,
-  "turns_per_round": 3
+  "movement_points": 3,
+  "hand_size": 5,
+  "turns_per_round": 3,
+  "hearts": 3,
+  "impact_base_per_cell": 4
 }

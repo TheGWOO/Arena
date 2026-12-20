@@ -1,0 +1,9 @@
+{
+  "classes": [
+    {
+      "id": "bretteur",
+      "name": "Bretteur",
+      "deck": ["strike", "strike", "shove", "shove", "pierce", "rush", "feint", "leap"]
+    }
+  ]
+}
