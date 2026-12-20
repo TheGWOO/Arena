@@ -135,7 +135,7 @@ static class Ui
 
 	static readonly Dictionary<string, string> Tags = new()
 	{
-		["gold"] = "ffc94a", ["red"] = "ff6a5a", ["teal"] = "5fe0d8", ["blue"] = "9cc6f2",
+		["gold"] = "ffc94a", ["red"] = "ff6a5a", ["teal"] = "5fe0d8", ["blue"] = "9cc6f2", ["dim"] = "a197a8",
 	};
 
 	/// <summary>Turns <c>{gold:+1 Mult}</c> tags into BBCode: the words that matter, in the colour of their meaning.</summary>

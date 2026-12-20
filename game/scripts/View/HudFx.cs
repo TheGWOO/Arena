@@ -28,8 +28,13 @@ sealed partial class HudFx : Node2D
 	{
 		foreach (var u in S.AllViews())
 		{
-			if (u.Dead || u.IsHero || u.Inert)
+			if (u.Dead || u.IsHero)
 				continue;
+			if (u.Inert)
+			{
+				Fuse(u);
+				continue;
+			}
 			var foot = Stage.Foot(u) * Ui.PX;
 			var x = foot.X;
 			var y = foot.Y + 2;
@@ -45,6 +50,18 @@ sealed partial class HudFx : Node2D
 			Ui.R(this, bx, y - 5, 8, 10, Ui.Text);
 			Ui.Write(this, u.Order.ToString(), bx + 4, y, 10, Ui.Ink);
 		}
+	}
+
+	/// <summary>A bomb's fuse: the enemy phases left before it explodes on its own, in an ember badge.</summary>
+	void Fuse(UnitView u)
+	{
+		if (S.Fight.UnitById(u.Id) is not { Fuse: > 0 } bomb)
+			return;
+		var foot = Stage.Foot(u) * Ui.PX;
+		var x = foot.X + 6;
+		var y = foot.Y - 30;
+		Ui.R(this, x, y - 5, 9, 10, Ui.Ember);
+		Ui.Write(this, bomb.Fuse.ToString(), x + 5, y, 10, Ui.Ink);
 	}
 
 	/// <summary>The danger, in numbers, where it matters: on the hero's cell and on the hovered one.</summary>

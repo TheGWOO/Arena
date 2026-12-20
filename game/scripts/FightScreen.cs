@@ -40,6 +40,8 @@ public sealed partial class FightScreen : Node2D
 	readonly HashSet<Cell> shownRocks = [];
 	readonly HashSet<Cell> shownRunes = [];
 	GameContent content = null!;
+
+	internal GameContent Content => content;
 	Run run = null!;
 	ulong seed;
 	int startAt;
@@ -71,7 +73,10 @@ public sealed partial class FightScreen : Node2D
 	internal int TableauIndex => run.FightIndex;
 	internal int TableauCount => run.FightCount;
 	internal bool Busy { get; private set; }
-	internal bool Planning => !Busy && !RewardOpen;
+	internal bool Planning => !Busy && !RewardOpen && !PathOpen;
+
+	/// <summary>Between two fights, the doors to the next one are on screen.</summary>
+	internal bool PathOpen => run.Status == RunStatus.Path;
 	internal bool ShowDanger => Planning && Fight.Status == FightStatus.Playing;
 
 	/// <summary>The offers between two fights are on screen.</summary>
@@ -90,6 +95,15 @@ public sealed partial class FightScreen : Node2D
 
 	/// <summary>The cells a line or area spell would cover at the hovered target.</summary>
 	internal IReadOnlyList<Cell> PreviewArea { get; private set; } = [];
+
+	/// <summary>The cells the hovered spell card could target, before it is picked.</summary>
+	internal IReadOnlyList<Cell> HoverTargets { get; private set; } = [];
+
+	/// <summary>The walk to the hovered cell, when it is in reach and no spell is in hand.</summary>
+	internal IReadOnlyList<Cell> HoverPath { get; private set; } = [];
+
+	/// <summary>The cells an explosion would hit: around the hovered explosive, or the one the aimed spell sets off or places.</summary>
+	internal IReadOnlyList<Cell> Blast { get; private set; } = [];
 
 	/// <summary>The danger where the aimed spell would land the hero (a teleport), with the enemies where they are.</summary>
 	internal int LandingDanger { get; private set; }
@@ -119,7 +133,7 @@ public sealed partial class FightScreen : Node2D
 	{
 		content = gameContent;
 		kit = startKit;
-		startAt = Math.Clamp(fightIndex, 0, gameContent.Run.Fights.Count - 1);
+		startAt = Math.Clamp(fightIndex, 0, gameContent.Run.Steps.Count - 1);
 		seed = runSeed;
 	}
 
@@ -243,6 +257,10 @@ public sealed partial class FightScreen : Node2D
 		Preview = aimed ? Fight.Preview(Selected!.Value, Hovered!.Value) : null;
 		PreviewArea = aimed ? Fight.AreaOf(Selected!.Value, Hovered!.Value) : [];
 		PreviewFigure = Figure(Preview);
+		HoverTargets = playing && Selected is null && HoverUi is { } ui && ui.StartsWith("spell") && int.Parse(ui[5..]) is var hs
+			&& hs < Fight.Bar.Count && Fight.CanCast(hs) ? Fight.CastTargets(hs) : [];
+		HoverPath = playing && Selected is null && Hovered is { } walk && Reach.ContainsKey(walk) ? PathTo(walk) : [];
+		Blast = playing ? BlastCells() : [];
 		LandingDanger = Preview?.HeroTo is { } to && to != Fight.Hero ? Fight.Danger(to) : 0;
 		HoverReach = playing && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { IsObject: false } foe
 			? Fight.Reach(foe) : new HashSet<Cell>();
@@ -261,6 +279,21 @@ public sealed partial class FightScreen : Node2D
 			Strikers = trial.EndTurn().OfType<EnemyStruck>().Where(e => e.Cells.Contains(Fight.Hero)).Select(e => e.UnitId).ToHashSet();
 			IncomingDamage = DangerMap.GetValueOrDefault(Fight.Hero);
 		}
+	}
+
+	/// <summary>Where an explosion would land: the eight cells around a bomb or an explosive the pointer shows.</summary>
+	IReadOnlyList<Cell> BlastCells()
+	{
+		var centres = new List<Cell>();
+		if (Preview is { } p)
+		{
+			centres.AddRange(p.Placed.Where(x => x.What == "bomb").Select(x => x.Cell));
+			centres.AddRange(p.Hits.Where(h => Fight.UnitById(h.UnitId)?.Def.Has(Quirk.Explodes) == true).Select(h => h.Cell));
+		}
+		else if (Selected is null && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { } u && u.Def.Has(Quirk.Explodes))
+			centres.Add(u.Cell);
+		return centres.SelectMany(c => Enumerable.Range(0, 9).Select(i => new Cell(c.X + i % 3 - 1, c.Y + i / 3 - 1)))
+			.Where(c => Fight.InBounds(c) && !centres.Contains(c)).Distinct().ToList();
 	}
 
 	string? Figure(CastPreview? preview)
@@ -376,7 +409,7 @@ public sealed partial class FightScreen : Node2D
 
 	void Continue()
 	{
-		if (Busy || RewardOpen || Clock.Real - overAt < 700)
+		if (Busy || RewardOpen || PathOpen || Clock.Real - overAt < 700)
 			return;
 		switch (run.Status)
 		{
@@ -398,17 +431,55 @@ public sealed partial class FightScreen : Node2D
 			return;
 		run.Choose(index);
 		audio.Play("coin");
+		AfterReward();
+	}
+
+	/// <summary>Pays HP for three new offers.</summary>
+	public void Reroll()
+	{
+		if (!RewardOpen || !run.CanReroll)
+		{
+			audio.Play("nope");
+			return;
+		}
+		run.Reroll();
+		audio.Play("hurt");
+		overlay.Invalidate();
+	}
+
+	/// <summary>Picks the next fight among the doors.</summary>
+	public void ChooseDoor(int index)
+	{
+		if (!PathOpen || index < 0 || index >= run.Doors.Count)
+			return;
+		run.ChooseDoor(index);
+		audio.Play("pick");
 		ShowFight();
+	}
+
+	/// <summary>After the reward: the doors if the next step has several, else the next fight.</summary>
+	void AfterReward()
+	{
+		RewardOpen = false;
+		if (PathOpen)
+			Refresh();
+		else
+			ShowFight();
 	}
 
 	/// <summary>Takes no offer and heals instead; the next fight starts.</summary>
 	public void Rest()
 	{
+		if (RewardOpen && run.Hp >= run.MaxHp)
+		{
+			audio.Play("nope");
+			return;
+		}
 		if (!RewardOpen)
 			return;
 		run.Rest();
 		audio.Play("win");
-		ShowFight();
+		AfterReward();
 	}
 
 	/// <summary>Plays the current fight again from its first turn (a playtest key).</summary>
@@ -488,9 +559,10 @@ public sealed partial class FightScreen : Node2D
 				unit = c == Fight.Hero ? HeroId : Fight.UnitAt(c)?.Id;
 			}
 		}
+		var uiChanged = HoverUi != ui;
 		HoverUi = ui;
 		HoveredUnit = unit;
-		if (Hovered != cell)
+		if (Hovered != cell || uiChanged)
 		{
 			Hovered = cell;
 			if (!Busy)
@@ -544,7 +616,7 @@ public sealed partial class FightScreen : Node2D
 
 	async Task ClickBoard()
 	{
-		if (Busy || RewardOpen)
+		if (Busy || RewardOpen || PathOpen)
 			return;
 		if (Fight.Status != FightStatus.Playing)
 		{
@@ -571,12 +643,16 @@ public sealed partial class FightScreen : Node2D
 	{
 		if (SlotOf(key) is { } slot)
 		{
-			if (!RewardOpen)
+			if (PathOpen)
+				ChooseDoor(slot);
+			else if (!RewardOpen)
 				Select(slot);
 			else if (slot < run.Offers.Count)
 				Choose(slot);
 			else if (slot == 3)
 				Rest();
+			else if (slot == 4)
+				Reroll();
 			return;
 		}
 		switch (key.Keycode)
@@ -601,7 +677,10 @@ public sealed partial class FightScreen : Node2D
 			case Key.Z or Key.Backspace:
 				Undo();
 				break;
-			case Key.R when !Busy && !RewardOpen:
+			case Key.R when RewardOpen:
+				Reroll();
+				break;
+			case Key.R when !Busy && !PathOpen:
 				Retry();
 				break;
 			case Key.M:
@@ -1074,20 +1153,35 @@ public sealed partial class FightScreen : Node2D
 		{
 			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Fight.Bar.Count:
 				var sp = Fight.Bar[int.Parse(s[5..])];
-				return [$"{sp.Name} · {sp.Cost} PA", Overlay.SpellLine(sp)];
+				return [$"{sp.Name} · {sp.Cost} PA", Overlay.SpellLine(sp), .. KeyLines(Keywords.Of(sp))];
 			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
 				var relic = run.Relics[int.Parse(r[5..])];
-				return [relic.Name, relic.Text];
+				return [relic.Name, relic.Text, .. KeyLines(Keywords.Of(relic))];
+			case { } o when o.StartsWith("offer") && RewardOpen && int.Parse(o[5..]) < run.Offers.Count:
+				var offer = run.Offers[int.Parse(o[5..])];
+				var keys = offer.Relic is { } or ? Keywords.Of(or) : Keywords.Of(offer.Spell!);
+				return keys.Count == 0 ? null : [offer.Name, .. KeyLines(keys)];
 			case "rest":
-				return ["Repos", $"{{red:+{content.Rules.RestHeal} PV}} au lieu d'une récompense."];
+				return ["Repos · 4", $"{{red:+{content.Rules.RestHeal} PV}} au lieu d'une récompense."];
+			case "reroll":
+				return ["Relancer · 5 ou R", $"Trois autres choix du même genre, pour {{red:{run.RerollCost} PV}}."];
+			case "hp":
+				return [$"PV {run.Hp}/{run.MaxHp}", $"Ils restent d'un combat à l'autre. +{content.Rules.HealAfterFight} après une victoire."];
 			case "hero":
 				return [Fight.Loadout.Hero.Name, "{gold:PA} pour les sorts, {blue:PM} pour marcher.", "Ils reviennent à chaque tour."];
 			case "total":
-				return ["Le sort", "Chaque coup : {teal:Base} × {gold:Mult}.", "Une figure fait monter le {gold:Mult} jusqu'à la fin du sort."];
+				return ["Le sort", "Chaque coup : {teal:Base} × {gold:Mult}. Le total s'ajoute à chaque coup.",
+					"Il vide la barre des ennemis : à zéro, tu as gagné.", .. KeyLines([Keywords.Dos, Keywords.Chain])];
+			case "pool":
+				return ["Ennemis", "Leurs PV restants. Le combat est gagné quand elle est vide."];
+			case "ap":
+				return [$"PA {Fight.ActionPoints}/{Fight.Loadout.ActionPoints}", "Chaque sort coûte des PA. Ils reviennent à chaque tour."];
+			case "mp":
+				return [$"PM {Fight.MovementPoints}/{Fight.Loadout.MovementPoints}", "Une case de marche par PM. Ils reviennent à chaque tour."];
 			case "turn":
 				return [$"Tour {Fight.Turn}", "Gagné quand tous les ennemis tombent."];
 			case "floor":
-				return [$"Combat {TableauIndex + 1}/{TableauCount}", "Le dernier est un boss. Tes PV restent d'un combat à l'autre."];
+				return [$"Combat {TableauIndex + 1}/{TableauCount}", "Entre deux combats, choisis ta porte : sa récompense, ses ennemis.", "Le dernier est un boss. Tes PV restent d'un combat à l'autre."];
 			case "end":
 				return Fight.Status == FightStatus.Playing
 					? ["Fin du tour · Espace", "Les ennemis agissent dans l'ordre de la file."]
@@ -1095,10 +1189,12 @@ public sealed partial class FightScreen : Node2D
 			case "undo":
 				return ["Annuler · Z", "Reviens sur ton dernier pas, avant tout sort."];
 			case "run":
-				return ["La partie · Tab", "Figures, sorts et commandes."];
+				return ["La partie · Tab", "Mots-clés, sorts et touches."];
 		}
 		return null;
 	}
+
+	IEnumerable<string> KeyLines(IEnumerable<string> keys) => keys.Select(k => Keywords.Line(k, Fight.Rules));
 
 	List<string> UnitInfo(Unit u)
 	{
@@ -1111,12 +1207,11 @@ public sealed partial class FightScreen : Node2D
 			Attack.Ranged => $"{steps}rappe à {d.RangeMin}–{d.RangeMax} cases, en vue : {{red:{d.Damage}}}.",
 			_ => "N'attaque pas.",
 		});
-		if (d.Has(Quirk.FrontGuard))
-			lines.Add("Bloque les coups {red:de face}.");
-		if (d.Has(Quirk.Explodes))
-			lines.Add($"Explose quand on la frappe ou la heurte : {{teal:Base {Fight.Rules.ExplosionBase}}} autour.");
+		if (u.Fuse > 0)
+			lines.Add("Explose à la fin du tour ennemi.");
 		if (u.Order > 0)
-			lines.Add($"Agit en {(u.Order == 1 ? "1er" : $"{u.Order}e")}. Son {{gold:dos doré}} est son point faible.");
+			lines.Add($"Agit en {(u.Order == 1 ? "1er" : $"{u.Order}e")}.");
+		lines.AddRange(KeyLines(Keywords.Of(d)));
 		return lines;
 	}
 

@@ -15,9 +15,9 @@ sealed partial class Overlay : Control
 
 	PanelContainer reward = null!;
 	Label rewardTitle = null!;
-	HBoxContainer offers = null!;
-	Button rest = null!;
-	bool rewardBuilt;
+	HBoxContainer offers = null!, stats = null!, buttons = null!;
+	Button rest = null!, reroll = null!;
+	string builtFor = "";
 	TextureRect edge = null!;
 	PanelContainer toast = null!, runPanel = null!, tooltip = null!;
 	Label toastTitle = null!, toastHint = null!, tipTitle = null!;
@@ -45,8 +45,12 @@ sealed partial class Overlay : Control
 		reward = GetNode<PanelContainer>("%Reward");
 		rewardTitle = GetNode<Label>("%RewardTitle");
 		offers = GetNode<HBoxContainer>("%Offers");
+		stats = GetNode<HBoxContainer>("%Stats");
+		buttons = GetNode<HBoxContainer>("%Buttons");
 		rest = GetNode<Button>("%RestButton");
 		rest.Pressed += () => s.Rest();
+		reroll = GetNode<Button>("%RerollButton");
+		reroll.Pressed += () => s.Reroll();
 	}
 
 	public override void _Process(double delta)
@@ -54,7 +58,7 @@ sealed partial class Overlay : Control
 		Edge();
 		Toast();
 		Reward();
-		dim.Visible = s.RunOpen || s.RewardOpen;
+		dim.Visible = s.RunOpen || s.RewardOpen || s.PathOpen;
 		runPanel.Visible = s.RunOpen;
 		if (s.RunOpen && runBody.GetChildCount() == 0)
 			BuildRunPanel();
@@ -95,33 +99,99 @@ sealed partial class Overlay : Control
 
 	// ---- The offers between two fights ----
 
+	/// <summary>
+	/// The panel between two fights: the offers after a win (with rest and reroll), then the doors to the next fight;
+	/// both above the hero's current stats, bar and relics, so a pick is made knowing what it adds to.
+	/// </summary>
 	void Reward()
 	{
-		reward.Visible = s.RewardOpen;
-		if (!s.RewardOpen)
+		var open = s.RewardOpen || s.PathOpen;
+		reward.Visible = open;
+		if (!open)
 		{
-			rewardBuilt = false;
+			builtFor = "";
 			return;
 		}
-		if (rewardBuilt)
-			return;
-		rewardBuilt = true;
-		foreach (var child in offers.GetChildren())
-			child.QueueFree();
 		var run = s.Run;
-		rewardTitle.Text = run.RewardKind == "spell" ? "Un sort" : "Une relique";
-		for (var i = 0; i < run.Offers.Count; i++)
+		var key = s.PathOpen ? $"path{run.FightIndex}" : $"offers{string.Join(",", run.Offers.Select(o => o.Id + o.Upgrade))}{run.Hp}";
+		if (key == builtFor)
+			return;
+		builtFor = key;
+		Clear(offers);
+		Stats(run);
+		if (s.PathOpen)
 		{
-			var card = OfferScene.Instantiate<OfferCard>();
-			offers.AddChild(card);
-			card.Setup(i, run.Offers[i]);
-			var index = i;
-			card.Pressed += () => s.Choose(index);
+			rewardTitle.Text = $"Combat {run.FightIndex + 1}/{run.FightCount}";
+			var doors = run.Doors;
+			for (var i = 0; i < doors.Count; i++)
+			{
+				var card = OfferScene.Instantiate<OfferCard>();
+				offers.AddChild(card);
+				card.Setup(i, doors[i], s.Content);
+				var index = i;
+				card.Pressed += () => s.ChooseDoor(index);
+			}
+			buttons.Visible = false;
 		}
-		var heal = Math.Min(run.MaxHp - run.Hp, s.Fight.Rules.RestHeal);
-		rest.Text = $"4  Repos  +{heal} PV  ({run.Hp}/{run.MaxHp})";
+		else
+		{
+			rewardTitle.Text = run.RewardKind switch { "spell" => "Un sort", "relic" => "Une relique", _ => "Une amélioration" };
+			for (var i = 0; i < run.Offers.Count; i++)
+			{
+				var card = OfferScene.Instantiate<OfferCard>();
+				offers.AddChild(card);
+				card.Setup(i, run.Offers[i]);
+				var index = i;
+				card.Pressed += () => s.Choose(index);
+			}
+			buttons.Visible = true;
+			var heal = Math.Min(run.MaxHp - run.Hp, s.Fight.Rules.RestHeal);
+			rest.Text = $"4  Repos  +{heal} PV";
+			rest.Disabled = heal <= 0;
+			reroll.Text = $"5  Relancer  -{run.RerollCost} PV";
+			reroll.Disabled = !run.CanReroll;
+		}
 		reward.ResetSize();
 		CallDeferred(MethodName.CentreReward);
+	}
+
+	/// <summary>Empties a container at once, so its size is measured without the old children.</summary>
+	static void Clear(Node container)
+	{
+		foreach (var child in container.GetChildren())
+		{
+			container.RemoveChild(child);
+			child.QueueFree();
+		}
+	}
+
+	/// <summary>The hero as the run stands: HP, AP, MP, then the bar's emblems and the relics.</summary>
+	void Stats(Run run)
+	{
+		Clear(stats);
+		var l = run.Loadout;
+		Stat($"PV {run.Hp}/{run.MaxHp}", Ui.Red, "hp");
+		Stat($"PA {l.ActionPoints}", Ui.Gold, "ap");
+		Stat($"PM {l.MovementPoints}", Ui.Blue, "mp");
+		stats.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0) });
+		for (var i = 0; i < run.Bar.Count; i++)
+			Icon(Ui.EmblemOf(run.Bar[i].Id), Ui.ZoneColour(run.Bar[i].Zones.FirstOrDefault() ?? ""), $"spell{i}");
+		for (var i = 0; i < run.Relics.Count; i++)
+			Icon("gem", Ui.ZoneColour(run.Relics[i].Zones.FirstOrDefault() ?? ""), $"relic{i}");
+
+		void Stat(string text, Color colour, string tip)
+		{
+			var label = new Label { Text = text, ThemeTypeVariation = "Pixel", Modulate = colour, MouseFilter = MouseFilterEnum.Pass };
+			label.SetMeta("tip", tip);
+			stats.AddChild(label);
+		}
+
+		void Icon(string name, Color colour, string tip)
+		{
+			var icon = new TextureRect { Texture = Ui.Icon(name), Modulate = colour, StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Pass };
+			icon.SetMeta("tip", tip);
+			stats.AddChild(icon);
+		}
 	}
 
 	void CentreReward()
@@ -142,16 +212,14 @@ sealed partial class Overlay : Control
 	void BuildRunPanel()
 	{
 		var f = s.Fight;
-		var plus = f.Rules.FigureMult;
 		Title("La partie", "PixelBig");
 		Gap();
-		Title("Figures", "Pixel", Ui.Gold);
-		Grid(
-			("De dos", $"{{gold:+{plus} Mult}} · frapper une cible par son dos doré"),
-			("Choc", $"{{teal:{f.Rules.CollisionBase}}} · une poussée arrêtée par un obstacle"),
-			("Explosion", $"{{teal:Base {f.Rules.ExplosionBase}}} · les 8 cases autour"));
-		Line(f.Rules.ChainMult ? "Le Mult gagné reste {gold:pour tout le sort}." : "Le Mult ne vaut que pour son coup.");
+		Line("Vide la barre des ennemis pour gagner. Chaque coup : {teal:Base} × {gold:Mult}.");
 		Line("Les ennemis avancent puis frappent. {red:Rouge} : ce que coûte une case si tu finis ton tour dessus.");
+		Gap();
+		Title("Mots-clés", "Pixel", Ui.Gold);
+		Grid(new[] { Keywords.Dos, Keywords.Chain, Keywords.Collision, Keywords.Explosion, Keywords.Fuse, Keywords.Sight, Keywords.Guard }
+			.Select(k => (k, Keywords.Define(k, f.Rules))).ToArray());
 		Gap();
 		Title("Sorts", "Pixel", Ui.Teal);
 		Grid(f.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", SpellLine(sp))).ToArray());
@@ -164,7 +232,7 @@ sealed partial class Overlay : Control
 		Gap();
 		Title("Touches", "Pixel", Ui.Blue);
 		Grid(
-			("Espace", "fin du tour    Z  annuler le pas    R  rejouer le combat"),
+			("Espace", "fin du tour    Z  annuler le pas    R  rejouer le combat / relancer"),
 			("Clic droit", "lâcher le sort    clic pendant un sort : passer"),
 			("M", "musique    F11  plein écran    Tab  fermer"));
 		runPanel.ResetSize();

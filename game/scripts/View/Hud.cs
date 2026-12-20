@@ -24,7 +24,8 @@ sealed partial class Hud : Control
 	Label combat = null!, heroName = null!, hpValue = null!, turn = null!;
 	Label spellName = null!, figure = null!, baseValue = null!, multValue = null!, total = null!, incoming = null!;
 	Pips floorPips = null!, ap = null!, mp = null!;
-	HpBar hp = null!;
+	HpBar hp = null!, pool = null!;
+	Label apValue = null!, mpValue = null!;
 	TextureRect portrait = null!;
 	PanelContainer totalBox = null!, multBox = null!, baseBox = null!;
 
@@ -45,6 +46,9 @@ sealed partial class Hud : Control
 		heroName = GetNode<Label>("%HeroName");
 		hpValue = GetNode<Label>("%HpValue");
 		hp = GetNode<HpBar>("%HpBar");
+		pool = GetNode<HpBar>("%Pool");
+		apValue = GetNode<Label>("%ApValue");
+		mpValue = GetNode<Label>("%MpValue");
 		ap = GetNode<Pips>("%ApPips");
 		mp = GetNode<Pips>("%MpPips");
 		spells = GetNode<VBoxContainer>("%Spells");
@@ -124,7 +128,12 @@ sealed partial class Hud : Control
 		var playing = f.Status == FightStatus.Playing;
 		end.Disabled = s.Busy;
 		end.Disabled = s.Busy || s.RewardOpen;
-		end.Text = playing ? "Fin du tour" : s.Run.Status == Arena.Core.Runs.RunStatus.Reward ? "Récompense" : "Nouvelle partie";
+		end.Text = playing ? "Fin du tour" : s.Run.Status switch
+		{
+			Arena.Core.Runs.RunStatus.Reward => "Récompense",
+			Arena.Core.Runs.RunStatus.Path => "Combat suivant",
+			_ => "Nouvelle partie",
+		};
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
 	}
 
@@ -137,8 +146,14 @@ sealed partial class Hud : Control
 		hp.Ratio = s.HeroHpShown / f.MaxHp;
 		ap.Count = Math.Max(f.Loadout.ActionPoints, f.ActionPoints);
 		ap.Full = f.ActionPoints;
-		var cost = s.Selected is { } slot ? f.Bar[slot].Cost : 0;
-		ap.Blink = cost;
+		var hovered = s.HoverUi is { } ui && ui.StartsWith("spell") && int.Parse(ui[5..]) is var h && h < f.Bar.Count ? h : -1;
+		var cost = s.Selected is { } slot ? f.Bar[slot].Cost : hovered >= 0 && s.Planning ? f.Bar[hovered].Cost : 0;
+		ap.Blink = Math.Min(cost, f.ActionPoints);
+		apValue.Text = $"{f.ActionPoints}/{f.Loadout.ActionPoints}";
+		mpValue.Text = $"{f.MovementPoints}/{f.Loadout.MovementPoints}";
+		mp.Blink = Math.Min(s.HoverPath.Count, f.MovementPoints);
+		var max = s.AllViews().Where(v => !v.IsHero && !v.Inert).Sum(v => (float)v.Max);
+		pool.Ratio = max <= 0 ? 0 : s.AllViews().Where(v => !v.IsHero && !v.Inert && !v.Dead).Sum(v => Math.Max(0, MathF.Round(v.Hpd))) / max;
 		mp.Count = Math.Max(f.Loadout.MovementPoints, f.MovementPoints);
 		mp.Full = f.MovementPoints;
 	}
@@ -147,7 +162,7 @@ sealed partial class Hud : Control
 	{
 		var planning = s.Planning && f.Status == FightStatus.Playing;
 		for (var i = 0; i < cards.Count; i++)
-			cards[i].Show(planning && f.CanCast(i), s.Selected == i, f.Bar[i].Uses - f.UsesThisTurn(i));
+			cards[i].Show(planning && f.CanCast(i), s.Selected == i, f.Bar[i].Uses - f.UsesThisTurn(i), f.Bar[i].Cost <= f.ActionPoints);
 	}
 
 	/// <summary>

@@ -161,21 +161,37 @@ offset_left = 8.0
 offset_top = 51.0
 offset_right = 26.0
 offset_bottom = 64.0
+mouse_filter = 1
 theme_type_variation = &"Pixel"
 theme_override_colors/font_color = Color(1, 0.722, 0.11, 1)
 text = "PA"
+metadata/tip = "ap"
 
 [node name="ApPips" type="Control" parent="HeroPanel"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 30.0
 offset_top = 54.0
-offset_right = 158.0
+offset_right = 120.0
 offset_bottom = 61.0
 mouse_filter = 2
 script = ExtResource("2_pips")
 Count = 6
 Full = 6
+
+[node name="ApValue" type="Label" parent="HeroPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 51.0
+offset_right = 158.0
+offset_bottom = 64.0
+mouse_filter = 1
+theme_type_variation = &"Pixel"
+theme_override_colors/font_color = Color(1, 0.722, 0.11, 1)
+text = "6/6"
+horizontal_alignment = 2
+metadata/tip = "ap"
 
 [node name="MpLabel" type="Label" parent="HeroPanel"]
 layout_mode = 0
@@ -183,21 +199,37 @@ offset_left = 8.0
 offset_top = 67.0
 offset_right = 26.0
 offset_bottom = 80.0
+mouse_filter = 1
 theme_type_variation = &"Pixel"
 theme_override_colors/font_color = Color(0.475, 0.682, 0.91, 1)
 text = "PM"
+metadata/tip = "mp"
 
 [node name="MpPips" type="Control" parent="HeroPanel"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 30.0
 offset_top = 70.0
-offset_right = 158.0
+offset_right = 120.0
 offset_bottom = 77.0
 mouse_filter = 2
 script = ExtResource("2_pips")
 Count = 3
 Full = 3
+
+[node name="MpValue" type="Label" parent="HeroPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 120.0
+offset_top = 67.0
+offset_right = 158.0
+offset_bottom = 80.0
+mouse_filter = 1
+theme_type_variation = &"Pixel"
+theme_override_colors/font_color = Color(0.475, 0.682, 0.91, 1)
+text = "3/3"
+horizontal_alignment = 2
+metadata/tip = "mp"
 Colour = Color(0.475, 0.682, 0.91, 1)
 
 [node name="Spells" type="VBoxContainer" parent="."]
@@ -351,6 +383,17 @@ theme_override_font_sizes/font_size = 30
 text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Pool" type="Control" parent="Meter"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 55.0
+offset_right = 256.0
+offset_bottom = 59.0
+mouse_filter = 1
+script = ExtResource("3_hp")
+metadata/tip = "pool"
 
 [node name="QueuePanel" type="PanelContainer" parent="."]
 layout_mode = 0

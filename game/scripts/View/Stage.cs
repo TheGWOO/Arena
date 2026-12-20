@@ -102,6 +102,22 @@ sealed partial class Stage : Node2D
 			foreach (var cell in S.Reach.Keys)
 				Dither(cell, Ui.A(Ui.Blue, 0.38f), 5);
 		}
+		if (planning && S.Selected is null)
+		{
+			// A spell card under the pointer shows where it could strike; a cell in reach shows the walk there.
+			foreach (var cell in S.HoverTargets)
+			{
+				Dither(cell, Ui.A(Ui.Gold, 0.4f), 4);
+				if (S.Fight.UnitAt(cell) is not null)
+					Frame(cell, Ui.A(Ui.Gold, 0.6f));
+			}
+			var from = S.Fight.Hero;
+			foreach (var step in S.HoverPath)
+			{
+				Dotted(from, step, Ui.Blue, arrow: step == S.HoverPath[^1]);
+				from = step;
+			}
+		}
 		if (planning && S.Selected is not null)
 		{
 			foreach (var cell in S.Targets)
@@ -128,6 +144,12 @@ sealed partial class Stage : Node2D
 				Dither(cell, Ui.A(Ui.Red, 0.8f), 4);
 			if (S.DangerMap.ContainsKey(S.Fight.Hero))
 				Frame(S.Fight.Hero, Ui.Red);
+		}
+
+		foreach (var cell in S.Blast)
+		{
+			Dither(cell, Ui.Ember, 3);
+			Frame(cell, Ui.A(Ui.Ember, 0.8f));
 		}
 
 		foreach (var (cell, start) in S.StrikeFlashes)

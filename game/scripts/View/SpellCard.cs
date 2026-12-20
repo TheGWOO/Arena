@@ -36,13 +36,13 @@ sealed partial class SpellCard : Button
 	}
 
 	/// <summary>Shows the card's state; a spell castable more than once a turn shows how many casts are left.</summary>
-	public void Show(bool usable, bool selected, int usesLeft)
+	public void Show(bool usable, bool selected, int usesLeft, bool affordable)
 	{
 		key.Text = usesLeft > 1 ? $"{Slot + 1}  ×{usesLeft}" : (Slot + 1).ToString();
 		Disabled = !usable;
 		SetPressedNoSignal(selected);
 		icon.Modulate = selected ? Ui.Gold : usable ? Ui.Text : Ui.Line2;
-		cost.Colour = usable ? Ui.Gold : Ui.Line2;
+		cost.Colour = usable ? Ui.Gold : affordable ? Ui.Line2 : Ui.Red;
 		Modulate = new Color(1, 1, 1, usable ? 1 : 0.6f);
 	}
 }

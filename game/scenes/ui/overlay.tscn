@@ -130,19 +130,40 @@ theme_type_variation = &"PixelBig"
 text = "Un sort"
 horizontal_alignment = 1
 
+[node name="Stats" type="HBoxContainer" parent="Reward/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
 [node name="Offers" type="HBoxContainer" parent="Reward/Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="RestButton" type="Button" parent="Reward/Margin/Column"]
+[node name="Buttons" type="HBoxContainer" parent="Reward/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RestButton" type="Button" parent="Reward/Margin/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 text = "4  Repos"
 metadata/tip = "rest"
+
+[node name="RerollButton" type="Button" parent="Reward/Margin/Column/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "5  Relancer"
+metadata/tip = "reroll"
 
 [node name="Tooltip" type="PanelContainer" parent="."]
 unique_name_in_owner = true
