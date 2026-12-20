@@ -17,12 +17,18 @@ public static class Kit
 {
 	/// <summary>Durations in milliseconds, so the flow can time its cues on them.</summary>
 	public const int DealMs = 180, DealStaggerMs = 50, DealLeadMs = 60, PickPunchMs = 60, PickMs = 200, LeaveMs = 150,
-		LeaveStaggerMs = 30, PanelInMs = 150, PanelOutMs = 120, StampMs = 250, CoverMs = 280, RevealMs = 320;
+		LeaveStaggerMs = 30, PanelInMs = 150, PanelOutMs = 120, StampMs = 250, CoverMs = 280, RevealMs = 320,
+		HoverMs = 80, GainMs = 260, GainStaggerMs = 50, DropMs = 180, DropStaggerMs = 60;
 
 	const double DealTime = DealMs / 1000.0, DealStagger = DealStaggerMs / 1000.0, DealLead = DealLeadMs / 1000.0,
 		PickPunch = PickPunchMs / 1000.0, PickTime = PickMs / 1000.0, LeaveTime = LeaveMs / 1000.0,
 		LeaveStagger = LeaveStaggerMs / 1000.0, PanelInTime = PanelInMs / 1000.0, PanelOutTime = PanelOutMs / 1000.0,
-		StampTime = StampMs / 1000.0, CoverTime = CoverMs / 1000.0, RevealTime = RevealMs / 1000.0;
+		StampTime = StampMs / 1000.0, CoverTime = CoverMs / 1000.0, RevealTime = RevealMs / 1000.0,
+		HoverTime = HoverMs / 1000.0, GainTime = GainMs / 1000.0, GainStagger = GainStaggerMs / 1000.0,
+		DropTime = DropMs / 1000.0, DropStagger = DropStaggerMs / 1000.0;
+
+	/// <summary>How high a hovered card rises, in canvas pixels.</summary>
+	public const float Lift = 3;
 
 	/// <summary>
 	/// When card <paramref name="i"/> of a deal starts. The first waits <see cref="DealLead"/>, so cards leaving a
@@ -152,6 +158,56 @@ public static class Kit
 		m.SetShaderParameter("origin", board.Position);
 		m.SetShaderParameter("cell", board.Size.X / 7);
 		return m;
+	}
+
+	/// <summary>
+	/// A card under the pointer rises <see cref="Lift"/> pixels and brightens a little; it settles back when the pointer
+	/// leaves. Its rest position is kept on the card, so quick in-and-outs never drift.
+	/// </summary>
+	public static void Hover(Tween t, Control card, bool on)
+	{
+		if (!card.HasMeta("fx_rest"))
+			card.SetMeta("fx_rest", card.Position);
+		var rest = card.GetMeta("fx_rest").AsVector2();
+		t.TweenProperty(card, "position", rest + new Vector2(0, on ? -Lift : 0), HoverTime).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+		t.TweenProperty(card, "self_modulate", on ? new Color(1.12f, 1.1f, 1.05f) : Colors.White, HoverTime);
+		if (!on)
+			t.Chain().TweenCallback(Callable.From(() => card.RemoveMeta("fx_rest")));
+	}
+
+	/// <summary>
+	/// A gain of victory (a coin, the unhurt bonus) pops up where it is, then flies to <paramref name="to"/> (a canvas
+	/// point: the gold counter), shrinking. Token <paramref name="i"/> leaves after the ones before it.
+	/// </summary>
+	public static void Gain(Tween t, Control token, Vector2 to, int i)
+	{
+		token.PivotOffset = token.Size / 2;
+		var start = token.GlobalPosition;
+		var target = to - token.Size / 2;
+		var bend = (start + target) / 2 + new Vector2(0, -20);
+		var delay = GainStagger * i;
+		token.Scale = new Vector2(0.4f, 0.4f);
+		t.TweenProperty(token, "scale", Vector2.One, GainTime * 0.35).SetDelay(delay).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+		t.TweenMethod(Callable.From((float k) => token.GlobalPosition = Bezier(start, bend, target, k)), 0f, 1f, GainTime * 0.65)
+			.SetDelay(delay + GainTime * 0.35).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
+		t.TweenProperty(token, "scale", new Vector2(0.5f, 0.5f), GainTime * 0.65).SetDelay(delay + GainTime * 0.35);
+	}
+
+	/// <summary>
+	/// At a reveal, a figurine drops onto its base from a few cells' height, lands with a one-pixel squash, and stands.
+	/// The caller orders them (enemies first, the hero last); <paramref name="i"/> staggers them.
+	/// </summary>
+	public static void Drop(Tween t, Node2D figurine, int i)
+	{
+		var at = figurine.Position;
+		var delay = DropStagger * i;
+		var rest = figurine.Modulate;
+		figurine.Position = at + new Vector2(0, -24);
+		figurine.Modulate = rest with { A = 0 };
+		t.TweenProperty(figurine, "modulate", rest, DropTime * 0.4).SetDelay(delay);
+		t.TweenProperty(figurine, "position", at, DropTime * 0.7).SetDelay(delay).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+		t.TweenProperty(figurine, "scale", new Vector2(1.15f, 0.85f), DropTime * 0.12).SetDelay(delay + DropTime * 0.7);
+		t.TweenProperty(figurine, "scale", Vector2.One, DropTime * 0.18).SetDelay(delay + DropTime * 0.82).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 	}
 
 	/// <summary>Pivots a control on the middle of its bottom edge, where it stands on the board.</summary>
