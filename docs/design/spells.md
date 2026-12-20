@@ -1,7 +1,7 @@
 # The spell sheet
 
 > Status: **prototype default** (2026-12-20). What a spell exposes, after Dofus's spell sheet, and in what order the
-> eye meets it. Answers the owner's note 2 (2026-12-20). The crit is evaluated in §3. The look is the visuals'
+> eye meets it. Answers the owner's note 2 (2026-12-20). The crit (§3) is **decided**. The look is the visuals'
 > ([graphic-grammar.md](graphic-grammar.md)); this doc fixes the content and the hierarchy.
 
 ## 1. The properties
@@ -51,12 +51,12 @@ An **upgrade** shows the property it changes, before → after, in gold. Nothing
 
 ## 3. The critical hit
 
-**Recommendation: no crit roll.** In Arena, the crit is placement: the figures (dos, collision, explosion) already
+**Decided by the owner (2026-12-20): no crit roll** (option C; D stays a later archetype). In Arena, the crit is placement: the figures (dos, collision, explosion) already
 are the conditional bonus Dofus's crit line gives, and they are visible and chosen.
 
 | Option | What it is | Verdict |
 |--------|------------|---------|
 | A. A roll (Dofus) | x % of hits deal ×N | **Against.** Simulated on 21 bot runs: 10 % ×2 adds 6 % damage, but 15 % of the top-decile turns get there by luck, and the run's best turn changes by luck in 12 % of runs. It takes the big moments away from placement (§0 *Placement is power*) and hides a roll (C14). |
 | B. A sweet spot per spell | ×2 from one cell (max range, behind...) | **Not now.** It duplicates dos and the Tireur's *Œil de faucon*, and adds a code per spell. |
-| C. Figures as the crit | The sheet's crit line shows the figures the spell can form | **Adopted.** No new rule; the sheet says where a spell's big moments come from. |
+| C. Figures as the crit | The sheet's crit line shows the figures the spell can form | **Decided.** No new rule; the sheet says where a spell's big moments come from. |
 | D. Luck as an archetype | A visible coin, relics that load it (Ecaflip, in [mechanics.md](mechanics.md#catalogue-not-built-yet)) | **Later**, as a build, with the roll shown before the cast. |
