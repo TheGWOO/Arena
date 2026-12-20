@@ -68,7 +68,7 @@ sealed class Flow(Audio audio)
 			card.Modulate = Ui.A(rest, 0);
 			var t = Start(card);
 			var n = i;
-			t.TweenCallback(Callable.From(() => audio.Play("deal", n))).SetDelay(Kit.DealDelay(i));
+			t.TweenCallback(Callable.From(() => audio.Cue("deal", n))).SetDelay(Kit.DealDelay(i));
 			Kit.Deal(t, card, i, cards.Count, rest);
 		}
 	}
@@ -77,9 +77,9 @@ sealed class Flow(Audio audio)
 	/// The card taken: a ghost of it (already out of its container, on the overlay's ghost layer) flies to
 	/// <paramref name="to"/>, the centre of where it goes (a bar slot, a relic), or just goes. The ghost is freed after.
 	/// </summary>
-	public void Pick(Control ghost, Vector2? to, string cue = "take")
+	public void Pick(Control ghost, Vector2? to)
 	{
-		audio.Play(cue);
+		audio.Cue("take");
 		var t = Start(ghost);
 		Kit.Pick(t, ghost, to);
 		t.Finished += ghost.QueueFree;
@@ -90,7 +90,7 @@ sealed class Flow(Audio audio)
 	{
 		if (ghosts.Count == 0)
 			return;
-		audio.Play("leave");
+		audio.Cue("leave");
 		for (var i = 0; i < ghosts.Count; i++)
 		{
 			var ghost = ghosts[i];
@@ -103,14 +103,14 @@ sealed class Flow(Audio audio)
 	/// <summary>A panel opens: the offers, the shop, the doors, the run panel.</summary>
 	public void PanelIn(Control panel)
 	{
-		audio.Play("panel_in");
+		audio.Cue("panel_in");
 		Kit.PanelIn(Start(panel), panel);
 	}
 
 	/// <summary>A panel closes; <paramref name="done"/> runs once it is gone (or at once if the panel is freed).</summary>
 	public void PanelOut(Control panel, Action done)
 	{
-		audio.Play("panel_out");
+		audio.Cue("panel_out");
 		var t = Start(panel);
 		Kit.PanelOut(t, panel);
 		t.Finished += done;
@@ -128,7 +128,7 @@ sealed class Flow(Audio audio)
 		if (Covering)
 			return;
 		Covering = true;
-		audio.Play("cover");
+		audio.Cue("cover");
 		wipe.Visible = true;
 		var cover = Start(wipe);
 		Kit.Cover(cover, wipe);
@@ -141,7 +141,7 @@ sealed class Flow(Audio audio)
 	/// <summary>The wipe uncovers the screen: after a cut, and when the game opens.</summary>
 	public void Reveal(ColorRect wipe)
 	{
-		audio.Play("reveal");
+		audio.Cue("reveal");
 		wipe.Visible = true;
 		var reveal = Start(wipe);
 		Kit.Reveal(reveal, wipe);

@@ -2,6 +2,7 @@ using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
+using Arena.Game.Sound;
 using Arena.Game.View;
 using Godot;
 
@@ -427,10 +428,10 @@ public sealed partial class FightScreen : Node2D
 		if (Selected is { } now)
 		{
 			Sleep();
-			audio.Play("select", now);
+			audio.Cue("select", now);
 		}
 		else if (before is not null)
-			audio.Play("deselect");
+			audio.Cue("deselect");
 		Refresh();
 	}
 
@@ -528,7 +529,8 @@ public sealed partial class FightScreen : Node2D
 				audio.Play("nope");
 				return;
 			}
-			overlay.Take(index, null, "coin");
+			overlay.Take(index, null);
+			audio.Play("coin");
 			run.OpenPack();
 			AfterReward();
 			return;
@@ -540,7 +542,8 @@ public sealed partial class FightScreen : Node2D
 				audio.Play("nope");
 				return;
 			}
-			overlay.Take(index, null, "hurt");
+			overlay.Take(index, null);
+			audio.Play("hurt");
 			run.TakePact();
 			AfterReward();
 			return;
@@ -556,7 +559,8 @@ public sealed partial class FightScreen : Node2D
 			audio.Play("pick");
 			return;
 		}
-		overlay.Take(index, Destination(run.Cards[index]!), "coin");
+		overlay.Take(index, Destination(run.Cards[index]!));
+		audio.Play("coin");
 		run.Buy(index);
 		AfterReward();
 	}
@@ -568,7 +572,9 @@ public sealed partial class FightScreen : Node2D
 			return;
 		Pending = null;
 		var offer = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
-		overlay.Take(slot, offer.IsRelic ? hud.RelicCentre(slot) : hud.SlotCentre(slot), p.Shop ? "coin" : "take");
+		overlay.Take(slot, offer.IsRelic ? hud.RelicCentre(slot) : hud.SlotCentre(slot));
+		if (p.Shop)
+			audio.Play("coin");
 		if (p.Shop)
 			run.Buy(p.Index, slot);
 		else
@@ -623,6 +629,7 @@ public sealed partial class FightScreen : Node2D
 		if (!PathOpen || Flow.Covering || index < 0 || index >= run.Doors.Count)
 			return;
 		overlay.Take(index, null);
+		audio.Cue("door");
 		_ = Flow.Cut(overlay.Wipe, () =>
 		{
 			run.ChooseDoor(index);
@@ -726,6 +733,18 @@ public sealed partial class FightScreen : Node2D
 		sound.Boss = Fight.Tableau.Boss;
 		sound.BackRoom = run.Status is RunStatus.Reward or RunStatus.Path or RunStatus.Lost;
 		sound.Won = run.Status == RunStatus.Won;
+		var room = run.Status switch
+		{
+			RunStatus.Reward or RunStatus.Pack => Room.Choice,
+			RunStatus.Shop => Room.Shop,
+			RunStatus.Path or RunStatus.Lost => Room.Doors,
+			_ => Room.Fight,
+		};
+		if (room == Room.Shop && sound.Room != Room.Shop)
+			audio.Cue("shop");
+		sound.Room = room;
+		// No score threshold in P1: a total is weighed against the enemies' HP to clear.
+		sound.Goal = Fight.Units.Where(u => !u.IsObject).Sum(u => (long)u.MaxHp);
 	}
 
 	/// <summary>
@@ -1021,7 +1040,7 @@ public sealed partial class FightScreen : Node2D
 			}
 		}
 		await Clock.Wait(150);
-		audio.Play("stamp", TierOf(Meter.Cast));
+		audio.Stamp(Meter.Cast);
 		Fx.Shake(0.25f);
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
 		await Clock.Wait(250);
@@ -1143,7 +1162,7 @@ public sealed partial class FightScreen : Node2D
 		Fx.Shake(tier switch { 1 => 0.05f, 2 => 0.15f, 3 => 0.3f, _ => 0.5f } * (inCast ? 1 : 0.7f));
 		if (tier == 4)
 			Fx.Flash(Ui.White, 140, Clock.Real);
-		audio.Play("hit", tier, who: u.Kind);
+		audio.Hit(hit.Damage, hit.HpLeft <= 0, u.Kind);
 
 		var p = Pos(u);
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
@@ -1178,7 +1197,7 @@ public sealed partial class FightScreen : Node2D
 		var shown = Meter.Shown;
 		Clock.Animate(t => Meter.Shown = shown + (Meter.Cast - shown) * t, 0, 1, 240);
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
-		audio.Play("note", ladder, hit.Figures.Count > 0 || Meter.Fx == Clock.Now);
+		audio.Chain(ladder, hit.Total, hit.Figures.Count > 0);
 	}
 
 	/// <summary>A Mult raised and not stamped yet: it stamps "×N" on the next hit's target.</summary>
@@ -1198,7 +1217,7 @@ public sealed partial class FightScreen : Node2D
 			_ => $"Relique +{raised.By}",
 		};
 		heatTarget = Math.Min(1, heatTarget + 0.12f);
-		audio.Play("note", Math.Min(12, (int)raised.Mult + 2), true);
+		audio.Mult(raised.Mult);
 	}
 
 	/// <summary>The total flies into the enemies' HP bar, then leaves the board.</summary>
@@ -1223,14 +1242,14 @@ public sealed partial class FightScreen : Node2D
 		Meter.Shown = ended.Total;
 		Meter.Fc = Clock.Now;
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
-		audio.Play("stamp", TierOf(ended.Total));
+		var record = ended.Total > recordBefore;
+		audio.Stamp(ended.Total, record);
 		Fx.Shake(0.3f);
-		if (ended.Total > recordBefore)
+		if (record)
 		{
 			recordBefore = ended.Total;
 			Meter.Label = "Record !";
 			Fx.Flash(Ui.Gold, 200, Clock.Real);
-			audio.Play("win");
 		}
 		await Clock.Wait(450);
 		await FlyTotal();

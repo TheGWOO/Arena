@@ -250,14 +250,14 @@ sealed partial class Overlay : Control
 	/// The card the player takes (its index as on screen: an offer, a shop card, the pack, the pact, a door, a slot to
 	/// replace) flies to <paramref name="to"/>; call before the core changes, while the card is still on screen.
 	/// </summary>
-	public void Take(int index, Vector2? to, string cue = "take")
+	public void Take(int index, Vector2? to)
 	{
 		if (offers.GetChildren().OfType<OfferCard>().FirstOrDefault(c => c.Index == index) is not { } card)
 			return;
 		var rest = card.Modulate;
 		Ghosts([card]);
 		card.Modulate = rest;
-		s.Flow.Pick(card, to, cue);
+		s.Flow.Pick(card, to);
 	}
 
 	/// <summary>The bar slot a spell on offer would fill, or -1: none on offer, or the bar is full.</summary>
