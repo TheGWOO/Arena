@@ -7,8 +7,9 @@
 > pushes and impacts; finite fights; shown intents; modifier layers), read as a direction, not as fixed. (The
 > foundations live on the branch `claude/design-foundations-66cdbd` until merged; links to them resolve after that.)
 >
-> A playable mock-up of the three directions, with sound (made before the choice): [docs/art/mockup.html](../art/mockup.html) (open it in a
-> browser; no install, no network).
+> A playable mock-up of the chosen direction, with its [pillars](#pillars), its musical theme and its shader kit:
+> [docs/art/mockup.html](../art/mockup.html) (open it in a browser; no install, no network). The earlier mock-up that
+> compared the three directions is in the git history (commit `c572394`).
 
 ## In short
 
@@ -23,6 +24,9 @@
   pixels), not detailed characters. "Signal" (abstract neon geometry) was the third option.
 - **Information hierarchy** (the owner's requirement): a clean first glance, details on hover and in a sub-menu,
   fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
+- **Pillars** (*proposed*): a pocket arena at night; **two tempos** (cosy at rest, galvanizing in the chain), **tiny
+  toys, big light** (minimal assets, shaders do the work), **everything answers**, **the number is the hero**
+  ([Pillars](#pillars)).
 - **The first step** for the next prototype costs no art: a cast sequencer whose total swells hit after hit, a hit
   kit (flash, hit-stop, shake), sliding pushes with impacts, a strict reading layer for intents and facing, about
   fifteen free sounds, a pixel font and hand-made placeholder figurines. **Decided: no paid generation while
@@ -31,6 +35,7 @@
 
 ## How to read this
 
+0. [Pillars](#pillars): the frame and four intentions that every part leans on.
 1. [What the player must feel](#1-what-the-player-must-feel-and-where-it-is-carried): the moments that carry it, and
    where abstraction is enough.
 2. [Three directions](#2-three-directions), compared; the owner chose Figurines.
@@ -38,6 +43,46 @@
    information hierarchy and type, screen feel and timing, sound and music, the AI production pipeline, the risks.
 4. [The first step](#4-the-first-step-for-the-next-prototype), ranked by impact per effort.
 5. [Open questions](#5-open-questions-for-the-owner) and the [decision log](#decision-log).
+
+---
+
+## Pillars
+
+*Proposed* (2026-12-20). The owner asked for strong intentions: macro pillars that feed every part of the game, art,
+sound, interface and feel alike. The owner's words, paraphrased: Balatro is very simple but very cool, galvanizing and cosy
+at the same time; you want to stay in it and enjoy its music, though the music is simple; its assets are simplistic,
+but shader effects make them work, readable and alive, with what's needed in the right places.
+
+**The frame: a pocket arena at night.** A small stone pit lit by four braziers, smoke drifting overhead, a crowd heard
+more than seen. At rest it is a warm, quiet place to think; when a chain goes off, the fire leaps and the crowd roars.
+The frame explains the figurines (the pit's fighters, as toys), the warm light on a dark palette, the music heard as
+if from the next room, and the game's name. It is deliberately not a game table: the owner chose the figurines for
+looking less like a board game.
+
+1. **Two tempos: cosy at rest, galvanizing in the chain.** One value, the **heat**, climbs with each hit of a cast and
+   falls back over a few seconds after it. Everything reads it: the smoke's speed and colour, the braziers' light, the
+   embers, the music's filter and drums, the crowd, the total's flames. Planning is calm and unhurried; resolving is a
+   crescendo; then the arena settles. The contrast is the reward.
+2. **Tiny toys, big light.** The assets stay minimal: 12×16 figurines, flat tiles, simple vector icons, a 5×7 font
+   for numbers. Life comes from light and motion, put on by shaders: a swirling dithered background, flickering light,
+   a jelly wobble, a burning dissolve, foil glints, scanlines ([the shader kit](#35-screen-feel-vfx-and-timing)). When
+   something looks poor, add light or motion, never detail.
+3. **Everything answers.** Every element reacts to the pointer and to the game: figurines rise when hovered and wobble
+   when hit, relics jiggle when they fire, spells slide out of the hand, foil passes over what matters. The sounds are
+   toy foley (wood, felt, resin) and a glockenspiel for numbers. Nothing on screen is inert.
+4. **The number is the hero.** The cast's total is the largest thing on screen, the only thing that burns, and the
+   music, the crowd and the light follow it. Everything else stays quieter so it can be loud. It is never shown before
+   the cast (decided).
+
+Under all four, a constraint rather than a pillar: **readability first.** One colour, one meaning; every piece of
+information in a fixed home; no effect may hide an intent, a back or a number.
+
+| Pillar | Visual | Sound | Interface | Feel |
+|--------|--------|-------|-----------|------|
+| Two tempos | Smoke slow and cool, then fast and red; light and embers rise | A muffled loop, then the filter opens, drums enter, the crowd swells | The cast box shows "?", then wakes and burns | Calm planning, accelerating hits, then the arena settles |
+| Tiny toys, big light | Minimal sprites carried by the shader kit | Few, simple sounds in one key | Pixel frames, one number font | Effects carry the weight, not animation frames |
+| Everything answers | Hover lift, wobble, jiggle, foil | Toy foley on every touch | A hover state on every item | Squash, hit-stop, shake |
+| The number is the hero | Its size, glow and flames | A rising note per hit in the music's key, a chord and a cheer at the end | The biggest element, always in the same place | Count-up bumps, the final stamp |
 
 ---
 
@@ -291,8 +336,8 @@ the feel kit and its timing, the semantic colours, and the rule that Godot draws
 
 - **Resolution.** The board renders in a `SubViewport` at **480×270**, scaled ×4 to 1920×1080 with nearest filtering
   (the project already uses a 1920×1080 canvas with the `canvas_items` stretch mode, so the UI stays full resolution
-  around it). Cells are **32×32** pixels: a 7×7 board is 224 pixels high and fits with room for the base rims; 8×8
-  (256) still fits.
+  around it). Cells are about **28×28** pixels: a 7×7 board is 196 pixels high, with room above and below for the
+  fight's name and the rim. (The mock-up, at 1280×720, uses the same ×4 on a 320×180 stage with 19-pixel cells.)
 - **Figurines: small and minimalist** (decided, 2026-12-20). About **12×16 pixels**, as in the first mock-up: a
   silhouette, a few colours, a one-pixel outline, a weapon or a horn that tells the type apart. They stand inside
   their cell, about half its height, so they hide nothing behind them. Bosses a little larger (about 16×22). The
@@ -368,7 +413,7 @@ are always on screen, everything looks alike, and the hierarchy is not obvious.
 
 | Tier | What it holds | How it shows |
 |------|---------------|--------------|
-| **1. The glance** (always visible) | The board: units, intents with their damage and order, backs, HP plates. The hero's HP, AP and MP. The turn and the escalation counter. During a cast: the cast's swelling total. | Large, high contrast, in fixed places |
+| **1. The glance** (always visible) | The board: units, intents with their damage and order, backs, HP plates. The hero's HP, AP and MP. The turn and the escalation counter. The queue of the enemies' actions. During a cast: the cast's swelling total. | Large, high contrast, in fixed places |
 | **2. On hover** | A relic's line of text; a spell's cost, shape and numbers; an enemy's quirk and exact intent; a figure's name and level; a cell's effect; what a status does. | One tooltip, one or two lines, appearing at once next to the pointer; the hovered thing is highlighted on the board |
 | **3. On demand** | The figures and their levels (Arena's equivalent of Balatro's hands table), the full relic list, the run (stage, the boss's sentence, the doors), the fight's par, the run's stats. | One "run" panel opened by a key or a button, closed by the same; it pauses nothing and never opens by itself |
 
@@ -376,8 +421,11 @@ are always on screen, everything looks alike, and the hierarchy is not obvious.
 
 1. **The board is the focal point;** everything else frames it. During a cast, the focus moves to the hits on the
    board and the swelling total, then returns.
-2. **Fixed homes, learned once:** HP, AP and MP top left; turn, escalation and par top right; relics top centre;
-   spells bottom; the cast meter on the right. Nothing moves between fights.
+2. **Fixed homes, learned once, and no empty half** (the mock-up's layout): a **left column** holds the run's
+   progress, the cast (its spell and its one total), the hero (HP, AP, MP) and the turn; the **board** sits in the
+   centre under the fight's name; the **right column** holds the relics on top, the hand of spells, and the queue of
+   what comes next (the enemies in their order, their damage, and the damage that will reach the hero). The screen is
+   used edge to edge. Nothing moves between fights.
 3. **Icons on screen, words on hover:** relics show only their icon in the bar, spells their icon and AP cost; their
    text is tier 2.
 4. **The cast meter sleeps when idle:** small and dim while planning; when a spell is selected it shows only the
@@ -398,6 +446,8 @@ are always on screen, everything looks alike, and the hierarchy is not obvious.
 - **Panels:** dark purple with a pixel border, drawn with `StyleBoxFlat` or a 9-patch, no painted textures.
 - **Text stays short:** relic lines under about 15 words; keywords coloured by role (Base teal, Mult and figures gold,
   threats red).
+- **In the mock-up,** every number is drawn in a hand-made 5×7 bitmap font and words in a condensed sans: numbers
+  belong to the pixel world, words stay easy to read. Worth keeping if the pixel typeface above tires the eye.
 - **No tutorial screens:** on the first fights the figure's name appears in the pop-up ("De dos", "Contre un mur",
   "En ligne").
 
@@ -462,12 +512,28 @@ music cue. The "window" moment: its shield cracks with the heaviest impact of th
 
 **Speed controls.** Hold to fast-forward ×3; click to skip to the end; later, a "fast" default.
 
+**The shader kit** (*proposed*; all in the mock-up, each a small `canvas_item` shader or a particle node in Godot).
+These carry pillar 2: simple assets, alive through light and motion.
+
+| Effect | What it does | Where |
+|--------|--------------|-------|
+| Smoke swirl | A domain-warped swirl, ordered-dithered to four tones; its speed and warmth follow the heat | The background |
+| Brazier light | Additive pools of warm light with a noise flicker, stronger with the heat | Around the board |
+| Embers | Single pixels rising and swaying from the braziers; many more during a chain and on a defeat | The arena |
+| Marching dither | The dither of intent and reach cells crawls slowly | Intents, the preview |
+| Flash | The sprite drawn white for about 70 ms | Every hit |
+| Jelly wobble | The sprite's rows slide on a sine that dies out in half a second | After a hit |
+| Burning dissolve | Pixels vanish by noise, each lit pale then orange just before it goes | A defeat |
+| Foil | A light band sweeps across, clipped to the item | The relics in turn, the selected spell |
+| Flames | Chunky pixels rise from the total's box, more and hotter with the heat | The total |
+| Screen | Scanlines on the pixel grid and a vignette | The whole screen |
+
 ### 3.6 Sound and music
 
 *Proposed,* to confirm by ear against the mock-up. The figurines are toys on a table, so the proposal is a
-**hybrid**: physical toy foley for the board (wooden and resin figurines knocking, bases sliding), and a
-**chiptune-tinged** musical layer for numbers, UI and music, which ties the sound to the pixel art. The mock-up's
-Figurines sound is the pure chiptune end of it; its Jetons sound is the pure foley end.
+**hybrid**: physical toy foley for the board (wooden and resin figurines knocking, bases sliding), and a warm
+musical layer for numbers, UI and music: a glockenspiel for the numbers, soft keys, a round bass, with a touch of
+chiptune in the lead. The current mock-up plays this hybrid.
 
 | Sound | Character | When |
 |-------|-----------|------|
@@ -476,9 +542,9 @@ Figurines sound is the pure chiptune end of it; its Jetons sound is the pure fol
 | Hit, light / heavy | a whoosh and a knock; heavy adds a low thud | A spell's hit, by tier |
 | Slide | a short scrape of a base on the board | Pushes |
 | Impact | a hard crack and a crunchy, bit-crushed thud | Into a wall, an obstacle or a unit |
-| Mult step | a bright square-wave note, one step up a **pentatonic** scale per contribution | Each +Mult |
-| ×Mult | a quick three-note arpeggio | Each ×Mult |
-| Stamp | a low thump with a chord in the music's key | The total |
+| Hit note | a glockenspiel note, one step up a **pentatonic** scale in the music's key per hit of the chain | Each hit |
+| Big hit | the note with its fifth and a shimmer | A ×Mult, a total crossing 100 |
+| Stamp | a low thump, a rising glockenspiel run and a crowd cheer | The end of the chain |
 | Kill | a figurine falling over and a falling three-note blip | A defeat |
 | Hero hurt | a dull, muffled hit | Damage taken |
 | Enemy beat | a drum tick per strike | The enemy phase |
@@ -491,10 +557,21 @@ Figurines sound is the pure chiptune end of it; its Jetons sound is the pure fol
 - **Variation without assets:** `AudioStreamRandomizer` for pitch and volume on repeated sounds.
 - **Mixing:** an SFX bus with a compressor; the music ducks briefly under stamps and impacts (a compressor's sidechain).
 
-**Music direction.** Lo-fi and warm rather than frantic 8-bit: soft chip leads and arpeggios over real or sampled
-percussion and a round bass, about 90 BPM, loops of one to two minutes. Two layers that crossfade (calm while
-planning, a percussion layer once the escalation starts), a separate boss cue, a stripped-down shop version.
-Original in every note; no imitation of Balatro's psychedelic organ loop.
+**The theme** (*proposed*, playing in the mock-up). Warm and simple, made to be heard for hours:
+
+- **A four-bar loop at 92 BPM in D minor:** Dm9, B♭maj9, Gm9, Asus; soft electric-piano chords, a round triangle
+  bass that lopes, a swung shaker. Every other pass, a short **motif** on a soft lead (A–C–D–C, G–F–G, A–C–D–F–D,
+  C–A). The motif is the game's signature: faster for a victory, slower and sparser for the shop, darker for a boss.
+- **Two tempos in the music itself:** the loop plays through a low-pass filter tied to the heat. At rest it is
+  muffled, as if from the next room; during a chain the filter opens, the kick doubles, a backbeat and hi-hats come
+  in; then it closes again. One loop, two moods, no crossfade needed.
+- **The crowd:** a murmur of filtered noise that swells with the heat and cheers at the stamp; silent at rest.
+- **Everything in one key:** each hit's note is in the loop's scale (D minor pentatonic), so a chain plays over the
+  music instead of against it.
+- **In Godot:** the loop as stems in an `AudioStreamInteractive` or synced players; an `AudioEffectLowPassFilter` on
+  the music bus whose cutoff follows the heat; the crowd as a looping stream whose volume follows it. The shipped
+  music is composed for real on this plan; the mock-up's synthesis only sketches it. Original in every note; no
+  imitation of any other game's music.
 
 ### 3.7 The AI production pipeline
 
@@ -586,9 +663,10 @@ Ranked by impact per effort:
 | 8 | **The pixel font** (MSDF) and the palette applied to the UI | Medium | Low | Free |
 | 9 | **The information hierarchy**: fixed homes, tooltips for relics, spells and enemies, the run panel with the figures' levels, the idle cast meter | High: a clean first glance | Medium | None |
 | 10 | **Speed controls** (hold to fast-forward, click to skip) and the kill, hero-hurt and board-cleared set-pieces | Medium | Low | None |
-| 11 | **One music loop**, calm layer only | Low to medium | Low | Free: hand-made or procedural |
+| 11 | **The theme loop and the heat**: the loop with its heat-driven filter and drums, the crowd bed, every effect reading one heat value | High: the two tempos | Low | Free: hand-made or procedural |
+| 12 | **The shader kit** of 3.5: smoke swirl, brazier light, embers, wobble, dissolve, foil, flames, scanlines | High: the polish | Low to medium | None |
 
-Not now: the boss set-piece (until a boss is built), statuses, the shop's look, the tension music layer.
+Not now: the boss set-piece (until a boss is built), statuses, the shop's look, the motif's variations.
 
 ---
 
@@ -599,14 +677,19 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
 
 1. **Q1. The view:** a flat floor seen from above with standing figurines (as in the mock-up), or a true isometric
    board? *Recommendation: the flat floor; isometric makes every rule harder to draw and to read.*
-2. **Q2. The resolution:** 480×270 scaled ×4, 32-pixel cells, figurines about 24×36? *Recommendation: yes; the style
-   test will show whether figurines need to be larger.*
-3. **Q3. The feel kit in the next prototype** (items 1 to 10 of section 4), although the foundations put art out of
+2. **Q2. The resolution:** 480×270 scaled ×4, cells of about 28 pixels, figurines 12×16 (decided)? *Recommendation:
+   yes, as in the mock-up.*
+3. **Q3. The feel kit in the next prototype** (items 1 to 12 of section 4), although the foundations put art out of
    scope? *Recommendation: yes; it costs no paid assets and tests the hook.*
 4. **Q4. The semantic colours:** gold for the player's opportunities and Mult, red for threats, teal for Base?
    *Recommendation: yes; it frees red for danger.*
-5. **Q5. The sound:** the hybrid of toy foley and chiptune-tinged music, or pure chiptune as in the mock-up's
-   Figurines? *Recommendation: the hybrid; to judge by ear once the first sounds are in the game.*
+5. **Q5. The sound:** the hybrid of toy foley and warm music, as in the current mock-up? *Recommendation: yes; to
+   judge by ear once the first sounds are in the game.*
+6. **Q6. The pillars and the frame:** the pocket arena at night and its four pillars (two tempos, tiny toys and big
+   light, everything answers, the number is the hero)? *Recommendation: yes; they come from the owner's own reading
+   of what makes Balatro work, and they already decide most details above.*
+7. **Q7. The theme:** the four-bar loop in D minor with its motif, filtered at rest and opened by the chain?
+   *Recommendation: yes as a direction; the real music is composed later on the same plan.*
 
 ---
 
