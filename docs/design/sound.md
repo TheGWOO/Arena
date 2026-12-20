@@ -36,7 +36,7 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 |------|------|---------|--------|
 | Calm | Planning | Low-pass 1.6 kHz, a faint tape wow | As the form plays them |
 | Heat (overlay, 0–1) | A cast's chain | Low-pass opens to 9 kHz | Tambourine, doubled drum, lute an octave down |
-| Breath (transient) | A tier 3–4 hit, an impact, an explosion | Low-pass dips, music ducks; tier 4: tape pitch dips about a semitone and returns | — |
+| Breath (transient) | A tier 3–4 hit, an impact, an explosion | Low-pass dips, music ducks (its pitch never bends: a bent tape under in-tune notes sounds out of tune) | — |
 | Stamp (transient) | The end of a cast | The music ducks under the stamp and swells back | — |
 | Growl | The enemy beat | Darker, saturated | — |
 | Danger (overlay, 0–1) | HP at 35 % and below | Darker, deeper tape wow, a little bit-crush | Heartbeat on the pulse, no lead |
@@ -61,9 +61,11 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   - A figure adds a soft second mallet note; a kill is an accent (a harder knock, a crack, the topple), never a tier.
 - **Stamp by the turn's tier** (its total over the fight's enemy HP): the strum's richness, the sub thump and the duck;
   the bell run from tier 2 (50 %).
-- **Victory** (`victory`, about 1.3 s, under the picture): a deep thump, a D major strum (the theme's minor turned
-  bright), the theme's first four notes on bells, a second strum, the music held then lifted wide open. Then `gain`
-  per token flying to the gold (a coin and a rising major arpeggio) and `gold` when they land.
+- **Victory** (`victory`, about 1.3 s, under the picture; owner, 2026-12-20: the first try was "more unpleasant than
+  satisfying" and clashed with the chill theme): a soft felt thump now; then, on the music's pulse, a slow roll of
+  the tonic with Dorian's bright sixth (D F A B E) and the theme's opening (A, D, E) on soft bells, an eighth apart,
+  the last held, while the music blooms open. Then `gain` per token (a soft coin, one step up the chord on the music
+  box) and `gold` when they land.
 - **Tableau change:** `cover` / `reveal` (n = rows) play a stone clack per row of the tiles' wave, rising then falling,
   while the music slows and darkens like a tape, then comes back; `figure_drop` per figurine, the hero last (n = 1)
   with the band's downbeat.
@@ -78,6 +80,19 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   slot) / `deselect`, `door`, `shop` (a door bell). The visual kit's names `piece_up`, `piece_down`, `tiles_out`,
   `tiles_in` play `deal`, `leave`, `cover`, `reveal`. `warn` (n = 1 if lethal): the turn ends on a cell in danger, louder if the danger reaches the hero's HP; never on
   hover (the board shows danger; a sound per cell would be the next « ding »).
+
+### Layering
+
+Owner, 2026-12-20: transitions and overlaps must sound natural. **Prototype defaults:**
+
+- **Three buses:** the music; the foley (dry, close, on the table); the effects' tones (lute, bells, mallets, music
+  box), which sit in the music's own room so they sound played with it, not pasted on it.
+- **The music makes room:** a sidechain follows the effects and lowers the music by up to about 4 dB under them,
+  with a fast attack and a 0.3 s release, on top of the stamp's and breath's ducks.
+- **In tune, in time:** every tone comes from the chord the music is playing; the music's pitch never bends under an
+  effect; a musical flourish (the victory, a record's motif) waits for the theme's next eighth, while its impact
+  sounds at once.
+- **No pile-ups:** the same cue repeated within 120 ms plays softer each time (down to 40 %).
 
 ## Data
 
