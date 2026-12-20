@@ -25,12 +25,12 @@
 <body>
 <header>
 	<h1>Arena · maquette de direction artistique et de ressenti</h1>
-	<p class="sub">Le même sort joué dans les trois directions de <code>docs/design/art-direction.md</code>. Proposition,
-		rien n'est décidé. Les emblèmes et les figurines sont des formes faites à la main, provisoires : aucune image
+	<p class="sub">Le même sort joué dans les trois directions de <code>docs/design/art-direction.md</code>. Direction retenue par
+		le propriétaire le 2026-12-20 : B, Figurines ; le reste est une proposition. Les emblèmes et les figurines sont des formes faites à la main, provisoires : aucune image
 		générée.</p>
 	<div class="bar">
-		<button data-skin="jetons" class="on">A. Jetons (recommandé)</button>
-		<button data-skin="figurines">B. Figurines</button>
+		<button data-skin="jetons">A. Jetons</button>
+		<button data-skin="figurines" class="on">B. Figurines (retenue)</button>
 		<button data-skin="signal">C. Signal</button>
 		<span class="sep"></span>
 		<button id="play" class="play">▶ Jouer le sort (Espace)</button>
@@ -57,7 +57,7 @@ const low = document.createElement("canvas");
 low.width = Math.ceil(W / 3); low.height = H / 3;
 const lctx = low.getContext("2d");
 
-let skin = "jetons", speed = 1, soundOn = true, playing = false, skipping = false;
+let skin = "figurines", speed = 1, soundOn = true, playing = false, skipping = false;
 
 const CAPTIONS = {
 	jetons: "<b>A. Jetons.</b> Des pièces rondes vues de dessus sur une dalle. La jante porte les règles (encoche = orientation, quart doré = le dos, plaque = PV), l'emblème porte l'identité. Ce qui est rond se pousse, ce qui est carré reste. Son tactile : pièces qui claquent sur la pierre, cloches pour le Mult.",

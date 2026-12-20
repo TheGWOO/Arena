@@ -1,13 +1,13 @@
-# Art direction and game feel (proposal)
+# Art direction and game feel
 
-> Status: **proposal, not decided** (2026-12-20). Claude's proposal for the look, the sound and the feel of Arena,
-> written for the owner to judge. **Nothing here is decided until the owner agrees;** agreed points move to the
-> [decision log](#decision-log) at the end. Every number is a *prototype default*. The game's rules it builds on are
+> Status: **direction decided, details proposed** (2026-12-20). The owner chose direction B, **Figurines**, after
+> playing the mock-up; the details of how to carry it out ([section 3](#3-the-chosen-direction-figurines)) are Claude's
+> proposals until the owner agrees, and agreed points move to the [decision log](#decision-log) at the end. Every number is a *prototype default*. The game's rules it builds on are
 > those of the [foundations](foundations.md) under discussion (move, then strike; Base × Mult from placement figures;
 > pushes and impacts; finite fights; shown intents; modifier layers), read as a direction, not as fixed. (The
 > foundations live on the branch `claude/design-foundations-66cdbd` until merged; links to them resolve after that.)
 >
-> A playable mock-up of the three directions, with sound: [docs/art/mockup.html](../art/mockup.html) (open it in a
+> A playable mock-up of the three directions, with sound (made before the choice): [docs/art/mockup.html](../art/mockup.html) (open it in a
 > browser; no install, no network).
 
 ## In short
@@ -16,27 +16,25 @@
   Base × Mult breakdown and the echoes. That moment carries the game's promise ("where you strike from is your poker
   hand") and it is almost entirely **procedural**: timing, numbers, sounds, shake, flashes. It deserves most of the
   artistic effort and costs no drawn assets. Everything else (terrain, menus, characters, story) can stay abstract.
-- **The recommendation: "Jetons" (tokens).** Every unit is a **round token** seen from above, like a game piece on a
-  slab: a procedural rim (facing notch, back arc, HP plate) around an **emblem**, one still image. Pushing a token into
-  another is the bowling-and-billiards fantasy the rules already have. No character animation, ever needed: pieces
-  slide, tilt, clack and shatter. One asset format (a circular emblem) covers heroes, enemies, bosses, relics and
-  spells, so one AI pipeline makes them all, and everything that must be consistent (rims, overlays, numbers) is drawn
-  by Godot, not by the AI.
-- **The alternatives:** "Figurines" (pixel-art figurines on a diorama, the path closest to Balatro and Into the
-  Breach) and "Signal" (abstract neon geometry, all shaders and synths). Both are viable; Jetons reads best on a small
-  grid, carries the push fantasy, and uses AI where it is strongest.
+- **Claude recommended "Jetons"** (round tokens seen from above, an emblem framed by a rim that carries the rules).
+- **Decided: "Figurines"** (pixel-art figurines on bases on a small diorama board, no frame-by-frame animation),
+  because it feels less abstract and less like a board game. The base under each figurine keeps the Jetons' best idea:
+  Godot draws the rules on it (facing, back, HP); the AI paints only the figurine, with Retro Diffusion. "Signal"
+  (abstract neon geometry) was the third option.
+- **Information hierarchy** (the owner's requirement): a clean first glance, details on hover and in a sub-menu,
+  fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
 - **The first step** for the next prototype costs no art: a cast sequencer that plays the breakdown in time, a hit
   kit (flash, hit-stop, shake), sliding pushes with impacts, a strict reading layer for intents and facing, about
-  fifteen free sounds and two free fonts. AI emblems come after a small style test, with the owner's go-ahead before
-  any paid generation.
+  fifteen free sounds, a pixel font and hand-made placeholder figurines. Generated figurines come after a small style
+  test (about one dollar), with the owner's go-ahead before any paid generation.
 
 ## How to read this
 
 1. [What the player must feel](#1-what-the-player-must-feel-and-where-it-is-carried): the moments that carry it, and
    where abstraction is enough.
-2. [Three directions](#2-three-directions), compared, with a recommendation.
-3. [The recommended direction in detail](#3-the-recommended-direction-jetons): palette and shapes, reading the board,
-   UI and type, screen feel and timing, sound and music, the AI production pipeline.
+2. [Three directions](#2-three-directions), compared; the owner chose Figurines.
+3. [The chosen direction in detail](#3-the-chosen-direction-figurines): resolution and palette, reading the board,
+   information hierarchy and type, screen feel and timing, sound and music, the AI production pipeline, the risks.
 4. [The first step](#4-the-first-step-for-the-next-prototype), ranked by impact per effort.
 5. [Open questions](#5-open-questions-for-the-owner) and the [decision log](#decision-log).
 
@@ -73,13 +71,13 @@ Each moment gets one of three treatments: **invest** (craft and tune it, it carr
 | **A chain of echoes** (pierce, explosion, chained impacts) | 1, 2 | Procedural juice | The same kit, sequenced with rising pitch, each echo a beat. |
 | **A relic firing** | 4, 6 | Procedural juice | The relic shakes and rings at the moment it adds its number (Balatro's lesson: learn by watching). |
 | **Threats: intents, order, facing, backs** | 3 | **Invest in design**, abstraction in art | Hatched danger cells, a number, an order badge, a notch and a lit back arc. Shapes and colours, not illustrations. |
-| **Kill and board cleared** | 5 | Procedural juice | A token cracks and sinks; a short sting; a one-line toast. |
+| **Kill and board cleared** | 5 | Procedural juice | A figurine tips over and sinks; a short sting; a one-line toast. |
 | **The hero hurt, low HP** | 5 | Procedural juice | A dull hit, a red edge, a heartbeat under 3 HP. |
-| **The boss** | 5 | Small investment | A larger emblem, a double rim, its own music cue, the "window opens" set-piece (its shield cracks). |
+| **The boss** | 5 | Small investment | A larger figurine, a double gold base, its own music cue, the "window opens" set-piece (its shield cracks). |
 | **The enemy beat** | 3 | Procedural juice | One short, readable beat; the order shown; never a turn to watch. |
-| **Units' identity** | 3, 6 | Small investment | One still emblem per unit type. The only real drawn assets. |
-| Terrain, obstacles, walls | 3 | Abstraction | Flat cells, square blocks, a bevelled rim. Shader noise for texture. |
-| Shop, doors, menus | | Abstraction | Panels, emblems, short text. |
+| **Units' identity** | 3, 6 | Small investment | One still figurine sprite per unit type. The only real drawn assets. |
+| Terrain, obstacles, walls | 3 | Abstraction | Flat pixel cells, rocks, a raised rim. |
+| Shop, doors, menus | | Abstraction | Panels, icons, short text, details on hover (see [3.4](#34-information-hierarchy-ui-and-typography)). |
 | Character animation, portraits, cutscenes, story | | **None** | Not needed by any moment above. |
 
 **The principle:** artistic effort follows the [resolution order of a cast](foundations.md#34-how-modifiers-insert-stack-and-combine).
@@ -106,7 +104,9 @@ Each direction is a whole: visual, audio and feel together. All three share the 
 The [mock-up](../art/mockup.html) plays the same cast in the three directions, with sound, so they can be compared
 side by side.
 
-### 2.1 A. "Jetons": tokens on a slab *(recommended)*
+### 2.1 A. "Jetons": tokens on a slab
+
+*Claude's recommendation; not chosen.*
 
 **The look.** Seen from straight above, the board is a dark stone slab cut into cells, with a bevelled rim (the
 walls). Every unit is a **round token** with a metal rim and an enamel face carrying an **emblem**: a bold, flat
@@ -164,6 +164,8 @@ in the same pipeline. Sound from free CC0 packs and generators; one or two music
   settles it before volume.
 
 ### 2.2 B. "Figurines": pixel-art figurines on a diorama
+
+**Chosen by the owner (2026-12-20).** Section 3 details it.
 
 **The look.** Low-resolution pixel art (an internal canvas of about 480×270, scaled up pixel-perfect), a slight
 three-quarter view. Units are **painted figurines on round bases**: one still sprite each, 32 to 48 pixels tall. They
@@ -230,7 +232,7 @@ generative sound), *Thomas Was Alone* (identity from plain shapes).
 - **It underuses AI** for images, which the owner wants to use fully.
 - **"Programmer art."** Without exceptional polish it reads as unfinished; reaching *Tetris Effect*'s level is costly.
 
-### 2.4 Comparison and recommendation
+### 2.4 Comparison, recommendation and choice
 
 | | A. Jetons | B. Figurines | C. Signal |
 |---|---|---|---|
@@ -241,52 +243,74 @@ generative sound), *Thomas Was Alone* (identity from plain shapes).
 | AI leverage | ★★★ one format, hidden flaws | ★★★ installed tool, cleanup | ★ little use |
 | Asset cost | Low | Medium | Lowest |
 | Originality | ★★ depends on the emblem style | ★ crowded, close to Balatro | ★★ |
-| Usable in the next prototype at zero cost | Yes (glyph tokens) | No (needs sprites) | Yes |
+| Usable in the next prototype at zero cost | Yes (glyph tokens) | Yes (hand-made placeholder sprites) | Yes |
 
-**Recommendation: A, Jetons.** It is the only direction where the look *is* the core mechanic (pieces pushed into
+**Claude's recommendation was A, Jetons.** It is the only direction where the look *is* the core mechanic (pieces pushed into
 each other), it reads best on a small grid, and it turns the AI's job into the one thing AI does well. C's procedural
 juice is part of it anyway, so the next prototype starts as "Signal with round tokens" and gains emblems once their
 style is tested. B stays an upgrade path for embodiment: the same emblems can later stand on bases as figurines if the
 owner misses characters.
 
-A sub-choice inside A, for the owner (see [Q2](#5-open-questions-for-the-owner)): the emblems' rendering. **Flat
-enamel** (bold outlines, flat colours; recommended: crisp at small sizes, AI-friendly, even vectorisable), **pixel**
-(Retro Diffusion; a retro charm, the pixel grid fights with smooth tokens), or **painted** (rich, but the hardest to
-keep consistent).
+**The owner's choice (2026-12-20): B, Figurines.** Having played the three, the owner found the figurines less abstract
+and less like a board game, which answers the main risk listed for Jetons. Section 3 carries the choice out and keeps
+from Jetons what served the rules: the base drawn by Godot replaces the rim, and its risks are answered in
+[3.8](#38-the-directions-risks-and-their-answers).
 
 ---
 
-## 3. The recommended direction: Jetons
+## 3. The chosen direction: Figurines
+
+**Decided (owner, 2026-12-20): direction B, Figurines.** After playing the mock-up, the owner chose it over the
+recommended Jetons: it feels less abstract and less like a board game. Everything in this section below that line is
+Claude's *proposal* for how to carry it out, to confirm point by point; numbers are *prototype defaults*.
+
+What the choice keeps from the rest of this document: the moments of [section 1](#1-what-the-player-must-feel-and-where-it-is-carried),
+the feel kit and its timing, the semantic colours, and the rule that Godot draws everything that carries the rules.
 
 ### 3.1 Principles
 
-1. **Round moves, square stays.** Every unit that can be pushed is a round token; obstacles and walls are square. The
-   player learns what can move from the shape alone.
-2. **Gold is yours, red is theirs.** Gold marks the player's opportunities: reach, the cast preview, an enemy's back,
-   the figures, Mult. Red marks threats: intent cells, damage to the hero. Nothing else uses these two colours.
-3. **The rules are drawn by Godot, the identity by the AI.** Rims, notches, back arcs, HP plates, intents, numbers and
-   UI are procedural and identical everywhere. The AI only paints the emblem in the middle.
-4. **The emblem never rotates.** A token turns to face its intent, but only its rim (notch and back arc) turns; the
-   emblem stays upright and readable.
-5. **Weight before beauty.** Every motion has an anticipation, a travel and a stop; every stop has a sound.
-6. **One beat, one thing.** During a resolution, only one number or event happens per beat, in the order of the rules.
+1. **The base carries the rules, the figurine carries the identity.** Each unit stands on a round base drawn by Godot:
+   the facing notch, the gold back arc and the HP plate live on the base. The AI paints only the figurine standing on
+   it. (The Jetons' best idea, kept: the rim became the base.)
+2. **A figurine never animates frame by frame.** It hops, leans, squashes, flashes, slides and falls over, all by code.
+   Bases are what make a still figurine read as a toy, not as a budget limit.
+3. **Two facings for the sprite, four for the rules.** A figurine looks left or right (the same sprite, mirrored); the
+   real facing, in four directions, is the notch on its base. One sprite per unit type, never four.
+4. **The floor is flat, the figurines stand.** Cells are seen from straight above, with no perspective; figurines
+   stand up on them, slightly taller than a cell. The grid stays a diagram; the units get bodies.
+5. **Gold is yours, red is theirs.** Gold marks the player's opportunities (reach, the cast preview, an enemy's back,
+   the figures, Mult); red marks threats (intent cells, damage to the hero). Nothing else uses these two colours.
+6. **Pixels for the world, crisp for the numbers.** The board and its figurines are low-resolution pixel art; numbers,
+   pop-ups and UI are drawn at full resolution on top, in a pixel-style font, so the big numbers keep their punch.
+7. **Weight before beauty; one beat, one thing.** Every motion has an anticipation, a travel and a stop, and every
+   stop a sound; during a resolution, one number or event per beat, in the order of the rules.
 
-### 3.2 Palette and shapes
+### 3.2 Resolution, view and palette
 
-A small semantic palette (*prototype defaults*; hex values for 1080p screens).
+- **Resolution.** The board renders in a `SubViewport` at **480×270**, scaled ×4 to 1920×1080 with nearest filtering
+  (the project already uses a 1920×1080 canvas with the `canvas_items` stretch mode, so the UI stays full resolution
+  around it). Cells are **32×32** pixels: a 7×7 board is 224 pixels high and fits with room for the base rims; 8×8
+  (256) still fits.
+- **Figurines.** A sprite canvas of about **32×40** pixels, the figure about 24 pixels wide and 32 to 36 tall, its feet
+  on the cell's centre. It overlaps the cell behind it by at most about a third of a cell. Bosses: about 48 pixels
+  tall.
+- **Bases.** A pixel ellipse about 22×8 pixels under the feet, drawn by Godot: a coloured rim (brass for the hero,
+  oxblood for enemies, walnut for inert pieces, double gold for a boss), a dark top, the facing notch, the back arc.
+- **Post-process** (light, each part can be switched off): soft scanlines, a faint bloom on bright pixels, a vignette.
+  No screen curvature or heavy CRT effects: they blur the reading and are the most Balatro-like part of that look.
+- **Palette.** One fixed project palette of about 32 colours: night-blue and purple slates for the world, warm skin
+  and metal tones for figurines, plus the reserved semantic colours. Every generated sprite is remapped to it.
 
 | Role | Colour | Hex | Used for |
 |------|--------|-----|----------|
-| Ground | near-black blue | `#14161c` | Background behind the slab |
-| Slab | dark slate | `#1f232c` | The board's body |
-| Cell | slate | `#2a2f3a` / `#272b35` | Cells (a faint two-tone checker) |
-| Rim, wall | deep slate with a light bevel | `#0d0f13`, bevel `#3d4352` | The board's edge, which is a wall |
-| Obstacle | stone grey | `#4a505c` | Square blocks |
-| Brass | brass, light, dark | `#c9a45c`, `#ecd28f`, `#7a5c2b` | Rims, UI frames, relic coins |
-| Hero | ivory on deep blue | emblem `#efe3c4`, field `#24445c` | The hero's token |
-| Enemy | bone on oxblood | emblem `#e9d9c0`, field `#6e1f24` | Enemy tokens |
-| Inert piece | bone on walnut | emblem `#e9d9c0`, field `#5a4130` | Mannequins, powder kegs |
-| Boss | gold on black, double rim | `#ffb81c` on `#15151a` | The boss's token |
+| Background | night purple | `#1a1626` | Behind the board |
+| Floor | slate purples | `#342d47` / `#3b3350`, top edge `#463d5e` | Cells, a faint checker |
+| Wall rim | near black, light edge | `#120f1a`, `#4a4163` | The board's edge, which is a wall |
+| Obstacle | stone | `#6d6480`, top `#8f86a3` | Rocks and pillars |
+| Hero base | brass | `#c9a45c` | The hero's base rim |
+| Enemy base | oxblood | `#8a2b33` | Enemy base rims |
+| Inert base | walnut | `#7a5c3b` | Mannequins, powder kegs |
+| Boss base | gold, double | `#ffb81c` | The boss's base rim |
 | **Opportunity, figures, Mult** | amber gold | `#ffb81c` | Reach, preview, backs, +Mult |
 | **Threat** | hot red | `#ff4a3d` | Intent cells, damage to the hero |
 | Base | teal | `#3ec7c0` | +Base in the breakdown |
@@ -294,66 +318,96 @@ A small semantic palette (*prototype defaults*; hex values for 1080p screens).
 | Damage total | white on a dark plate | `#ffffff` | The stamped result |
 | Heal | green | `#6fcf6f` | Healing only |
 
-Colour is never the only code: danger cells are **hatched** with diagonal stripes, opportunities are **solid outlines
-or glows**, and gold and red differ strongly in lightness, which holds for the common colour-vision deficiencies.
+Colour is never the only code: danger cells are **dithered and outlined**, opportunities are **solid outlines**, and
+gold and red differ strongly in lightness.
 
 ### 3.3 Reading the board
 
-At 1080p, a 7×7 board at about 120 px per cell (as in the first prototype); a token is about 92 px across.
+- **Cells.** Flat squares with a one-pixel lighter top edge and a faint checker. The hovered cell gets a light outline.
+  Reach: a light gold dither. The cast preview: a gold outline on every cell the cast touches, the push path as a
+  dotted gold line, a gold star where an impact will happen, and the predicted damage over each target.
+- **Walls.** The board's rim is a raised dark border, so "into a wall" has a visible wall.
+- **Obstacles.** Pixel rocks or pillars, square in footprint: what stands on a base can be pushed, what has no base
+  stays.
+- **A unit.** Its base (rim colour by side; the **facing notch**, a small pointer at the front; the **back arc**, the
+  back of the rim in dim gold, lit bright gold when the hero can strike it this turn), the figurine standing on it, an
+  **HP plate** under the base (full resolution), and an **order badge** (a white square with 1, 2, 3) at the top left.
+- **Intents.** The cells an enemy will strike are dithered red and outlined, with the damage number in the first cell
+  (full resolution). An arrow shows a move or a pull. Hovering an enemy brightens its intent and dims the others; it is
+  never required.
+- **Occlusion,** the direction's known risk, handled by rules: figurines stay under about 1.3 cells tall; intent
+  outlines and numbers are drawn above the figurines; a figurine standing in front of a hovered or targeted cell fades
+  to half opacity; the floor never tilts.
+- **The hero.** Brass base, the only blue-clad figurine. Its HP lives in the HUD (about ten pips).
+- **Statuses** (later layers): small pixel icons over the figurine's head, at most two.
+- **Relics.** Small pixel plaques in five slots at the top; a relic shakes and rings when it adds to a hit.
+- **Spells.** Square pixel icons in the bar, with the AP cost in a corner.
 
-- **Cells.** Flat, a faint checker, rounded corners. The hovered cell gets a thin light outline. Reach: a soft gold
-  fill. The cast preview: a gold outline on every cell the cast touches, and the predicted damage over each target.
-- **Walls.** The board's rim is drawn raised (a bevel and a shadow), so "into a wall" has a visible wall.
-- **Obstacles.** Square blocks with a bevel and a cast shadow, taller-looking than tokens.
-- **A token.** From the outside in: a soft drop shadow (larger when lifted); the **rim** (brass for the hero, dark iron
-  for enemies, double gold for a boss); the **facing notch**, a small pointer on the rim toward the intent; the
-  **back arc**, the quarter of the rim opposite the notch, in dim gold, lit bright gold when the hero can strike it
-  this turn; the **enamel face** with the emblem; the **HP plate**, a small dark plate overlapping the bottom of the
-  rim with the HP number (enemy HP is a big number, so it is a number, not pips).
-- **Intents.** On the board, the cells an enemy will strike are hatched red, with the damage number in the first cell.
-  An arrow shows a move or a pull. On the token, an **order badge** (a white disc with 1, 2, 3) sits at the top left
-  of the rim. Hovering an enemy brightens its intent and dims the others; it is never required.
-- **The hero.** The only token with a brass rim and a blue field. Its HP lives in the HUD (about ten pips), not on the
-  board.
-- **Statuses** (later layers: marked, exposed): small icons orbiting the rim, at most two shown.
-- **Relics.** Brass coins in five slots at the top of the screen; a relic shakes and rings when it adds to a hit.
-- **Spells.** Square tiles in the bar: emblem, AP cost in a corner, a key number. Square because they do not move on
-  the board.
+### 3.4 Information hierarchy, UI and typography
 
-### 3.4 UI and typography
+**The owner's requirement (2026-12-20, on a call, paraphrased):** the screen must show little at first glance and let
+the player find every detail fast when they want it. Balatro does this: the base screen is clean, details sit in
+tooltips on hover, and a sub-menu holds the rest (its hands and their levels); the player always knows where the score
+is and where everything else lives. The first mock-up does the opposite: relic texts, a legend and three equal boxes
+are always on screen, everything looks alike, and the hierarchy is not obvious.
 
-- **Two typefaces**, both free under the SIL Open Font License, both with full French accents:
-  - **Numbers and titles:** a heavy condensed sans (for example *Barlow Condensed* ExtraBold or *Anton*), imported as an
-    MSDF font in Godot so damage numbers stay sharp at any scale.
-  - **Text:** a highly legible sans for relic and spell lines (for example *Atkinson Hyperlegible*).
-- **Layout** (1080p): the board on the left two thirds; on the right, the **cast meter** (two boxes, Base in teal and
-  Mult in gold, that count during a resolution, then the total), the spell bar below the board, relics at the top, the
-  hero's HP, AP and MP top left, the turn and the escalation counter top right.
-- **Panels** are dark slate with a one-pixel brass line, drawn with `StyleBoxFlat`, no textures.
-- **Text stays short:** relic lines under about 15 words ([foundations 5.7](foundations.md#57-the-build-modifiers)),
-  keywords coloured by their role (Base teal, Mult gold, figures gold, threats red).
-- **No tutorial screens:** the breakdown is the lesson; on the first fights, the figure's name appears in the pop-up
-  ("De dos", "Contre un mur", "En ligne") as Balatro shows "Pair".
+*Proposed,* to meet it: **three tiers of information, and fixed homes.**
+
+| Tier | What it holds | How it shows |
+|------|---------------|--------------|
+| **1. The glance** (always visible) | The board: units, intents with their damage and order, backs, HP plates. The hero's HP, AP and MP. The turn and the escalation counter. During a cast: the breakdown and the cast meter. | Large, high contrast, in fixed places |
+| **2. On hover** | A relic's line of text; a spell's cost, shape and numbers; an enemy's quirk and exact intent; a figure's name and level; a cell's effect; what a status does. | One tooltip, one or two lines, appearing at once next to the pointer; the hovered thing is highlighted on the board |
+| **3. On demand** | The figures and their levels (Arena's equivalent of Balatro's hands table), the full relic list, the run (stage, the boss's sentence, the doors), the fight's par, the run's stats. | One "run" panel opened by a key or a button, closed by the same; it pauses nothing and never opens by itself |
+
+**Visual hierarchy rules** (*proposed*):
+
+1. **The board is the focal point;** everything else frames it. During a cast, the focus moves to the breakdown over
+   the target and the cast meter, then returns.
+2. **Fixed homes, learned once:** HP, AP and MP top left; turn, escalation and par top right; relics top centre;
+   spells bottom; the cast meter on the right. Nothing moves between fights.
+3. **Icons on screen, words on hover:** relics show only their icon in the bar, spells their icon and AP cost; their
+   text is tier 2.
+4. **The cast meter sleeps when idle:** small and dim while planning; it shows the preview when a spell is selected,
+   and grows and lights up only during a resolution.
+5. **Three text sizes and two brightnesses:** big for the numbers that matter now, medium for values, small for
+   labels; labels dim, values bright. A screen with many things of equal weight is the warning sign.
+6. **No legend:** the colours teach themselves through the breakdown; the meaning of a colour is in the tooltip of
+   the thing that carries it.
+7. **The world and the interface look different:** the board is pixel art; the interface is flat panels with crisp
+   text, so a glance separates what is in play from what describes it.
+
+**Typography.**
+
+- **One pixel-style typeface** for numbers, titles and short labels, free under the SIL Open Font License with full
+  French accents (for example *Pixelify Sans*; *Silkscreen* for tiny labels), imported as an MSDF font in Godot so it
+  stays sharp at every scale of a pop-up. Tooltip and panel text may use a plain legible sans if the pixel face tires
+  the eye (for example *Atkinson Hyperlegible*).
+- **Panels:** dark purple with a pixel border, drawn with `StyleBoxFlat` or a 9-patch, no painted textures.
+- **Text stays short:** relic lines under about 15 words; keywords coloured by role (Base teal, Mult and figures gold,
+  threats red).
+- **No tutorial screens:** on the first fights the figure's name appears in the pop-up ("De dos", "Contre un mur",
+  "En ligne").
 
 ### 3.5 Screen feel: VFX and timing
 
-The feel kit, all procedural. Durations at normal speed (*prototype defaults*, to tune by playing).
+The feel kit is the same as in the comparison; only its pixel rendering changes. Durations at normal speed
+(*prototype defaults*, to tune by playing).
 
 **The cast sequencer.** A cast plays as a timeline of beats in the order of the rules:
 
 | Beat | What happens | Duration |
 |------|--------------|----------|
-| Wind-up | The hero leans 8 px toward the target | 80 ms |
-| Hit | The target flashes white, squashes; a hit sound | 60 ms flash |
+| Wind-up | The hero's figurine leans 2 pixels toward the target | 80 ms |
+| Hit | The target flashes white (a shader), squashes by one pixel; a hit sound | 60 ms flash |
 | Hit-stop | Everything freezes | 40 to 160 ms by tier (below) |
-| Breakdown | Each contribution pops over the target, one per beat: "6" in teal, "+2 De dos" in gold, "×2 relic" in violet; the relic that added it shakes; the cast meter counts | 90 ms per contribution, compressed so the whole breakdown stays under 700 ms |
+| Breakdown | Each contribution pops over the target, one per beat: "6" in teal, "+2 De dos" in gold, "×2" in violet; the relic that added it shakes; the cast meter counts | 90 ms per contribution, compressed so the whole breakdown stays under 700 ms |
 | Total | The damage is stamped on a dark plate, scale 1.6 → 1.0 with overshoot; the HP plate counts down | 120 ms |
-| Push | The token slides, accelerating, 70 ms per cell | 70 ms per cell |
-| Impact | Hit-stop, shake, a crack, dust and chips; the token bounces back 8 px; the impact's own breakdown follows | as a hit |
+| Push | The figurine slides on its base, accelerating, 70 ms per cell, lifted 2 to 3 pixels | 70 ms per cell |
+| Impact | Hit-stop, shake, a crack, pixel dust and chips; a one-pixel bounce back; the impact's own breakdown follows | as a hit |
 | Echo | Each echo starts 120 ms after the previous one, one pitch step higher | 120 ms apart |
-| Kill | The token cracks, spins a quarter turn and sinks into the slab | 150 ms |
+| Kill | The figurine tips over and sinks into its base with a puff of pixels; the base fades | 150 ms |
 
-**Tiers.** Hit-stop, shake and the number's size grow with the damage's order of magnitude (*prototype defaults*):
+**Tiers.** Hit-stop, shake and the number's size grow with the damage's order of magnitude:
 
 | Tier | Damage | Hit-stop | Shake (trauma added) | Number size (1080p) |
 |------|--------|----------|----------------------|---------------------|
@@ -363,59 +417,61 @@ The feel kit, all procedural. Durations at normal speed (*prototype defaults*, t
 | 4 | 1,000 and more, or a kill | 160 ms | 0.5 | 68 px, a brief white flash of the screen's edges |
 
 **Shake** follows the trauma model (Squirrel Eiserloh's well-known talk on camera juice): trauma rises with impacts,
-decays at about 2 per second, and the offset is trauma squared × 14 px plus a rotation of trauma squared × 1.5°, from
-smooth noise. Only the board shakes, never the UI. Shake has an option to reduce or disable it.
+decays at about 2 per second; the offset is trauma squared × 14 screen pixels, **snapped to whole low-resolution
+pixels** so the pixel grid never swims; no rotation (it breaks pixel art). Only the board shakes, never the UI. An
+option reduces or disables it.
+
+**Pixel-safe motion.** Positions snap to the low-resolution grid; tilts are a one- or two-pixel skew, not a rotation;
+squash is a whole pixel. **Idle life** costs nothing: each figurine bobs one pixel on a slow, staggered rhythm.
 
 **Hit-stop** pauses the cast's timeline, not the whole engine (not `Engine.TimeScale`), so input and UI stay alive.
 
-**Movement.** A hero step: 100 ms per cell, a 4 px lift, a soft tap on landing. Every motion is eased (out for
-travel, in for pushes, back for stamps).
+**Movement.** A hero step: 100 ms per cell, a hop of 3 pixels, a soft tap on landing.
 
-**The enemy beat.** Enemies with a move slide together (150 ms); then strikes play in the shown order, 150 ms each;
+**The enemy beat.** Enemies with a move hop together (150 ms); then strikes play in the shown order, 150 ms each;
 then new intents fade in (100 ms). About 1.2 s at most for four enemies.
 
-**Danger and relief.** The hero hurt: a dull thud, a red flash on the screen's edges, the HP pip cracks. Under 3 HP, a
-slow heartbeat and a faint red vignette. Board cleared: the last kill's hit-stop is doubled, a three-note sting, then
-a one-line toast (turns against par, gold).
+**Danger and relief.** The hero hurt: a dull thud, a red flash on the screen's edges, a pip cracks. Under 3 HP, a slow
+heartbeat and a faint red vignette. Board cleared: the last kill's hit-stop doubled, a short sting, a one-line toast.
 
-**The boss.** Its token is larger in presence (a double gold rim, a slow pulse), its sentence appears once under the
-turn counter, its music cue replaces the loop. The "window" moment: when its key is met, its shield cracks with the
-heaviest impact of the game (tier 4 regardless of damage) and the board's light warms for the burst turn.
+**The boss.** A larger figurine on a double gold base, a slow pulse, its sentence under the turn counter, its own
+music cue. The "window" moment: its shield cracks with the heaviest impact of the game (tier 4 regardless of damage).
 
 **Speed controls.** Hold to fast-forward ×3; click to skip to the end; later, a "fast" default.
 
 ### 3.6 Sound and music
 
-**Sound design.** Tactile foley, as if real pieces were on a stone table, plus a musical layer for numbers.
+*Proposed,* to confirm by ear against the mock-up. The figurines are toys on a table, so the proposal is a
+**hybrid**: physical toy foley for the board (wooden and resin figurines knocking, bases sliding), and a
+**chiptune-tinged** musical layer for numbers, UI and music, which ties the sound to the pixel art. The mock-up's
+Figurines sound is the pure chiptune end of it; its Jetons sound is the pure foley end.
 
 | Sound | Character | When |
 |-------|-----------|------|
-| Tap | a light wooden or ceramic tick, pitch randomised ±5 % | Each hero step, token set down |
-| Pick | a soft lift | Selecting a spell or the hero |
-| Hit, light / heavy | a whoosh and a clack; heavy adds a low thud | A spell's hit, by tier |
-| Slide | a short scrape on stone, its length the push's | Pushes |
-| Impact | a hard crack and a thud, layered with the hit | Into a wall, an obstacle or a unit |
-| Mult step | a bell, one step up a **pentatonic** scale per contribution | Each +Mult |
-| ×Mult | a brighter bell with a shimmer | Each ×Mult |
+| Tap | a light wooden tick, pitch randomised ±5 % | Each hop, a figurine set down |
+| Pick | a soft lift, a short blip | Selecting a spell or the hero |
+| Hit, light / heavy | a whoosh and a knock; heavy adds a low thud | A spell's hit, by tier |
+| Slide | a short scrape of a base on the board | Pushes |
+| Impact | a hard crack and a crunchy, bit-crushed thud | Into a wall, an obstacle or a unit |
+| Mult step | a bright square-wave note, one step up a **pentatonic** scale per contribution | Each +Mult |
+| ×Mult | a quick three-note arpeggio | Each ×Mult |
 | Stamp | a low thump with a chord in the music's key | The total |
-| Kill | a crack and a scatter of chips | A defeat |
+| Kill | a figurine falling over and a falling three-note blip | A defeat |
 | Hero hurt | a dull, muffled hit | Damage taken |
 | Enemy beat | a drum tick per strike | The enemy phase |
 | Turn | a short two-note motif | Turn start, end turn |
-| Board cleared | a rising three-note sting | Victory |
-| Coins, UI | coins for gold and purchases, soft clicks for hover and buttons | Shop, menus |
+| Board cleared | a rising arpeggio sting | Victory |
+| Coins, UI | coin blips for gold and purchases, soft clicks for hover and buttons | Shop, menus |
 
-- **The pitch ladder** uses a pentatonic scale in the music's key, so any number of steps sounds musical and the
-  breakdown sings with the loop. Implemented with `pitch_scale = 2^(semitones / 12)` on the same sample.
-- **Variation without assets:** `AudioStreamRandomizer` for pitch and volume variation on repeated sounds.
-- **Mixing:** an SFX bus with a compressor; the music ducks briefly under stamps and impacts (a compressor's sidechain
-  in Godot).
+- **The pitch ladder** uses a pentatonic scale in the music's key, so any number of steps sounds musical; one sample
+  with `pitch_scale = 2^(semitones / 12)`.
+- **Variation without assets:** `AudioStreamRandomizer` for pitch and volume on repeated sounds.
+- **Mixing:** an SFX bus with a compressor; the music ducks briefly under stamps and impacts (a compressor's sidechain).
 
-**Music direction.** Warm, sparse, acoustic and percussive, the sound of a game played on a table at night: frame
-drum, wood blocks, plucked strings, an upright or synth bass, a low drone; about 90 BPM; loops of one to two minutes.
-Two layers that crossfade: a calm layer while planning and a percussion layer added when the escalation starts. A
-separate boss cue, a stripped-down shop version. Original in every note; no imitation of Balatro's psychedelic organ
-loop.
+**Music direction.** Lo-fi and warm rather than frantic 8-bit: soft chip leads and arpeggios over real or sampled
+percussion and a round bass, about 90 BPM, loops of one to two minutes. Two layers that crossfade (calm while
+planning, a percussion layer once the escalation starts), a separate boss cue, a stripped-down shop version.
+Original in every note; no imitation of Balatro's psychedelic organ loop.
 
 ### 3.7 The AI production pipeline
 
@@ -423,47 +479,62 @@ loop.
 
 | Asset | Made by | Why |
 |-------|---------|-----|
-| Emblems (hero, enemies, bosses, relics, spells) | AI image model, then a post-process script | The only illustrated assets; AI's strength |
-| Rims, notches, back arcs, HP plates, intents, order badges | Godot (`_Draw`, shaders) | Must be identical everywhere; they carry the rules |
-| Board, cells, walls, obstacles | Godot (shapes, shader noise for texture) | Cheap, readable, tunable |
-| Numbers, pop-ups, cast meter, UI panels | Godot (MSDF fonts, `StyleBoxFlat`) | Crisp and consistent |
-| VFX (flash, dust, chips, shine, dissolve, vignette) | Godot shaders and particles | Procedural juice |
+| Figurines (hero, enemies, bosses) | **Retro Diffusion**, then cleanup and palette remap | The only illustrated units; one still sprite each |
+| Relic and spell icons | Retro Diffusion's item style | Small square icons, the same palette |
+| Floor and obstacles | Godot (pixel shapes), or a few seamless tiles from Retro Diffusion | Cheap, readable, tunable |
+| Bases, notches, back arcs, HP plates, intents, order badges | Godot | Must be identical everywhere; they carry the rules |
+| Numbers, pop-ups, cast meter, UI panels | Godot (MSDF pixel font, `StyleBoxFlat`) | Crisp and consistent |
+| VFX (flash, dust, chips, puffs, scanlines, vignette) | Godot shaders and particles | Procedural juice |
 | Sound effects | CC0 packs and generators, AI sound effects for gaps | Cheap, consistent |
 | Music | AI music for drafts, by hand or commissioned for the final game | Licence and quality |
-| The style bible, palette, prompt template, contact sheets | Claude and the owner, by hand | Consistency |
+| The style bible, palette, prompt template, contact sheets | Claude and the owner | Consistency |
 
-**Images: the emblem pipeline.**
+**Figurines: the sprite pipeline** (with the Retro Diffusion tools installed in this environment).
 
-1. **A style bible** (one page under `docs/art/`): the palette of section 3.2 as a swatch image, line weight, the
-   composition rule (one bold silhouette, centred, filling about 70 % of the circle, facing the viewer or upward, no
-   text, plain background), and 4 to 6 approved reference emblems once they exist.
-2. **A prompt template**, the same for every subject, for example: *"flat enamel medal emblem of {subject}, bold dark
-   outlines, three to five flat colours, centred silhouette, plain white background, no text, no frame"*, plus the
-   tool's style reference images.
-3. **Generation:** four candidates per subject at 512 or 1024 px; the owner or Claude picks one.
-4. **Post-process script** (a small PowerShell or Python tool under `tools/art/`, later): remove the background, crop
-   to a circle, **remap to the palette** (so every emblem shares the exact colours), export 256 px and 128 px PNGs to
-   `game/assets/emblems/<id>.png`. Content JSON names the emblem by id.
-5. **Contact sheet:** every emblem side by side at game size, and in greyscale, to check consistency and
-   readability at a glance before accepting a batch.
-6. **At volume** (about 20 approved emblems): lock the style with the tool's custom style feature (Retro Diffusion and
-   Recraft both offer one) or a small LoRA on a local model, so later batches match.
+1. **A style bible** (one page under `docs/art/`): the palette as a swatch image, the sprite size (32×40), the pose
+   rule (standing, three-quarter view, facing right, full body, feet at the bottom centre, no base, no ground, no
+   shadow), a one-pixel dark outline, and 4 to 6 approved reference sprites once they exist.
+2. **A prompt template,** the same for every subject, following the tool's prompt rules (never "pixel art" or
+   "transparent background" in the prompt): for example *"small fantasy figurine of {subject}, standing, three-quarter
+   view facing right, full body, bold silhouette, on a plain white background, occupying about 80% of the canvas
+   height, no ground, no shadow"*, with background removal on and, once one exists, an approved sprite as the
+   reference image.
+3. **Generation:** about four candidates per subject at the target size, with **RD Lite** (fast, cheapest) for drafts
+   and **RD Core** when a sprite needs more detail or several references; the owner or Claude picks one.
+4. **Cleanup:** the tool's pixel fixing and stray-pixel cleaning, then a remap to the project palette, then a check at
+   native size and ×4. Mirroring for the left facing is done by Godot, not by generation.
+5. **Contact sheet:** every figurine side by side on the floor at game size, and in greyscale, to check consistency,
+   silhouettes and readability before accepting a batch.
+6. **Style lock at volume** (about 10 approved figurines): Retro Diffusion's user style, built from the approved set,
+   so later batches match.
 
-**Tools** (to choose with the owner; prices and licences change, check them at the time):
+**Icons:** relics and spells with the tool's item style (square, transparent icons), same palette and outline.
 
-| Need | Recommended | Alternatives |
-|------|-------------|--------------|
-| Flat emblems | **Recraft** (vector and icon styles, SVG output, custom styles from references) | A general image model (GPT image, Imagen, Midjourney, Flux) with a reference image |
-| Pixel emblems or figurines | **Retro Diffusion** (installed here; paid per image) | A pixel LoRA on a local model |
-| Sound effects | **Kenney's CC0 audio packs** (impacts, interface, casino chips and coins) and **jsfxr** (free generator) | AI sound effects (for example ElevenLabs) for specific foley; Freesound's CC0 sounds |
-| Music | **Nothing or one loop** for the prototype; AI music (for example Suno or Udio, whose commercial use depends on the plan) for drafts | A composer for the final game |
-| Fonts | **Google Fonts, SIL OFL** | |
+**Tools and costs** (from the tool's own documentation at the time of writing; check current prices before each batch):
 
-**Paid generation needs the owner's go-ahead first,** with an estimate (for example "16 candidates for 4 emblems,
-about one to two dollars").
+| Need | Tool | Price per image | Example batch |
+|------|------|-----------------|---------------|
+| Figurine drafts | Retro Diffusion **RD Lite** | about $0.05 | 30 figurines × 4 candidates ≈ $6 |
+| Detailed figurines, bosses | Retro Diffusion **RD Core** | about $0.10 | 5 bosses × 4 ≈ $2 |
+| Icons, seamless tiles | Retro Diffusion **Retro Craft** | about $0.03 | 60 icons × 4 ≈ $7 |
+| Sound effects | **Kenney's CC0 audio packs**, **jsfxr** | free | |
+| Music | nothing or one loop for the prototype; AI music (for example Suno or Udio, whose commercial use depends on the plan) for drafts | | |
+| Fonts | Google Fonts, SIL OFL | free | |
 
-**What the AI never decides:** the palette, the rims and overlays, the board, the numbers, the timing. These are the
+**Paid generation needs the owner's go-ahead first,** with an estimate for each batch.
+
+**What the AI never decides:** the palette, the bases and overlays, the board, the numbers, the timing. These are the
 game's grammar; they are written in code and data.
+
+### 3.8 The direction's risks, and their answers
+
+| Risk | Answer |
+|------|--------|
+| The most crowded look among indie roguelikes, close to Balatro's | Arena's own palette (a night-purple diorama, not a green felt), figurines on bases as the signature, no card motifs, no screen curvature, no psychedelic background |
+| Occlusion on a grid seen with standing figures | Flat floor, figurines under 1.3 cells, overlays above figurines, fading in front of the hovered cell ([3.3](#33-reading-the-board)) |
+| Still figurines read as a budget limit | The toy framing: bases, hops, tipping over; idle bob; never a half-animated limb |
+| Big numbers lose punch at low resolution | Numbers and UI on a full-resolution layer, in a pixel-style MSDF font |
+| AI sprites drift in style | One palette, one prompt template, references, contact sheets, then a style lock |
 
 ---
 
@@ -480,41 +551,46 @@ Ranked by impact per effort:
 |---|------|--------|--------|--------|
 | 1 | **The cast sequencer**: beats in the rules' order, the breakdown popping per contribution with the figure's name, the cast meter, the stamp | Very high: the game's promise | Medium (needs the core to list contributions) | None |
 | 2 | **The hit kit**: white flash shader, squash, hit-stop and shake by tier | Very high | Low | None |
-| 3 | **Pushes and impacts**: the accelerating slide, the stop, the bounce, dust | High: the board as a weapon | Low | None |
-| 4 | **The reading layer**: round tokens with rim, facing notch, gold back arc, HP plate; hatched red intents with number and order badge; gold reach and preview; square obstacles; a raised wall rim | High: clarity and speed | Medium | None (vector glyphs as placeholder emblems) |
-| 5 | **About fifteen sounds** from section 3.6, from Kenney CC0 packs and jsfxr, with the pentatonic pitch ladder | High: half of the feel | Low | Free |
-| 6 | **Two fonts** (MSDF numbers, legible text) and the palette applied to the UI | Medium | Low | Free |
-| 7 | **Speed controls**: hold to fast-forward, click to skip | Medium: protects the guardrail | Low | None |
-| 8 | **Kill, hero hurt, board cleared** set-pieces | Medium | Low | None |
-| 9 | **The emblem style test**: 4 emblems (the hero, a brute, a powder keg, the boss) in the flat enamel style, run through the pipeline, judged in game | Medium: settles identity | Low | Paid, about one to two dollars, **after the owner's go-ahead** |
-| 10 | **One music loop**, calm layer only | Low to medium | Low | Free draft or a small AI music cost, after the go-ahead |
+| 3 | **Pushes and impacts**: the accelerating slide, the stop, the bounce, pixel dust | High: the board as a weapon | Low | None |
+| 4 | **The pixel stage**: the 480×270 `SubViewport` ×4, the floor, walls and obstacles, the full-resolution overlay layer | High: the direction itself | Low | None |
+| 5 | **The reading layer**: bases with rim, facing notch, gold back arc, HP plate; dithered red intents with number and order badge; gold reach and preview | High: clarity and speed | Medium | None |
+| 6 | **Placeholder figurines**: hand-made pixel sprites like the mock-up's, one per unit type, mirrored for facing | Medium | Low | None |
+| 7 | **About fifteen sounds** from section 3.6, from Kenney CC0 packs and jsfxr, with the pentatonic pitch ladder | High: half of the feel | Low | Free |
+| 8 | **The pixel font** (MSDF) and the palette applied to the UI | Medium | Low | Free |
+| 9 | **The information hierarchy**: fixed homes, tooltips for relics, spells and enemies, the run panel with the figures' levels, the idle cast meter | High: a clean first glance | Medium | None |
+| 10 | **Speed controls** (hold to fast-forward, click to skip) and the kill, hero-hurt and board-cleared set-pieces | Medium | Low | None |
+| 11 | **The style test**: 4 figurines (the hero, a brute, a powder keg, the boss) with Retro Diffusion, 4 candidates each, run through the pipeline and judged in game | Medium: settles identity | Low | Paid, about $1 with RD Lite, **after the owner's go-ahead** |
+| 12 | **One music loop**, calm layer only | Low to medium | Low | Free draft or a small AI music cost, after the go-ahead |
 
-Not now: the boss set-piece (until a boss is built), statuses, the shop's look, the tension music layer, figurines.
+Not now: the boss set-piece (until a boss is built), statuses, the shop's look, the tension music layer.
 
 ---
 
 ## 5. Open questions for the owner
 
-Ranked by how much they block the next step. Each has Claude's recommendation.
+Ranked by how much they block the next step. Each has Claude's recommendation. Settled on 2026-12-20: the direction
+(Figurines).
 
-1. **Q1. The direction:** Jetons, Figurines or Signal? *Recommendation: Jetons, with Figurines kept as an upgrade path
-   for embodiment.*
-2. **Q2. The emblems' rendering, if Jetons:** flat enamel, pixel or painted? *Recommendation: flat enamel; judge it
-   with the four-emblem style test.*
-3. **Q3. The feel kit in the next prototype** (items 1 to 8 of section 4), although the foundations put art out of
-   scope? *Recommendation: yes; it costs no assets and tests the hook.*
+1. **Q1. The view:** a flat floor seen from above with standing figurines (as in the mock-up), or a true isometric
+   board? *Recommendation: the flat floor; isometric makes every rule harder to draw and to read.*
+2. **Q2. The resolution:** 480×270 scaled ×4, 32-pixel cells, figurines about 24×36? *Recommendation: yes; the style
+   test will show whether figurines need to be larger.*
+3. **Q3. The feel kit in the next prototype** (items 1 to 10 of section 4), although the foundations put art out of
+   scope? *Recommendation: yes; it costs no paid assets and tests the hook.*
 4. **Q4. The semantic colours:** gold for the player's opportunities and Mult, red for threats, teal for Base?
-   *Recommendation: yes; it frees red for danger, which Balatro's red Mult would not.*
-5. **Q5. The sound direction:** tactile foley and acoustic percussive music? *Recommendation: yes, to test against
-   the mock-up's other two.*
-6. **Q6. The budget for paid generation:** may Claude spend a few dollars on the style test once the direction is
-   chosen? *Recommendation: yes, with an estimate before each batch.*
+   *Recommendation: yes; it frees red for danger.*
+5. **Q5. The sound:** the hybrid of toy foley and chiptune-tinged music, or pure chiptune as in the mock-up's
+   Figurines? *Recommendation: the hybrid; to judge by ear once the first sounds are in the game.*
+6. **Q6. The budget for the style test:** may Claude spend about one dollar on Retro Diffusion for four figurines?
+   *Recommendation: yes, with an estimate before each later batch.*
 
 ---
 
 ## Decision log
 
-Points the owner has agreed to, with the date. Empty until the owner decides.
+Points the owner has agreed to, with the date.
 
 | Date | Decision | Section |
 |------|----------|---------|
+| 2026-12-20 | **The art direction is B, Figurines:** pixel-art figurines on bases on a small diorama board, no frame-by-frame animation. Chosen after playing the mock-up, over Claude's recommendation (Jetons), because it feels less abstract and less like a board game. The details of section 3 remain proposals. | [2.2](#22-b-figurines-pixel-art-figurines-on-a-diorama), [3](#3-the-chosen-direction-figurines) |
+| 2026-12-20 | **Information hierarchy as a requirement:** a clean first glance, details on hover and in a sub-menu, fixed places for everything, as in Balatro. How to meet it (the three tiers and the rules of 3.4) remains a proposal. | [3.4](#34-information-hierarchy-ui-and-typography) |
