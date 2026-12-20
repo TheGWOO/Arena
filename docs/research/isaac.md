@@ -114,10 +114,8 @@ of items stack and every item changes Isaac in some way; procedural generation m
   game once unlocked (e.g. by beating a boss or a challenge) [W-Ach][W-Challenges]. McMillen chose no difficulty
   levels: content, harder and richer, is added as the player progresses, like a story unfolding; beating a final
   boss opens a new chapter, then new characters [PM].
-- **Characters change rules, not just stats** [W-Chars]: 17 characters and 17 « tainted » variants. Examples: one
-  has no health at all and takes devil deals for free [W-Lost]; one has only soul hearts [W-BlueBaby]; one pays with
-  coins as health [W-Devil]; one starts with random items and costs a token earned by wins [W-Eden]; a tainted variant
-  holds at most 8 passives and sees two alternating items per pedestal [W-TIsaac].
+- **Characters are unlocked by playing** (see [§5](#5-characters-one-shared-game-many-starting-angles)): only Isaac
+  is available at first [W-Isaac].
 - **Challenges** (45) are fixed-rule runs (a starting build, a curse, a forced goal) that unlock content
   [W-Challenges].
 - **Secrecy as design.** McMillen refused early access for Rebirth to protect its secrets [PCG14]; a hidden
@@ -129,15 +127,65 @@ of items stack and every item changes Isaac in some way; procedural generation m
 - **Unlocks are Isaac's onboarding.** The first runs are small (few items, one ending); the game grows as you win.
   That is the « plays at once » guardrail solved over hours instead of a tutorial: Arena can start with one class
   and a short relic list, and unlock classes, relics and a deeper stage as the player wins.
-- **Characters = classes with one broken rule.** The memorable ones change a resource (no health, coins as health,
-  random start). Arena's classes already differ by spells; each could also bend one rule of the run (a class that
-  pays shop prices in hearts, one with no hand limit…).
 - **Secret rooms work in real time, much less on a grid of fights.** Their rules are deducible (adjacency, dead
   ends), which is a puzzle, but the payoff costs bombs and time. Arena's equivalent should be a *visible* hidden
   thing: a fight condition that, met, opens a bonus node (Dofus-style challenges), not a wall to guess.
 - **Challenges are content multipliers:** same rules, a fixed constraint, an unlock. Cheap to author as data.
 
-## 5. Risk and reward
+## 5. Characters: one shared game, many starting angles
+
+The owner sees Isaac's characters as the model for Arena's starting characters: a few unique traits over a shared
+core, each nature favouring some play styles without forbidding them to others.
+
+### Facts
+
+- **Count.** 17 standard characters and 17 « tainted » variants (Repentance) [W-Chars]. Only Isaac is available at
+  the start [W-Isaac].
+- **What differs is small and numeric for most.** Per-character pages give [W-Isaac][W-Magdalene][W-Cain][W-Judas]
+  [W-Samson][W-Azazel][W-BlueBaby][W-Keeper][W-Lost]:
+
+| Character | Health | Damage × | Speed | Starting kit | Unlocked by |
+|-----------|--------|----------|-------|--------------|-------------|
+| Isaac | 3 red | 1.00 | 1.00 | 1 bomb (a reroll die, once unlocked) | default |
+| Magdalene | 4 red | 1.00 | 0.85 | an active that heals | holding 7+ red containers at once |
+| Cain | 2 red | 1.20 | 1.30 | 1 key, a luck item | holding 55 coins |
+| Judas | 1 red | 1.35 | 1.00 | 3 coins, a damage-up active | defeating Satan |
+| Samson | 3 red | 1.00 | 1.10 | a passive that grows damage when hit | 2 floors in a row without damage |
+| Azazel | 3 black (no red) | 1.50 | 1.25 | flight, a short beam weapon | 3 devil deals in one run |
+| ??? | 3 soul; can never gain red | 1.05 | 1.10 | an active | defeating Mom's Heart 10 times |
+| Keeper | 2 coin hearts only | 1.20 | 0.85 | triple shot | donating 1000 coins |
+| The Lost | none, ever | 1.00 | 1.00 | flight, a one-hit shield | a hidden death condition |
+
+- **Pools are shared.** Item pools are defined by source (room, chest, beggar), not by character [W-Pool]: every
+  character draws from the same rooms. The real restrictions come from **health type**: ??? cannot hold red
+  containers [W-BlueBaby], Keeper turns red hearts into flies [W-Keeper], The Lost has no health and gets devil deals
+  free [W-Lost]. (*Unverified*: any per-character item blacklist beyond these.)
+- **Birthright** (Repentance) is one item that does something different per character, mostly *amplifying the
+  existing trait*: Magdalene +1 container and a higher heart cap, Samson's damage stacking goes higher, Keeper +1 coin
+  heart, Judas's active becomes passive [W-Birthright].
+- **Tainted characters** are treated as new characters with different gameplay, unlocked once per base character by a
+  late secret [W-Tainted]; e.g. one holds at most 8 passives and sees two alternating items per pedestal [W-TIsaac].
+  Eden starts with random items and costs a token earned by wins [W-Eden].
+
+### Analysis
+
+- **The owner's reading holds.** For the base cast, a character is a *starting angle*: a health shape, a damage/speed
+  trade-off, one starting item. Magdalene (4 hearts, slow, a healing active) makes a red-heart, take-the-hits run
+  natural, but any character can find the same items. The game (rooms, pools, bosses) is the same for all.
+- **Unlock conditions teach the style.** Magdalene is earned by hoarding hearts, Cain by hoarding coins, Samson by
+  not being hit, Azazel by taking devil deals. Each unlock is a lesson in a play style the base game already
+  supports, then the character makes that style the default. Arena can do the same: unlock a character by playing the
+  way it will favour.
+- **Radical rule changes come late and are optional.** Health-type changes (soul-only, coins, none) arrive after many
+  runs; the tainted cast, which really changes the game, is end-game content. New players meet small differences
+  first.
+- **For Arena:** the proposed classes (Bretteur, Archer, Géomancien…) risk being five games if each has its own
+  spell set. Isaac suggests a **shared spell and relic pool** with each character starting from **one or two
+  signature spells, a stat shape (hearts, AP, MP, hand size) and one trait** that leans toward a style (pushes and
+  impacts, lines, glyphs). A shared shop lets a Bretteur pick up an Archer-style line spell; the trait makes it less
+  attractive, not forbidden. A character-specific upgrade, like Birthright, is a cheap way to deepen each one late.
+
+## 6. Risk and reward
 
 ### Facts
 
@@ -162,7 +210,7 @@ of items stack and every item changes Isaac in some way; procedural generation m
 - **Curses as stage modifiers** match Arena's boss rules. But Isaac's info-hiding curses (map, health, items) go
   against Arena's readability guardrail; keep only modifiers that change the board, not what you can see.
 
-## 6. Bosses
+## 7. Bosses
 
 ### Facts
 
@@ -178,7 +226,7 @@ of items stack and every item changes Isaac in some way; procedural generation m
 - **Demotion is good reuse:** a stage-1 boss becomes a stage-3 elite enemy. Arena's authored compositions can do
   the same.
 
-## 7. What transfers, and what does not
+## 8. What transfers, and what does not
 
 | Isaac | Transfers to Arena? |
 |-------|---------------------|
@@ -189,7 +237,8 @@ of items stack and every item changes Isaac in some way; procedural generation m
 | Set bonuses at 3 items | **Yes**. |
 | Health as price (deals, sacrifices, gated rooms) | **Yes**, central. |
 | Unlocks as onboarding | **Yes**, later. |
-| Rule-bending characters | **Yes**, as one twist per class. |
+| Characters as starting angles over shared pools | **Yes**, the model for Arena's starting characters. |
+| Radically different characters (tainted cast) | **Later, if ever**: late optional content. |
 | Dodging, aiming, real-time pressure | **No**: Arena's skill is placement in a turn. |
 | Bomb-the-wall secrets, hidden curses, unidentified pills | **No**: hidden information Arena refuses. |
 | No item text, wiki-driven play | **No**: Arena teaches through the breakdown. |
@@ -208,9 +257,12 @@ of items stack and every item changes Isaac in some way; procedural generation m
 5. **Give each reward source its own pool** and remove seen relics for the run; let a run-long branch (two opposed
    pools) shape identity.
 6. **Cheap synergy engines:** set bonuses at 3 relics of a family; active relics charged by fights won.
-7. **Grow the game through unlocks,** not menus: start with one class and a small pool, unlock classes, relics,
-   bosses and challenges by winning. Each class bends one run rule.
-8. **Discover by seeing, not by guessing:** a one-line rule on every relic, the breakdown teaches the rest. Secrets
+7. **Characters are starting angles, not separate games.** One shared spell and relic pool; each character brings a
+   stat shape (hearts, AP, MP), one or two signature spells and one trait that favours a style. Keep radical rule
+   changes for late, optional characters.
+8. **Grow the game through unlocks,** not menus: start with one character and a small pool, unlock characters,
+   relics, bosses and challenges by winning; unlock each character by playing the way it favours.
+9. **Discover by seeing, not by guessing:** a one-line rule on every relic, the breakdown teaches the rest. Secrets
    are optional goals visible on the board, never walls to bomb.
 
 **What not to copy:** real-time action; hidden-information secrets and curses; items without text; Isaac's content
@@ -226,7 +278,9 @@ Wiki pages are on the community wiki, `https://bindingofisaacrebirth.wiki.gg/wik
   · [W-Coins] Coins · [W-Keys] Keys · [W-Bombs] Bombs · [W-Batteries] Batteries · [W-Pills] Pills
 - [W-Devil] Devil_Room · [W-Angel] Angel_Room · [W-Sacrifice] Sacrifice_Room · [W-Curses] Curses · [W-Bosses] Bosses
 - [W-Chars] Characters · [W-Lost] The_Lost · [W-BlueBaby] %3F%3F%3F_(Character) · [W-Eden] Eden ·
-  [W-TIsaac] Tainted_Isaac · [W-Ach] Achievements · [W-Challenges] Challenges
+  [W-TIsaac] Tainted_Isaac · [W-Tainted] Tainted_Characters · [W-Birthright] Birthright · [W-Isaac] Isaac ·
+  [W-Magdalene] Magdalene · [W-Cain] Cain · [W-Judas] Judas · [W-Samson] Samson · [W-Azazel] Azazel ·
+  [W-Keeper] Keeper · [W-Ach] Achievements · [W-Challenges] Challenges
 - [PM] E. McMillen, « Postmortem: McMillen and Himsl's The Binding of Isaac », Game Developer, 2012-11-28:
   https://www.gamedeveloper.com/business/postmortem-mcmillen-and-himsl-s-i-the-binding-of-isaac-i-
 - [Vice17] Vice, 2017-01-26: https://vice.com/en/article/exit-stage-left-trying-to-escape-the-shadow-of-the-binding-of-isaac
