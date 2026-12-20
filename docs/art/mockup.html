@@ -53,7 +53,7 @@
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 const W = 1280, H = 720, PX = 4, N = 7, CS = 19, C = CS * PX, LBX = 81, LBY = 23, BX = LBX * PX, BY = LBY * PX;
 const GOLD = "#ffb81c", RED = "#ff4a3d", TEAL = "#3ec7c0", VIOLET = "#b36bff", BLUE = "#79aee8", EMBER = "#ff8a2a";
-const INK = "#120c1a", PANEL = "#1b1426", PANEL2 = "#231a31", LINE = "#3e2f58", LINE2 = "#5a4680", TEXT = "#f3eadb", DIM = "#9c8fb3";
+const INK = "#141017", PANEL = "#201b25", PANEL2 = "#29232f", LINE = "#3b3343", LINE2 = "#5a4e64", TEXT = "#f4ecdf", DIM = "#a197a8";
 const low = document.createElement("canvas"); low.width = W / PX; low.height = H / PX;
 const lg = low.getContext("2d");
 const bgc = document.createElement("canvas"); bgc.width = 160; bgc.height = 90;
@@ -299,29 +299,59 @@ function playStep(i, t) {
 	}
 }
 
-// ---------- Pixel font (5×7), for every number on screen
+// ---------- One pixel font (5×7, capitals, accents, digits) for every number, title and label on screen. Long
+// sentences (tooltips, the run panel's lines) stay in a plain sans, for reading.
 
-const FONT = {
+const G5 = {
 	"0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"], "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
 	"2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"], "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
 	"4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"], "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
 	"6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"], "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
 	"8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"], "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+	A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"], B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+	C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"], D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+	E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"], F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+	G: ["01110", "10001", "10000", "10111", "10001", "10001", "01111"], H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+	I: ["111", "010", "010", "010", "010", "010", "111"], J: ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
+	K: ["10001", "10010", "10100", "11000", "10100", "10010", "10001"], L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+	M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"], N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+	O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"], P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+	Q: ["01110", "10001", "10001", "10001", "10101", "10010", "01101"], R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+	S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"], T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+	U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"], V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+	W: ["10001", "10001", "10001", "10101", "10101", "10101", "01010"], X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+	Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"], Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
 	"+": ["00000", "00100", "00100", "11111", "00100", "00100", "00000"], "×": ["00000", "10001", "01010", "00100", "01010", "10001", "00000"],
-	"?": ["01110", "10001", "00001", "00010", "00100", "00000", "00100"], "/": ["00001", "00010", "00010", "00100", "01000", "01000", "10000"],
-	"-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"], " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+	"?": ["01110", "10001", "00001", "00010", "00100", "00000", "00100"], "/": ["001", "001", "010", "010", "010", "100", "100"],
+	"-": ["000", "000", "000", "111", "000", "000", "000"], "'": ["1", "1", "0", "0", "0", "0", "0"], ".": ["0", "0", "0", "0", "0", "0", "1"],
+	":": ["0", "0", "1", "0", "0", "1", "0"], "·": ["0", "0", "0", "1", "0", "0", "0"], "!": ["1", "1", "1", "1", "1", "0", "1"],
+	"(": ["01", "10", "10", "10", "10", "10", "01"], ")": ["10", "01", "01", "01", "01", "01", "10"],
 };
+const MARKS = { acute: ["001", "010"], grave: ["100", "010"], circ: ["010", "101"], ced: ["010", "100"] };
+const COMPOSED = { "É": ["E", "acute"], "È": ["E", "grave"], "Ê": ["E", "circ"], "À": ["A", "grave"], "Â": ["A", "circ"],
+	"Î": ["I", "circ"], "Ô": ["O", "circ"], "Û": ["U", "circ"], "Ç": ["C", "ced"] };
+function glyphOf(ch) {
+	if (COMPOSED[ch]) { const [b, m] = COMPOSED[ch]; return { rows: G5[b], mark: MARKS[m], below: m === "ced" }; }
+	return G5[ch] ? { rows: G5[ch] } : null;
+}
+const gw = gl => (gl ? gl.rows[0].length : 3);
+function pixWidth(s, k, ls = 0) { s = String(s).toUpperCase(); let w = 0; for (const ch of s) w += (gw(glyphOf(ch)) + 1) * k + ls; return w - k - ls; }
+// o: outline (colour), shadow (colour, drawn one unit below), wave (pixels of bob per letter), ls (extra spacing).
 function pixText(g, s, x, y, k, col, align = "center", o = {}) {
-	s = String(s);
-	const adv = 6 * k, w = s.length * adv - k;
+	s = String(s).toUpperCase();
+	const ls = o.ls || 0, w = pixWidth(s, k, ls);
 	const x0 = align === "center" ? x - w / 2 : align === "right" ? x - w : x, y0 = y - 3.5 * k;
 	const draw = (dx, dy, c) => {
-		g.fillStyle = c;
-		for (let i = 0; i < s.length; i++) {
-			const gl = FONT[s[i]]; if (!gl) continue;
-			const wy = o.wave ? Math.round(Math.sin(gt * 0.008 + i * 0.9) * o.wave) : 0;
-			for (let r = 0; r < 7; r++) for (let c2 = 0; c2 < 5; c2++) if (gl[r][c2] === "1")
-				g.fillRect(Math.round(x0 + i * adv + c2 * k + dx), Math.round(y0 + r * k + dy + wy), k, k);
+		g.fillStyle = c; let cx = x0, i = 0;
+		for (const ch of s) {
+			const gl = glyphOf(ch), gwid = gw(gl);
+			if (gl) {
+				const wy = o.wave ? Math.round(Math.sin(gt * 0.006 + i * 0.7) * o.wave) : 0;
+				const px = (c2, r) => g.fillRect(Math.round(cx + c2 * k + dx), Math.round(y0 + r * k + dy + wy), k, k);
+				gl.rows.forEach((row, r) => { for (let c2 = 0; c2 < row.length; c2++) if (row[c2] === "1") px(c2, r); });
+				if (gl.mark) { const off = Math.floor((gwid - 3) / 2); gl.mark.forEach((row, r) => { for (let c2 = 0; c2 < 3; c2++) if (row[c2] === "1") px(c2 + off, gl.below ? 7 + r : r - 2.5); }); }
+			}
+			cx += (gwid + 1) * k + ls; i++;
 		}
 	};
 	if (o.outline) { const d = Math.max(2, Math.round(k / 2)); for (const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, d], [-d, d], [d, -d]]) draw(dx, dy, o.outline); }
@@ -329,6 +359,8 @@ function pixText(g, s, x, y, k, col, align = "center", o = {}) {
 	draw(0, 0, col);
 	return w;
 }
+const SH = "rgba(0,0,0,0.55)";
+const label = (g, s, x, y, col = DIM, k = 2, align = "left") => pixText(g, s, x, y, k, col, align, { shadow: SH, ls: k });
 const sans = (s, w = 600) => `${w} ${s}px Bahnschrift, "Arial Narrow", Arial, sans-serif`;
 function txt(g, s, x, y, font, col, align = "center", o = {}) {
 	g.font = font; g.textAlign = align; g.textBaseline = "middle"; g.letterSpacing = o.ls ? `${o.ls}px` : "0px";
@@ -336,13 +368,48 @@ function txt(g, s, x, y, font, col, align = "center", o = {}) {
 	g.fillStyle = col; g.fillText(s, x, y);
 	g.letterSpacing = "0px";
 }
-// A chunky pixel frame on the 4-pixel grid: notched corners, a lit top edge, a drop shadow.
+// Rich text for sentences: {gold:+2 Mult} draws "+2 Mult" on a small pill of that colour, so the number that matters
+// stands out of the sentence (as Balatro does with its coloured keywords).
+const TAG = { gold: GOLD, red: RED, teal: TEAL, violet: VIOLET, blue: BLUE };
+function richWidth(g, line, size) {
+	let w = 0;
+	for (const part of line.split(/(\{\w+:[^}]+\})/)) {
+		if (!part) continue;
+		const m = part.match(/^\{(\w+):([^}]+)\}$/);
+		g.font = m ? sans(size, 700) : sans(size, 400); w += g.measureText(m ? m[2] : part).width + (m ? 12 : 0);
+	}
+	return w;
+}
+function rich(g, line, x, y, size, col = DIM) {
+	for (const part of line.split(/(\{\w+:[^}]+\})/)) {
+		if (!part) continue;
+		const m = part.match(/^\{(\w+):([^}]+)\}$/);
+		if (m) {
+			g.font = sans(size, 700); const w = g.measureText(m[2]).width + 12;
+			g.fillStyle = shade(TAG[m[1]], 0.42); g.fillRect(x, y - size / 2 - 3, w, size + 6);
+			g.fillStyle = TAG[m[1]]; g.fillRect(x, y + size / 2 + 1, w, 2);
+			txt(g, m[2], x + 6, y + 1, sans(size, 700), TAG[m[1]] === GOLD ? "#ffe2a0" : "#ffffff", "left");
+			x += w + 2;
+		} else { txt(g, part, x, y, sans(size, 400), col, "left"); g.font = sans(size, 400); x += g.measureText(part).width; }
+	}
+}
+function shade(hex, f) {
+	if (!hex || hex[0] !== "#") return hex;
+	const n = parseInt(hex.slice(1), 16), m = v => Math.max(0, Math.min(255, Math.round(v * f)));
+	return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`;
+}
+// A slab on the 4-pixel grid: notched corners, a lit top edge and a shaded lip at the bottom so it reads as thick, and
+// a soft shadow beneath so it floats over the arena: pixel shapes, modern depth.
 function pbox(g, x, y, w, h, fill = PANEL, border = LINE, o = {}) {
-	if (o.shadow !== false) { g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + 4, y + 8, w - 4, h - 4); }
-	g.fillStyle = border;
-	g.fillRect(x + 4, y, w - 8, 4); g.fillRect(x + 4, y + h - 4, w - 8, 4); g.fillRect(x, y + 4, 4, h - 8); g.fillRect(x + w - 4, y + 4, 4, h - 8);
+	if (o.shadow !== false) {
+		g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = o.float ? 22 : 10; g.shadowOffsetY = o.float ? 10 : 5;
+		g.fillStyle = border; g.fillRect(x + 4, y, w - 8, h); g.fillRect(x, y + 4, w, h - 8); g.restore();
+	}
+	g.fillStyle = border; g.fillRect(x + 4, y, w - 8, h); g.fillRect(x, y + 4, w, h - 8);
 	g.fillStyle = fill; g.fillRect(x + 4, y + 4, w - 8, h - 8);
-	if (o.hi) { g.fillStyle = o.hi; g.fillRect(x + 4, y + 4, w - 8, 4); }
+	const lip = o.lip ?? 4;
+	if (lip && h > 16) { g.fillStyle = shade(fill, 0.72); g.fillRect(x + 4, y + h - 4 - lip, w - 8, lip); }
+	if (o.hi !== false) { g.fillStyle = o.hi || "rgba(255,255,255,0.07)"; g.fillRect(x + 4, y + 4, w - 8, 4); }
 }
 const inRect = (p, x, y, w, h) => p && p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
 
@@ -521,7 +588,7 @@ function pxEllipse(g, cx, cy, rx, ry, col) {
 const BRAZIERS = [[LBX - 6, LBY - 2], [LBX + N * CS + 1, LBY - 2], [LBX - 6, LBY + N * CS - 9], [LBX + N * CS + 1, LBY + N * CS - 9]];
 const flick = (i, t) => 0.5 + 0.25 * Math.sin(t * 0.011 + i * 2.1) + 0.25 * Math.sin(t * 0.027 + i * 5.3);
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
-const REST = [[17, 11, 26], [28, 18, 42], [42, 27, 60], [60, 37, 74]], HOT = [[26, 11, 16], [42, 16, 22], [64, 26, 28], [90, 38, 32]];
+const REST = [[16, 13, 19], [26, 21, 30], [38, 30, 41], [53, 41, 54]], HOT = [[28, 13, 14], [44, 19, 19], [64, 29, 25], [88, 41, 30]];
 
 // The background "shader": smoke swirling around the arena, ordered-dithered to four tones. Slow and cool at rest;
 // faster and redder as the chain heats up.
@@ -548,13 +615,13 @@ function drawStage() {
 	g.drawImage(bgc, 0, 0, 160, 90, 0, 0, 320, 180);
 	// The arena floor and its stone rim.
 	g.fillStyle = "#0b0710"; g.fillRect(bx - 4, by - 3, cs * N + 7, cs * N + 7);
-	g.fillStyle = "#2a2138"; g.fillRect(bx - 3, by - 3, cs * N + 5, cs * N + 5);
-	g.fillStyle = "#4a3d66"; g.fillRect(bx - 3, by - 3, cs * N + 5, 1);
+	g.fillStyle = "#29232f"; g.fillRect(bx - 3, by - 3, cs * N + 5, cs * N + 5);
+	g.fillStyle = "#4d4558"; g.fillRect(bx - 3, by - 3, cs * N + 5, 1);
 	g.fillStyle = "#120c1a"; g.fillRect(bx - 1, by - 1, cs * N + 1, cs * N + 1);
 	for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-		g.fillStyle = (x + y) % 2 ? "#3a3150" : "#352c49"; g.fillRect(bx + x * cs, by + y * cs, cs - 1, cs - 1);
-		g.fillStyle = (x + y) % 2 ? "#463d5e" : "#413858"; g.fillRect(bx + x * cs, by + y * cs, cs - 1, 1);
-		if (hash(x, y, 7) < 0.35) { g.fillStyle = "#2e2640"; g.fillRect(bx + x * cs + 3 + Math.floor(hash(x, y, 1) * 12), by + y * cs + 4 + Math.floor(hash(x, y, 2) * 10), 2, 1); }
+		g.fillStyle = (x + y) % 2 ? "#38333f" : "#332e3a"; g.fillRect(bx + x * cs, by + y * cs, cs - 1, cs - 1);
+		g.fillStyle = (x + y) % 2 ? "#46404f" : "#413b4a"; g.fillRect(bx + x * cs, by + y * cs, cs - 1, 1);
+		if (hash(x, y, 7) < 0.35) { g.fillStyle = "#2d2934"; g.fillRect(bx + x * cs + 3 + Math.floor(hash(x, y, 1) * 12), by + y * cs + 4 + Math.floor(hash(x, y, 2) * 10), 2, 1); }
 	}
 	// Marching dither: the preview's cells in gold, intents in red; the pattern crawls, like a live shader.
 	const crawl = Math.floor(gt / 140);
@@ -579,14 +646,14 @@ function drawStage() {
 	for (const [x, y] of S.obstacles) {
 		const px = bx + x * cs, py = by + y * cs;
 		g.fillStyle = "#0e0a14"; g.fillRect(px + 3, py + 5, 13, 12);
-		g.fillStyle = "#6d6480"; g.fillRect(px + 3, py + 4, 13, 11);
-		g.fillStyle = "#8f86a3"; g.fillRect(px + 3, py + 4, 13, 3); g.fillRect(px + 5, py + 3, 8, 1);
-		g.fillStyle = "#544b66"; g.fillRect(px + 3, py + 13, 13, 2); g.fillRect(px + 9, py + 7, 1, 4);
+		g.fillStyle = "#6e6874"; g.fillRect(px + 3, py + 4, 13, 11);
+		g.fillStyle = "#918a96"; g.fillRect(px + 3, py + 4, 13, 3); g.fillRect(px + 5, py + 3, 8, 1);
+		g.fillStyle = "#55505c"; g.fillRect(px + 3, py + 13, 13, 2); g.fillRect(px + 9, py + 7, 1, 4);
 	}
 	// Braziers at the four corners: their flames flicker by noise and throw embers.
 	BRAZIERS.forEach(([x, y], i) => {
 		g.fillStyle = "#0b0710"; g.fillRect(x, y + 3, 5, 9);
-		g.fillStyle = "#4a3d66"; g.fillRect(x + 1, y + 4, 3, 8); g.fillStyle = "#6a5a8a"; g.fillRect(x + 1, y + 4, 1, 8);
+		g.fillStyle = "#4d4558"; g.fillRect(x + 1, y + 4, 3, 8); g.fillStyle = "#6c6378"; g.fillRect(x + 1, y + 4, 1, 8);
 		g.fillStyle = "#7a5c2b"; g.fillRect(x - 1, y + 2, 7, 2); g.fillStyle = "#c9a45c"; g.fillRect(x - 1, y + 2, 7, 1);
 		const f = flick(i, gt), hgt = 2 + Math.round(f * 3 + heat * 2);
 		for (let k = 0; k < hgt; k++) {
@@ -605,7 +672,7 @@ function drawStage() {
 			const rimCol = u.kind === "hero" ? "#c9a45c" : u.kind === "keg" ? "#7a5c3b" : "#8a2b33";
 			pxEllipse(g, cx, cy + 1, 7, 2, "#0b0710");
 			pxEllipse(g, cx, cy, 7, 2, hov ? "#f3eadb" : rimCol);
-			pxEllipse(g, cx, cy, 6, 1, "#2a2238");
+			pxEllipse(g, cx, cy, 6, 1, "#29232f");
 			if (u.kind !== "hero" && !u.dead) {
 				const back = u.face === "R" ? -1 : 1, lit = u.backLit && Math.sin(gt * 0.008) > -0.3;
 				g.fillStyle = lit ? GOLD : "#8a6a20";
@@ -641,10 +708,11 @@ function drawBoardOverlay(g) {
 		if (u.dead || u.kind === "hero") continue;
 		const [cx] = upos(u), y = BY + Math.round(u.y) * C + C - 7;
 		const s = String(Math.round(u.hpd)), w = s.length * 12 + 10;
+		g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(cx - w / 2 + 2, y - 6, w, 18);
 		g.fillStyle = INK; g.fillRect(cx - w / 2, y - 9, w, 18);
 		g.fillStyle = LINE2; g.fillRect(cx - w / 2, y - 9, w, 2);
 		pixText(g, s, cx, y + 1, 2, TEXT);
-		if (u.order) { g.fillStyle = TEXT; g.fillRect(cx - w / 2 - 20, y - 9, 18, 18); pixText(g, u.order, cx - w / 2 - 11, y, 2, INK); }
+		if (u.order) { g.fillStyle = TEXT; g.fillRect(cx - w / 2 - 20, y - 9, 18, 18); g.fillStyle = DIM; g.fillRect(cx - w / 2 - 20, y + 7, 18, 2); pixText(g, u.order, cx - w / 2 - 11, y, 2, INK); }
 	}
 	for (const u of S.units) if (u.intent && !u.dead) {
 		g.globalAlpha = intentAlpha(u);
@@ -660,12 +728,14 @@ function drawPops(g) {
 		const y = p.y - p.rise * eOut(Math.min(1, age / 400));
 		g.save(); g.globalAlpha = k > 0.72 ? (1 - k) / 0.28 : 1; g.translate(p.x, y); g.scale(s, s);
 		if (p.k) pixText(g, p.text, 0, 0, p.k, p.color, "center", { outline: INK });
-		else txt(g, p.text, 0, 0, sans(p.size, 700), p.color, "center", { outline: INK, ow: 6 });
+		else pixText(g, p.text, 0, 0, p.size >= 18 ? 3 : 2, p.color, "center", { outline: INK, ls: 2 });
 		g.restore();
 	}
 }
 
 // ---------- The interface: three tiers. The glance is always on screen; details on hover; the run panel on Tab.
+// Colour is spent only on meaning (gold: the player's chances, Mult, AP; red: threats; teal: Base; violet: relics;
+// blue: MP); every surface around it is a warm, neutral charcoal.
 
 const SB = { x: 16, y: 16, w: 280, h: 688 };
 const TOTAL = { x: 44, y: 144, w: 224, h: 124 };
@@ -676,20 +746,21 @@ const RUNBTN = { x: 32, y: 656, w: 248, h: 40 };
 const RC = { x: 880, w: 384 };
 const RELIC_POS = i => [RC.x + i * 80, 20];
 const SPELLS = [
-	{ name: "Coup d'épaule", cost: 3, glyph: "push", tag: "frappe et pousse", lines: ["Base 6, une case devant toi.", "Pousse la cible de 2 cases."] },
-	{ name: "Estoc", cost: 1, glyph: "hero", tag: "frappe", lines: ["Base 4, une case devant toi."] },
-	{ name: "Bond", cost: 2, glyph: "wind", tag: "déplacement", lines: ["Saute de 2 cases, sans frapper."] },
-	{ name: "Moulinet", cost: 4, glyph: "fang", tag: "zone", lines: ["Base 5 sur les 4 cases voisines."] },
+	{ name: "Coup d'épaule", cost: 3, glyph: "push", tag: "frappe et pousse", lines: ["{teal:Base 6}, une case devant toi.", "Pousse la cible de {gold:2 cases}."] },
+	{ name: "Estoc", cost: 1, glyph: "hero", tag: "frappe", lines: ["{teal:Base 4}, une case devant toi."] },
+	{ name: "Bond", cost: 2, glyph: "wind", tag: "déplacement", lines: ["Saute de {blue:2 cases}, sans frapper."] },
+	{ name: "Moulinet", cost: 4, glyph: "fang", tag: "zone", lines: ["{teal:Base 5} sur les 4 cases voisines."] },
 ];
 const SPELL_Y = i => 108 + i * 94;
 const QUEUE = { x: RC.x, y: 488, w: RC.w, h: 216 };
 const QROW = i => QUEUE.y + 64 + i * 50;
+const BTN_PLAY = { x: 412, y: 648, w: 190, h: 52 }, BTN_END = { x: 618, y: 648, w: 150, h: 52 };
 const FIGURES = [
 	["De dos", "niv. 1", "+2 Mult", "Frapper une cible par son dos doré."],
 	["Collision", "niv. 1", "+1 Mult", "Une poussée arrêtée par un mur, un rocher ou une unité."],
 	["En ligne", "niv. 1", "+1 Mult par cible", "Toucher plusieurs ennemis alignés d'un seul sort."],
 ];
-let mouse = null, runOpen = false, HOV = null, HU = null, hoverUI = null;
+let mouse = null, runOpen = false, HOV = null, HU = null, hoverUI = null, pressed = null, pressAt = -1e9;
 
 // Vector emblems for relics and spells, drawn in a unit square (-1..1).
 function glyph(g, kind, s, col) {
@@ -728,86 +799,92 @@ function pips(g, x, y, n, full, col, size = 14, gap = 22) {
 		else { g.fillStyle = LINE; g.fillRect(px, y - size / 2, size, size); g.fillStyle = INK; g.fillRect(px + 3, y - size / 2 + 3, size - 6, size - 6); }
 	}
 }
+// A value box in the colour of its meaning: a dark tint of the colour, a bright rim, a white number (as Balatro's
+// Chips and Mult boxes, but darker and quieter).
+function valueBox(g, x, y, w, h, col, v, k = 4) {
+	pbox(g, x, y, w, h, shade(col, 0.32), col, { shadow: false, hi: "rgba(255,255,255,0.1)" });
+	pixText(g, v, x + w / 2, y + h / 2 - 1, k, "#ffffff", "center", { shadow: shade(col, 0.18) });
+}
 
 function drawSidebar(g) {
 	const m = S.meter;
-	pbox(g, SB.x, SB.y, SB.w, SB.h, PANEL, LINE, { hi: "#271d38" });
+	pbox(g, SB.x, SB.y, SB.w, SB.h, PANEL, LINE, { float: true, lip: 0 });
 	// The run's progress: floor 1, fight 2 of 3, then the boss.
-	txt(g, "ÉTAGE 1", 36, 46, sans(15), DIM, "left", { ls: 3 });
+	label(g, "Étage 1", 36, 46);
 	[[196, "done"], [228, "now"], [260, "boss"]].forEach(([x, st2], i) => {
 		if (i) { g.fillStyle = LINE; g.fillRect(x - 24, 45, 16, 4); }
 		if (st2 === "done") { g.fillStyle = GOLD; g.fillRect(x - 6, 41, 12, 12); }
 		else if (st2 === "now") { const p = Math.sin(gt * 0.006) > 0 ? 2 : 0; g.fillStyle = TEXT; g.fillRect(x - 8 - p, 39 - p, 16 + 2 * p, 16 + 2 * p); g.fillStyle = PANEL; g.fillRect(x - 4, 43, 8, 8); }
 		else { g.fillStyle = RED; g.fillRect(x - 7, 40, 14, 10); g.fillRect(x - 5, 50, 10, 4); g.fillStyle = PANEL; g.fillRect(x - 4, 43, 3, 3); g.fillRect(x + 1, 43, 3, 3); }
 	});
-	txt(g, "Combat 2 sur 3", 36, 74, sans(18), TEXT, "left");
+	label(g, "Combat 2 sur 3", 36, 76, TEXT);
 
 	// The cast: the spell's name, then the one number that matters. Before casting it is a question mark.
 	pbox(g, 32, 100, 248, 280, PANEL2, LINE, { shadow: false });
-	txt(g, "COUP D'ÉPAULE", 156, 124, sans(15), DIM, "center", { ls: 3 });
+	label(g, "Coup d'épaule", 156, 124, DIM, 2, "center");
 	drawFlames(g);
-	const hotBorder = m.done ? GOLD : heat > 0.5 ? EMBER : LINE2;
 	const fa = gt - m.fx, flashX = fa >= 0 && fa < 260;
-	pbox(g, TOTAL.x, TOTAL.y, TOTAL.w, TOTAL.h, INK, flashX ? "#ffffff" : hotBorder, { shadow: false });
-	const cx = TOTAL.x + TOTAL.w / 2, cy = TOTAL.y + TOTAL.h / 2;
+	const rim = flashX ? "#ffffff" : m.done ? GOLD : heat > 0.5 ? EMBER : LINE2;
+	pbox(g, TOTAL.x, TOTAL.y, TOTAL.w, TOTAL.h, INK, rim, { shadow: false, lip: 6 });
+	const cx = TOTAL.x + TOTAL.w / 2, cy = TOTAL.y + TOTAL.h / 2 - 3;
 	if (S.meterOn < 0.5) {
-		const k = 9 + (Math.sin(gt * 0.004) > 0.6 ? 1 : 0);
-		pixText(g, "?", cx, cy, k, LINE2, "center", { shadow: "#0a0710" });
+		pixText(g, "?", cx, cy, 9, LINE2, "center", { shadow: "#060408", wave: 2 });
 	} else {
 		const v = Math.round(m.shown), s = String(v);
 		const a = gt - m.ft, bump = a >= 0 && a < 180 ? 1 + 0.25 * (1 - a / 180) : 1;
 		const fin = m.done && gt - m.fc < 380 ? 1 + 0.4 * (1 - (gt - m.fc) / 380) : 1;
-		const k = Math.max(4, Math.min(12, Math.floor(200 / (s.length * 6 - 1))));
+		const k = Math.max(4, Math.min(12, Math.floor(196 / (s.length * 6))));
 		const col = m.done ? GOLD : v >= 100 ? "#ffd56b" : TEXT;
-		g.save(); g.translate(cx, cy); g.scale(bump * fin, bump * fin);
-		pixText(g, s, 0, 0, k, col, "center", { shadow: m.done || v >= 100 ? "#7a3a10" : "#2a2038", wave: 1 + heat * 2 });
+		g.save(); g.translate(cx, cy); g.scale(bump * fin, bump * fin); g.rotate(Math.sin(gt * 0.004) * 0.02 * heat);
+		pixText(g, s, 0, 0, k, col, "center", { shadow: m.done || v >= 100 ? "#6a300c" : "#000000", wave: 1 + heat * 2 });
 		g.restore();
 	}
 	if (S.meterOn < 0.5) {
 		// The preview: the spell's Base and Mult with the figures it forms, never the damage.
-		pbox(g, 44, 282, 88, 44, INK, TEAL, { shadow: false }); pixText(g, "6", 88, 304, 4, TEAL);
-		pixText(g, "×", 156, 304, 3, DIM);
-		pbox(g, 180, 282, 88, 44, INK, GOLD, { shadow: false }); pixText(g, "3", 224, 304, 4, GOLD);
+		valueBox(g, 44, 282, 92, 44, TEAL, "6");
+		pixText(g, "×", 156, 303, 3, DIM, "center", { shadow: SH });
+		valueBox(g, 176, 282, 92, 44, GOLD, "3");
 		const hov = hoverUI === "chip";
-		pbox(g, CHIP.x, CHIP.y, CHIP.w, CHIP.h, hov ? "#3a2a12" : "#2a1f10", GOLD, { shadow: false });
-		txt(g, "Figure : De dos  +2", CHIP.x + CHIP.w / 2, CHIP.y + CHIP.h / 2 + 1, sans(16), GOLD);
+		pbox(g, CHIP.x, CHIP.y, CHIP.w, CHIP.h, hov ? "#3b2c12" : "#2b2010", shade(GOLD, 0.75), { shadow: false, lip: 0 });
+		label(g, "De dos +2", CHIP.x + CHIP.w / 2, CHIP.y + CHIP.h / 2, GOLD, 2, "center");
 	} else {
-		txt(g, "CHAÎNE", 52, 306, sans(16), DIM, "left", { ls: 3 });
-		pixText(g, "×" + S.chain, 268, 304, 4, S.chain > 2 ? GOLD : TEXT, "right", { shadow: "#2a2038" });
+		label(g, "Chaîne", 52, 304);
+		pixText(g, "×" + S.chain, 268, 303, 4, S.chain > 2 ? GOLD : TEXT, "right", { shadow: SH });
 		for (let i = 0; i < S.chain; i++) { g.fillStyle = i < 3 ? GOLD : EMBER; g.fillRect(52 + i * 22, 344, 14, 14); g.fillStyle = "rgba(255,255,255,0.4)"; g.fillRect(52 + i * 22, 344, 14, 3); }
-		if (m.done) txt(g, "SORT TERMINÉ", 268, 351, sans(14), GOLD, "right", { ls: 2 });
+		if (m.done) label(g, "Terminé", 268, 351, GOLD, 2, "right");
 	}
 
 	// The hero.
 	pbox(g, 32, 392, 248, 164, PANEL2, LINE, { shadow: false });
-	pbox(g, 44, 404, 56, 64, INK, LINE2, { shadow: false });
+	pbox(g, 44, 404, 56, 64, INK, LINE2, { shadow: false, lip: 0 });
 	g.save(); g.translate(54, 412); g.scale(3, 3); drawSprite(g, SPR.hero, 0, Math.floor((gt / 650) % 2) ? 0 : 1, false); g.restore();
-	txt(g, "LE BRETTEUR", 112, 418, sans(17), TEXT, "left", { ls: 1 });
-	txt(g, "PV", 112, PV_Y, sans(14), DIM, "left");
-	pixText(g, "8/10", 268, PV_Y, 2, TEXT, "right");
-	for (let i = 0; i < 10; i++) { g.fillStyle = i < 8 ? "#d8473f" : LINE; g.fillRect(112 + i * 16, 456, 13, 8); if (i < 8) { g.fillStyle = "#ff8a7a"; g.fillRect(112 + i * 16, 456, 13, 2); } }
+	label(g, "Le Bretteur", 112, 420, TEXT);
+	label(g, "PV", 112, PV_Y);
+	pixText(g, "8/10", 268, PV_Y, 2, TEXT, "right", { shadow: SH });
+	for (let i = 0; i < 10; i++) { g.fillStyle = i < 8 ? "#c9433b" : LINE; g.fillRect(112 + i * 16, 456, 13, 8); if (i < 8) { g.fillStyle = "#ff8a7a"; g.fillRect(112 + i * 16, 456, 13, 2); } }
 	const apAge = gt - S.apFlash, apPop = apAge >= 0 && apAge < 250;
-	txt(g, "PA", 44, AP_Y, sans(16), GOLD, "left");
+	label(g, "PA", 44, AP_Y, GOLD);
 	pips(g, 84, AP_Y, 6, S.ap, GOLD);
 	if (apPop) { g.fillStyle = `rgba(255,240,200,${(1 - apAge / 250).toFixed(2)})`; g.fillRect(80, AP_Y - 12, 140, 24); }
-	pixText(g, S.ap, 268, AP_Y, 3, S.preview ? TEXT : GOLD, "right");
-	txt(g, "PM", 44, PM_Y, sans(16), BLUE, "left");
+	pixText(g, S.ap, 268, AP_Y, 3, S.preview ? TEXT : GOLD, "right", { shadow: SH });
+	label(g, "PM", 44, PM_Y, BLUE);
 	pips(g, 84, PM_Y, 3, 3, BLUE);
-	pixText(g, "3", 268, PM_Y, 3, TEXT, "right");
+	pixText(g, "3", 268, PM_Y, 3, TEXT, "right", { shadow: SH });
 
 	// The turn.
 	pbox(g, TURN.x, TURN.y, TURN.w, TURN.h, PANEL2, LINE, { shadow: false });
-	txt(g, "TOUR", 48, 594, sans(14), DIM, "left", { ls: 3 });
-	pixText(g, "2", 48, 622, 4, TEXT, "left");
+	label(g, "Tour", 48, 592);
+	pixText(g, "2", 48, 622, 4, TEXT, "left", { shadow: SH });
 	pixText(g, "/3", 76, 626, 2, DIM, "left");
-	txt(g, "par 3", 266, 596, sans(15), TEXT, "right");
-	txt(g, "escalade au tour 4", 266, 620, sans(13), DIM, "right");
+	label(g, "Par 3", 266, 594, TEXT, 2, "right");
+	txt(g, "escalade au tour 4", 266, 622, sans(13, 400), DIM, "right");
 
 	// The run panel's button.
 	const hb = hoverUI === "run";
-	pbox(g, RUNBTN.x, RUNBTN.y, RUNBTN.w, RUNBTN.h, hb ? "#2e2342" : PANEL2, hb ? LINE2 : LINE, { shadow: false });
-	txt(g, "LA PARTIE", 48, RUNBTN.y + 21, sans(15), TEXT, "left", { ls: 2 });
-	pbox(g, 222, RUNBTN.y + 8, 48, 24, INK, LINE2, { shadow: false }); txt(g, "Tab", 246, RUNBTN.y + 21, sans(13), DIM);
+	pbox(g, RUNBTN.x, RUNBTN.y, RUNBTN.w, RUNBTN.h, hb ? "#352d3b" : PANEL2, hb ? LINE2 : LINE, { shadow: false });
+	label(g, "La partie", 48, RUNBTN.y + 19, TEXT);
+	pbox(g, 214, RUNBTN.y + 7, 56, 24, INK, LINE2, { shadow: false, lip: 0, hi: false });
+	label(g, "Tab", 242, RUNBTN.y + 19, DIM, 2, "center");
 }
 // The total burns: chunky flame pixels rise from the box, more and hotter as the chain heats.
 function drawFlames(g) {
@@ -821,120 +898,136 @@ function drawFlames(g) {
 }
 
 function drawRight(g) {
-	// Relics: icons only, their text on hover. Each bobs, and a foil glint passes over them in turn.
+	// Relics: icons only, their text on hover. Each floats and sways, and a foil glint passes over them in turn.
 	S.relics.forEach((r, i) => {
 		const [x, y0] = RELIC_POS(i), age = gt - r.fire, firing = age >= 0 && age < 420;
-		const hov = hoverUI === "relic" + i, y = y0 + Math.round(Math.sin(gt / 700 + i * 1.7) * 1.5) * 2 - (hov ? 6 : 0);
-		const j = firing ? Math.round(Math.sin(age * 0.09) * 5 * (1 - age / 420)) : 0;
-		pbox(g, x + j, y, 64, 64, "#2e2416", firing ? VIOLET : hov ? "#ecd28f" : "#c9a45c", { hi: "#4a3a22" });
-		g.save(); g.translate(x + 32 + j, y + 34); glyph(g, r.glyph, 17, "#ecd28f"); g.restore();
-		foil(g, x + j, y, 64, 64, ((gt / 4200 + i * 0.27) % 1) * 4 - 0.5);
+		const hov = hoverUI === "relic" + i, y = y0 + Math.sin(gt / 700 + i * 1.7) * 2.5 - (hov ? 6 : 0);
+		const j = firing ? Math.sin(age * 0.09) * 5 * (1 - age / 420) : 0;
+		g.save(); g.translate(x + 32 + j, y + 32); g.rotate(Math.sin(gt / 900 + i * 2.3) * 0.03 + j * 0.02); if (hov || firing) g.scale(1.08, 1.08); g.translate(-32, -32);
+		pbox(g, 0, 0, 64, 64, "#2c2418", firing ? VIOLET : hov ? "#ecd28f" : "#b8955a", { float: true, hi: "rgba(255,235,190,0.12)" });
+		g.save(); g.translate(32, 31); glyph(g, r.glyph, 17, "#e8cf96"); g.restore();
+		foil(g, 0, 0, 64, 64, ((gt / 4200 + i * 0.27) % 1) * 4 - 0.5);
+		g.restore();
 	});
-	for (let i = S.relics.length; i < 5; i++) { const [x, y] = RELIC_POS(i); g.fillStyle = "rgba(62,47,88,0.5)"; g.fillRect(x + 4, y + 4, 56, 56); g.fillStyle = "rgba(18,12,26,0.7)"; g.fillRect(x + 8, y + 8, 48, 48); }
+	for (let i = S.relics.length; i < 5; i++) { const [x, y] = RELIC_POS(i); g.fillStyle = "rgba(59,51,67,0.55)"; g.fillRect(x + 4, y + 4, 56, 56); g.fillStyle = "rgba(20,16,23,0.75)"; g.fillRect(x + 8, y + 8, 48, 48); }
+	label(g, `${S.relics.length}/5`, RC.x + RC.w - 8, 96, DIM, 2, "right");
 
-	// The hand of spells: name and cost at a glance; the selected one pulled out and glinting.
+	// The hand of spells: name and cost at a glance; the selected one pulled out and glinting; each card breathes.
 	SPELLS.forEach((sp, i) => {
-		const sel = i === 0, hov = hoverUI === "spell" + i, x = RC.x - (sel ? 16 : hov ? 8 : 0), y = SPELL_Y(i), w = RC.w + (sel ? 16 : hov ? 8 : 0), h = 80;
-		pbox(g, x, y, w, h, sel ? "#2a2034" : PANEL, sel ? GOLD : hov ? LINE2 : LINE, { hi: sel ? "#3a2c46" : "#241b32" });
-		pbox(g, x + 12, y + 10, 60, 60, INK, sel ? "#c98a10" : LINE, { shadow: false });
-		g.save(); g.translate(x + 42, y + 40); g.globalAlpha = sel ? 1 : 0.75; glyph(g, sp.glyph, 18, sel ? GOLD : "#d8cbe8"); g.restore();
-		txt(g, sp.name, x + 88, y + 32, sans(21), sel ? TEXT : "#d8cbe8", "left");
+		const sel = i === 0, hov = hoverUI === "spell" + i, out = sel ? 16 : hov ? 8 : 0;
+		const x = RC.x - out, y = SPELL_Y(i) + Math.round(Math.sin(gt / 1100 + i * 1.3) * 1.5), w = RC.w + out, h = 80;
+		pbox(g, x, y, w, h, sel ? "#2e2733" : PANEL, sel ? GOLD : hov ? LINE2 : LINE, { float: sel || hov });
+		pbox(g, x + 12, y + 10, 60, 56, INK, sel ? shade(GOLD, 0.7) : LINE, { shadow: false, lip: 0 });
+		g.save(); g.translate(x + 42, y + 38); g.globalAlpha = sel ? 1 : 0.7; glyph(g, sp.glyph, 17, sel ? GOLD : "#d8cfe0"); g.restore();
+		pixText(g, sp.name, x + 88, y + 28, 3, sel ? TEXT : "#d8cfe0", "left", { shadow: SH });
 		txt(g, sp.tag, x + 88, y + 56, sans(14, 400), DIM, "left");
-		for (let c = 0; c < sp.cost; c++) { const px = x + w - 28 - c * 20; g.fillStyle = sel ? GOLD : "#8a6a20"; g.fillRect(px, y + 32, 14, 14); g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(px, y + 32, 14, 3); }
-		if (sel) foil(g, x, y, w, h, ((gt / 2600) % 1) * 2.2 - 0.6, 0.16);
+		for (let c = 0; c < sp.cost; c++) { const px = x + w - 30 - c * 20; g.fillStyle = sel ? GOLD : "#7d6430"; g.fillRect(px, y + 50, 14, 14); g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(px, y + 50, 14, 3); }
+		if (sel) foil(g, x, y, w, h, ((gt / 2600) % 1) * 2.2 - 0.6, 0.14);
 	});
 
 	// What comes next: the enemies' actions, in their order. The board shows where; this shows who and when.
-	pbox(g, QUEUE.x, QUEUE.y, QUEUE.w, QUEUE.h, PANEL, LINE, { hi: "#271d38" });
-	txt(g, "ENSUITE", QUEUE.x + 20, QUEUE.y + 30, sans(15), DIM, "left", { ls: 3 });
+	pbox(g, QUEUE.x, QUEUE.y, QUEUE.w, QUEUE.h, PANEL, LINE, { float: true, lip: 0 });
+	label(g, "Ensuite", QUEUE.x + 20, QUEUE.y + 30);
 	const foes = S.units.filter(u => u.order).sort((a, b) => a.order - b.order);
 	foes.forEach((u, i) => {
 		const y = QROW(i), hov = HU === u;
 		g.save(); g.globalAlpha = u.dead ? 0.3 : 1;
-		if (hov) { g.fillStyle = "#2a1f3a"; g.fillRect(QUEUE.x + 8, y - 22, QUEUE.w - 16, 44); }
+		if (hov) { g.fillStyle = "#2f2836"; g.fillRect(QUEUE.x + 8, y - 22, QUEUE.w - 16, 44); }
 		g.fillStyle = TEXT; g.fillRect(QUEUE.x + 20, y - 10, 20, 20); pixText(g, u.order, QUEUE.x + 30, y, 2, INK);
 		g.save(); g.translate(QUEUE.x + 52, y - 16); g.scale(2, 2); drawSprite(g, SPR[u.kind], 0, 0, true); g.restore();
-		txt(g, u.name, QUEUE.x + 90, y - 8, sans(18), TEXT, "left");
-		txt(g, u.dead ? "vaincu" : u.act, QUEUE.x + 90, y + 12, sans(14, 400), DIM, "left");
-		if (!u.dead) pixText(g, u.intent ? u.intent.dmg : 0, QUEUE.x + QUEUE.w - 24, y, 3, RED, "right");
+		label(g, u.name, QUEUE.x + 90, y - 8, TEXT);
+		txt(g, u.dead ? "vaincu" : u.act, QUEUE.x + 90, y + 13, sans(14, 400), DIM, "left");
+		if (!u.dead) pixText(g, u.intent ? u.intent.dmg : 0, QUEUE.x + QUEUE.w - 24, y, 3, RED, "right", { shadow: SH });
 		if (u.dead) { g.fillStyle = DIM; g.fillRect(QUEUE.x + 88, y - 8, 120, 2); }
 		g.restore();
 	});
 	g.fillStyle = LINE; g.fillRect(QUEUE.x + 16, QUEUE.y + 168, QUEUE.w - 32, 2);
-	txt(g, "Sur toi :", QUEUE.x + 20, QUEUE.y + 190, sans(16), DIM, "left");
-	pixText(g, "0", QUEUE.x + 104, QUEUE.y + 190, 3, TEAL, "left");
-	txt(g, "à l'abri", QUEUE.x + QUEUE.w - 20, QUEUE.y + 190, sans(16), TEAL, "right");
+	label(g, "Sur toi", QUEUE.x + 20, QUEUE.y + 190);
+	pixText(g, "0", QUEUE.x + 132, QUEUE.y + 190, 3, TEAL, "left", { shadow: SH });
+	label(g, "À l'abri", QUEUE.x + QUEUE.w - 20, QUEUE.y + 190, TEAL, 2, "right");
 }
 function drawBanner(g) {
-	const cx = BX + N * C / 2;
-	txt(g, "LA FOSSE AUX LANCIERS", cx, 40, sans(24), GOLD, "center", { ls: 4, outline: INK, ow: 6 });
-	g.fillStyle = "#c98a10"; g.fillRect(cx - 250, 39, 60, 4); g.fillRect(cx + 190, 39, 60, 4);
-	g.fillRect(cx - 186, 37, 8, 8); g.fillRect(cx + 178, 37, 8, 8);
-	txt(g, "Espace ou clic : lancer  ·  survol : détails  ·  Tab : la partie", cx, 680, sans(14, 400), DIM, "center");
+	const cx = BX + N * C / 2, w = pixWidth("La fosse aux lanciers", 3, 3);
+	pixText(g, "La fosse aux lanciers", cx, 42, 3, GOLD, "center", { ls: 3, shadow: "#3a1c08", wave: 1 });
+	g.fillStyle = shade(GOLD, 0.7);
+	for (const s of [-1, 1]) { g.fillRect(cx + s * (w / 2 + 24) - (s < 0 ? 40 : 0), 40, 40, 4); g.fillRect(cx + s * (w / 2 + 14) - 4, 38, 8, 8); }
+}
+// The two actions, as Balatro gives its own: big slabs under the board that sink when pressed.
+function drawButtons(g) {
+	const btn = (b, id, fill, rim, text, tcol, key) => {
+		const hov = hoverUI === id, down = pressed === id && gt - pressAt < 120;
+		const y = b.y + (down ? 4 : hov ? -2 : 0);
+		pbox(g, b.x, y, b.w, b.h, hov ? shade(fill, 1.12) : fill, rim, { float: !down, lip: down ? 2 : 6 });
+		label(g, text, b.x + b.w / 2, y + b.h / 2 - 6, tcol, 3, "center");
+		txt(g, key, b.x + b.w / 2, y + b.h / 2 + 14, sans(11, 600), shade(tcol === INK ? "#3a2808" : DIM, 1), "center");
+	};
+	btn(BTN_PLAY, "play", playing ? "#b07c14" : "#e0a020", "#ffd56b", playing ? "Passer" : "Lancer", INK, playing ? "clic" : "Espace");
+	btn(BTN_END, "end", PANEL2, LINE2, "Fin", TEXT, "du tour");
 }
 
-// Tier 2: one tooltip for whatever is under the pointer.
+// Tier 2: one tooltip for whatever is under the pointer: a title in the pixel font, lines with coloured keywords.
 function hoverInfo() {
 	if (!mouse || runOpen) return null;
 	if (HU) {
 		const hp = Math.max(0, Math.round(HU.hpd));
-		if (HU.kind === "hero") return ["Le Bretteur", "PV 8/10 · PA 6 · PM 3", "Penche vers les poussées et les impacts."];
-		if (HU.kind === "brute") return [`Brute · ${hp} PV`, "Intention : frappe la case devant elle (2).", "Agit en 2e. Son dos doré est son point faible."];
-		if (HU.kind === "keg") return [`Baril de poudre · ${hp} PV`, "N'attaque pas.", "Explose s'il subit une collision : touche ses voisins."];
-		if (HU.kind === "lancer") return [`Lancier · ${hp} PV`, "Intention : frappe toute sa ligne (3).", "Agit en 1er."];
+		if (HU.kind === "hero") return ["Le Bretteur", "{red:PV 8/10} · {gold:PA 6} · {blue:PM 3}", "Penche vers les poussées et les collisions."];
+		if (HU.kind === "brute") return [`Brute · ${hp} PV`, "Frappe la case devant elle : {red:2} dégâts.", "Agit en 2e. Son {gold:dos doré} est son point faible."];
+		if (HU.kind === "keg") return [`Baril · ${hp} PV`, "N'attaque pas.", "Une {violet:collision} le fait exploser sur ses voisins."];
+		if (HU.kind === "lancer") return [`Lancier · ${hp} PV`, "Frappe toute sa ligne : {red:3} dégâts.", "Agit en 1er."];
 	}
-	if (HOV && S.obstacles.some(([ox, oy]) => ox === HOV[0] && oy === HOV[1])) return ["Rocher", "Ne bouge pas.", "Une poussée qui s'y arrête fait une collision."];
+	if (HOV && S.obstacles.some(([ox, oy]) => ox === HOV[0] && oy === HOV[1])) return ["Rocher", "Ne bouge pas.", "Une poussée qui s'y arrête fait une {violet:collision}."];
 	if (!hoverUI) return null;
 	if (hoverUI.startsWith("relic")) { const r = S.relics[+hoverUI.slice(5)]; return [r.name, r.desc]; }
 	if (hoverUI.startsWith("spell")) { const sp = SPELLS[+hoverUI.slice(5)]; return [`${sp.name} · ${sp.cost} PA`, ...sp.lines]; }
-	if (hoverUI === "chip") return ["Figure : De dos", "Frapper une cible par son dos doré.", "Niveau 1 : +2 Mult."];
-	if (hoverUI === "pv") return ["Points de vie : 8 sur 10", "Ils se gardent d'un combat à l'autre."];
-	if (hoverUI === "total") return ["Le total du sort", "Il se découvre pendant la résolution :", "chaque coup de la chaîne le fait gonfler."];
-	if (hoverUI === "turn") return ["Tour 2 sur 3 (le par)", "Finir sous le par rapporte un bonus.", "Au tour 4, les ennemis s'enragent."];
+	if (hoverUI === "chip") return ["Figure : De dos", "Frapper une cible par son {gold:dos doré}.", "Niveau 1 : {gold:+2 Mult}."];
+	if (hoverUI === "pv") return ["Points de vie", "{red:8 sur 10}. Ils se gardent d'un combat à l'autre."];
+	if (hoverUI === "total") return ["Le total du sort", "Il se découvre pendant la résolution :", "chaque coup de la chaîne le fait {gold:gonfler}."];
+	if (hoverUI === "turn") return ["Tour 2 sur 3", "Finir sous le {gold:par} rapporte un bonus.", "Au tour 4, les ennemis {red:s'enragent}."];
+	if (hoverUI === "end") return ["Fin du tour", "Les ennemis agissent dans l'ordre de la file {red:Ensuite}."];
 	return null;
 }
 function drawTooltip(g) {
 	const info = hoverInfo(); if (!info) return;
-	g.font = sans(17); let w = g.measureText(info[0]).width;
-	g.font = sans(15, 400); for (const l of info.slice(1)) w = Math.max(w, g.measureText(l).width);
-	w = Math.ceil((w + 32) / 4) * 4; const h = Math.ceil((22 + info.length * 22) / 4) * 4;
+	let w = pixWidth(info[0], 2, 2);
+	for (const l of info.slice(1)) w = Math.max(w, richWidth(g, l, 15));
+	w = Math.ceil((w + 36) / 4) * 4; const h = Math.ceil((30 + info.length * 24) / 4) * 4;
 	let x = Math.round((mouse.x + 18) / 4) * 4, y = Math.round((mouse.y + 18) / 4) * 4;
 	if (x + w > W - 6) x = Math.round((mouse.x - w - 12) / 4) * 4;
 	if (y + h > H - 6) y = Math.round((mouse.y - h - 12) / 4) * 4;
-	pbox(g, x, y, w, h, INK, LINE2, { hi: "#1f1630" });
-	txt(g, info[0], x + 16, y + 22, sans(17), TEXT, "left");
-	info.slice(1).forEach((l, i) => txt(g, l, x + 16, y + 46 + i * 22, sans(15, 400), DIM, "left"));
+	pbox(g, x, y, w, h, "#1a151d", LINE2, { float: true, lip: 0 });
+	label(g, info[0], x + 18, y + 22, TEXT);
+	info.slice(1).forEach((l, i) => rich(g, l, x + 18, y + 50 + i * 24, 15));
 }
 // Tier 3: the run panel (Tab), with what is not needed at a glance.
 function drawRunPanel(g) {
 	if (!runOpen) return;
-	g.fillStyle = "rgba(8,5,12,0.7)"; g.fillRect(0, 0, W, H);
+	g.fillStyle = "rgba(8,6,10,0.72)"; g.fillRect(0, 0, W, H);
 	const x = 240, y = 96, w = 800, h = 528;
-	pbox(g, x, y, w, h, PANEL, LINE2, { hi: "#271d38" });
-	txt(g, "LA PARTIE", x + 32, y + 40, sans(28), TEXT, "left", { ls: 4 });
-	txt(g, "Étage 1 · combat 2 sur 3 · par 3 tours", x + 32, y + 72, sans(16, 400), DIM, "left");
-	txt(g, "Boss de l'étage : « Seuls les coups de dos comptent. »", x + 32, y + 98, sans(16), RED, "left");
-	txt(g, "FIGURES", x + 32, y + 140, sans(14), GOLD, "left", { ls: 3 });
+	pbox(g, x, y, w, h, PANEL, LINE2, { float: true, lip: 0 });
+	pixText(g, "La partie", x + 32, y + 42, 4, TEXT, "left", { shadow: SH, ls: 4 });
+	txt(g, "Étage 1 · combat 2 sur 3 · par 3 tours", x + 32, y + 76, sans(16, 400), DIM, "left");
+	rich(g, "Boss de l'étage : {red:Seuls les coups de dos comptent.}", x + 32, y + 102, 16);
+	label(g, "Figures", x + 32, y + 142, GOLD);
 	FIGURES.forEach((f, i) => {
-		const yy = y + 170 + i * 32;
-		txt(g, f[0], x + 32, yy, sans(18), TEXT, "left");
-		txt(g, f[1], x + 160, yy, sans(15, 400), DIM, "left");
-		txt(g, f[2], x + 230, yy, sans(17), GOLD, "left");
+		const yy = y + 172 + i * 32;
+		label(g, f[0], x + 32, yy, TEXT);
+		txt(g, f[1], x + 170, yy, sans(15, 400), DIM, "left");
+		rich(g, `{gold:${f[2]}}`, x + 230, yy, 15);
 		txt(g, f[3], x + 400, yy, sans(14, 400), DIM, "left");
 	});
-	txt(g, `RELIQUES ${S.relics.length}/5`, x + 32, y + 284, sans(14), VIOLET, "left", { ls: 3 });
+	label(g, `Reliques ${S.relics.length}/5`, x + 32, y + 286, VIOLET);
 	S.relics.forEach((r, i) => {
-		const yy = y + 322 + i * 52;
-		pbox(g, x + 32, yy - 20, 40, 40, "#2e2416", "#c9a45c", { shadow: false });
-		g.save(); g.translate(x + 52, yy + 1); glyph(g, r.glyph, 11, "#ecd28f"); g.restore();
-		txt(g, r.name, x + 86, yy - 9, sans(17), TEXT, "left");
-		txt(g, r.desc, x + 86, yy + 12, sans(14, 400), DIM, "left");
+		const yy = y + 324 + i * 52;
+		pbox(g, x + 32, yy - 20, 40, 40, "#2c2418", "#b8955a", { shadow: false, lip: 0 });
+		g.save(); g.translate(x + 52, yy); glyph(g, r.glyph, 11, "#e8cf96"); g.restore();
+		label(g, r.name, x + 86, yy - 9, TEXT);
+		rich(g, r.desc, x + 86, yy + 13, 14);
 	});
-	txt(g, "SORTS", x + 440, y + 284, sans(14), TEAL, "left", { ls: 3 });
+	label(g, "Sorts", x + 440, y + 286, TEAL);
 	SPELLS.forEach((sp, i) => {
-		const yy = y + 316 + i * 34;
-		txt(g, `${sp.name} · ${sp.cost} PA`, x + 440, yy, sans(17), TEXT, "left");
-		txt(g, sp.lines[0], x + 440, yy + 17, sans(13, 400), DIM, "left");
+		const yy = y + 318 + i * 46;
+		label(g, `${sp.name} · ${sp.cost} PA`, x + 440, yy, TEXT);
+		rich(g, sp.lines[0], x + 440, yy + 21, 13);
 	});
 	txt(g, "Tab ou Échap pour fermer", x + w - 28, y + h - 26, sans(14, 400), DIM, "right");
 }
@@ -949,7 +1042,7 @@ function drawEdge(g) {
 function drawLight(g) {
 	g.save(); g.globalCompositeOperation = "lighter";
 	BRAZIERS.forEach(([x, y], i) => {
-		const px = (x + 2.5) * PX, py = y * PX, r = 230 * (0.92 + 0.08 * flick(i, gt)), a = 0.09 + 0.05 * flick(i, gt) + heat * 0.06;
+		const px = (x + 2.5) * PX, py = y * PX, r = 230 * (0.92 + 0.08 * flick(i, gt)), a = 0.08 + 0.05 * flick(i, gt) + heat * 0.06;
 		const gr = g.createRadialGradient(px, py, 0, px, py, r);
 		gr.addColorStop(0, `rgba(255,150,70,${a.toFixed(3)})`); gr.addColorStop(1, "rgba(255,150,70,0)");
 		g.fillStyle = gr; g.fillRect(px - r, py - r, 2 * r, 2 * r);
@@ -961,10 +1054,17 @@ function drawLight(g) {
 	}
 	g.restore();
 }
-// Post-process: scanlines on the 4-pixel grid and a vignette, as a CRT-like screen shader would.
+// Post-process, as a modern take on a CRT: a soft bloom on what is bright (gold, fire, numbers), scanlines on the
+// pixel grid, a slight colour fringe towards the edges, and a vignette. Each is faint; together they glue it all.
 function drawPost(g) {
-	g.fillStyle = "rgba(0,0,0,0.11)"; for (let y = 3; y < H; y += 4) g.fillRect(0, y, W, 1);
-	const vg = g.createRadialGradient(W / 2, H / 2, 320, W / 2, H / 2, 820);
+	g.save(); g.filter = "blur(9px) brightness(1.15) contrast(1.9)"; g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.16 + heat * 0.12;
+	g.drawImage(cv, 0, 0); g.restore();
+	g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.05;
+	g.filter = "sepia(1) saturate(6) hue-rotate(-50deg)"; g.drawImage(cv, -2, 0);
+	g.filter = "sepia(1) saturate(6) hue-rotate(160deg)"; g.drawImage(cv, 2, 0);
+	g.restore();
+	g.fillStyle = "rgba(0,0,0,0.10)"; for (let y = 3; y < H; y += 4) g.fillRect(0, y, W, 1);
+	const vg = g.createRadialGradient(W / 2, H / 2, 340, W / 2, H / 2, 840);
 	vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.5)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
 }
 
@@ -1005,8 +1105,10 @@ function frame(now) {
 		if (inRect(mouse, 108, PV_Y - 14, 172, 36)) hoverUI = "pv";
 		if (inRect(mouse, TURN.x, TURN.y, TURN.w, TURN.h)) hoverUI = "turn";
 		if (inRect(mouse, RUNBTN.x, RUNBTN.y, RUNBTN.w, RUNBTN.h)) hoverUI = "run";
+		if (inRect(mouse, BTN_PLAY.x, BTN_PLAY.y, BTN_PLAY.w, BTN_PLAY.h)) hoverUI = "play";
+		if (inRect(mouse, BTN_END.x, BTN_END.y, BTN_END.w, BTN_END.h)) hoverUI = "end";
 	}
-	cv.style.cursor = hoverUI === "run" || hoverUI === "spell0" || HOV ? "pointer" : "default";
+	cv.style.cursor = ["run", "spell0", "play", "end"].includes(hoverUI) || HOV ? "pointer" : "default";
 
 	if (frameN % 2 === 0 || dg === 0) drawSwirl();
 	drawStage();
@@ -1022,6 +1124,7 @@ function frame(now) {
 	drawBoardOverlay(ctx);
 	ctx.restore();
 	drawBanner(ctx);
+	drawButtons(ctx);
 	drawSidebar(ctx);
 	drawRight(ctx);
 	drawPops(ctx);
@@ -1053,6 +1156,10 @@ cv.addEventListener("click", e => {
 	const p = toCanvas(e);
 	if (runOpen) { runOpen = false; return; }
 	if (inRect(p, RUNBTN.x, RUNBTN.y, RUNBTN.w, RUNBTN.h)) { runOpen = true; return; }
+	if (inRect(p, BTN_END.x, BTN_END.y, BTN_END.w, BTN_END.h)) {
+		pressed = "end"; pressAt = gt; sfx("nope"); popAt(BTN_END.x + BTN_END.w / 2, BTN_END.y - 10, "Maquette : le tour ennemi n'est pas joué", DIM, { size: 15, rise: 10, life: 1200 }); return;
+	}
+	if (inRect(p, BTN_PLAY.x, BTN_PLAY.y, BTN_PLAY.w, BTN_PLAY.h)) { pressed = "play"; pressAt = gt; sfx("tap"); }
 	for (let i = 1; i < SPELLS.length; i++) if (inRect(p, RC.x, SPELL_Y(i), RC.w, 80)) {
 		sfx("nope"); popAt(RC.x + RC.w / 2, SPELL_Y(i) + 40, "Maquette : seul le Coup d'épaule se joue", DIM, { size: 15, rise: 10, life: 1100 }); return;
 	}

@@ -346,17 +346,20 @@ the feel kit and its timing, the semantic colours, and the rule that Godot draws
   to make.
 - **Bases.** A pixel ellipse about 22×8 pixels under the feet, drawn by Godot: a coloured rim (brass for the hero,
   oxblood for enemies, walnut for inert pieces, double gold for a boss), a dark top, the facing notch, the back arc.
-- **Post-process** (light, each part can be switched off): soft scanlines, a faint bloom on bright pixels, a vignette.
-  No screen curvature or heavy CRT effects: they blur the reading and are the most Balatro-like part of that look.
-- **Palette.** One fixed project palette of about 32 colours: night-blue and purple slates for the world, warm skin
-  and metal tones for figurines, plus the reserved semantic colours. Every generated sprite is remapped to it.
+- **Post-process** (light, each part can be switched off): soft scanlines on the pixel grid, a faint bloom on what is
+  bright (gold, fire, numbers), a slight colour fringe towards the edges, a vignette. No screen curvature or heavy CRT
+  effects: they blur the reading and are the most Balatro-like part of that look.
+- **Palette.** One fixed project palette of about 32 colours: warm, neutral charcoals for the world and the interface
+  (a hint of plum, never saturated), warm skin and metal tones for figurines, plus the reserved semantic colours. Every
+  sprite is remapped to it. Colour is spent on meaning only (see [the lessons from Balatro's look](#lessons-from-balatros-look)).
 
 | Role | Colour | Hex | Used for |
 |------|--------|-----|----------|
-| Background | night purple | `#1a1626` | Behind the board |
-| Floor | slate purples | `#342d47` / `#3b3350`, top edge `#463d5e` | Cells, a faint checker |
-| Wall rim | near black, light edge | `#120f1a`, `#4a4163` | The board's edge, which is a wall |
-| Obstacle | stone | `#6d6480`, top `#8f86a3` | Rocks and pillars |
+| Background, panels | warm charcoals | `#141017`, `#201b25`, `#29232f`, rims `#3b3343` / `#5a4e64` | Behind the board, every panel |
+| Floor | slate greys | `#332e3a` / `#38333f`, top edge `#46404f` | Cells, a faint checker |
+| Wall rim | near black, light edge | `#120f1a`, `#4d4558` | The board's edge, which is a wall |
+| Obstacle | stone | `#6e6874`, top `#918a96` | Rocks and pillars |
+| Text | warm white, dim lilac grey | `#f4ecdf`, `#a197a8` | Values; labels |
 | Hero base | brass | `#c9a45c` | The hero's base rim |
 | Enemy base | oxblood | `#8a2b33` | Enemy base rims |
 | Inert base | walnut | `#7a5c3b` | Mannequins, powder kegs |
@@ -438,17 +441,40 @@ are always on screen, everything looks alike, and the hierarchy is not obvious.
 7. **The world and the interface look different:** the board is pixel art; the interface is flat panels with crisp
    text, so a glance separates what is in play from what describes it.
 
+#### Lessons from Balatro's look
+
+*Proposed,* after the owner asked for a graphic pass inspired by Balatro, as was done for the music: learn how it
+dresses a retro look in modern polish, without copying it, and with fewer colours, since Arena has no casino. Sources:
+the visual analyses by [Yyh on Medium](https://medium.com/@yyh19971004/balatro-design-analysis-visual-packaging-and-interactive-feedback-cc6fa6a65370),
+[Blake Crosley](https://blakecrosley.com/guides/design/balatro) and
+[Halabaojia](https://halabaojia.com/collection/20260212-balatro-visual-design-analysis/), and a
+[reimplementation of its CRT shader](https://dev.to/4rh1t3ct0r/how-i-reimplemented-love2d-in-rust-to-play-balatro-in-a-terminal-2ag2)
+(secondary sources; the game's own font is not documented).
+
+| What Balatro does | What Arena takes from it (in the mock-up) |
+|-------------------|-------------------------------------------|
+| **Colour is a strict code, not decoration:** one hue per meaning (blue Chips, red Mult, gold money), on a calm, dark felt | Neutral warm charcoals for every surface; the few saturated hues kept for meaning only: gold (the player's chances, Mult, AP), red (threats), teal (Base), violet (relics firing), blue (MP). Fewer and darker than Balatro's, with no casino green |
+| **Value boxes:** Chips and Mult in two solid coloured boxes with a white number | Before a cast, Base and Mult in two boxes of a dark tint of their colour, with a bright rim and a white number; the total's box is the largest thing on the screen |
+| **Thick, rounded slabs that float:** chunky outlines, a darker lip under each panel and a drop shadow, so flat pixel shapes read as physical objects | Every panel and card is a notched slab on the 4-pixel grid with a lit top edge, a shaded lip and a soft shadow; floating items (relics, the selected spell, tooltips) cast a longer one |
+| **Things are never still:** cards sway and tilt, the score text bobs, every number pops when it changes | Relics float and sway out of phase, spell cards breathe, the total and the fight's name bob letter by letter, every number bumps when it changes |
+| **Big, chunky actions:** "Play" and "Discard" are large coloured slabs that sink when pressed | "Lancer" (gold, the only bright button) and "Fin du tour" (dark) as slabs under the board that rise on hover and sink on a press |
+| **One pixel typeface everywhere,** with drop shadows and coloured keywords in descriptions | One 5×7 pixel font, with accents, for every number, title and label, each with a hard drop shadow; sentences in tooltips stay in a plain sans for reading, with their key values on small coloured tags |
+| **A modern CRT:** the old screen is a mood, made with a bloom on bright pixels, a slight chromatic aberration, scanlines, a vignette | A faint bloom on what is bright, a slight colour fringe, scanlines and a vignette; no screen curvature, which costs readability |
+| **The numbers stay the most readable thing,** never hidden by effects | Effects stop at the edges of the numbers: flames rise above the total's box, never across it |
+
 **Typography.**
 
 - **One pixel-style typeface** for numbers, titles and short labels, free under the SIL Open Font License with full
   French accents (for example *Pixelify Sans*; *Silkscreen* for tiny labels), imported as an MSDF font in Godot so it
   stays sharp at every scale of a pop-up. Tooltip and panel text may use a plain legible sans if the pixel face tires
   the eye (for example *Atkinson Hyperlegible*).
-- **Panels:** dark purple with a pixel border, drawn with `StyleBoxFlat` or a 9-patch, no painted textures.
+- **Panels:** warm charcoal slabs with notched corners, a lit top edge, a shaded lip and a soft shadow, drawn with a
+  9-patch or `StyleBoxFlat` plus a shadow, no painted textures.
 - **Text stays short:** relic lines under about 15 words; keywords coloured by role (Base teal, Mult and figures gold,
   threats red).
-- **In the mock-up,** every number is drawn in a hand-made 5×7 bitmap font and words in a condensed sans: numbers
-  belong to the pixel world, words stay easy to read. Worth keeping if the pixel typeface above tires the eye.
+- **In the mock-up,** every number, title and label is drawn in a hand-made 5×7 bitmap font with French accents, each
+  with a hard drop shadow; only sentences (tooltips, the run panel) use a plain sans, with key values on small coloured
+  tags.
 - **No tutorial screens:** on the first fights the figure's name appears in the pop-up ("De dos", "Contre un mur",
   "En ligne").
 
@@ -527,7 +553,9 @@ These carry pillar 2: simple assets, alive through light and motion.
 | Burning dissolve | Pixels vanish by noise, each lit pale then orange just before it goes | A defeat |
 | Foil | A light band sweeps across, clipped to the item | The relics in turn, the selected spell |
 | Flames | Chunky pixels rise from the total's box, more and hotter with the heat | The total |
-| Screen | Scanlines on the pixel grid and a vignette | The whole screen |
+| Float | Slow, out-of-phase sway and bob; letters bob one by one | Relics, spell cards, the total, the fight's name |
+| Slab | Notched corners, a lit top edge, a shaded lip and a soft drop shadow | Every panel, card and button |
+| Screen | A faint bloom on bright pixels, a slight colour fringe, scanlines on the pixel grid and a vignette | The whole screen |
 
 ### 3.6 Sound and music
 
@@ -721,6 +749,9 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
    of what makes Balatro work, and they already decide most details above.*
 7. **Q7. The theme:** settled on 2026-12-20: "La fosse" as in the mock-up, for the prototype.
    *Recommendation: yes as a direction; the real music is composed later on the same plan.*
+8. **Q8. The graphic pass after Balatro:** neutral warm charcoals with colour spent on meaning only, floating slabs,
+   one pixel font with drop shadows, big action buttons, a soft bloom ([the lessons](#lessons-from-balatros-look))?
+   *Recommendation: yes; it gives the polish the owner asked for while staying darker and calmer than Balatro.*
 
 ---
 
