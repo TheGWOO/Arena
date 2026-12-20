@@ -15,7 +15,7 @@ follows them, not the other way around.
 
 - **Foundations, after the playtest:** the owner rejected endless waves for finite fights chained like Dofus's dream
   dungeons. Eight reference studies followed ([research/](research/)), and Claude's synthesis of them into the game's
-  foundations was revised with the owner and is the **working basis for the next prototypes**:
+  foundations was revised with the owner: macro intentions (the foundations) and the hypotheses the next prototypes test:
   [design/foundations.md](design/foundations.md).
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
@@ -26,7 +26,7 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 |-----|---------------|
 | [vision.md](vision.md) | What the game is, what the owner decided, what is only proposed, non-goals. |
 | [design/](design/) | One doc per game system, from [the template](design/_template.md). |
-| [design/foundations.md](design/foundations.md) | The foundations drawn from the reference studies: the core, the modifier layers, the systems, the candidate prototypes. Working basis (2026-12-20). |
+| [design/foundations.md](design/foundations.md) | The foundations as macro intentions (genre, references, game feel, pacing), then the working hypotheses drawn from the studies: the core, the modifier layers, the systems, the candidate prototypes. |
 | [design/arena-round.md](design/arena-round.md) | A round: board, turn, AP, spells, scoring, phases, the run's loop. |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |

@@ -1,21 +1,20 @@
 # Foundations
 
-> Status: **working basis for the first prototypes** (2026-12-20). Claude's synthesis of the eight reference studies in
-> [research/](../research/), derived from the owner's core intentions, then revised with the owner the same day. The
-> owner validated its direction as the basis for the first prototypes and delegated the details to Claude: the
-> [decision log](#decision-log) says which points the owner decided and which were delegated. Every number remains a
-> **prototype default**, to change with play. The vision, [round design](arena-round.md) and first prototype were read
-> as context, not constraints: [section 2](#2-what-to-keep-change-or-drop) says what is kept and what is dropped.
+> Status: **two tiers** (2026-12-20). **Section 0 holds the foundations:** the owner's macro intentions of genre,
+> references, game feel and pacing. They are the current best understanding, not laws, and will move too as the
+> prototypes teach. **Everything after section 0 is working hypotheses**, Claude's synthesis of the eight reference
+> studies ([research/](../research/)) revised with the owner: rules, numbers and structures chosen to *test* the
+> intentions, every one of them a prototype default that a test may break. The [log](#decision-log) separates the
+> intentions the owner expressed from the hypotheses chosen for the next prototypes.
 
 ## How to read this
 
-1. [The owner's intentions](#0-the-owners-intentions-the-fixed-points): the only fixed points.
+1. [The foundations: intentions](#0-the-foundations-intentions), and how far a test may go.
 2. [Cross-reading of the studies](#1-cross-reading-of-the-studies): where they agree, where they disagree, what matters.
-3. [Keep, change, drop](#2-what-to-keep-change-or-drop): the current vision and prototype, weighed.
-4. [The core and the layers](#3-the-core-and-the-layers): the minimal game, the modifier layers, the archetypes they
-   open, and the hook. Then [the pillars](#4-the-pillars).
-5. [The systems](#5-the-systems): for each, a recommended direction, alternatives, trade-offs and speed risks.
-6. [The coherence check and what is still open](#7-coherence-check-and-what-remains-open), then [the candidate
+3. [Keep, change, drop](#2-what-to-keep-change-or-drop): the first vision and prototype, weighed.
+4. Hypotheses: [the core and the layers](#3-the-core-and-the-layers), [from intentions to
+   hypotheses](#4-from-intentions-to-hypotheses), [the systems](#5-the-systems).
+5. [The coherence check and what is still open](#7-coherence-check-and-what-remains-open), then [the candidate
    prototypes](#8-candidate-prototypes).
 
 Study files are cited by name: [Balatro](../research/balatro.md), [Dofus](../research/dofus.md),
@@ -25,20 +24,63 @@ Study files are cited by name: [Balatro](../research/balatro.md), [Dofus](../res
 
 ---
 
-## 0. The owner's intentions (the fixed points)
+## 0. The foundations: intentions
 
-These come from the owner (vision, playtest feedback of 2026-12-20, [ideas.md](../ideas.md)). Everything else in this
-document is derived from them and from the studies.
+The owner's words (vision, playtest of 2026-12-20, [ideas.md](../ideas.md), the discussion of 2026-12-20), gathered as
+macro intentions. They say what the game must *be* and *feel like*, not how it works. The vision is still young: these
+intentions are not set in stone either, but they are what the prototypes serve, and what changes only with the owner.
 
-1. **A roguelike with Balatro's pillars:** a sequence of short rounds, a build made of modifiers, a readable scoring
-   that teaches itself, a shop between fights.
-2. **On a small tactical grid with Dofus's feel:** AP and MP, spells, positioning that matters.
-3. **Finite fights chained like tableaux** (Dofus's dream dungeons): won by defeating every enemy, lost when the hero
-   dies, **no default turn limit**. Turn limits only as the rule of some bosses or fights. No infinite waves, nothing
-   that feels like tower defense. A puzzle side and boss fights are welcome.
-4. **Characters play the same game with leanings,** not distinct archetypes: shared rules and modifiers, each
-   character favouring some styles (Isaac's Magdalene as a natural tank).
-5. **The guardrail:** it plays at once and stays fast. No slow tactical battles, no tutorial screens.
+### Genre and references
+
+- **A short-round roguelike with the shape of Balatro and Isaac:** a very simple core (Balatro: play a hand and it
+  scores; Isaac: shoot in four directions and move), then many modifiers on different layers that send runs toward
+  different archetypes. A clear rhythm: you fight, you see what it gave, you buy or modify.
+- **On a small tactical grid with Dofus's feel:** action and movement points, spells, embodying a character,
+  positioning that matters.
+- **Fights chained like tableaux,** after Dofus's dream dungeons: each fight has a real end; a puzzle side; bosses.
+- **Characters play the same game with leanings,** as in Isaac (Magdalene, a natural tank), not separate rulebooks.
+- **References:** Balatro and Isaac (the favourites), Dofus (the feel), Faeria (a high skill ceiling without growing
+  complexity). The studied games (Into the Breach, Slay the Spire, Mewgenics, Darkest Dungeon, Wakfu) are toolboxes,
+  not models.
+
+### Game feel
+
+- **Juice:** numbers that explode. Early hits already feel substantial; late ones reach absurd values. The player feels
+  they have outgrown the game, and the game keeps up.
+- **Titans:** enemies escalate so much that a later enemy, shown early, looks unbeatable; and yet it is beaten.
+- **Discovery:** the numbers and their orders of magnitude are discovered in play, not computed in advance. It may look
+  like arithmetic at first; with skill the player overshoots so widely that counting is never needed. If you have to
+  count, you are in trouble.
+- **Placement is power:** where you strike from is felt as the source of the big moments; combos landing give a "got
+  it" moment.
+
+### Pacing
+
+- **It plays at once and stays fast:** no tutorial screens, no long expositions, rules shown on the board; short
+  fights; a run of tens of minutes, not hours; short stops between fights.
+- **Clear notches:** each tier raises the bar visibly, as Balatro's blinds and antes; each is a ceiling that skill and
+  the build must break.
+- **Pressure without a default turn limit:** fights end when the enemies are defeated; a turn limit is only one twist
+  among others, for some bosses or fights.
+
+### Tastes and refusals
+
+- No drawn hand in this kind of game.
+- No infinite waves, nothing that feels like tower defense, no slow tactical battles, no long expositions.
+- Not a copy of Balatro's workings: its shape, not its mechanisms.
+- No characters that change the whole game.
+
+### How far a test may go
+
+A prototype exists to learn. It may break any hypothesis; it should not quietly leave the intentions.
+
+| A prototype may freely change | Changing it means another game: ask the owner first |
+|-------------------------------|-----------------------------------------------------|
+| Any rule, number or structure after section 0: the core's figures (or the core itself), the layers, the order in which a hit resolves, what is shown before a cast, the spell kit's shape, the enemy vocabulary, the pressure rules, the run's structure, the economy, the number of stages | Short fights and short runs; a grid where positioning matters; fights that end, with no default turn limit; modifiers as the main depth; numbers that escalate; one game shared by every character; the refusals above |
+
+Some hypotheses below were chosen *by* the owner during the discussion (no drawn hand, no damage preview, the
+canonical order). They express an intention and are the owner's picks for testing it; they stay hypotheses, testable
+like the others.
 
 ---
 
@@ -70,12 +112,12 @@ The strongest signals are the ones several unrelated games reach independently.
 | # | Disagreement | The proposal's resolution |
 |---|--------------|---------------------------|
 | D1 | **Turn limit.** ItB fixes 5 turns per mission; everyone else has none. | ItB's count works only because it is paired with endless spawns and a protected objective (ItB §6), the two things that made the first prototype feel like waves. Keep ItB's *lesson* (a run-wide stake a slow fight damages; threats the hero cannot just walk away from), not its counter. Turn limits become a boss rule or an optional challenge. |
-| D2 | **Drawn hand or fixed kit.** Balatro and StS draw; Dofus, Wakfu and DD use a chosen loadout; ItB's weapons are fixed. | **Decided by the owner (2026-12-20): no drawn hand** ("j'aime pas du tout la main piochée dans ce genre de jeu"). The hero's kit is a fixed spell bar ([5.4](#54-the-heros-kit-spells)); ItB confirms puzzles need known tools. |
+| D2 | **Drawn hand or fixed kit.** Balatro and StS draw; Dofus, Wakfu and DD use a chosen loadout; ItB's weapons are fixed. | **The owner's taste (2026-12-20): no drawn hand** ("j'aime pas du tout la main piochée dans ce genre de jeu"). The hero's kit is a fixed spell bar ([5.4](#54-the-heros-kit-spells)); ItB confirms puzzles need known tools. |
 | D3 | **Big numbers or low numbers.** Balatro thrives on exploding numbers; ItB's designers say "keep it all low". | **Big numbers** (owner, 2026-12-20: small numbers lack juice): the hero's hits and the enemies' HP explode across the run, Balatro-style; the threat grows too, more slowly, so enemies become titans. **Low counts** for what the player must track (enemies, turns, slots). See [the number scale](#the-number-scale). |
 | D4 | **Score or health.** Balatro's goal is a score; every other reference's goal is the enemies' health. | Base × Mult becomes **damage**: the goal is the enemies' HP; the breakdown stays the lesson (see [5.3](#53-damage-what-base--mult-becomes)). |
 | D5 | **Who is threatened.** ItB found a hero-only threat trivial ("step out of the way"); StS and Dofus have only the hero to protect. | On a grid the hero can dodge, so Arena needs threats that movement alone does not solve: ranged lines, areas, enemies that move the hero (DD §1), and above all the fact that **the hero must engage to win** (clearing is the goal), with a soft clock that punishes kiting. |
 | D6 | **Coarse or fine health.** Isaac counts in hearts (3–12); StS in ~75 HP; ItB in a grid of 5–7. | A pool in the tens, as StS: about **60 HP**, enemy hits of 5 to 15 at first (see [the number scale](#the-number-scale)). Hearts and 1–3 damage hits lack juice (owner, 2026-12-20). |
-| D7 | **Show the outcome or hide it.** Balatro hides the score preview on purpose; ItB and StS show everything. | **Decided by the owner (2026-12-20): hide the number, as Balatro does.** Before a cast the player sees where the spell lands and what it moves, never how much it will deal; the number is discovered in the resolution ([what is shown before a cast](#what-is-shown-before-a-cast)). |
+| D7 | **Show the outcome or hide it.** Balatro hides the score preview on purpose; ItB and StS show everything. | **The owner's pick (2026-12-20): hide the number, as Balatro does,** to serve the discovery intention. Before a cast the player sees where the spell lands and what it moves, never how much it will deal; the number is discovered in the resolution ([what is shown before a cast](#what-is-shown-before-a-cast)). |
 | D8 | **Where modifiers come from.** Balatro sells them; StS and Isaac drop them from fights and bosses, by source. | Both: the shop sells, the hard fight and the boss *give* (a 1-of-3 pick), as distinct sources. |
 | D9 | **Class pools.** StS locks a pool per class; Isaac shares everything; Mewgenics weights a shared pool. | Mewgenics' middle: one shared pool, with each character's offers **weighted** toward its leaning. |
 | D10 | **Undo.** ItB offers a turn reset; Mewgenics has none. | Free undo of moves until a spell is cast; a cast is final. Cheap with a deterministic core, removes misclick frustration, keeps casts weighty. |
@@ -113,13 +155,13 @@ From the current [vision](../vision.md), [round design](arena-round.md) and firs
 | Impact: push into a wall, obstacle or unit, Base per cell not travelled | **Keep, make it central** | Every grid study converges on it (C6). |
 | Aligned (+Mult per other target in a line) | **Keep** | Cheap positional reward; pairs with pushing enemies into lines. |
 | Chain (+Mult if already hit this turn) | **Change** into a modifier (L2 or L6) | Not a core figure: it rewards hitting one target repeatedly, the least positional bonus. |
-| A round is a score attack against a threshold | **Drop** | Replaced by finite fights (owner's intention 3). The threshold-placing bot becomes a turns-to-clear and HP-lost bot. |
-| 3 turns per round | **Drop** | Owner's intention 3; turn limits become boss rules or optional challenges. |
+| A round is a score attack against a threshold | **Drop** | Replaced by finite fights (section 0, pacing). The threshold-placing bot becomes a turns-to-clear and HP-lost bot. |
+| 3 turns per round | **Drop** | Section 0, pacing; turn limits become boss rules or optional challenges. |
 | Reinforcements replacing defeated targets | **Drop** | What made the prototype feel like waves (ItB §6, Dofus §4). |
 | Overkill counts toward the score | **Change** | No score to count toward; overkill shows, and relics may give it a use. |
 | 3 hearts | **Change** to a pool in the tens (~60 HP) | StS §4: with enemies that hit, 3 hearts is three mistakes per run; and small numbers lack juice. |
-| A drawn hand of 5 from a deck of 8, hand kept between turns | **Drop (decided, 2026-12-20)** | The owner does not want a drawn hand in this kind of game. A fixed spell bar replaces it. |
-| Five classes (Bretteur, Archer, Géomancien, Invocateur, Horloger) | **Change** to *characters* with leanings | Owner's intention 4. Glyphs, summons and delayed spells become shared modifiers, not a character's private game. |
+| A drawn hand of 5 from a deck of 8, hand kept between turns | **Drop (the owner's taste, 2026-12-20)** | The owner does not want a drawn hand in this kind of game. A fixed spell bar replaces it. |
+| Five classes (Bretteur, Archer, Géomancien, Invocateur, Horloger) | **Change** to *characters* with leanings | Section 0, same game with leanings. Glyphs, summons and delayed spells become shared modifiers, not a character's private game. |
 | Dummies (*Mannequins*) | **Keep as puzzle pieces** | Inert anvils and line-fillers next to real threats. |
 | Brute (steps, strikes adjacent) | **Keep** as the first ordinary enemy | One quirk, readable. |
 | Relics: 5 ordered slots, sell, triggers on events | **Keep, without the order** | Balatro §3 for the slots and selling; the order becomes canonical ([3.4](#34-how-modifiers-insert-stack-and-combine)). |
@@ -243,7 +285,7 @@ order, each step popping its number, and can be fast-forwarded.
 
 #### Stacking rules
 
-1. **The canonical order inside a hit** (**decided**, owner, 2026-12-20): all +Base, then all +Mult, then all ×Mult. Additions sum; multipliers
+1. **The canonical order inside a hit** (the owner's pick, 2026-12-20): all +Base, then all +Mult, then all ×Mult. Additions sum; multipliers
    multiply. The order of the relics therefore never matters, and the player never has to arrange them. (Rejected:
    Balatro's left-to-right relic row, where ordering is a skill; it adds fiddling for everyone and is the most
    Balatro-specific mechanic.)
@@ -339,34 +381,25 @@ placement figures; between fights you stack modifiers that level, bend and exten
 
 ---
 
-## 4. The pillars
+## 4. From intentions to hypotheses
 
-Six pillars, *proposed*. Each one names what it rules out.
+The earlier draft had six "pillars" that mixed intentions and rules. They are split now: the intentions are in
+[section 0](#0-the-foundations-intentions); this table says which hypothesis currently serves each one and how a
+prototype checks it. When a test fails, change the hypothesis, keep the intention.
 
-1. **It plays at once and stays fast.** A fight is 3 to 5 turns and 1 to 2 minutes; a turn is a few seconds of
-   thought; the enemy phase is one beat; every rule is shown on the board, never explained in a screen. *Rules out:*
-   long enemy turns, many units, stat sheets, hidden rolls, text events.
-2. **A minimal core: placement figures are the poker hands.** Move, strike; every hit is Base × Mult and the Mult
-   comes from a few figures (from behind, into a wall, in a line). The core fits in two sentences and the breakdown on
-   each hit is the tutorial. *Rules out:* core rules that need explaining, damage that ignores position (elements,
-   resistances, flat stat checks).
-3. **Finite tableaux, read in a glance.** A fight is a composed board of a few enemies, each with one quirk and a
-   visible intent (number, cells, order). It ends when the board is clear. *Rules out:* waves, reinforcements, enemies
-   whose next move must be guessed.
-4. **The pressure is carried, not timed.** The hero's health carries across the run; inside a fight something visibly
-   gets worse each turn; speed pays. A turn limit exists only as a boss rule or a chosen challenge. *Rules out:* a
-   default turn limit, free healing, a stall that costs nothing.
-5. **The depth is in the layers.** Modifiers act on distinct layers of the core (numbers, figures, spells, the hit's
-   path, the board, events, the body, the economy, [3.2](#32-the-modifier-layers)) and send runs toward archetypes;
-   open to every character, one line of text each, few slots. *Rules out:* per-character rulebooks, complexity added to
-   the core instead of a layer.
-6. **A short run of chosen risks.** About ten fights in three stages; between fights, small choices (which fight, which
-   offer, which optional constraint); each stage's boss announced when the stage starts. *Rules out:* maps to explore,
-   hour-long runs, gotcha bosses.
-
-The current vision's pillars map onto these: AP (kept, in 5.1), placement multiplies damage (pillar 2, as figures), score attack
-(replaced by pillars 3 and 4), classes (replaced by characters, 5.5), relics and shop (pillars 5 and 6), bosses that
-change the rules (5.6).
+| Intention | Current hypothesis | How a prototype checks it |
+|-----------|--------------------|---------------------------|
+| A very simple core, depth in layers | Move, strike, three placement figures; eight modifier layers ([3](#3-the-core-and-the-layers)) | The core is understood in the first fight; two archetypes feel different |
+| Placement is power | Figures give the Mult; enemies as ammunition; facing follows intent ([3.1](#31-the-core), [5.1](#51-the-fight-loop)) | The big moments come from where the hero stood |
+| Juice | Hits from ~100 to 10⁴–10⁵ in a run, trillions in an endless mode ([5.3](#the-number-scale)) | Numbers surprise upward |
+| Titans | Enemy HP ×5 and hits ×2 per stage, tiers, big bodies, the last boss shown early ([5.6](#enemies-that-become-titans)) | "I could never beat that", then beating it |
+| Discovery | No damage shown before a cast, only geometry and figure icons ([5.3](#what-is-shown-before-a-cast)) | The player never needs to count |
+| Plays at once, stays fast | 2–4 enemies, one-beat enemy phase, full intents, a 9-fight run ([5.1](#51-the-fight-loop), [5.6](#56-the-run)) | 1–2 minutes per fight, a few seconds per turn |
+| Pressure without a turn limit | Carried HP, par, escalation past par ([5.2](#52-pressure-without-a-turn-limit)) | Stalling never pays; fights end in 3–5 turns |
+| Clear notches | 1×, 1.5×, 2× per stage, ×5 between stages, ceilings ([5.6](#the-difficulty-ladder)) | Each notch is felt; the starting kit breaks only the first |
+| Same game, leanings | A stat shape, a signature spell, one trait on a layer, weighted offers ([5.5](#55-characters)) | A second character plays the same game differently (later) |
+| No drawn hand | A fixed bar of 5 spells, each once per turn ([5.4](#54-the-heros-kit-spells)) | Turns do not settle into one fixed rotation |
+| Not a Balatro copy | Canonical order, spatial layers, multi-turn fights ([3.4](#34-how-modifiers-insert-stack-and-combine)) | The owner's feel |
 
 ---
 
@@ -466,7 +499,7 @@ report HP lost per tableau as well as turns.
   cast); **into a wall** makes its own impact hit. Modifiers then act on the layers of [3.2](#32-the-modifier-layers),
   in the canonical order of [3.4](#34-how-modifiers-insert-stack-and-combine): +Base, then +Mult, then ×Mult.
 - **The breakdown pops on every hit, after the cast,** and shows which figure and which relic added what, in order.
-  No number is shown before the cast (D7, decided).
+  No number is shown before the cast (D7, the owner's pick).
 - **Enemy HP is a big number that grows by stage** like Balatro's ante table, while the hero's numbers grow faster
   with a good build; the target feeling is the one-shot: "this enemy has 1,800 HP, and I just did 2,400".
 - **Overkill** shows and does nothing in the core; giving it a use is a layer (L4 "overkill carries to the next enemy
@@ -474,7 +507,7 @@ report HP lost per tableau as well as turns.
 
 #### What is shown before a cast
 
-**Decided by the owner (2026-12-20):** the player never sees in advance exactly what a hit will deal. As in Balatro and
+**The intention (owner, 2026-12-20):** the player never sees in advance exactly what a hit will deal. As in Balatro and
 Isaac, the fun is in **discovering the numbers and their orders of magnitude**, and in learning what a build can reach.
 Like Mewgenics, the game may look at first as if it asks for arithmetic; with experience the player overshoots the
 orders of magnitude so widely that counting is never needed. **If you have to count, you are in trouble.**
@@ -544,7 +577,7 @@ How it is applied (*proposed*):
 
 ### 5.4 The hero's kit: spells
 
-**Decided (owner, 2026-12-20): no drawn hand.** The hero's spells are a fixed kit. How the kit works is *proposed*:
+**The owner's taste (2026-12-20): no drawn hand.** The hero's spells are a fixed kit. How the kit works is a *hypothesis*:
 
 - **A bar of 5 slots;** each spell can be cast **once per turn**; AP decides how many. Nothing is drawn.
 - One slot holds a weak, 1-AP basic strike, so no turn is ever empty (Mewgenics §1).
@@ -725,7 +758,7 @@ shown before the cast (where an echo will go, where a rock will appear).
 **Alternatives.**
 
 - **A. No shop between ordinary fights, only rewards** (StS's 1-of-3 after each fight): faster, but loses Balatro's
-  clear "buy or modify" phase, an owner pillar.
+  clear "buy or modify" rhythm (section 0).
 - **B. Balatro's full shop** (packs, vouchers, interest): richer, longer, more to learn. Later, piece by piece.
 
 **Speed risks:** too many offers; prices that require arithmetic; a shop screen that needs reading.
@@ -752,8 +785,8 @@ What in this proposal threatens "plays at once, stays fast", from most to least 
 ## 7. Coherence check and what remains open
 
 On 2026-12-20 the owner validated the remaining recommendations as the working basis ("suis tes recommandations") and
-asked Claude to challenge the foundations again and to bring prototype candidates. Every blocking question is now
-settled for the first prototypes; see the [decision log](#decision-log).
+asked Claude to challenge the foundations again and to bring prototype candidates. Every blocking question now has a
+working answer for the first prototypes; see the [log](#decision-log).
 
 ### 7.1 Coherence check
 
@@ -781,7 +814,7 @@ Read end to end, the foundations had a few gaps. Claude's calls, under the owner
 Not blocking the first prototype: the other levers of [3.4](#other-levers-to-explore) (enemies as a layer, time,
 allies, curses, the route, new enemies per level); three figures or two (a toggle in the prototype); optional
 challenges; health as a price; spell variants; unlocks as onboarding; interest; the endless mode; the final name. Once
-the prototypes have spoken, the vision's pillars are rewritten from section 4 and [arena-round.md](arena-round.md) is
+the prototypes have spoken, the vision is rewritten from section 0 and [arena-round.md](arena-round.md) is
 superseded by a fight design doc.
 
 ---
@@ -884,18 +917,32 @@ nothing about pressure, scale or the build. Recommended only as P1's first step,
 
 ## Decision log
 
-Points the owner has agreed to or delegated to Claude, with the date.
+Two lists, as the owner asked (2026-12-20): the **intentions** are the foundations; the **hypotheses** are what the
+next prototypes test, whoever picked them. A hypothesis that fails in play is changed without ceremony; an intention
+changes only with the owner.
 
-| Date | Decision | Section |
-|------|----------|---------|
-| 2026-12-20 | **No drawn hand:** the hero's spells are a fixed kit. | [5.4](#54-the-heros-kit-spells), D2 |
-| 2026-12-20 | **The core stays minimal and the depth lives in modifier layers**, as in Balatro and Isaac. Penetration, rewritten geometry and similar levers are layers, not the core. | [3](#3-the-core-and-the-layers) |
-| 2026-12-20 | **The core of 3.1 and the eight layers of 3.2 are the working basis for the first prototypes** ("pour les premiers prototypes, on peut partir là-dessus"). Base × Mult is the damage, with no separate score. Two caveats from the owner: Arena must not become a copy of Balatro's workings, and other levers may come. The archetypes, the hook and 3.4 remain proposals. | [3.1](#31-the-core), [3.2](#32-the-modifier-layers) |
-| 2026-12-20 | **Big numbers, not small ones:** HP of 1–3 and hits of 1–2 lack juice; the numbers must grow toward absurd values across a run, as Balatro's go from ~300 to the trillions. The exact scale (5.3) is Claude's proposal. | [5.3](#the-number-scale) |
-| 2026-12-20 | **The run climbs in clear notches**, as Balatro's blinds and antes: each tier raises the bar a notch, and the balance sets ceilings that skill and the build must break. The ladder's numbers (5.6) are Claude's proposal. New enemies or features per level are a track kept in mind, set aside for now. | [5.6](#the-difficulty-ladder) |
-| 2026-12-20 | **Enemies must escalate into titans:** a later enemy shown early must look unbeatable, as Balatro's later requirements do. Starting damage may be lower than proposed. How (5.6) is Claude's proposal. | [5.6](#enemies-that-become-titans) |
-| 2026-12-20 | **The number scale (5.3), the difficulty ladder and the titans (5.6) are validated as the working direction** for the first prototypes ("on peut valider ça dans un premier temps"). The numbers will change with prototyping; what matters is the overall direction. | [5.3](#the-number-scale), [5.6](#the-difficulty-ladder) |
-| 2026-12-20 | **The pressure without a turn limit is left to Claude** ("je te laisse établir ça toi-même"): carried HP, escalation, par and backstop of 5.2 are Claude's prototype defaults, judged in play. | [5.2](#52-pressure-without-a-turn-limit) |
-| 2026-12-20 | **The remaining recommendations are the working basis** ("suis tes recommandations"): the other stacking rules (3.4), the spell bar of 5 once per turn (5.4), intents with number, cells and order, facing that follows the intent, enemies that hurt each other (5.1), stages of three tableaux with doors and a shop after each fight (5.6), characters as leanings (5.5). The owner asked Claude to challenge the foundations and bring prototype candidates: the coherence fixes of 7.1 and the candidates of 8 are Claude's calls under that delegation. | [7](#7-coherence-check-and-what-remains-open), [8](#8-candidate-prototypes) |
-| 2026-12-20 | **No explicit damage preview:** the player does not see in advance what a hit will deal; numbers and orders of magnitude are discovered, as in Balatro, Isaac and Mewgenics ("si tu en viens à compter, c'est que tu es en difficulté"). Reverses Claude's D7. What stays shown before a cast (geometry, figure icons) is Claude's proposal. | [5.3](#what-is-shown-before-a-cast) |
-| 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
+### Intentions expressed by the owner
+
+| Date | Intention | Where |
+|------|-----------|-------|
+| 2026-12-20 | **A very simple core, the depth in modifiers on several layers,** as in Balatro and Isaac; levers such as penetration or rewritten geometry are layers, not the core. | [0](#0-the-foundations-intentions), [3](#3-the-core-and-the-layers) |
+| 2026-12-20 | **Juice:** numbers that explode across a run, as Balatro's go from ~300 to the trillions; hits of 1 or 2 against 1 to 3 HP lack juice. Starting lower is fine. | [0](#game-feel) |
+| 2026-12-20 | **Titans:** enemies escalate so that a later one, shown early, looks unbeatable. | [0](#game-feel) |
+| 2026-12-20 | **Clear notches:** each tier raises the bar a notch; ceilings that skill and the build must break. New enemies per level are a track for later. | [0](#pacing) |
+| 2026-12-20 | **Discovery:** numbers and orders of magnitude are discovered, not computed; "si tu en viens à compter, c'est que tu es en difficulté". | [0](#game-feel) |
+| 2026-12-20 | **Not a copy of Balatro's workings;** other levers may come. | [0](#tastes-and-refusals) |
+| 2026-12-20 | **No drawn hand** in this kind of game. | [0](#tastes-and-refusals) |
+| 2026-12-20 | **Foundations are macro intentions** (genre, game feel, pacing, references), not strict rules; the prototypes need room to break the hypotheses. | [0](#how-far-a-test-may-go) |
+
+### Hypotheses chosen for the next prototypes
+
+| Date | Hypothesis | Picked by | Where |
+|------|------------|-----------|-------|
+| 2026-12-20 | The core of 3.1 (move, strike, three figures) and the eight layers of 3.2; Base × Mult as damage, no separate score. | Owner ("pour les premiers prototypes, on peut partir là-dessus") | [3.1](#31-the-core), [3.2](#32-the-modifier-layers) |
+| 2026-12-20 | A fixed spell bar of 5, each spell once per turn. | Owner (no drawn hand), Claude (the bar's shape) | [5.4](#54-the-heros-kit-spells) |
+| 2026-12-20 | The canonical order in a hit: +Base, then +Mult, then ×Mult; the relics' order never matters. | Owner | [3.4](#34-how-modifiers-insert-stack-and-combine) |
+| 2026-12-20 | No damage shown before a cast; geometry and figure icons only. | Owner (the principle), Claude (what stays shown) | [5.3](#what-is-shown-before-a-cast) |
+| 2026-12-20 | The number scale, the difficulty ladder and the titans' escalation. | Claude, validated by the owner as a direction ("on peut valider ça dans un premier temps") | [5.3](#the-number-scale), [5.6](#the-difficulty-ladder) |
+| 2026-12-20 | The pressure: carried HP, par, escalation past par, backstop. | Claude, delegated ("je te laisse établir ça toi-même") | [5.2](#52-pressure-without-a-turn-limit) |
+| 2026-12-20 | The other stacking rules, intents with number, cells and order, facing that follows intent, enemies that hurt each other, stages of three tableaux with doors and shops, characters as leanings. | Claude, delegated ("suis tes recommandations") | [3.4](#34-how-modifiers-insert-stack-and-combine), [5](#5-the-systems) |
+| 2026-12-20 | The coherence fixes (crossfire hit, escalation past par) and the candidate prototypes, P1 first. | Claude, delegated | [7](#7-coherence-check-and-what-remains-open), [8](#8-candidate-prototypes) |
