@@ -75,6 +75,26 @@ public static class Archetypes
 	};
 
 	/// <summary>A round chip of the archetype's colour with its seal, <paramref name="d"/> pixels across, top-left at (x, y).</summary>
+	/// <summary>
+	/// An object's frame in enamel, <paramref name="width"/> pixels inside <paramref name="frame"/>: one archetype all
+	/// round; two, the left side and the left halves of the top and bottom in the first, the rest in the second.
+	/// </summary>
+	public static void Enamel(CanvasItem g, IReadOnlyList<string> zones, Rect2 frame, int width = 2)
+	{
+		if (zones.Count == 0)
+			return;
+		var a = Colour(zones[0]);
+		var b = zones.Count > 1 ? Colour(zones[1]) : a;
+		var (x, y, w, h) = (frame.Position.X, frame.Position.Y, frame.Size.X, frame.Size.Y);
+		var half = MathF.Round(w / 2);
+		g.DrawRect(new Rect2(x, y, half, width), a);
+		g.DrawRect(new Rect2(x + half, y, w - half, width), b);
+		g.DrawRect(new Rect2(x, y + h - width, half, width), a);
+		g.DrawRect(new Rect2(x + half, y + h - width, w - half, width), b);
+		g.DrawRect(new Rect2(x, y, width, h), a);
+		g.DrawRect(new Rect2(x + w - width, y, width, h), b);
+	}
+
 	public static void Chip(CanvasItem g, string id, float x, float y, int d = 11)
 	{
 		var r = d / 2f;

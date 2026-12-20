@@ -107,15 +107,17 @@ grey `#a197a8`, labels, keys, what is inactive; **L1** rims and panels; **L0** t
 at L3 strength. Every pair is checked live in the mock-up (at least 4.5 for small text, 3 for big numbers). Three
 number sizes: 30 the total and big hits, 20 values, 10 badges and codes; sans-serif only for hover sentences.
 
-### Archetypes: an enamel colour and a seal
+### Archetypes: the object in enamel
 
-A **round chip** means an archetype. It appears only on what makes the build (cards, relics, slots), never on the
-board. Enamel hues, away from the six meaning colours; a 7×7 seal inside so it reads in grey. No name on screen: it is
-in the hover. An item shows all its archetypes (up to two chips).
+**Decided (owner, 2026-12-20):** the object itself carries its archetype. A plate's or a slot's frame is the enamel, a
+relic's medallion ring too; two archetypes split it half and half (left side and left halves in the first). Nothing is
+added: no chip, no seal. Only on what makes the build, never on the board. Enamel hues, away from the six meaning
+colours. No name on screen: it is in the hover. (The round dot and the seal stay in the mock-up as rejected variants;
+the seals live on in `Fx/Glyphs` for grey checks.)
 
 The identities are the design's ([mechanics §5](mechanics.md)); no archetype takes its stat's colour.
 
-| Archetype | Feel | Colour | Seal |
+| Archetype | Feel | Colour | Seal (grey only) |
 |-----------|------|--------|------|
 | Choc | stone, weight | stone `#9c8466` | a block |
 | Ombre | ink, night | ink indigo `#5d54c4` | a crescent |
@@ -137,10 +139,11 @@ in red).
 The hierarchy is the design's ([spells §2](spells.md)). One **plate** everywhere: the bar's hover, a loot card, the
 shop, the replace prompt.
 
-- **At a glance, no words:** AP as gold pips; one **targeting glyph**, the area's cells (one, cross, circle, line; gold
-  when an area) with the pattern as arms (in line) or corners (diagonal); the range as numbers "2-5", a glyph alone for
-  contact (two cells) or self (a gold dot), in gold when a range bonus applies (`SpellDef.RangeBoostable`); **exceptions only**: an arc when it needs no line of sight, ∞ when
-  unlimited, uses as pips that empty. A mini-grid shows the reach from the hero and the area on one example target.
+- **At a glance, no words, Dofus-like** (*proposed*, the owner's lead, 2026-12-20): AP as gold pips; the **range in
+  big numbers** "2-5", a glyph alone for contact or self (a gold dot), in gold when a range bonus applies
+  (`SpellDef.RangeBoostable`); then the **damage pattern only**, if the spell has an area (cross on the target, circle
+  around the hero, line of 3), on a 5×5 grid; no drawing of the reach. **Exceptions only**: arms when cast in line,
+  corners in diagonal, an arc when it needs no line of sight, ∞ when unlimited, uses as pips that empty.
 - **Then the payoff:** the Base in its teal box, effects as icon + number (push, turn, teleport, bomb), and the
   **figures it forms** in gold (dos, collision, explosion), the board's own glyphs. No random critical and no cooldown
   in P1: the figures are the "critical".
@@ -157,11 +160,13 @@ Chips: +Base teal, +Mult gold, +AP gold gem, +MP blue boot; **×Mult**, the rare
 bigger and solid gold. "Per" reads `/` + what it counts: `/range` for Tir tendu, `/10 ♥` for Sang chaud. The full sentence stays in the hover. Each relic
 also needs its own emblem (art, to come).
 
-### Between fights: fixed homes stay
+### Between fights: the board turned over
 
-The left column (run, gold, relics) and the bottom bar (hero, spells) never leave the screen and stay hoverable during
-every choice. Choices stand on the board and, in the shop, on the right column, which has nothing to say between
-fights. Tooltips live on one layer above everything, and the board stops answering the pointer while a choice is open.
+*Proposed (2026-12-20), answering the owner's "the shop overlaps the board".* The left column (run, gold, relics) and
+the bottom bar (hero, spells) never leave the screen and stay hoverable during every choice. At the victory the board
+**turns over** (`Cover`): its dark backs, and a flat table over the right column, are the surface of every choice
+(loot, shop, pack, doors), clearly apart from the fight and darker than any plate. No extra screen and no extra time:
+the turn that used to come at the door now comes at the victory; the door only turns it back (`Reveal`). Tooltips live on one layer above everything, and the board stops answering the pointer while a choice is open.
 Buttons are icons and key chips: rest (heart +15, coin 3), reroll (die, coin 1, R), leave (door, Espace), skip (arrow,
 Espace), cancel (×, Échap).
 
@@ -170,11 +175,11 @@ Espace), cancel (×, Échap).
 | Step | What shows | Fx |
 |------|------------|----|
 | Fight | the total crashes into the enemies' HP bar | (cast kit) |
-| Victory | the bar bursts; gains rise as tokens (coin +5, teal shield +3 if unhurt) and fly to the gold; no word, no key: loot follows after about 0.6 s | `burst`, `coin`, `stamp` |
+| Victory | ~1.3 s on the sound's timeline: the bar bursts; the tiles lift and settle on their own beats outward from the kill; the word lands on the cue; the build bobs and the foil sweeps as the music opens; gains fly to the gold; the board turns over under them; the backdrop spins up | `Victory`, `Breath`, `Bob`, `Hop`, `Gain`, `Cover` |
 | Loot | three plates stand up on the board; the taken one flies to its slot or relic home, which stamps; the others lie down | `standUp`, `take`, `stamp`, `lieDown` |
 | Shop | the stall spreads over the board and the right column; coins fly from the purse when buying; reroll flips the plates | `coin`, `take`, `reroll` |
 | Doors | two arches stand up: reward icon (its kind's shape), enemies on their bases, extra HP in red | `standUp` |
-| Next fight | tiles flip back in a wave from the door's side; the new tiles flip in; figurines drop onto their bases, the hero last; the HP bar fills | `waveOut`, `waveIn`, `drop` |
+| Next fight | the backs tip over onto the next fight, a row per clack from the door's side, each tile on its own beat; the backdrop draws into a vortex and calms; foes drop, a beat, the hero lands; the HP bar fills | `Reveal`, `Drop` |
 
 ### The Fx kit's timings
 
@@ -189,10 +194,14 @@ so the cues land on them. About 1.5 s of transitions between two fights in all.
 | `Pick` | the taken plate is lifted (60), then carried on an arc to its home, tilting and shrinking | 60 + 200 | - | `take` |
 | `Leave` | the others are laid flat and darken | 150 | 30 | `leave` |
 | `PanelIn` / `PanelOut` | the run panel (Tab), the reward panel | 150 / 120 | - | `panel_in` / `panel_out` |
-| `Cover` / `Reveal` | dark tiles flip in a wave on the board's grid, from the door's side and the middle column out (`shaders/tiles.gdshader`) | 280 / 320 | - | `cover` / `reveal` |
-| `Drop` *(to come)* | at Reveal, figurines drop onto their bases, the hero last | 180 | 60 | - |
-| `Gain` *(to come)* | victory's tokens fly to the gold | 260 | 50 | - |
-| `Hover` *(to come)* | a plate rises 3 px | 80 | - | - |
+| `Cover` / `Reveal` | the board's real tiles (what stands on them too) tip over onto dark backs, row by row from the top, each up to 30 ms late on its own; the table beside fades in/out (`shaders/tiles.gdshader`) | 310 / 350 | rows 35 / 40 | `cover` / `reveal`, a clack per row at `CoverRowLandMs(r)` / `RevealRowLandMs(r)` |
+| `Drop` | at Reveal, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
+| `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
+| `Hover` | a plate rises 3 px | 80 | - | - |
+| `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
+| `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
+| `Bob` / `Hop` | the build's pieces bob from 500 ms; the hero hops at 150 ms | 260 / 220 | 30 | - |
+| `Backdrop` | the dithered swirl behind everything (`shaders/backdrop.gdshader`): `Calm`, `Victory`, `Between`, `Vortex` | 220-800 | - | - |
 | `Stamp` | victory, defeat: lands big and bright, squashes, settles | 250 | - | - |
 
 The deal's lead lets the cards of the screen before lie half flat before the new ones stand: one wave, no overlap.
