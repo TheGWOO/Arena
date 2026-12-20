@@ -539,7 +539,7 @@ music cue. The "window" moment: its shield cracks with the heaviest impact of th
 
 **Speed controls.** Hold to fast-forward ×3; click to skip to the end; later, a "fast" default.
 
-**The shader kit** (*proposed*; all in the mock-up, each a small `canvas_item` shader or a particle node in Godot).
+**The shader kit** (decided for the prototype, 2026-12-20, with Q3; all in the mock-up, each a small `canvas_item` shader or a particle node in Godot).
 These carry pillar 2: simple assets, alive through light and motion.
 
 | Effect | What it does | Where |
@@ -559,7 +559,7 @@ These carry pillar 2: simple assets, alive through light and motion.
 
 ### 3.6 Sound and music
 
-*Proposed,* to confirm by ear against the mock-up. The figurines are toys on a table, so the proposal is a
+**Decided (2026-12-20, Q5)**, to tune by ear in the game. The figurines are toys on a table, so the proposal is a
 **hybrid**: physical toy foley for the board (wooden and resin figurines knocking, bases sliding), and a warm
 musical layer for numbers, UI and music: a glockenspiel for the numbers, soft keys, a round bass, with a touch of
 chiptune in the lead. The current mock-up plays this hybrid.
@@ -693,7 +693,7 @@ game's grammar; they are written in code and data.
 
 | Risk | Answer |
 |------|--------|
-| The most crowded look among indie roguelikes, close to Balatro's | Arena's own palette (a night-purple diorama, not a green felt), figurines on bases as the signature, no card motifs, no screen curvature, no psychedelic background |
+| The most crowded look among indie roguelikes, close to Balatro's | Arena's own palette (a warm charcoal pit lit by braziers, not a green felt), figurines on bases as the signature, no card motifs, no screen curvature, no psychedelic background |
 | Occlusion on a grid seen with standing figures | Flat floor, small figurines inside their cell, overlays above figurines, fading in front of the hovered cell ([3.3](#33-reading-the-board)) |
 | Still figurines read as a budget limit | The toy framing: bases, hops, tipping over; idle bob; never a half-animated limb |
 | Big numbers lose punch at low resolution | Numbers and UI on a full-resolution layer, in a pixel-style MSDF font |
@@ -731,20 +731,18 @@ Not now: the boss set-piece (until a boss is built), statuses, the shop's look, 
 
 ## 5. Open questions for the owner
 
-Ranked by how much they block the next step. Each has Claude's recommendation. Settled on 2026-12-20: the direction
-(Figurines), no paid generation while prototyping, the pillars and the frame (Q6), the theme for the
-prototype (Q7) and the graphic pass (Q8).
+All settled on 2026-12-20, on Claude's recommendations where the owner did not choose otherwise: the direction
+(Figurines), no paid generation while prototyping, and Q1 to Q8 below. New questions will come from playing the
+prototype.
 
-1. **Q1. The view:** a flat floor seen from above with standing figurines (as in the mock-up), or a true isometric
-   board? *Recommendation: the flat floor; isometric makes every rule harder to draw and to read.*
-2. **Q2. The resolution:** 480×270 scaled ×4, cells of about 28 pixels, figurines 12×16 (decided)? *Recommendation:
-   yes, as in the mock-up.*
-3. **Q3. The feel kit in the next prototype** (items 1 to 12 of section 4), although the foundations put art out of
-   scope? *Recommendation: yes; it costs no paid assets and tests the hook.*
-4. **Q4. The semantic colours:** gold for the player's opportunities and Mult, red for threats, teal for Base?
-   *Recommendation: yes; it frees red for danger.*
-5. **Q5. The sound:** the hybrid of toy foley and warm music, as in the current mock-up? *Recommendation: yes; to
-   judge by ear once the first sounds are in the game.*
+1. **Q1. The view:** settled on 2026-12-20: a flat floor seen from above, with standing figurines, as in the mock-up.
+2. **Q2. The resolution:** settled on 2026-12-20: 480×270 scaled ×4, cells of about 28 pixels, figurines 12×16.
+3. **Q3. The feel kit in the next prototype:** settled on 2026-12-20: items 1 to 12 of section 4 go into it, with no
+   paid assets, although the foundations put art out of scope.
+4. **Q4. The semantic colours:** settled on 2026-12-20: gold for the player's opportunities and Mult, red for
+   threats, teal for Base.
+5. **Q5. The sound:** settled on 2026-12-20: the hybrid of toy foley and warm music, as in the mock-up; to tune by ear
+   once the first sounds are in the game.
 6. **Q6. The pillars and the frame:** settled on 2026-12-20: the pocket arena at night and its four pillars.
 7. **Q7. The theme:** settled on 2026-12-20: "La fosse" as in the mock-up, for the prototype.
    *Recommendation: yes as a direction; the real music is composed later on the same plan.*
@@ -768,3 +766,8 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **The theme for the prototype: "La fosse"** as in the mock-up (a slow 6/8 in D Dorian: pad, lute, bass, frame drum, flute; a layered form of about 50 seconds; its filter and percussion follow the heat). The owner: "much better; enough for the prototype". The shipped music is composed later on the same plan. | [3.6](#36-sound-and-music) |
 | 2026-12-20 | **The graphic pass after Balatro**, as in the mock-up: warm neutral charcoals with saturated colour spent on meaning only (fewer and darker hues than Balatro, no casino), floating slabs, value boxes for Base and Mult, big action buttons, one pixel font with drop shadows, constant gentle motion, a soft bloom with scanlines and no screen curvature. | [3.4](#lessons-from-balatros-look) |
 | 2026-12-20 | **The pillars and the frame:** a pocket arena at night; two tempos (cosy at rest, galvanizing in the chain, through one heat value), tiny toys and big light, everything answers, the number is the hero. | [Pillars](#pillars) |
+| 2026-12-20 | **The view:** a flat floor seen from above, with standing figurines (Q1). | [3.2](#32-resolution-view-and-palette) |
+| 2026-12-20 | **The resolution:** the board at 480×270 scaled ×4, cells of about 28 pixels, the UI at full resolution (Q2). | [3.2](#32-resolution-view-and-palette) |
+| 2026-12-20 | **The feel kit goes into the next prototype:** items 1 to 12 of section 4, no paid assets, although the foundations put art out of scope (Q3). | [4](#4-the-first-step-for-the-next-prototype) |
+| 2026-12-20 | **The semantic colours:** gold for the player's opportunities and Mult, red for threats, teal for Base (Q4). | [3.2](#32-resolution-view-and-palette) |
+| 2026-12-20 | **The sound:** toy foley and warm music in one key, as in the mock-up, to tune by ear in the game (Q5). | [3.6](#36-sound-and-music) |
