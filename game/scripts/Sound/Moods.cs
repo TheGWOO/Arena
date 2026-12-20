@@ -1,8 +1,17 @@
 namespace Arena.Game.Sound;
 
+/// <summary>Which screen of the run is up: each bends the theme its own way.</summary>
+enum Room { Fight, Choice, Shop, Doors }
+
 /// <summary>What the game tells the sound, every frame.</summary>
 sealed class SoundContext
 {
+	/// <summary>The screen over the board: the fight, a choice (reward, pack), the shop, the doors.</summary>
+	public Room Room { get; set; }
+
+	/// <summary>The fight's score threshold, if known: a total is weighed against it (0: by its size alone).</summary>
+	public long Goal { get; set; }
+
 	/// <summary>The chain's heat, 0 to 1.</summary>
 	public float Heat { get; set; }
 
@@ -12,8 +21,11 @@ sealed class SoundContext
 	public bool EnemyTurn { get; set; }
 	public bool Boss { get; set; }
 
-	/// <summary>Rewards and doors: the fight's music heard from the next room.</summary>
+	/// <summary>Rewards and doors: the fight's music heard from the next room. Read as <see cref="Room.Doors"/> when no room is set.</summary>
 	public bool BackRoom { get; set; }
+
+	/// <summary>The room the sound follows: <see cref="Room"/>, or the doors for the older back-room flag.</summary>
+	public Room Heard => Room == Room.Fight && BackRoom ? Room.Doors : Room;
 
 	public bool Won { get; set; }
 }
@@ -33,13 +45,22 @@ static class Moods
 	public static readonly MoodFx Calm = new(Cutoff: 1600, Drive: 0, Crush: 0, Wow: 0.0012, Room: 0.28, Gain: 1);
 	public static readonly MoodFx Boss = new(Cutoff: 2000, Drive: 0.35, Crush: 0.08, Wow: 0.0012, Room: 0.3, Gain: 0.8);
 	public static readonly MoodFx BackRoom = new(Cutoff: 750, Drive: 0, Crush: 0, Wow: 0.002, Room: 0.5, Gain: 1.15);
+	public static readonly MoodFx Choice = new(Cutoff: 2400, Drive: 0, Crush: 0, Wow: 0.0018, Room: 0.55, Gain: 0.85);
+	public static readonly MoodFx Shop = new(Cutoff: 3000, Drive: 0.12, Crush: 0, Wow: 0.0035, Room: 0.2, Gain: 0.9);
 	public static readonly MoodFx Bright = new(Cutoff: 12000, Drive: 0, Crush: 0, Wow: 0.001, Room: 0.32, Gain: 1);
 
 	/// <summary>The settings the music glides toward, before transients (breath, stamp, tape stop).</summary>
 	public static MoodFx Target(SoundContext c)
 	{
-		var m = c.Won ? Bright : c.BackRoom ? BackRoom : c.Boss ? Boss : Calm;
-		if (c.BackRoom || c.Won)
+		var room = c.Heard;
+		var m = c.Won ? Bright : room switch
+		{
+			Room.Doors => BackRoom,
+			Room.Choice => Choice,
+			Room.Shop => Shop,
+			_ => c.Boss ? Boss : Calm,
+		};
+		if (room != Room.Fight || c.Won)
 			return m;
 		var cutoff = m.Cutoff;
 		var drive = m.Drive;
@@ -61,8 +82,17 @@ static class Moods
 
 	public static Layers LayersOf(SoundContext c)
 	{
-		if (c.BackRoom)
-			return new Layers(Lead: false, Bass: false, Drum: false, Shaker: false, MusicBox: true, Heartbeat: false, Heavy: false);
+		switch (c.Heard)
+		{
+			case Room.Doors:
+				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: false, MusicBox: true, Heartbeat: false, Heavy: false);
+			case Room.Choice:
+				// Suspended: the tune on the music box over pad and lute, a soft bass, no pulse.
+				return new Layers(Lead: false, Bass: true, Drum: false, Shaker: false, MusicBox: true, Heartbeat: false, Heavy: false);
+			case Room.Shop:
+				// A little radio behind the counter: the band without its drum, the tune on the music box.
+				return new Layers(Lead: false, Bass: true, Drum: false, Shaker: true, MusicBox: true, Heartbeat: false, Heavy: false);
+		}
 		var danger = c.Danger > 0.3f && !c.Won;
 		return new Layers(Lead: !danger, Bass: true, Drum: true, Shaker: true, MusicBox: false, Heartbeat: danger, Heavy: c.Boss && !c.Won);
 	}

@@ -18,8 +18,13 @@ sealed class Score
 
 	public void Set(double t, Action<SoundContext> change) => At(t, e => change(e.Context));
 
+	/// <summary>A cast given by its tiers: each hit's damage is the tier's typical size (5, 50, 500, 5,000).</summary>
+	public double Cast(double t, int[] tiers, string who = "brute", bool impact = false, bool kill = false) =>
+		Cast(t, tiers.Select(k => (long)(5 * Math.Pow(10, k - 1))).ToArray(), who, impact, kill);
+
 	/// <summary>A cast as the game plays it: hits a beat apart, sooner each time, then the stamp.</summary>
-	public double Cast(double t, int[] tiers, string who = "brute", bool impact = false, bool kill = false)
+	public double Cast(double t, long[] damage, string who = "brute", bool impact = false, bool kill = false,
+		long mult = 1, bool record = false, int multAt = -1)
 	{
 		Heat.Add((t, 0.15f));
 		var gap = 0.3;
@@ -27,10 +32,24 @@ sealed class Score
 		t += 0.14;
 		Play(t, "tap");
 		t += 0.25;
-		for (var i = 0; i < tiers.Length; i++)
+		long total = 0;
+		var m = 1L;
+		for (var i = 0; i < damage.Length; i++)
 		{
-			Play(t, "hit", tiers[i], who: who);
-			Play(t, "note", i + 1, tiers[i] >= 3);
+			if (i == multAt)
+			{
+				m = mult;
+				var at = t - 0.12;
+				var mm = m;
+				At(at, e => e.Mult(mm));
+			}
+			total += damage[i] * m;
+			var d = damage[i] * m;
+			var sum = total;
+			var step = i + 1;
+			var lethal = kill && i == damage.Length - 1;
+			At(t, e => e.Hit(d < 10 ? 1 : d < 100 ? 2 : d < 1000 ? 3 : 4, lethal, who));
+			At(t, e => e.Chain(step, sum, false));
 			heat = Math.Min(1, heat + 0.22f);
 			Heat.Add((t, heat));
 			if (impact && i == 2)
@@ -48,7 +67,8 @@ sealed class Score
 			t += gap;
 		}
 		t += 0.15;
-		Play(t, "stamp", tiers.Max());
+		var final = total;
+		At(t, e => e.Stamp(final, record));
 		Heat.Add((t, 0));
 		return t + 0.4;
 	}
@@ -114,6 +134,59 @@ static class Scenes
 				s.Play(t + 0.7, "hit", 2, who: who[i]);
 				s.Play(t + 1.2, "kill", who: who[i]);
 			}
+		}, SkipIntro: false),
+		new("8-ding-scale.wav", 34, s =>
+		{
+			// Ordinary casts stay soft wood; the bell comes in with the chain and the total; the sparkle only at 1,000+.
+			var t = s.Cast(2, [3L, 4, 5]);
+			t = s.Cast(t + 1.5, [6L, 8, 12, 5]);
+			t = s.Cast(t + 1.5, [2L, 3], who: "chien");
+			t = s.Cast(t + 2.5, [20L, 30, 40, 60], who: "shield");
+			s.Cast(t + 2.5, [50L, 80, 120, 300, 600, 900], who: "colosse", mult: 3, multAt: 2, record: true, kill: true);
+		}),
+		new("9-rooms.wav", 46, s =>
+		{
+			s.Cast(1.5, [6L, 8, 12]);
+			s.Play(6, "cover");
+			s.Play(6.25, "reveal");
+			s.Cast(8, [10L, 20]);
+			s.Set(12, c => c.Room = Room.Choice);
+			s.Play(12, "panel_in");
+			for (var i = 0; i < 3; i++)
+				s.Play(12.2 + 0.05 * i, "deal", i);
+			s.Play(19, "take");
+			s.Play(19.05, "leave");
+			s.Play(19.3, "panel_out");
+			s.Set(20, c => c.Room = Room.Shop);
+			s.Play(20, "shop");
+			s.Play(20.1, "panel_in");
+			for (var i = 0; i < 5; i++)
+				s.Play(20.3 + 0.05 * i, "deal", i);
+			s.Play(26, "coin");
+			s.Set(30, c => c.Room = Room.Doors);
+			for (var i = 0; i < 2; i++)
+				s.Play(30.2 + 0.05 * i, "deal", i);
+			s.Play(37, "door");
+			s.Play(37.1, "cover");
+			s.Set(37.3, c => c.Room = Room.Fight);
+			s.Play(37.35, "reveal");
+		}),
+		new("10-cues.wav", 16, s =>
+		{
+			s.At(0, e => e.MusicOn = false);
+			string[] cues = ["deal", "take", "leave", "panel_in", "panel_out", "cover", "reveal", "select", "deselect", "door", "shop", "crit", "warn"];
+			for (var i = 0; i < cues.Length; i++)
+			{
+				var name = cues[i];
+				if (name == "deal")
+				{
+					for (var k = 0; k < 4; k++)
+						s.Play(0.5 + 0.05 * k, "deal", k);
+					continue;
+				}
+				s.Play(0.5 + i * 1.1, name, name == "select" ? 2 : 0);
+			}
+			s.At(14.5, e => e.Mult(3));
 		}, SkipIntro: false),
 	];
 
