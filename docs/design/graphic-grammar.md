@@ -32,16 +32,19 @@
 
 ## Three layouts
 
-| | A · Colonnes | B · Barre | C · Diorama |
-|---|---|---|---|
-| Idea | The prototype, cleaned: you left, them right, the cast on top | A Dofus bar at the bottom: you and your spells; the cast in a column on the left | The board floats in the dark; everything hangs on its rim |
-| Board | 38-pixel cells | 40-pixel cells, the biggest | 36-pixel cells |
-| The total | Top strip | A big column, the loudest payoff | A plaque above the arena |
-| Spells | 2×3 tiles | A hotbar with room for 5 or more | Cards under the board |
-| Risk | The most familiar, the least new | The total far from the board | Room for spells and relics runs out fast |
+| | A · Colonnes | B · Barre | B2 · Sur le plateau | C · Diorama |
+|---|---|---|---|---|
+| Idea | The prototype, cleaned: you left, them right, the cast on top | A Dofus bar at the bottom: you and your spells; the cast in a column on the left | B without a meter: the numbers live on the board | The board floats in the dark; everything hangs on its rim |
+| Board | 38-pixel cells | 40-pixel cells, the biggest | 38-pixel cells, centred | 36-pixel cells |
+| The total | Top strip | A big column, the loudest payoff | Swells over the chain, then crashes into the enemies' HP bar, the one fixed goal | A plaque above the arena |
+| Spells | 2×3 tiles | A hotbar with room for 5 or more | Six fixed slots; the empty ones show | Cards under the board |
+| Risk | The most familiar, the least new | The total far from the board | Late-run numbers must not hide the figurines | Room for spells and relics runs out fast |
 
-*Recommendation:* **B.** It fits "a small Dofus fight", gives the board and the total the most room, and the hotbar
-grows with the spells a run brings.
+*Recommendation:* **B2.** The owner's point (2026-12-20): Balatro shows its score because the score is the goal;
+Arena's goal is the enemies' HP, and its decision is where you strike from. So the payoff belongs where the hit lands:
+Base and Mult on the aimed cell, each hit on its target, the Mult as a stamp, one total swelling over the chain. The
+only fixed home left is the enemies' HP bar. If chosen, the pillar "the number is the hero" becomes "the number lives
+on the board".
 
 **Sources:** [Into the Breach's UI](https://gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time-),
 [Cobalt Core](https://gamedeveloper.com/design/how-cobalt-core-makes-movement-as-exciting-as-fighting-in-its-roguelike-deckbuilder-combat),
