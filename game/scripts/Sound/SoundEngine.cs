@@ -88,7 +88,7 @@ sealed class SoundEngine
 		var breath = breathDepth * Envelope(t - breathAt, 0.015, 0.35);
 		var stamp = stampDepth * Envelope(t - stampAt, 0.01, 0.4);
 		var lift = liftDepth * Envelope(t - liftAt, 0.25, 3.2);
-		var curtain = Envelope(t - curtainAt, 0.12, 0.8);
+		var curtain = Envelope(t - curtainAt, 0.2, 0.9);
 		var f = cutoff.Step(target.Cutoff, dt, 0.25) * (1 - 0.75 * breath) * (1 - 0.8 * curtain);
 		f += (12000 - f) * lift;
 		var dr = drive.Step(target.Drive, dt, 0.3);
@@ -553,10 +553,13 @@ sealed class SoundEngine
 				MusicBoxTone(LadderF(4 + 2 * Math.Clamp(n, 0, 6)) * 2, 0.045, 0.03);
 				break;
 			case "take":
-				// A choice taken toward the bar: a wooden clack and a lute fifth that locks it in.
-				Knock("hero", 0.16, 0, 0.8);
-				Lute(sfx, LadderF(0), sfx.Now + 0.02, 0.2, false);
-				Lute(sfx, LadderF(2), sfx.Now + 0.045, 0.15, false);
+				// A choice taken toward the bar: a light lift, an airy swish as it flies, and a wooden clack with a lute
+				// fifth as it lands in its slot (the kit's lift 60 ms and flight 200 ms).
+				Knock("hero", 0.07, 0, 0.2);
+				Noise(sfx, 0.06, f: 1500, f2: 3200, q: 1, a: 0.12, d: 0.08, v: 0.05);
+				Knock("hero", 0.16, 0.26, 0.8);
+				Lute(sfx, LadderF(0), sfx.Now + 0.27, 0.2, false);
+				Lute(sfx, LadderF(2), sfx.Now + 0.295, 0.15, false);
 				break;
 			case "piece_down":
 			case "leave":
@@ -574,14 +577,16 @@ sealed class SoundEngine
 			case "tiles_out":
 			case "cover":
 				// Leaving a tableau: a curtain drawn across; the music dips under it.
-				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.15, d: 0.1, v: 0.12);
-				curtainAt = Now;
+				// The tiles turn in a wave over 280 ms: the swish rises across it.
+				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.2, d: 0.1, v: 0.12);
+				curtainAt = Now + 0.06;
 				break;
 			case "tiles_in":
 			case "reveal":
 				// The next tableau opens: the curtain swept back and a low strum of the chord.
-				Noise(sfx, ft: "lowpass", f: 3000, f2: 400, a: 0.01, d: 0.25, v: 0.08);
-				Strum(4, 0.04, 0.2, 0.035);
+				// The tiles turn back in a wave from the door to the hero over 320 ms: the strum rolls with it.
+				Noise(sfx, ft: "lowpass", f: 3000, f2: 400, a: 0.01, d: 0.3, v: 0.08);
+				Strum(5, 0.04, 0.2, 0.06);
 				break;
 			case "select":
 				// A spell taken in hand: a short lift, its pitch by slot so the bar reads left to right.
@@ -611,17 +616,19 @@ sealed class SoundEngine
 				Glock(LadderF(9) * 2, 0.04, 0, 0.9);
 				Glock(LadderF(7) * 2, 0.035, 0.11, 0.9);
 				break;
-			case "crit":
-				// A critical hit (if the design adopts it): a bright metal tink over the hit.
-				Knock("bomb", 0.22, 0, 1);
-				Glock(LadderF(10) * 2, 0.06, 0.01, 1);
-				Noise(sfx, ft: "highpass", f: 6000, d: 0.12, v: 0.05);
-				break;
 			case "warn":
-				// Danger: a muted clay thud and a low minor second, heard under the music.
-				Knock("keg", 0.2);
-				Lute(sfx, St(D3, 0), sfx.Now + 0.02, 0.16, false);
-				Lute(sfx, St(D3, 1), sfx.Now + 0.04, 0.13, false);
+				// The turn ends on a threatened cell: a muted clay thud and a low minor second under the music. n = 1:
+				// the threat is lethal, so it is louder, lower, and a heartbeat follows.
+				var lethal = n > 0;
+				var loud = lethal ? 1.6 : 1;
+				Knock("keg", 0.2 * loud);
+				Lute(sfx, St(D3, lethal ? -12 : 0), sfx.Now + 0.02, 0.16 * loud, false);
+				Lute(sfx, St(D3, lethal ? -11 : 1), sfx.Now + 0.04, 0.13 * loud, false);
+				if (lethal)
+				{
+					Tone(sfx, 0.25, f: 58, f2: 42, a: 0.006, d: 0.16, v: 0.4);
+					Tone(sfx, 0.42, f: 54, f2: 40, a: 0.006, d: 0.14, v: 0.28);
+				}
 				break;
 		}
 	}

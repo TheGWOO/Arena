@@ -70,7 +70,8 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   `take`, `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `flip` (a reroll),
   `figure_drop`, `select` (pitch by
   slot) / `deselect`, `door`, `shop` (a door bell). The visual kit's names `piece_up`, `piece_down`, `tiles_out`,
-  `tiles_in` play `deal`, `leave`, `cover`, `reveal`. Ready if the design wants them: `crit`, `warn` (danger).
+  `tiles_in` play `deal`, `leave`, `cover`, `reveal`. `warn` (n = 1 if lethal): the turn ends on a cell in danger, louder if the danger reaches the hero's HP; never on
+  hover (the board shows danger; a sound per cell would be the next « ding »).
 
 ## Data
 
