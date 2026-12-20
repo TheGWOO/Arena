@@ -15,7 +15,8 @@ Three milestones, each playable with `pwsh tools/play.ps1`.
 
 1. **The fight** ([fight.md](design/fight.md)): five tableaux, the chain, enemies with shown intents, the pixel
    board, the cast sequencer and hit kit. **In progress.**
-2. **The stage:** doors, boss, shop, modifiers, carried HP, par and escalation, the titans' screen.
+2. **On hold** after the playtest, pending the draft [mechanics.md](design/mechanics.md) (a smaller starting kit,
+   rewards between fights, real pressure). **The stage:** doors, boss, shop, modifiers, carried HP, par and escalation, the titans' screen.
 3. **The ambience:** the theme and the heat, sounds, the shader kit, tooltips, speed controls.
 
 **Success:** 3–5 turns and 1–2 minutes a fight; 10–20 % HP lost when played well; stalling never pays; understood

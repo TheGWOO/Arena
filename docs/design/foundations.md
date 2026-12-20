@@ -190,6 +190,8 @@ levers. Penetration, rewritten geometry and the like are **layers, not the core*
 
 ### 3.1 The core
 
+> Being reworked after P1's playtest: see the draft [mechanics.md](mechanics.md).
+
 *Proposed.* In two sentences:
 
 > **Move, then strike: each spell hits for Base × Mult, and Mult comes from a few placement figures: from behind,
