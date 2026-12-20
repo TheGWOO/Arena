@@ -30,6 +30,9 @@ sealed class Flow(Audio audio)
 		}
 	}
 
+	/// <summary>The board's rect on the canvas, for a cut aligned on its cells.</summary>
+	static Rect2 Board => new(Ui.BX, Ui.BY, Ui.N * Ui.C, Ui.N * Ui.C);
+
 	/// <summary>A click or a key: everything running finishes faster, and so does the rest of a cut.</summary>
 	public void Hurry()
 	{
@@ -131,7 +134,7 @@ sealed class Flow(Audio audio)
 		audio.Cue("cover");
 		wipe.Visible = true;
 		var cover = Start(wipe);
-		Kit.Cover(cover, wipe);
+		Kit.Cover(cover, wipe, Board);
 		await wipe.ToSignal(cover, Tween.SignalName.Finished);
 		swap();
 		Covering = false;
@@ -144,7 +147,7 @@ sealed class Flow(Audio audio)
 		audio.Cue("reveal");
 		wipe.Visible = true;
 		var reveal = Start(wipe);
-		Kit.Reveal(reveal, wipe);
+		Kit.Reveal(reveal, wipe, Board);
 		reveal.Finished += () => wipe.Visible = false;
 	}
 }

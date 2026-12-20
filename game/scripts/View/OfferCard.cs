@@ -55,7 +55,7 @@ sealed partial class OfferCard : Button
 			Spell(spell, Ui.Reach(spell));
 			return;
 		}
-		Look("gem", offer.Relic!.Rare ? Ui.Gold : Ui.Violet, zone);
+		Look(Ui.RelicIcon(offer.Relic!), offer.Relic!.Rare ? Ui.Gold : Ui.Violet, zone);
 		Line(offer.Text);
 	}
 
@@ -93,7 +93,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"relic{index}");
 		Key(index, 0, true);
-		Look("gem", Ui.Red, Ui.Red);
+		Look(Ui.RelicIcon(relic), Ui.Red, Ui.Red);
 		Line(relic.Text);
 	}
 
@@ -118,9 +118,11 @@ sealed partial class OfferCard : Button
 		}
 	}
 
-	void Look(string emblem, Color kind, Color zone)
+	void Look(string emblem, Color kind, Color zone) => Look(Ui.Icon(emblem), kind, zone);
+
+	void Look(Texture2D emblem, Color kind, Color zone)
 	{
-		icon.Texture = Ui.Icon(emblem);
+		icon.Texture = emblem;
 		icon.Modulate = Ui.Text;
 		iconBox.AddThemeStyleboxOverride("panel", Ui.Slab(kind, 0.25f));
 		stripe.Color = zone;

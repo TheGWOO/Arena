@@ -115,7 +115,7 @@ sealed partial class Hud : Control
 		box.SetMeta("tip", $"relic{index}");
 		box.AddChild(new TextureRect
 		{
-			Texture = Ui.Icon("gem"),
+			Texture = Ui.RelicIcon(relic),
 			Modulate = Ui.ZoneColour(relic.Zones.FirstOrDefault() ?? ""),
 			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
 			MouseFilter = MouseFilterEnum.Ignore,

@@ -10,8 +10,11 @@ namespace Arena.Game.Fx;
 /// </summary>
 public static class Kit
 {
+	/// <summary>The moments' budgets in milliseconds (prototype defaults); the sound's cues are timed on them.</summary>
+	public const int DealMs = 180, DealStaggerMs = 50, PickMs = 200, LeaveMs = 150, CoverMs = 220, RevealMs = 260;
+
 	/// <summary>When card <paramref name="i"/> of a deal starts.</summary>
-	public static double DealDelay(int i) => 0.05 * i;
+	public static double DealDelay(int i) => DealStaggerMs / 1000.0 * i;
 
 	/// <summary>Card <paramref name="i"/> of <paramref name="n"/> arrives, from hidden (alpha 0) to <paramref name="rest"/>.</summary>
 	public static void Deal(Tween t, Control card, int i, int n, Color rest)
@@ -72,8 +75,8 @@ public static class Kit
 		t.TweenProperty(toast, "scale", Vector2.One, 0.25).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 	}
 
-	/// <summary>The wipe (full screen, over everything) covers the old fight.</summary>
-	public static void Cover(Tween t, ColorRect wipe)
+	/// <summary>The wipe (full screen, over everything) covers the old fight; <paramref name="board"/> is the board's rect on the canvas.</summary>
+	public static void Cover(Tween t, ColorRect wipe, Rect2 board)
 	{
 		wipe.Color = new Color("0b0810");
 		wipe.Modulate = Colors.Transparent;
@@ -81,7 +84,7 @@ public static class Kit
 	}
 
 	/// <summary>The wipe uncovers the next fight; the caller hides it after.</summary>
-	public static void Reveal(Tween t, ColorRect wipe)
+	public static void Reveal(Tween t, ColorRect wipe, Rect2 board)
 	{
 		wipe.Modulate = Colors.White;
 		t.TweenProperty(wipe, "modulate", Colors.Transparent, 0.26).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
