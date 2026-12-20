@@ -32,6 +32,8 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [design/foundations.md](design/foundations.md) | The foundations as macro intentions (genre, references, game feel, pacing), then the working hypotheses drawn from the studies: the core, the modifier layers, the systems, the candidate prototypes. |
 | [design/fight.md](design/fight.md) | P1's fight: board, spells, a cast, the chain, enemies. |
 | [design/mechanics.md](design/mechanics.md) | Draft after P1's playtest: the core's verbs, events and tags; four families of modifiers; the next slice. |
+| [design/spells.md](design/spells.md) | The spell sheet: what a spell exposes, the hierarchy, the crit verdict. |
+| [design/significance.md](design/significance.md) | When a hit, a turn or a record deserves a celebration, from simulated runs. |
 | [design/arena-round.md](design/arena-round.md) | Superseded: the first prototype's round. |
 | [design/art-direction.md](design/art-direction.md) | Proposal: art direction, sound and game feel, with a playable [mock-up](art/mockup.html). |
 | [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html). |

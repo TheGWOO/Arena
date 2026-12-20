@@ -11,7 +11,13 @@ public sealed record Rules(
 	int MaxSpells,
 	int MaxRelics,
 	int Par = 4,
-	int FuryDamage = 50);
+	int FuryDamage = 50,
+	int ChainMult = 4,
+	int BlazeMult = 7,
+	int GoodTurn = 25,
+	int BigTurn = 50,
+	int HugeTurn = 100,
+	int RecordGain = 150);
 
 /// <summary>Where a spell can be cast from: the cells within its range it may aim at (docs/design/mechanics.md §8).</summary>
 public enum Pattern
@@ -99,6 +105,28 @@ public sealed record SpellDef(
 	public bool Unlimited => Uses == 0;
 
 	public bool IsArea => Area != Area.Cell;
+
+	/// <summary>Range bonuses (relics, upgrades) reach it: it reaches 2 cells or more (docs/design/spells.md).</summary>
+	public bool RangeBoostable => RangeMax >= 2;
+
+	/// <summary>
+	/// The figures a cast of it can form, the sources of the turn's Mult: what its sheet shows in place of Dofus's
+	/// critical line (docs/design/spells.md §3).
+	/// </summary>
+	public IReadOnlyList<Fights.Figure> Figures
+	{
+		get
+		{
+			var figures = new List<Fights.Figure>();
+			if (Base > 0)
+				figures.Add(Fights.Figure.Dos);
+			if (Effect is SpellEffect.Push or SpellEffect.Pull)
+				figures.Add(Fights.Figure.Collision);
+			if (Effect == SpellEffect.PlaceBomb)
+				figures.Add(Fights.Figure.Explosion);
+			return figures;
+		}
+	}
 
 	/// <summary>A melee spell strikes next to the hero: range 1, or an area around the hero.</summary>
 	public bool IsMelee => RangeMax <= 1;

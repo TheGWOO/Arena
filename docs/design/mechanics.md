@@ -147,6 +147,26 @@ bridge.
 | **Tireur** | Range, diagonals, distance. | Crâ | PO |
 | **Sang** | Pay HP, grow from missing HP, heal on kills. | Sacrieur | PV |
 
+### Identity by colour
+
+*Prototype default* (2026-12-20, the owner's note 4: no names, a colour code carries the archetype). Each archetype
+gets a colour and an emblem (every code reads in grey too). The visuals pick them; the constraints:
+
+- **Taken by the grammar:** gold (you, AP), red (danger, HP), blue (walking, MP), teal (Base), violet (a relic firing).
+  So no archetype takes its stat's colour: Sang is not red, Ombre not blue, Rafale not gold.
+- The colour shows on what carries the archetype (card, slot, relic tile, pack), as a pip or a rim; an item with two
+  archetypes shows two.
+
+| Archetype | What it is about | Feel to evoke | Emblem idea |
+|-----------|------------------|---------------|-------------|
+| Choc | Weight: things hitting things | stone, earth, heavy | a block |
+| Ombre | Being behind, unseen | ink, night, cold | a crescent |
+| Rafale | Many quick hits | steel, wind, pale | chevrons |
+| Artificier | Fire and blasts | flame, powder | a spark |
+| Géomancien | The ground itself: areas, rocks, runes | moss, growth | a rune |
+| Tireur | Distance and precision | air, a far horizon | a crosshair |
+| Sang | Pain turned into power | wine, flesh (not danger red) | a drop |
+
 ### Three kinds of synergy
 
 Each pool item lists three things (in the catalogue below and, later, in the content data):
@@ -217,7 +237,7 @@ feel different by the boss?**
 - **A turn, within 6 PA:** Bourrade (1) pushes the brute into a rock: collision, ×2 for the rest of the turn, and it
   now shows its back. Entaille (2) from behind: *dos*, ×3. Entaille again (2): *dos* again, ×4. 5 PA spent.
 - **Seeing spells:** hovering or holding a spell shows its range (dim brackets in sight, nothing where hidden) and its
-  targets (gold brackets). Its tooltip says the rest in a few words: "2–5 · en vue · 2×/tour".
+  targets (gold brackets). Its sheet: [spells.md](spells.md).
 - **Seeing facing:** each enemy's cell has a gold bar on its back edge (lit when you stand behind it), a red chevron
   on its front, a steel bar there when guarded. Hovering an enemy tints its back half-plane gold, and a guard's front
   grey.
@@ -236,6 +256,13 @@ feel different by the boss?**
   - a **pact**, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade.
   - **rest:** 3 or for +15 PV, once a visit. Start with 4 or.
   - Leave, then pick the next door (its reward kind and its enemies).
+- **The build during a choice** (*prototype default*, the owner's note 5): a reward, a pack or the shop never hides
+  the bar, the relics and the stats; they stay hoverable, and their sheets draw above the menu. Hovering an offer
+  shows, with no text:
+  - **where it goes:** the slot or relic tile it fills pulses (or the one it would replace);
+  - **what it changes:** each stat it moves, before → after (`Run.LoadoutWith`); an upgrade, the property it changes
+    on its slot;
+  - **what it echoes:** the slots and relics sharing an archetype light up in that archetype's colour (`Run.Echo`).
 - **A full bar** (6 spells, the six slots of the bar; 5 relics): a new pick asks which one it replaces, or cancel.
 - **The bots:** `CleanBot` finds a damage-free win of fight 1 with the start kit (2 turns), and of fights 2–3 and
   4b; later fights cost PV. `RunBot` plays 3 seeds per archetype and wins 12 of 21; its best turns reach 240–840. The

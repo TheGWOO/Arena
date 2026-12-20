@@ -48,3 +48,5 @@ prototype default and may change with it.
 | Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the hero's turn. |
 | Keyword *(proposed)* | mot-clé | A word naming a rule, explained under any tooltip that uses it. |
 | Class | classe | The run's hero type: starting deck and passive (Bretteur, Archer, Géomancien, Invocateur, Horloger). |
+| Spell sheet *(proposed)* | fiche de sort | What a spell exposes, at a glance and on hover ([spells](design/spells.md)). |
+| Tier *(proposed)* | palier | How loud a hit or a turn is: quiet, low, high, peak ([significance](design/significance.md)). |

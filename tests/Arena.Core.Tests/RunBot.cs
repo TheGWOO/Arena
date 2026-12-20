@@ -10,10 +10,13 @@ namespace Arena.Core.Tests;
 /// </summary>
 static class RunBot
 {
+	/// <summary>In a run's log: a fight starts, at this step, against this much enemy HP.</summary>
+	public sealed record FightMarker(int Index, long EnemyHp) : FightEvent;
+
 	public sealed record Report(string Focus, ulong Seed, RunStatus Status, int Reached, long BestTurn,
 		IReadOnlyList<string> Fights, IReadOnlyList<string> Picks);
 
-	public static Report Play(GameContent content, ulong seed, string focus)
+	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null)
 	{
 		var run = Run.Start(content, seed);
 		var fights = new List<string>();
@@ -30,7 +33,8 @@ static class RunBot
 					run.ChooseDoor(door);
 					break;
 				case RunStatus.Fighting:
-					var result = FightBot.Play(run.Fight);
+					log?.Add(new FightMarker(run.FightIndex, run.Fight.Enemies.Sum(u => u.Hp)));
+					var result = FightBot.Play(run.Fight, log: log);
 					fights.Add($"{run.Fight.Tableau.Id}:{result.Turns}t/-{result.HpLost}/{result.BestCast}");
 					if (run.Fight.Status == FightStatus.Playing)
 					{

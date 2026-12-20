@@ -168,7 +168,17 @@ public sealed class GameContent
 				MaxSpells: f.Int("max_spells", 1, 8),
 				MaxRelics: f.Int("max_relics", 0, 10),
 				Par: f.Int("par", 1, 50, fallback: 4),
-				FuryDamage: f.Int("fury_damage", 0, 1000, fallback: 50));
+				FuryDamage: f.Int("fury_damage", 0, 1000, fallback: 50),
+				ChainMult: f.Int("chain_mult", 2, 1000, fallback: 4),
+				BlazeMult: f.Int("blaze_mult", 2, 1000, fallback: 7),
+				GoodTurn: f.Int("good_turn", 1, 10_000, fallback: 25),
+				BigTurn: f.Int("big_turn", 1, 10_000, fallback: 50),
+				HugeTurn: f.Int("huge_turn", 1, 10_000, fallback: 100),
+				RecordGain: f.Int("record_gain", 100, 10_000, fallback: 150));
+			if (rules.ChainMult > rules.BlazeMult)
+				f.Error("blaze_mult", "must be at least chain_mult");
+			if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
+				f.Error("huge_turn", "good_turn, big_turn and huge_turn must rise");
 			f.RejectUnknown();
 		}
 

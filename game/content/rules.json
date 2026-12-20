@@ -8,5 +8,11 @@
   "max_spells": 6,
   "max_relics": 5,
   "par": 4,
-  "fury_damage": 50
+  "fury_damage": 50,
+  "chain_mult": 4,
+  "blaze_mult": 7,
+  "good_turn": 25,
+  "big_turn": 50,
+  "huge_turn": 100,
+  "record_gain": 150
 }
