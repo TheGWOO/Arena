@@ -19,7 +19,9 @@ Three milestones, each playable with `pwsh tools/play.ps1`.
    **Played twice.** The third pass after the second playtest adds the turn's Mult, spells in layers (range,
    pattern, sight, aim, area) with their range on screen, *Tourner*, facing drawn on the board, the turn's order with
    portraits, bombs that explode at the end of your turn, par and fury, seven archetypes, gold, the shop, packs, pacts
-   and replacing a spell when the bar is full. **Built, waiting for the playtest.** Later: a visual pass on keyword,
+   and replacing a spell when the bar is full. The fight screen follows layout B2
+   ([graphic-grammar.md](design/graphic-grammar.md#b2-in-the-game-p1-2026-12-20)): the numbers on the board, a
+   Dofus-style bottom bar. **Built, waiting for the playtest.** Later: a visual pass on keyword,
    PA and PM colours; an action log; the titans' screen.
 3. **The ambience:** the theme and the heat, sounds, the shader kit, tooltips, speed controls.
 

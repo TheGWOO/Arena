@@ -55,6 +55,30 @@ on the board".
 - **Rewards:** a card is an icon, a Base, an AP cost and one effect as an icon. Reroll costs HP (red), resting gives
   HP (teal). The slot a new spell will fill pulses in the bar.
 
+## B2 in the game (P1, 2026-12-20)
+
+*Built as a prototype default, to judge in play.* What the fight screen does now:
+
+- **The goal:** a skull, the enemies' HP bar and its number over the board. No Base × Mult = total meter.
+- **Aiming:** Base (teal) and the first hit's Mult (gold) as two tags on the aimed cell; a figure it forms ("De dos
+  +1", "Bloqué de face") above them. Never the damage.
+- **A cast:** each hit pops on its target; a raised Mult stamps "×N" on the next hit's target; the turn's total swells
+  over the board's middle, chain pips under it, then flies into the HP bar. At the turn's end it comes back once,
+  stamps gold (or "Record !"), and crashes again. Past 9 999 it sits on the bar.
+- **Shapes:** danger hatching (faint while aiming), walk dots (rosy on danger) and a blue path, aim brackets (gold on
+  what can be hit, bold on units, dim on the rest of the range in sight), areas and blasts in dither, a hovered enemy's
+  back half-plane in gold dither.
+- **Labels:** the order tag above the head (red and pulsing when it would hit you), the HP plate under the base (gold
+  rim for you). No names: they are in the tooltips.
+- **Around the board:** top left the run's fights, then the turn (hourglass, number, par pips, a skull lit by fury,
+  gold, "?"), then the relics as tiles. Right: the turn's order (portrait, HP, damage) and what would hit you (heart,
+  or a teal shield when safe). Bottom: the hero (heart and HP bar, AP gems, MP boots), six fixed slots (key, emblem,
+  uses, AP pips; empty ones hollow), undo, then FIN, which turns gold when nothing is left to do.
+- **Between fights:** the bottom bar stays in sight. Cards show a big icon on its kind's colour, the Base, the AP and
+  one short line; doors show their enemies and their reward's icon, extra enemy HP in red. The slot a new spell would
+  fill pulses. The economy is the shop's (gold), not the mock-up's HP costs.
+- **The bar holds six spells** (`max_spells` 6, prototype default), so no slot stays hollow for good.
+
 **Sources:** [Into the Breach's UI](https://gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time-),
 [Cobalt Core](https://gamedeveloper.com/design/how-cobalt-core-makes-movement-as-exciting-as-fighting-in-its-roguelike-deckbuilder-combat),
 [Dorfromantik](https://80.lv/articles/how-dorfromantik-expands-its-cozy-world-through-minimalist-design),

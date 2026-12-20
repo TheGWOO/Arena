@@ -79,7 +79,8 @@ straight lines only, diagonals only), **line of sight** or not, an **aim** (a un
 
 - A hit deals Base × Mult. Mult is the **turn's Mult** (*decided*, 2026-12-20): it starts at ×1 each turn, and each
   **dos**, **collision** or **explosion** adds +1 for every later hit of the same turn. It drops back to ×1 when the
-  turn ends. Nothing else raises it, except modifiers. The meter shows the turn's total.
+  turn ends. Nothing else raises it, except modifiers. The turn's total swells over the board, then crashes into the
+  enemies' HP bar.
 - **Dos:** the hero strikes from the target's back half-plane. Strict: no flanks (*decided*). Tools reach the back:
   teleports, swaps, *Tourner*.
 - **A collision** (a push or pull stopped early): +1 Mult, then Base 5 to both entities.
@@ -215,8 +216,8 @@ feel different by the boss?**
   Base 4, pushes 1 and turns the target), **Javelot** (3 PA, twice a turn, 2–5 in sight, Base 12).
 - **A turn, within 6 PA:** Bourrade (1) pushes the brute into a rock: collision, ×2 for the rest of the turn, and it
   now shows its back. Entaille (2) from behind: *dos*, ×3. Entaille again (2): *dos* again, ×4. 5 PA spent.
-- **Seeing spells:** hovering or holding a spell shows its range (blue in sight, grey hidden) and its targets (gold).
-  Its card says the rest in a few words: "2–5 · en vue · 2×/tour".
+- **Seeing spells:** hovering or holding a spell shows its range (dim brackets in sight, nothing where hidden) and its
+  targets (gold brackets). Its tooltip says the rest in a few words: "2–5 · en vue · 2×/tour".
 - **Seeing facing:** each enemy's cell has a gold bar on its back edge (lit when you stand behind it), a red chevron
   on its front, a steel bar there when guarded. Hovering an enemy tints its back half-plane gold, and a guard's front
   grey.
@@ -235,7 +236,7 @@ feel different by the boss?**
   - a **pact**, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade.
   - **rest:** 3 or for +15 PV, once a visit. Start with 4 or.
   - Leave, then pick the next door (its reward kind and its enemies).
-- **A full bar** (5 spells, 5 relics): a new pick asks which one it replaces, or cancel.
+- **A full bar** (6 spells, the six slots of the bar; 5 relics): a new pick asks which one it replaces, or cancel.
 - **The bots:** `CleanBot` finds a damage-free win of fight 1 with the start kit (2 turns), and of fights 2–3 and
   4b; later fights cost PV. `RunBot` plays 3 seeds per archetype and wins 12 of 21; its best turns reach 240–840. The
   boss still takes it 5–12 turns: too long.
