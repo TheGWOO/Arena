@@ -16,9 +16,10 @@ sealed class SoundEngine
 	const int Block = 64;
 	const double MusicLevel = 0.55, SfxLevel = 0.5;
 
-	readonly Synth music, sfx;
+	/// <summary>The music; the board's foley (dry, close); the effects' tones (lute, bells, mallets), which sit in the music's room.</summary>
+	readonly Synth music, sfx, tones;
 	readonly Tape tape;
-	readonly Reverb musicRoom, sfxRoom;
+	readonly Reverb musicRoom, sfxRoom, tonesRoom;
 	readonly Grit grit = new();
 	readonly Biquad lowL = new("lowpass", 0.8), lowR = new("lowpass", 0.8);
 	readonly Limiter limiter;
@@ -27,7 +28,18 @@ sealed class SoundEngine
 	readonly Random rnd;
 	readonly List<(double T, int[] Voicing, int Root)> chords = [];
 	readonly Glide cutoff = new(1600), drive = new(0), crush = new(0), wow = new(0), room = new(0.28), gain = new(1), level = new(1);
-	float[] sfxL = new float[Block], sfxR = new float[Block];
+	float[] sfxL = new float[Block], sfxR = new float[Block], tonesL = new float[Block], tonesR = new float[Block];
+
+	/// <summary>The effects' level as the music hears it (a sidechain follower): the music makes room under them.</summary>
+	double duck;
+
+	/// <summary>A level on every effect voice being added: lowered when the same cue repeats close together.</summary>
+	double voiceGain = 1;
+
+	readonly Dictionary<string, (double At, int Run)> lastCue = [];
+
+	/// <summary>When the theme's first eighth sounded, in the music's time: the grid musical flourishes land on.</summary>
+	double origin = -1;
 	Layers layers = Moods.LayersOf(new SoundContext());
 	int step;
 	double next = -1;
@@ -44,9 +56,11 @@ sealed class SoundEngine
 			noise[i] = (float)(rnd.NextDouble() * 2 - 1);
 		music = new Synth(rate, 2 * Eighth) { BeforeBlock = Sequence };
 		sfx = new Synth(rate);
+		tones = new Synth(rate);
 		tape = new Tape(music);
 		musicRoom = new Reverb(rate);
 		sfxRoom = new Reverb(rate);
+		tonesRoom = new Reverb(rate);
 		limiter = new Limiter(rate);
 	}
 
@@ -83,6 +97,13 @@ sealed class SoundEngine
 		var t = Now;
 		var dt = (double)n / Rate;
 		sfx.Render(sfxL.AsSpan(0, n), sfxR.AsSpan(0, n));
+		tones.Render(tonesL.AsSpan(0, n), tonesR.AsSpan(0, n));
+		var energy = 0.0;
+		for (var i = 0; i < n; i++)
+			energy += sfxL[i] * sfxL[i] + tonesL[i] * tonesL[i] * 2;
+		var fxLevel = Math.Sqrt(energy / n);
+		duck += (fxLevel - duck) * Math.Min(1, dt / (fxLevel > duck ? 0.01 : 0.3));
+		var side = 1 / (1 + 2.2 * duck);
 
 		var target = Moods.Target(Context);
 		var breath = breathDepth * Envelope(t - breathAt, 0.015, 0.35);
@@ -95,9 +116,10 @@ sealed class SoundEngine
 		var cr = crush.Step(target.Crush, dt, 0.4);
 		var w = wow.Step(target.Wow, dt, 0.6);
 		var rm = room.Step(target.Room, dt, 0.5);
-		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.45 * breath) * (1 - stamp) * (1 - 0.5 * curtain) * (1 + 0.15 * lift)
+		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - stamp) * (1 - 0.4 * curtain) * (1 + 0.1 * lift) * Math.Max(0.6, side)
 			* level.Step(MusicOn ? 1 : 0, dt, 0.8);
-		var speed = (1 - 0.055 * (breathDepth >= 1 ? breath : 0)) * (1 - 0.03 * curtain);
+		// The tape never sags under an effect: a bent music under in-tune notes sounds out of tune. Only a defeat stops it.
+		var speed = 1.0;
 		if (tapeStopAt >= 0)
 		{
 			var u = t - tapeStopAt;
@@ -124,8 +146,9 @@ sealed class SoundEngine
 			ml = (ml + wl * rm * 3) * g * MusicLevel;
 			mr = (mr + wr * rm * 3) * g * MusicLevel;
 			var (el, er) = sfxRoom.Next(sfxL[i], sfxR[i], 0.7, 0.5);
-			var sl = (sfxL[i] + el * 0.2) * SfxLevel;
-			var sr = (sfxR[i] + er * 0.2) * SfxLevel;
+			var (tl, tr) = tonesRoom.Next(tonesL[i], tonesR[i], 0.78, 0.55);
+			var sl = (sfxL[i] + el * 0.2 + tonesL[i] + tl * 0.6) * SfxLevel;
+			var sr = (sfxR[i] + er * 0.2 + tonesR[i] + tr * 0.6) * SfxLevel;
 			(left[i], right[i]) = limiter.Next(ml + sl, mr + sr);
 		}
 	}
@@ -134,7 +157,7 @@ sealed class SoundEngine
 	static double Envelope(double u, double attack, double decay) =>
 		u < 0 ? 0 : u < attack ? u / attack : Math.Exp(-(u - attack) / (decay / 3));
 
-	/// <summary>The music catches its breath under a heavy hit: it darkens and ducks; at tier 4 the tape sags too.</summary>
+	/// <summary>The music catches its breath under a heavy hit: it darkens and ducks (its pitch never bends).</summary>
 	void Breath(int tier)
 	{
 		var depth = tier >= 4 ? 1 : tier == 3 ? 0.6 : 0.35;
@@ -207,10 +230,10 @@ sealed class SoundEngine
 	}
 
 	void Tone(Synth s, double at = 0, string type = "sine", double f = 440, double? f2 = null, double a = 0.004, double d = 0.2, double v = 0.3) =>
-		s.Add(ToneV(s.Now + at, type, f, f2, a, d, v));
+		s.Add(ToneV(s.Now + at, type, f, f2, a, d, v * voiceGain));
 
 	void Noise(Synth s, double at = 0, string ft = "bandpass", double f = 1000, double? f2 = null, double q = 1, double a = 0.002, double d = 0.1, double v = 0.3) =>
-		s.Add(NoiseV(s.Now + at, ft, f, f2, q, a, d, v));
+		s.Add(NoiseV(s.Now + at, ft, f, f2, q, a, d, v * voiceGain));
 
 	/// <summary>
 	/// A glockenspiel bar. <paramref name="bright"/> (0 to 1) sets how long it rings and how much of its metal shows:
@@ -220,19 +243,19 @@ sealed class SoundEngine
 	void Glock(double f, double v = 0.12, double at = 0, double bright = 0.5)
 	{
 		v *= Math.Min(1.15, Math.Pow(D4 * 2 / f, 0.4));
-		Tone(sfx, at, f: f, d: 0.4 + 0.6 * bright, v: v);
-		Tone(sfx, at, f: f * 2.76, d: 0.1 + 0.22 * bright, v: v * (0.1 + 0.28 * bright));
+		Tone(tones, at, f: f, d: 0.4 + 0.6 * bright, v: v);
+		Tone(tones, at, f: f * 2.76, d: 0.1 + 0.22 * bright, v: v * (0.1 + 0.28 * bright));
 		if (bright > 0.5)
-			Tone(sfx, at, f: f * 5.4, d: 0.12, v: v * 0.3 * (bright - 0.5));
+			Tone(tones, at, f: f * 5.4, d: 0.12, v: v * 0.3 * (bright - 0.5));
 	}
 
 	/// <summary>A soft wooden mallet (a toy marimba): the plain voice of an ordinary hit, warm and short.</summary>
 	void Mallet(double f, double v, double at = 0)
 	{
 		v *= Math.Min(1.15, Math.Pow(D4 * 2 / f, 0.3));
-		Tone(sfx, at, f: f, a: 0.002, d: 0.32, v: v);
-		Tone(sfx, at, f: f * 3.93, a: 0.001, d: 0.05, v: v * 0.16);
-		Noise(sfx, at, f: Math.Min(6000, f * 2), q: 3, a: 0.001, d: 0.008, v: v * 0.35);
+		Tone(tones, at, f: f, a: 0.002, d: 0.32, v: v);
+		Tone(tones, at, f: f * 3.93, a: 0.001, d: 0.05, v: v * 0.16);
+		Noise(tones, at, f: Math.Min(6000, f * 2), q: 3, a: 0.001, d: 0.008, v: v * 0.35);
 	}
 
 	/// <summary>A figurine knocks: its material's partials and its click. Harder hits ring longer and click louder.</summary>
@@ -288,7 +311,7 @@ sealed class SoundEngine
 	}
 
 	void Lute(Synth s, double f, double when, double v = 0.2, bool echo = true) =>
-		s.Add(new SampleVoice { Data = String(f), Gain = v, Start = when, End = when + 2, Lute = echo });
+		s.Add(new SampleVoice { Data = String(f), Gain = s == music ? v : v * voiceGain, Start = when, End = when + 2, Lute = echo });
 
 	/// <summary>Strums the chord the music is playing (or another), low to high.</summary>
 	void Strum(int count, double at, double v, double spread = 0.03, (int[] Voicing, int Root)? chord = null)
@@ -298,7 +321,7 @@ sealed class SoundEngine
 		int[] notes = [bass, .. voicing, voicing[1] + 12, voicing[2] + 12];
 		Array.Sort(notes);
 		for (var i = 0; i < Math.Min(count, notes.Length); i++)
-			Lute(sfx, St(D3, notes[i]), sfx.Now + at + i * spread, v * Rnd(0.9, 1.05), false);
+			Lute(tones, St(D3, notes[i]), tones.Now + at + i * spread, v * Rnd(0.9, 1.05), false);
 	}
 
 	// ---- Sound effects: toy foley for the board, a glockenspiel in the music's chord for the numbers ----
@@ -311,6 +334,38 @@ sealed class SoundEngine
 	{
 		if (Quiet)
 			return;
+		voiceGain = Repeat(name + n);
+		PlayNow(name, n, big, who, other);
+		voiceGain = 1;
+	}
+
+	/// <summary>
+	/// How loud a sound may be if the same one just played: each repeat within 120 ms is softer (down to 40 %), so
+	/// a burst of the same cue reads as one gesture instead of a pile-up.
+	/// </summary>
+	double Repeat(string key)
+	{
+		var now = Now;
+		var run = lastCue.TryGetValue(key, out var last) && now - last.At < 0.12 ? last.Run + 1 : 0;
+		lastCue[key] = (now, run);
+		return Math.Max(0.4, Math.Pow(0.75, run));
+	}
+
+	/// <summary>
+	/// The delay, from <paramref name="at"/> seconds from now, to the music's nearest eighth from there on (never more
+	/// than a third of an eighth early): a musical flourish lands on the theme's pulse instead of across it.
+	/// </summary>
+	double Grid(double at)
+	{
+		if (origin < 0 || !MusicOn)
+			return at;
+		var heard = tape.Time + at;
+		var k = Math.Ceiling((heard - origin) / Eighth - 0.33);
+		return Math.Max(0, at + origin + k * Eighth - heard);
+	}
+
+	void PlayNow(string name, int n, bool big, string? who, string? other)
+	{
 		switch (name)
 		{
 			case "tap":
@@ -351,7 +406,7 @@ sealed class SoundEngine
 				Topple(who);
 				int[] fall = [6, 4];
 				for (var i = 0; i < fall.Length; i++)
-					Lute(sfx, LadderF(fall[i]), sfx.Now + 0.06 + i * 0.08, 0.13 * Rnd(0.9, 1.05), false);
+					Lute(tones, LadderF(fall[i]), tones.Now + 0.06 + i * 0.08, 0.13 * Rnd(0.9, 1.05), false);
 				break;
 			case "coin":
 				Knock("bomb", 0.06, 0, 0.4);
@@ -482,8 +537,8 @@ sealed class SoundEngine
 			Noise(sfx, k * 0.03, f: 2400 + 180 * k, q: 5, a: 0.001, d: 0.012, v: 0.09);
 		var step = (int)Math.Min(12, mult + 2);
 		var at = notches * 0.03;
-		Lute(sfx, LadderF(step) / 2, sfx.Now + at, 0.22, false);
-		Lute(sfx, LadderF(step + 2) / 2, sfx.Now + at + 0.02, 0.14, false);
+		Lute(tones, LadderF(step) / 2, tones.Now + at, 0.22, false);
+		Lute(tones, LadderF(step + 2) / 2, tones.Now + at + 0.02, 0.14, false);
 		if (mult >= 4)
 			Mallet(LadderF(step), 0.07, at);
 		if (mult >= 7)
@@ -524,10 +579,11 @@ sealed class SoundEngine
 			return;
 		// The theme's first three notes (A, D, E), an octave up, after the strum: the record is the theme's own.
 		int[] motif = [7, 12, 14];
-		var v = 0.06 + 0.012 * w;
+		var v = 0.05 + 0.01 * w;
+		var start = Grid(0.4);
 		for (var i = 0; i < motif.Length; i++)
-			Glock(St(D4 * 2, motif[i]), v, 0.42 + i * 0.13, 0.6 + 0.1 * w);
-		liftAt = Now + 0.4;
+			Glock(St(D4 * 2, motif[i]), v, start + i * Eighth / 2, 0.45 + 0.08 * w);
+		liftAt = Now + start;
 		liftDepth = 0.35 + 0.12 * w;
 	}
 
@@ -541,6 +597,13 @@ sealed class SoundEngine
 	{
 		if (Quiet)
 			return;
+		voiceGain = Repeat(name + n);
+		CueNow(name, n);
+		voiceGain = 1;
+	}
+
+	void CueNow(string name, int n)
+	{
 		switch (name)
 		{
 			case "piece_up":
@@ -558,8 +621,8 @@ sealed class SoundEngine
 				Knock("hero", 0.07, 0, 0.2);
 				Noise(sfx, 0.06, f: 1500, f2: 3200, q: 1, a: 0.12, d: 0.08, v: 0.05);
 				Knock("hero", 0.16, 0.26, 0.8);
-				Lute(sfx, LadderF(0), sfx.Now + 0.27, 0.2, false);
-				Lute(sfx, LadderF(2), sfx.Now + 0.295, 0.15, false);
+				Lute(tones, LadderF(0), tones.Now + 0.27, 0.2, false);
+				Lute(tones, LadderF(2), tones.Now + 0.295, 0.15, false);
 				break;
 			case "piece_down":
 			case "leave":
@@ -613,28 +676,25 @@ sealed class SoundEngine
 				if (hero)
 				{
 					Tone(sfx, 0.01, type: "triangle", f: 98, f2: 50, d: 0.3, v: 0.35);
-					Lute(sfx, St(D2 * 2, 0), sfx.Now + 0.02, 0.22, false);
-					Lute(sfx, St(D2 * 2, 7), sfx.Now + 0.04, 0.14, false);
+					Lute(tones, St(D2 * 2, 0), tones.Now + 0.02, 0.22, false);
+					Lute(tones, St(D2 * 2, 7), tones.Now + 0.04, 0.14, false);
 				}
 				break;
 			case "victory":
 				Victory();
 				break;
 			case "gain":
-				// A token of the victory flies to the gold (50 ms apart): a coin flicked, one step up a bright D major
-				// arpeggio per token.
-				int[] major = [0, 4, 7, 12, 16, 19, 24, 28];
-				var g = St(D4 * 2, major[Math.Clamp(n, 0, major.Length - 1)]);
-				Knock("bomb", 0.05, 0, 0.3);
-				MusicBoxTone(g, 0.05, 0.005);
-				Noise(sfx, ft: "highpass", f: 5000, a: 0.002, d: 0.03, v: 0.03);
+				// A token of the victory flies to the gold (50 ms apart): a soft coin and one step up the music's chord per
+				// token, on the music box.
+				Knock("bomb", 0.035, 0, 0.2);
+				MusicBoxTone(LadderF(5 + Math.Clamp(n, 0, 7)) * 2, 0.035, 0.005);
 				break;
 			case "gold":
 				// The tokens land in the purse: a pouch of coins settling and a last bell.
-				for (var k = 0; k < 5; k++)
-					Knock("bomb", 0.06 * (1 - k * 0.15), k * 0.025 * Rnd(0.8, 1.2), 0.2);
-				Noise(sfx, ft: "lowpass", f: 900, d: 0.08, v: 0.15);
-				Glock(St(D4 * 2, 12), 0.06, 0.06, 0.9);
+				for (var k = 0; k < 4; k++)
+					Knock("bomb", 0.04 * (1 - k * 0.2), k * 0.025 * Rnd(0.8, 1.2), 0.2);
+				Noise(sfx, ft: "lowpass", f: 900, d: 0.08, v: 0.1);
+				Glock(LadderF(7), 0.05, Grid(0.05), 0.5);
 				break;
 			case "door":
 				// A door taken: a heavy wooden knock and the latch.
@@ -652,8 +712,8 @@ sealed class SoundEngine
 				var lethal = n > 0;
 				var loud = lethal ? 1.6 : 1;
 				Knock("keg", 0.2 * loud);
-				Lute(sfx, St(D3, lethal ? -12 : 0), sfx.Now + 0.02, 0.16 * loud, false);
-				Lute(sfx, St(D3, lethal ? -11 : 1), sfx.Now + 0.04, 0.13 * loud, false);
+				Lute(tones, St(D3, lethal ? -12 : 0), tones.Now + 0.02, 0.16 * loud, false);
+				Lute(tones, St(D3, lethal ? -11 : 1), tones.Now + 0.04, 0.13 * loud, false);
 				if (lethal)
 				{
 					Tone(sfx, 0.25, f: 58, f2: 42, a: 0.006, d: 0.16, v: 0.4);
@@ -678,35 +738,32 @@ sealed class SoundEngine
 	}
 
 	/// <summary>
-	/// A fight won: the music stops on a held breath, a big strum in D major (the theme's minor turned bright), the
-	/// theme's opening on bells with the flute's answer, and the music lifted wide open. About 1.2 s, rings under
-	/// the gains; a click only skips the picture, the sound needs no cut.
+	/// A fight won, in the theme's own calm: a soft felt thump now, then on the music's pulse a slow harp-like roll of
+	/// the tonic with Dorian's bright sixth (D F A B E), and the theme's opening (A, D, E) on soft bells, one an eighth,
+	/// the last one held, while the music blooms open. About 1.3 s; nothing harsh, nothing out of the key.
 	/// </summary>
 	void Victory()
 	{
-		(int[] Voicing, int Root) major = ([4, 7, 12, 16], 0);
-		Tone(sfx, type: "triangle", f: 90, f2: 45, d: 0.35, v: 0.7);
-		Tone(sfx, f: 52, f2: 40, d: 0.6, v: 0.5);
-		Noise(sfx, ft: "highpass", f: 4000, f2: 9000, a: 0.25, d: 0.5, v: 0.05);
-		Strum(6, 0.02, 0.34, 0.03, major);
-		int[] motif = [7, 12, 14, 16];
-		double[] when = [0.3, 0.45, 0.6, 0.78];
+		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.3);
+		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.15);
+		(int[] Voicing, int Root) bloom = ([3, 7, 11, 14], 0);
+		var roll = Grid(0.02);
+		Strum(7, roll, 0.17, 0.055, bloom);
+		var bell = Grid(roll + 0.35);
+		int[] motif = [7, 12, 14];
 		for (var i = 0; i < motif.Length; i++)
-			Glock(St(D4 * 2, motif[i]), 0.08, when[i], 0.9);
-		Strum(6, 0.78, 0.26, 0.04, major);
-		breathAt = Now;
-		breathDepth = 0.6;
+			Glock(St(D4 * 2, motif[i]), i == 2 ? 0.06 : 0.05, bell + i * Eighth, i == 2 ? 0.7 : 0.45);
 		stampAt = Now;
-		stampDepth = 0.6;
-		liftAt = Now + 0.5;
-		liftDepth = 1;
+		stampDepth = 0.15;
+		liftAt = Now + bell;
+		liftDepth = 0.55;
 	}
 
 	/// <summary>A music box's tine as an effect: a pure note with a faint upper partial.</summary>
 	void MusicBoxTone(double f, double v, double at = 0)
 	{
-		Tone(sfx, at, f: f, a: 0.002, d: 0.8, v: v);
-		Tone(sfx, at, f: f * 2.98, a: 0.001, d: 0.14, v: v * 0.25);
+		Tone(tones, at, f: f, a: 0.002, d: 0.8, v: v);
+		Tone(tones, at, f: f * 2.98, a: 0.001, d: 0.14, v: v * 0.25);
 	}
 
 	// ---- The theme, « La fosse » ----
@@ -752,7 +809,10 @@ sealed class SoundEngine
 	void Sequence(double now, double length)
 	{
 		if (next < 0)
+		{
 			next = now + 0.1;
+			origin = next;
+		}
 		while (next < now + length + 0.25)
 		{
 			PlayStep(step, next);
