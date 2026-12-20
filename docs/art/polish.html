@@ -230,7 +230,7 @@ const ARCH = {
 	rafale:     { name: "Rafale",     col: "#b7c1cc", seal: "s_rafale", loop: "Acier, vent : des chevrons" },
 	artificier: { name: "Artificier", col: "#ec6b2d", seal: "s_arti",   loop: "Flamme, poudre : une étincelle" },
 	geomancien: { name: "Géomancien", col: "#79a24a", seal: "s_geo",    loop: "Mousse, croissance : une rune" },
-	tireur:     { name: "Tireur",     col: "#8fd0e6", seal: "s_tireur", loop: "Air, horizon : un viseur" },
+	tireur:     { name: "Tireur",     col: "#e6d27a", seal: "s_tireur", loop: "Air, aube : un viseur" },
 	sang:       { name: "Sang",       col: "#a3365a", seal: "s_sang",   loop: "Vin, chair (pas le rouge danger) : une goutte" },
 };
 const chipHtml = (a, size = 12) => `<span class="chip" style="position:relative;display:inline-grid;width:${size}px;height:${size}px;border-radius:${size / 2}px;background:${ARCH[a].col}">${g(ARCH[a].seal, "#1a1420", 1)}</span>`;
@@ -257,6 +257,8 @@ const RELICS = {
 	tir_tendu:  { name: "Tir tendu", icon: "relics/tir_tendu", zones: ["tireur"], text: "+3 Base par case de distance, à distance.", fx: [["range"], [["base", "+3"], ["per", "range"]]] },
 	execution:  { name: "Exécution", icon: "relics/execution", zones: ["ombre", "rafale"], text: "Un ennemi tué de dos rend 2 PA et 1 PM.", fx: [["skull", "dos"], [["ap", "+2"], ["mp", "+1"]]] },
 	assassin:   { name: "Assassin", icon: "relics/assassin", zones: ["ombre"], rare: true, text: "×2 Mult aux coups de dos.", fx: [["dos"], [["times", "×2"]]] },
+	sang_chaud: { name: "Sang chaud", icon: "relics/sang_chaud", zones: ["sang"], text: "+1 Mult par tranche de 10 PV perdus.", fx: [[], [["mult", "+1"], ["per", "heart"]]] },
+	oeil:       { name: "Œil de faucon", icon: "relics/oeil_de_faucon", zones: ["tireur"], rare: true, text: "×2 Mult aux coups à 4 cases ou plus.", fx: [["range"], [["times", "×2"]]] },
 	fievre:     { name: "Fièvre", icon: "relics/fievre", zones: ["sang"], text: "+1 PA, −10 PV max.", fx: [[], [["ap", "+1"], ["hp", "-10"]]], stats: { ap: 1, hp: -10 } },
 	crescendo:  { name: "Crescendo", icon: "relics/crescendo", zones: ["rafale"], rare: true, text: "Chaque sort lancé : +1 Mult pour la suite du tour.", fx: [["cast"], [["mult", "+1"]]] },
 };
@@ -264,9 +266,10 @@ const RELICS = {
 /* ---------- Building blocks ---------- */
 function valueChip(kind, v) {
 	const k = { base: [C.teal, null], mult: [C.gold, null], times: [C.gold, null], ap: [C.gold, "gem"], mp: [C.blue, "boot"], push: [C.text, "arrow"], hp: [C.red, "heart"] }[kind];
-	if (kind === "per") return `<span style="display:inline-flex;align-items:center;gap:1px;color:${C.dim}" class="n10">/${g(v, C.dim)}</span>`;
+	if (kind === "per") return `<span style="display:inline-flex;align-items:center;gap:1px;color:${C.dim}" class="n10">/${v === "heart" ? `10${g("heart", C.red)}` : g(v, C.dim)}</span>`;
 	const [col, glyph] = k;
-	const fill = kind === "base" ? "#173634" : kind === "mult" || kind === "times" ? "#3a2c0e" : "transparent";
+	if (kind === "times") return `<span class="tag n20" style="height:20px;padding:0 3px;border-color:${C.gold};background:${C.gold};color:#1a1420;box-shadow:0 0 4px ${C.gold}88">${v}</span>`;
+	const fill = kind === "base" ? "#173634" : kind === "mult" ? "#3a2c0e" : "transparent";
 	return `<span class="tag n10" style="border-color:${col};background:${fill};color:${C.text}">${v}${glyph ? g(glyph, col) : ""}</span>`;
 }
 function relicCode(r) {

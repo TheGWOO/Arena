@@ -122,7 +122,7 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 | Rafale | steel, wind | steel `#b7c1cc` | chevrons |
 | Artificier | flame, powder | flame `#ec6b2d` | a spark |
 | Géomancien | moss, growth | moss `#79a24a` | a rune |
-| Tireur | air, horizon | sky `#8fd0e6` | a crosshair |
+| Tireur | air, dawn | dawn `#e6d27a` | a crosshair |
 | Sang | wine, flesh | wine `#a3365a` | a drop |
 
 **Kind is shape, not colour:** spell = square plate; relic = round medallion (gold rim if rare); upgrade = plate and a
@@ -139,7 +139,7 @@ shop, the replace prompt.
 
 - **At a glance, no words:** AP as gold pips; one **targeting glyph**, the area's cells (one, cross, circle, line; gold
   when an area) with the pattern as arms (in line) or corners (diagonal); the range as numbers "2-5", a glyph alone for
-  contact (two cells) or self (a gold dot); **exceptions only**: an arc when it needs no line of sight, ∞ when
+  contact (two cells) or self (a gold dot), in gold when a range bonus applies (`SpellDef.RangeBoostable`); **exceptions only**: an arc when it needs no line of sight, ∞ when
   unlimited, uses as pips that empty. A mini-grid shows the reach from the hero and the area on one example target.
 - **Then the payoff:** the Base in its teal box, effects as icon + number (push, turn, teleport, bomb), and the
   **figures it forms** in gold (dos, collision, explosion), the board's own glyphs. No random critical and no cooldown
@@ -153,7 +153,8 @@ shop, the replace prompt.
 
 Trigger › result, in glyphs and value chips: `dos › [+2]` for Dague, `kill › [+1 AP]` for Curée,
 `range › [+3 Base]/range` for Tir tendu. Triggers: dos (gold back arc), collision, explosion, kill, cast, distance.
-Chips: +Base teal, +Mult and ×Mult gold, +AP gold gem, +MP blue boot. The full sentence stays in the hover. Each relic
+Chips: +Base teal, +Mult gold, +AP gold gem, +MP blue boot; **×Mult**, the rare multiplier where runs take off, is
+bigger and solid gold. "Per" reads `/` + what it counts: `/range` for Tir tendu, `/10 ♥` for Sang chaud. The full sentence stays in the hover. Each relic
 also needs its own emblem (art, to come).
 
 ### Between fights: fixed homes stay
