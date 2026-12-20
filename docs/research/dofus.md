@@ -140,7 +140,8 @@ line-of-sight cells ([JOL, 2.4](https://dofus.jeuxonline.info/actualite/32817/de
 ### Analysis
 
 - Dofus classes are memorable for **a verb**, not a stat line: throw, swap, trap, portal, bomb. The Bretteur already
-  has one (push into walls); each future class needs exactly one verb that shows on the board.
+  leans on one (push into walls). In Arena that verb should be a leaning within shared rules, not a private
+  rulebook (see below).
 - **Pairs of variants** are a cheap, readable depth: same slot, same role, two trade-offs. For Arena this maps to
   the shop as « upgrade a spell into one of two variants », a Balatro-like choice made between fights, never in one.
 - The Enutrof's « one element = one effect family » is a good grammar for small spell sets: the player learns the
@@ -149,6 +150,27 @@ line-of-sight cells ([JOL, 2.4](https://dofus.jeuxonline.info/actualite/32817/de
   click with no reading).
 - What makes Dofus classes slow to learn: ~40 spells per class counting variants, buffs and states to read. Arena's
   deck of 8 with 6 distinct spells is the right order of magnitude.
+
+**Distinct archetypes or one game with leanings?** The owner wants Arena's characters to play the same game with
+leanings, as in Isaac, Balatro or Slay the Spire, not distinct archetypes that change everything. Dofus mostly
+**conflicts** with this:
+
+- A Dofus class is close to a separate game: nearly its whole spell list is its own, and its signature verb (portals,
+  traps, carrying units, turrets) changes how a fight is read. That is the point in an MMORPG, where classes are
+  roles in a team; in a solo roguelike it would split the game into 19 rulebooks, the confusion the owner fears.
+- Where Dofus **supports** the owner's view is everything around the spells: every class lives under the same rules
+  (AP/MP, tackle, line of sight, push damage, the same stats and gear), and gear, the main modifier layer, is open to
+  all. A few common spells exist for everyone too, and they were reworked in 2.65
+  ([Gamosaurus](https://www.gamosaurus.com/jeux/dofus/dofus-2-65-refonte-des-sorts-communs-les-variantes-du-devblog)).
+  Many builds within one class (each element a path, variants) show that leanings inside a shared frame give enough
+  variety.
+- For Arena, the split this suggests: **shared** by every character: the scoring (Base × Mult, from behind, aligned,
+  chain, impact), movement and AP, the basic spell patterns (melee, line, charge, leap) and effects (push, turn away),
+  every relic, and most shop spells. **Unique** to a character: a starting deck that leans one way, one passive (for
+  example more hearts and fewer MP, or +Mult on impacts), and perhaps one signature spell. A character changes which
+  shop offers are good for it, not which rules apply. Dofus's « one verb per class » then becomes « one leaning per
+  character »: the Géomancien's glyphs or the Invocateur's pawn are better as shop spells any character can buy,
+  with one character starting with them and gaining a little more from them.
 
 ---
 
@@ -352,10 +374,13 @@ Ranked by value for the current decision (finite fights).
    shopping; pay the end of the run as a fixed amount, and make gold worth spending now.
 9. **A fair final fight.** The dream's last room was a damage check far above the rest; Arena's final boss must test
    the same skills the run taught.
-10. **One verb per class.** Throw, swap, trap, portal, bomb: each class is a board action, not a stat line.
+10. **Characters as leanings, not Dofus classes.** Dofus's classes are near-separate games, which suits a team MMORPG
+    but conflicts with the owner's wish for characters that play the same game. Copy what Dofus shares (one rule set,
+    a modifier layer open to all), not what it splits: every character uses the same scoring, patterns, relics and
+    most shop spells; each keeps only a leaning starting deck, one passive and at most one signature spell.
 
 **What NOT to copy.** Timed turns and many units in sequence; healing, erosion and shields; elements and
-resistances; AP/MP removal with dodge odds; cooldown bookkeeping on top of a hand; hidden traps; intentions read from
+resistances; classes with their own rulebooks and ~40 private spells; AP/MP removal with dodge odds; cooldown bookkeeping on top of a hand; hidden traps; intentions read from
 buffs instead of shown; long runs of near-identical fights; modifiers by the dozen. And nothing of Dofus's names,
 classes, monsters or art: Arena studies the mechanics only.
 
