@@ -558,7 +558,7 @@ chiptune in the lead. The current mock-up plays this hybrid.
 - **Variation without assets:** `AudioStreamRandomizer` for pitch and volume on repeated sounds.
 - **Mixing:** an SFX bus with a compressor; the music ducks briefly under stamps and impacts (a compressor's sidechain).
 
-**The theme, "La fosse"** (*proposed*, playing in the mock-up). Two sketches came before it. The first (four bars
+**The theme, "La fosse"** (**decided for the prototype**, owner, 2026-12-20: "much better"; playing in the mock-up). Two sketches came before it. The first (four bars
 of soft chords with a few notes) was cosy but had no real theme; the second (a brisk jig in D Dorian with lute, drone,
 frame drum and flute) found the right direction but, in the owner's words, had no finesse: plain triads, every bar
 full, one rigid pattern, everything at once in a 19-second loop.
@@ -704,7 +704,7 @@ Not now: the boss set-piece (until a boss is built), statuses, the shop's look, 
 ## 5. Open questions for the owner
 
 Ranked by how much they block the next step. Each has Claude's recommendation. Settled on 2026-12-20: the direction
-(Figurines) and no paid generation while prototyping.
+(Figurines), no paid generation while prototyping, and the theme for the prototype (Q7).
 
 1. **Q1. The view:** a flat floor seen from above with standing figurines (as in the mock-up), or a true isometric
    board? *Recommendation: the flat floor; isometric makes every rule harder to draw and to read.*
@@ -719,7 +719,7 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
 6. **Q6. The pillars and the frame:** the pocket arena at night and its four pillars (two tempos, tiny toys and big
    light, everything answers, the number is the hero)? *Recommendation: yes; they come from the owner's own reading
    of what makes Balatro work, and they already decide most details above.*
-7. **Q7. The theme:** "La fosse", the slow 6/8 in D Dorian (pad, lute, bass, frame drum, flute) with its layered form, opened by the chain?
+7. **Q7. The theme:** settled on 2026-12-20: "La fosse" as in the mock-up, for the prototype.
    *Recommendation: yes as a direction; the real music is composed later on the same plan.*
 
 ---
@@ -737,3 +737,4 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **Small, minimalist figurines** (about 12×16 pixels, as in the first mock-up), not detailed characters: simpler to make and better-looking. | [3.2](#32-resolution-view-and-palette) |
 | 2026-12-20 | **One action, one swelling number:** a cast's hits add to one total that swells through the chain and never resets; the per-hit Base × Mult is not played step by step. Whether the rules pool along a chain is a design question for the foundations. | [3.5](#35-screen-feel-vfx-and-timing) |
 | 2026-12-20 | **No synthesized crowd:** the owner found the crowd murmur that started with a cast strange and unpleasant; it is removed. The galvanizing side of the chain comes from the music opening up. | [3.6](#36-sound-and-music) |
+| 2026-12-20 | **The theme for the prototype: "La fosse"** as in the mock-up (a slow 6/8 in D Dorian: pad, lute, bass, frame drum, flute; a layered form of about 50 seconds; its filter and percussion follow the heat). The owner: "much better; enough for the prototype". The shipped music is composed later on the same plan. | [3.6](#36-sound-and-music) |
