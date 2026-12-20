@@ -1,4 +1,4 @@
-namespace Arena.Game.View;
+namespace Arena.Game.Sound;
 
 /// <summary>
 /// A value that changes over time like a Web Audio AudioParam: set, exponential ramp, and approach to a target. The
@@ -248,7 +248,7 @@ sealed class GroupVoice : Voice
 }
 
 /// <summary>
-/// A tiny synthesizer: voices scheduled in seconds on its own sample clock, mixed into stereo blocks, with the lute's
+/// A tiny synthesizer: voices scheduled in seconds on its own sample clock, mixed into stereo blocks (unclipped: the chain after it limits), with the lute's
 /// ping-pong echo (two eighths, darkened at each repeat).
 /// </summary>
 sealed class Synth(int rate, double echoDelay = 0)
@@ -282,17 +282,17 @@ sealed class Synth(int rate, double echoDelay = 0)
 	/// <summary>Called before each block with the block's start time and length, to schedule what falls in it.</summary>
 	public Action<double, double>? BeforeBlock { get; set; }
 
-	public void Render(Span<Godot.Vector2> block)
+	public void Render(Span<float> left, Span<float> right)
 	{
 		var dt = 1.0 / Rate;
-		BeforeBlock?.Invoke(Now, block.Length * dt);
+		BeforeBlock?.Invoke(Now, left.Length * dt);
 		lock (pending)
 		{
 			voices.AddRange(pending);
 			pending.Clear();
 		}
 		var echoOn = echoDelay > 0;
-		for (var i = 0; i < block.Length; i++)
+		for (var i = 0; i < left.Length; i++)
 		{
 			var t = (double)(sample + i) / Rate;
 			double l = 0, r = 0, lute = 0;
@@ -318,9 +318,10 @@ sealed class Synth(int rate, double echoDelay = 0)
 				l += first * 0.97 + second * 0.24;
 				r += first * 0.24 + second * 0.97;
 			}
-			block[i] = new Godot.Vector2((float)Math.Clamp(l, -1, 1), (float)Math.Clamp(r, -1, 1));
+			left[i] = (float)l;
+			right[i] = (float)r;
 		}
-		sample += block.Length;
+		sample += left.Length;
 		var now = Now;
 		voices.RemoveAll(v => v.End < now);
 	}

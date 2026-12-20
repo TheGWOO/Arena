@@ -573,7 +573,7 @@ These carry pillar 2: simple assets, alive through light and motion.
 
 ### 3.6 Sound and music
 
-**Decided (2026-12-20, Q5)**, to tune by ear in the game. The figurines are toys on a table, so the proposal is a
+**Decided (2026-12-20, Q5)**, to tune by ear in the game. How it is built and how the theme's moods follow the game: [sound.md](sound.md). The figurines are toys on a table, so the proposal is a
 **hybrid**: physical toy foley for the board (wooden and resin figurines knocking, bases sliding), and a warm
 musical layer for numbers, UI and music: a glockenspiel for the numbers, soft keys, a round bass, with a touch of
 chiptune in the lead. The current mock-up plays this hybrid.

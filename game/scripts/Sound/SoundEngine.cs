@@ -1,0 +1,659 @@
+namespace Arena.Game.Sound;
+
+/// <summary>
+/// The game's whole sound, engine-free (sound design): the theme « La fosse » (a slow, lilting 6/8 in D Dorian)
+/// played through one chain of moods, and the toy foley and glockenspiel of the board. It renders stereo blocks; the
+/// game feeds them to Godot, the sound tool writes them to WAV files.
+/// </summary>
+sealed class SoundEngine
+{
+	static readonly int[] Dorian = [0, 2, 3, 5, 7, 9, 10];
+	const double D2 = 73.42, D3 = 146.83, D4 = 293.66;
+
+	/// <summary>A dotted quarter at 76 beats per minute, in thirds.</summary>
+	const double Eighth = 60.0 / 76 / 3;
+
+	const int Block = 64;
+	const double MusicLevel = 0.55, SfxLevel = 0.5;
+
+	readonly Synth music, sfx;
+	readonly Tape tape;
+	readonly Reverb musicRoom, sfxRoom;
+	readonly Grit grit = new();
+	readonly Biquad lowL = new("lowpass", 0.8), lowR = new("lowpass", 0.8);
+	readonly Limiter limiter;
+	readonly float[] noise;
+	readonly Dictionary<int, float[]> strings = [];
+	readonly Random rnd;
+	readonly List<(double T, int[] Voicing, int Root)> chords = [];
+	readonly Glide cutoff = new(1600), drive = new(0), crush = new(0), wow = new(0), room = new(0.28), gain = new(1), level = new(1);
+	float[] sfxL = new float[Block], sfxR = new float[Block];
+	Layers layers = Moods.LayersOf(new SoundContext());
+	int step;
+	double next = -1;
+	(double F, double End)? lastLead;
+	double breathAt = -9, breathDepth, stampAt = -9, stampDepth, tapeStopAt = -1;
+
+	public SoundEngine(int rate = 44100, int seed = 0)
+	{
+		Rate = rate;
+		rnd = new Random(seed);
+		noise = new float[rate * 2];
+		for (var i = 0; i < noise.Length; i++)
+			noise[i] = (float)(rnd.NextDouble() * 2 - 1);
+		music = new Synth(rate, 2 * Eighth) { BeforeBlock = Sequence };
+		sfx = new Synth(rate);
+		tape = new Tape(music);
+		musicRoom = new Reverb(rate);
+		sfxRoom = new Reverb(rate);
+		limiter = new Limiter(rate);
+	}
+
+	public int Rate { get; }
+
+	public SoundContext Context { get; } = new();
+
+	public bool MusicOn { get; set; } = true;
+
+	/// <summary>Silences effects while a resolution is skipped.</summary>
+	public bool Quiet { get; set; }
+
+	/// <summary>The time of what is being rendered, in seconds since the start.</summary>
+	public double Now => sfx.Now;
+
+	static double St(double b, double s) => b * Math.Pow(2, s / 12);
+
+	double Rnd(double a, double b) => a + rnd.NextDouble() * (b - a);
+
+	// ---- The chain: tape → grit → low-pass → room → mood gain, then the effects, then the limiter ----
+
+	public void Render(Span<float> left, Span<float> right)
+	{
+		for (var at = 0; at < left.Length; at += Block)
+		{
+			var n = Math.Min(Block, left.Length - at);
+			RenderBlock(left.Slice(at, n), right.Slice(at, n));
+		}
+	}
+
+	void RenderBlock(Span<float> left, Span<float> right)
+	{
+		var n = left.Length;
+		var t = Now;
+		var dt = (double)n / Rate;
+		sfx.Render(sfxL.AsSpan(0, n), sfxR.AsSpan(0, n));
+
+		var target = Moods.Target(Context);
+		var breath = breathDepth * Envelope(t - breathAt, 0.015, 0.35);
+		var stamp = stampDepth * Envelope(t - stampAt, 0.01, 0.4);
+		var f = cutoff.Step(target.Cutoff, dt, 0.25) * (1 - 0.75 * breath);
+		var dr = drive.Step(target.Drive, dt, 0.3);
+		var cr = crush.Step(target.Crush, dt, 0.4);
+		var w = wow.Step(target.Wow, dt, 0.6);
+		var rm = room.Step(target.Room, dt, 0.5);
+		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.45 * breath) * (1 - stamp) * level.Step(MusicOn ? 1 : 0, dt, 0.8);
+		var speed = 1 - 0.055 * (breathDepth >= 1 ? breath : 0);
+		if (tapeStopAt >= 0)
+		{
+			var u = t - tapeStopAt;
+			if (u < 1.4)
+				speed *= Math.Pow(1 - u / 1.4, 1.6);
+			else if (u < 2.6)
+				speed = 0;
+			else
+			{
+				tapeStopAt = -1;
+				level.Snap(0);
+			}
+		}
+		g *= Math.Min(1, speed * 4);
+		var wowNow = 1 + w * Math.Sin(2 * Math.PI * 0.55 * t) + 0.35 * w * Math.Sin(2 * Math.PI * 5.3 * t);
+
+		for (var i = 0; i < n; i++)
+		{
+			var (ml, mr) = tape.Next(speed * wowNow);
+			(ml, mr) = grit.Next(ml, mr, dr, cr);
+			ml = lowL.Next(ml, f, Rate);
+			mr = lowR.Next(mr, f, Rate);
+			var (wl, wr) = musicRoom.Next(ml, mr, 0.78, 0.55);
+			ml = (ml + wl * rm * 3) * g * MusicLevel;
+			mr = (mr + wr * rm * 3) * g * MusicLevel;
+			var (el, er) = sfxRoom.Next(sfxL[i], sfxR[i], 0.7, 0.5);
+			var sl = (sfxL[i] + el * 0.2) * SfxLevel;
+			var sr = (sfxR[i] + er * 0.2) * SfxLevel;
+			(left[i], right[i]) = limiter.Next(ml + sl, mr + sr);
+		}
+	}
+
+	/// <summary>A quick rise to 1 and an exponential fall; 0 before it starts.</summary>
+	static double Envelope(double u, double attack, double decay) =>
+		u < 0 ? 0 : u < attack ? u / attack : Math.Exp(-(u - attack) / (decay / 3));
+
+	/// <summary>The music catches its breath under a heavy hit: it darkens and ducks; at tier 4 the tape sags too.</summary>
+	void Breath(int tier)
+	{
+		var depth = tier >= 4 ? 1 : tier == 3 ? 0.6 : 0.35;
+		if (Now - breathAt < 0.12 && depth <= breathDepth)
+			return;
+		breathAt = Now;
+		breathDepth = depth;
+	}
+
+	// ---- Harmony: what the music plays now ----
+
+	(int[] Voicing, int Root) ChordNow()
+	{
+		var heard = tape.Time;
+		for (var i = chords.Count - 1; i >= 0; i--)
+		{
+			if (chords[i].T <= heard)
+				return (chords[i].Voicing, chords[i].Root);
+		}
+		return Ch["Dm9"];
+	}
+
+	/// <summary>The current chord's tones, as semitones above D4, from D4 up three octaves.</summary>
+	List<int> Ladder()
+	{
+		var (voicing, root) = ChordNow();
+		var classes = new HashSet<int> { Mod(root) };
+		foreach (var v in voicing)
+			classes.Add(Mod(v));
+		var ladder = new List<int>();
+		for (var s = 0; s <= 36; s++)
+		{
+			if (classes.Contains(Mod(s)))
+				ladder.Add(s);
+		}
+		return ladder;
+	}
+
+	static int Mod(int s) => ((s % 12) + 12) % 12;
+
+	double LadderF(int n)
+	{
+		var ladder = Ladder();
+		return St(D4, ladder[Math.Clamp(n, 0, ladder.Count - 1)]);
+	}
+
+	// ---- Building blocks ----
+
+	ToneVoice ToneV(double when, string type = "sine", double f = 440, double? f2 = null, double a = 0.004, double d = 0.2, double v = 0.3)
+	{
+		var fp = new Param(f).Set(f, when);
+		if (f2 is { } to)
+			fp.Exp(to, when + a + d);
+		var g = new Param(0.0001).Set(0.0001, when).Exp(v, when + a).Exp(0.0001, when + a + d);
+		return new ToneVoice { Type = type, F = fp, Gain = g, Start = when, End = when + a + d + 0.05 };
+	}
+
+	NoiseVoice NoiseV(double when, string ft = "bandpass", double f = 1000, double? f2 = null, double q = 1, double a = 0.002, double d = 0.1, double v = 0.3)
+	{
+		var fp = new Param(f).Set(f, when);
+		if (f2 is { } to)
+			fp.Exp(to, when + a + d);
+		var g = new Param(0.0001).Set(0.0001, when).Exp(v, when + a).Exp(0.0001, when + a + d);
+		var qq = ft == "bandpass" ? q : 0.707;
+		return new NoiseVoice
+		{
+			Filter = new Biquad(ft, qq), F = fp, Gain = g, Noise = noise, Offset = rnd.Next(noise.Length), Rate = Rate,
+			Start = when, End = when + a + d + 0.05,
+		};
+	}
+
+	void Tone(Synth s, double at = 0, string type = "sine", double f = 440, double? f2 = null, double a = 0.004, double d = 0.2, double v = 0.3) =>
+		s.Add(ToneV(s.Now + at, type, f, f2, a, d, v));
+
+	void Noise(Synth s, double at = 0, string ft = "bandpass", double f = 1000, double? f2 = null, double q = 1, double a = 0.002, double d = 0.1, double v = 0.3) =>
+		s.Add(NoiseV(s.Now + at, ft, f, f2, q, a, d, v));
+
+	void Glock(double f, double v = 0.12, double at = 0)
+	{
+		Tone(sfx, at, f: f, d: 0.9, v: v);
+		Tone(sfx, at, f: f * 2.76, d: 0.3, v: v * 0.35);
+		Tone(sfx, at, f: f * 5.4, d: 0.12, v: v * 0.15);
+	}
+
+	/// <summary>A figurine knocks: its material's partials and its click. Harder hits ring longer and click louder.</summary>
+	void Knock(string? who, double v, double at = 0, double hard = 0)
+	{
+		var (material, size) = Foley.Of(who);
+		var (click, clickLevel) = Foley.Click(material);
+		var f0 = Foley.Pitch(material) / size * Rnd(0.96, 1.04);
+		foreach (var (ratio, decay, partial) in Foley.Modes(material))
+			Tone(sfx, at, f: f0 * ratio * Rnd(0.995, 1.005), a: 0.001, d: decay * (1 + 0.5 * hard), v: v * partial);
+		Noise(sfx, at, f: click * Rnd(0.9, 1.1), q: 1.5, a: 0.001, d: 0.008 + 0.012 * hard, v: v * clickLevel);
+		if (material == Material.Stone)
+			Noise(sfx, at, "lowpass", 1800, 600, a: 0.001, d: 0.06 + 0.06 * hard, v: v * 0.6);
+		if (material is Material.Clay or Material.Straw)
+			Noise(sfx, at, "lowpass", material == Material.Clay ? 700 : 900, a: 0.002, d: 0.05, v: v * 0.6);
+	}
+
+	/// <summary>A defeated figurine topples: a knock, then two or three quicker ones as it settles.</summary>
+	void Topple(string? who)
+	{
+		double[] when = [0, 0.09, 0.15, 0.19];
+		double[] loud = [0.5, 0.32, 0.2, 0.1];
+		for (var i = 0; i < when.Length; i++)
+			Knock(who, loud[i] * Rnd(0.85, 1.1), when[i] * Rnd(0.92, 1.08), i == 0 ? 0.6 : 0);
+	}
+
+	/// <summary>A plucked string (Karplus-Strong), rendered once per pitch and cached.</summary>
+	float[] String(double f)
+	{
+		var key = (int)Math.Round(f * 10);
+		if (strings.TryGetValue(key, out var data))
+			return data;
+		data = new float[Rate * 2];
+		var n = Math.Max(2, (int)Math.Round(Rate / f - 0.5));
+		var ring = new double[n];
+		for (var i = 0; i < n; i++)
+			ring[i] = rnd.NextDouble() * 2 - 1;
+		for (var k = 0; k < 3; k++)
+		{
+			for (var i = 0; i < n; i++)
+				ring[i] = 0.5 * (ring[i] + ring[(i + 1) % n]);
+		}
+		var p = 0;
+		for (var i = 0; i < data.Length; i++)
+		{
+			var nx = (p + 1) % n;
+			data[i] = (float)ring[p];
+			ring[p] = 0.499 * (ring[p] + ring[nx]);
+			p = nx;
+		}
+		strings[key] = data;
+		return data;
+	}
+
+	void Lute(Synth s, double f, double when, double v = 0.2, bool echo = true) =>
+		s.Add(new SampleVoice { Data = String(f), Gain = v, Start = when, End = when + 2, Lute = echo });
+
+	/// <summary>Strums the chord the music is playing (or another), low to high.</summary>
+	void Strum(int count, double at, double v, double spread = 0.03, (int[] Voicing, int Root)? chord = null)
+	{
+		var (voicing, root) = chord ?? ChordNow();
+		var bass = Mod(root) > 4 ? Mod(root) - 12 : Mod(root);
+		int[] notes = [bass, .. voicing, voicing[1] + 12, voicing[2] + 12];
+		Array.Sort(notes);
+		for (var i = 0; i < Math.Min(count, notes.Length); i++)
+			Lute(sfx, St(D3, notes[i]), sfx.Now + at + i * spread, v * Rnd(0.9, 1.05), false);
+	}
+
+	// ---- Sound effects: toy foley for the board, a glockenspiel in the music's chord for the numbers ----
+
+	/// <summary>
+	/// Plays an effect now. <paramref name="n"/> is a step of the note ladder, a tier (hit, stamp) or a duration in
+	/// milliseconds (slide); <paramref name="who"/> and <paramref name="other"/> name figurines by sprite.
+	/// </summary>
+	public void Play(string name, int n = 0, bool big = false, string? who = null, string? other = null)
+	{
+		if (Quiet)
+			return;
+		switch (name)
+		{
+			case "tap":
+				Knock(who, 0.12 * Rnd(0.8, 1.1));
+				break;
+			case "pick":
+				Tone(sfx, type: "triangle", f: 660 * Rnd(0.98, 1.02), f2: 990, d: 0.06, v: 0.1);
+				break;
+			case "hover":
+				Tone(sfx, type: "triangle", f: 1900 * Rnd(0.97, 1.03), d: 0.016, v: 0.035);
+				break;
+			case "hit":
+				var tier = n > 0 ? n : big ? 3 : 1;
+				Noise(sfx, f: 900 * Rnd(0.9, 1.1), f2: 2600, q: 2, a: 0.004, d: 0.05, v: 0.2 + 0.05 * tier);
+				Knock(who, 0.2 + 0.07 * tier, hard: tier >= 3 ? 1 : 0.3);
+				Tone(sfx, type: "triangle", f: tier >= 3 ? 150 : 200, f2: tier >= 3 ? 70 : 90, d: 0.12, v: 0.22 + 0.07 * tier);
+				if (tier >= 4)
+					Tone(sfx, f: 55, f2: 38, d: 0.3, v: 0.45);
+				if (tier >= 3)
+					Breath(tier);
+				break;
+			case "slide":
+				Noise(sfx, ft: "lowpass", f: 1200 * Rnd(0.9, 1.1), f2: 500, a: 0.02, d: Math.Max(0.06, n / 1000.0), v: 0.25);
+				break;
+			case "impact":
+				Knock(who, 0.4, hard: 1);
+				Knock(other ?? "wall", 0.45, 0.004, 1);
+				Noise(sfx, f: 600, q: 2, d: 0.08, v: 0.7);
+				Tone(sfx, type: "triangle", f: 95 * Rnd(0.95, 1.05), f2: 40, d: 0.3, v: 0.6);
+				Breath(3);
+				break;
+			case "note":
+				Note(n, big);
+				break;
+			case "explode":
+				Noise(sfx, ft: "lowpass", f: 2500, f2: 120, d: 0.8, v: 0.9);
+				Tone(sfx, type: "triangle", f: 70, f2: 30, d: 0.6, v: 0.8);
+				Knock("keg", 0.35, hard: 1);
+				Breath(4);
+				break;
+			case "kill":
+				Topple(who);
+				int[] fall = [8, 6, 4];
+				for (var i = 0; i < fall.Length; i++)
+					Glock(LadderF(fall[i]), 0.07, 0.05 + i * 0.06);
+				break;
+			case "coin":
+				Glock(LadderF(9), 0.09);
+				Glock(LadderF(11), 0.09, 0.07);
+				break;
+			case "stamp":
+				Stamp(Math.Clamp(n, 1, 4));
+				break;
+			case "hurt":
+				Knock("hero", 0.3, hard: 1);
+				Noise(sfx, ft: "lowpass", f: 500, d: 0.15, v: 0.7);
+				Tone(sfx, type: "triangle", f: 120, f2: 55, d: 0.25, v: 0.6);
+				Breath(3);
+				break;
+			case "drum":
+				Tone(sfx, f: 98 * Rnd(0.96, 1.04), f2: 50, d: 0.3, v: 0.45);
+				Noise(sfx, ft: "lowpass", f: 420, d: 0.05, v: 0.2);
+				Knock(who, 0.12);
+				break;
+			case "turn":
+				Glock(LadderF(4), 0.07);
+				Glock(LadderF(5), 0.07, 0.09);
+				break;
+			case "win":
+				for (var i = 0; i < 6; i++)
+					Glock(LadderF(2 + i), 0.09, i * 0.07);
+				Strum(5, 0.45, 0.3, 0.04, ([4, 7, 12, 16], 0));
+				break;
+			case "lose":
+				for (var i = 0; i < 4; i++)
+					Glock(LadderF(6 - 2 * i), 0.08, i * 0.12);
+				Tone(sfx, 0.45, "triangle", 110, 55, d: 0.6, v: 0.4);
+				tapeStopAt = Now;
+				break;
+			case "nope":
+				Tone(sfx, type: "triangle", f: 220, f2: 180, d: 0.12, v: 0.15);
+				break;
+		}
+	}
+
+	/// <summary>
+	/// A hit's note: one step up the current chord, with the total's count-up ticking under it; past the ladder's top,
+	/// an octave sparkle that grows.
+	/// </summary>
+	void Note(int n, bool big)
+	{
+		var ladder = Ladder();
+		var top = ladder.Count - 1;
+		var f = St(D4, ladder[Math.Clamp(n, 0, top)]);
+		Glock(f, 0.14 * Rnd(0.92, 1.05));
+		if (n > top)
+		{
+			var over = Math.Min(4, n - top);
+			Glock(f * 2, 0.03 * over, 0.02);
+			Noise(sfx, ft: "highpass", f: 7000, d: 0.3, v: 0.02 * over);
+		}
+		if (big)
+		{
+			Glock(St(D4, ladder[Math.Clamp(n + 2, 0, top)]), 0.07, 0.03);
+			Noise(sfx, ft: "highpass", f: 7000, d: 0.35, v: 0.05);
+		}
+		for (var k = 0; k < 6; k++)
+			Noise(sfx, 0.035 * (k + 1), f: 3800 + k * 300, q: 8, a: 0.001, d: 0.01, v: 0.05 * (1 - k * 0.12));
+	}
+
+	/// <summary>The total is stamped: a strum of the music's chord, as rich, deep and long as the total is big.</summary>
+	void Stamp(int tier)
+	{
+		Tone(sfx, type: "triangle", f: 90, f2: 45, d: 0.3, v: 0.5 + 0.1 * tier);
+		Noise(sfx, ft: "lowpass", f: 400, d: 0.15, v: 0.4);
+		if (tier >= 3)
+			Tone(sfx, f: 52, f2: 40, d: 0.5, v: 0.45);
+		Strum(3 + tier, 0.03, 0.26 + 0.03 * tier);
+		var ladder = Ladder();
+		for (var i = 0; i < 2 + tier; i++)
+			Glock(St(D4, ladder[Math.Min(ladder.Count - 1, 3 + i)]), 0.06, 0.12 + i * 0.05);
+		if (tier >= 4)
+			Knock("shield", 0.25, 0.02, 1);
+		stampAt = Now;
+		stampDepth = 0.25 + 0.1 * tier;
+	}
+
+	// ---- The theme, « La fosse » ----
+
+	static readonly Dictionary<string, (int[] Voicing, int Root)> Ch = new()
+	{
+		["Dm9"] = ([3, 7, 10, 14], 0), ["G9"] = ([3, 7, 9, 14], 5), ["Cmaj9"] = ([2, 5, 9, 12], -2), ["Bb7s11"] = ([3, 7, 12, 14], -4),
+		["A7sus"] = ([2, 5, 7, 12], 7), ["A7b9"] = ([2, 5, 8, 11], 7), ["Fmaj7"] = ([2, 7, 10, 15], 3), ["Gm9"] = ([3, 7, 8, 12], 5),
+		["Em7"] = ([2, 5, 9, 12], 2),
+	};
+
+	static readonly Dictionary<string, string[][]> Chords = new()
+	{
+		["I"] = [["Dm9"], ["Dm9"], ["G9"], ["G9"], ["Dm9"], ["Dm9"], ["Bb7s11"], ["A7sus"]],
+		["A"] = [["Dm9"], ["G9"], ["Dm9"], ["Cmaj9"], ["Dm9"], ["G9"], ["Bb7s11"], ["A7sus", "A7b9"]],
+		["B"] = [["Bb7s11"], ["Cmaj9"], ["Dm9"], ["Fmaj7"], ["Gm9"], ["Dm9"], ["Em7"], ["A7sus", "A7b9"]],
+	};
+
+	static readonly (int At, int N, int Len)[][] MelA =
+	[
+		[(1, 7, 1), (2, 12, 2), (4, 14, 2)], [(0, 15, 3), (3, 14, 1), (4, 12, 2)], [(0, 14, 4)], [(1, 12, 1), (2, 14, 1), (3, 17, 3)],
+		[(0, 15, 2), (2, 14, 1), (3, 12, 3)], [(0, 9, 2), (2, 10, 1), (3, 12, 3)], [(0, 14, 3), (3, 12, 2), (5, 10, 1)], [(0, 7, 5)],
+	];
+
+	static readonly (int At, int N, int Len)[][] MelB =
+	[
+		[(0, 3, 2), (2, 5, 2), (4, 7, 2)], [(0, 7, 2), (2, 9, 2), (4, 12, 2)], [(0, 10, 3), (3, 7, 3)], [(0, 14, 2), (2, 12, 2), (4, 10, 2)],
+		[(0, 8, 3), (3, 7, 1), (4, 5, 2)], [(0, 3, 4), (4, 2, 2)], [(0, 5, 2), (2, 7, 1), (3, 9, 3)], [(0, 12, 3), (3, 11, 3)],
+	];
+
+	static readonly string[] Cycle = ["A", "B", "A2", "Brk"];
+
+	static int ThirdBelow(int n)
+	{
+		var o = (int)Math.Floor(n / 12.0);
+		var k = Array.IndexOf(Dorian, Mod(n));
+		if (k < 0)
+			return n - 4;
+		k -= 2;
+		return k < 0 ? (o - 1) * 12 + Dorian[k + 7] : o * 12 + Dorian[k];
+	}
+
+	void Sequence(double now, double length)
+	{
+		if (next < 0)
+			next = now + 0.1;
+		while (next < now + length + 0.25)
+		{
+			PlayStep(step, next);
+			step++;
+			next += Eighth;
+		}
+	}
+
+	double Hum() => Rnd(-0.008, 0.008);
+
+	double Vel() => Rnd(0.85, 1.1);
+
+	void PlayStep(int i, double t)
+	{
+		var barAll = i / 6;
+		var e = i % 6;
+		var hot = Context.Heat;
+		var bar = barAll % 8;
+		if (e == 0)
+			layers = Moods.LayersOf(Context);
+		var sec = barAll < 8 ? "I" : Cycle[(barAll - 8) / 8 % 4];
+		var harm = sec == "B" ? "B" : sec is "A" or "A2" ? "A" : "I";
+		var cell = Chords[harm][bar];
+		var split = cell.Length == 2;
+		var (voicing, root) = Ch[split ? cell[e < 3 ? 0 : 1] : cell[0]];
+		var T = t + Hum();
+		if (e == 0 || (split && e == 3))
+		{
+			Pad(voicing, t, Eighth * (split ? 3 : 6));
+			chords.Add((t, voicing, root));
+			if (chords.Count > 8)
+				chords.RemoveAt(0);
+		}
+		int[] tones = [root + 12, .. voicing, voicing[1] + 12];
+		if (sec == "B")
+		{
+			if (e % 2 == 0)
+				Lute(music, St(D3, tones[new[] { 1, 3, 4 }[e / 2]]), T, 0.17 * Vel());
+		}
+		else
+		{
+			int[] pat = [0, 2, 3, 4, 3, 2];
+			double[] w = [0.24, 0.1, 0.15, 0.13, 0.1, 0.12];
+			if (!(sec == "Brk" && bar >= 4 && e % 3 != 0))
+				Lute(music, St(D3, tones[pat[e]] - (e == 0 ? 12 : 0)), T, w[e] * Vel());
+		}
+		if (layers.Bass && sec != "I" && sec != "Brk")
+		{
+			if (e == 0)
+				Bass(St(D2, root), T, Eighth * 2.6);
+			if (e == 3)
+				Bass(St(D2, root + 7), T, Eighth * 1.6, 0.14);
+			if (e == 5 && sec != "B")
+				Bass(St(D2, root + (bar % 2 == 1 ? -2 : 2)), T, Eighth * 0.8, 0.09);
+			if (layers.Heavy && e is 0 or 3)
+				Bass(St(D2, root - 12), T, Eighth * 2.4, 0.2);
+		}
+		if (layers.Shaker && barAll >= 4)
+		{
+			double[] acc = sec == "B" ? [0.05, 0.02, 0.04, 0.02, 0.04, 0.02] : [0.05, 0.018, 0.03, 0.04, 0.018, 0.03];
+			music.Add(NoiseV(T, "highpass", 6500, a: 0.006, d: 0.045, v: acc[e] * (sec == "I" ? 0.6 : 1)));
+		}
+		if (layers.Drum && sec != "I")
+		{
+			if (e == 0)
+				FrameDrum(T, (sec == "Brk" ? 0.14 : 0.3) + 0.3 * hot);
+			if (e == 3 && sec != "Brk")
+				FrameDrum(T, (layers.Heavy ? 0.3 : 0.13) + 0.2 * hot);
+		}
+		if (layers.Drum && (hot > 0.45f || layers.Heavy) && e == 5)
+			FrameDrum(T, 0.16 * Math.Max(hot, layers.Heavy ? 0.7 : 0));
+		if (layers.Shaker && hot > 0.25f)
+		{
+			var v = (e % 3 == 0 ? 0.05 : 0.03) * hot;
+			music.Add(NoiseV(T, "highpass", 7500, d: 0.06, v: v));
+			music.Add(NoiseV(T + 0.025, "highpass", 8500, d: 0.05, v: v * 0.6));
+		}
+		if (layers.Heartbeat && e == 0)
+		{
+			music.Add(ToneV(T, f: 58, f2: 42, a: 0.006, d: 0.16, v: 0.42));
+			music.Add(ToneV(T + 0.17, f: 54, f2: 40, a: 0.006, d: 0.14, v: 0.28));
+		}
+		Melody(sec, bar, e, t, T, hot);
+	}
+
+	void Melody(string sec, int bar, int e, double t, double T, float hot)
+	{
+		var mel = sec == "B" ? MelB : MelA;
+		if (!(sec is "A" or "B" or "A2" || (sec == "Brk" && bar < 4)))
+			return;
+		foreach (var (at, n, len) in mel[bar])
+		{
+			if (at != e)
+				continue;
+			var f = St(D4, n);
+			var d = len * Eighth * 0.96;
+			if (sec == "Brk")
+			{
+				Lute(music, f, T, 0.16);
+				continue;
+			}
+			if (layers.MusicBox)
+			{
+				MusicBox(f * 2, T);
+				lastLead = null;
+				continue;
+			}
+			if (!layers.Lead)
+			{
+				lastLead = null;
+				continue;
+			}
+			double? joined = lastLead is { } ll && Math.Abs(ll.End - t) < 0.02 ? ll.F : null;
+			Flute(f, t, d, joined, sec == "A2" ? 0.07 : 0.06);
+			lastLead = (f, t + len * Eighth);
+			if (sec == "A2")
+				Lute(music, St(D4, ThirdBelow(n)), T + 0.01, 0.12);
+			if (hot > 0.55f)
+				Lute(music, f / 2, T, 0.12);
+		}
+	}
+
+	void FrameDrum(double t, double v)
+	{
+		music.Add(ToneV(t, f: 98, f2: 50, a: 0.004, d: 0.4, v: v));
+		music.Add(NoiseV(t, "lowpass", 420, d: 0.05, v: v * 0.45));
+	}
+
+	/// <summary>A music box's tine: a pure note with a faint, quick upper partial and a tiny click.</summary>
+	void MusicBox(double f, double t)
+	{
+		music.Add(ToneV(t, f: f, a: 0.002, d: 1.3, v: 0.05));
+		music.Add(ToneV(t, f: f * 2.98, a: 0.001, d: 0.18, v: 0.012));
+		music.Add(NoiseV(t, "highpass", 5000, a: 0.001, d: 0.006, v: 0.012));
+	}
+
+	void Pad(int[] voicing, double t, double d)
+	{
+		var saws = new List<ToneVoice>();
+		for (var k = 0; k < voicing.Length; k++)
+		{
+			foreach (var det in new[] { -7.0, 7.0 })
+			{
+				saws.Add(new ToneVoice
+				{
+					Type = "sawtooth", F = new Param(St(D3, voicing[k])), Gain = new Param(0.011), Detune = det + Rnd(-2, 2),
+					Panned = true, PanPos = k % 2 == 1 ? 0.35 : -0.35, Start = t, End = t + d + 1,
+				});
+			}
+		}
+		var g = new Param(0.0001).Set(0.0001, t).Exp(1, t + 0.5).Set(1, t + d).Exp(0.0001, t + d + 0.9);
+		music.Add(new PadVoice { Saws = [.. saws], Gain = g, Cutoff = 700 + 900 * Context.Heat, Rate = Rate, Start = t, End = t + d + 1 });
+	}
+
+	void Bass(double f, double t, double d, double v = 0.22)
+	{
+		var g = new Param(0.0001).Set(0.0001, t).Exp(v, t + 0.015).Exp(v * 0.5, t + d * 0.6).Exp(0.0001, t + d + 0.08);
+		var parts = new Voice[]
+		{
+			new ToneVoice { Type = "sine", F = new Param(f), Gain = new Param(1), Start = t, End = t + d + 0.1 },
+			new ToneVoice { Type = "triangle", F = new Param(f * 2), Gain = new Param(0.18), Start = t, End = t + d + 0.1 },
+		};
+		music.Add(new GroupVoice { Parts = parts, Gain = g, Start = t, End = t + d + 0.1 });
+	}
+
+	/// <summary>
+	/// The lead: a soft flute that glides into a note joined to the one before, sways with a vibrato that only arrives
+	/// on held notes, and is doubled slightly detuned on both sides.
+	/// </summary>
+	void Flute(double f, double t, double d, double? legatoFrom, double v)
+	{
+		var depth = new Param(0).Set(0, t);
+		if (d > 0.45)
+			depth.Target(f * 0.0055, t + 0.22, 0.12);
+		var rate = Rnd(4.6, 5.4);
+		var g = new Param(0.0001).Set(0.0001, t).Exp(v, t + (legatoFrom is null ? 0.07 : 0.025))
+			.Set(v * 0.92, t + Math.Max(0.08, d - 0.05)).Exp(0.0001, t + d + 0.16);
+		var parts = new List<Voice>();
+		foreach (var (det, pan) in new[] { (-5.0, -0.3), (5.0, 0.3), (0.0, 0.0) })
+		{
+			var fp = new Param(f);
+			if (legatoFrom is { } from)
+				fp.Set(from, t).Target(f, t, 0.035);
+			else
+				fp.Set(f, t);
+			parts.Add(new ToneVoice
+			{
+				Type = det != 0 ? "sine" : "triangle", F = fp, Gain = new Param(det != 0 ? 0.5 : 0.22), Detune = det + Rnd(-3, 3),
+				Panned = true, PanPos = pan, VibratoDepth = depth, VibratoRate = rate, Start = t, End = t + d + 0.2,
+			});
+		}
+		music.Add(new GroupVoice { Parts = [.. parts], Gain = g, Start = t, End = t + d + 0.2 });
+		if (legatoFrom is null)
+			music.Add(NoiseV(t, "bandpass", f * 2, q: 2, a: 0.02, d: 0.08, v: v * 0.35));
+	}
+}

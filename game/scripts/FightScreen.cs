@@ -125,6 +125,9 @@ public sealed partial class FightScreen : Node2D
 
 	SpellDef? castSpell;
 
+	/// <summary>The enemies' beat is playing (the music growls).</summary>
+	bool enemyTurn;
+
 	/// <summary>The pointer on the canvas, from the last mouse event (the window's, or a script's).</summary>
 	Vector2? pointer;
 
@@ -510,7 +513,7 @@ public sealed partial class FightScreen : Node2D
 		swirl.SetShaderParameter("t", swirlT);
 		swirl.SetShaderParameter("heat", Heat);
 		post.SetShaderParameter("heat", Heat);
-		audio.Heat = Heat;
+		Listen();
 		audio.Quiet = skipping;
 
 		ShakeNow = Fx.ShakeOffset(Clock.Real);
@@ -523,6 +526,18 @@ public sealed partial class FightScreen : Node2D
 		}
 
 		Point(pointer);
+	}
+
+	/// <summary>Tells the sound what the fight is like now: heat, danger, whose beat, the boss, the run's screen.</summary>
+	void Listen()
+	{
+		var sound = audio.Context;
+		sound.Heat = Heat;
+		sound.Danger = run.Status == RunStatus.Fighting ? Math.Clamp((0.35f - (float)Fight.Hp / Fight.MaxHp) / 0.25f, 0, 1) : 0;
+		sound.EnemyTurn = enemyTurn;
+		sound.Boss = Fight.Tableau.Boss;
+		sound.BackRoom = run.Status is RunStatus.Reward or RunStatus.Path or RunStatus.Lost;
+		sound.Won = run.Status == RunStatus.Won;
 	}
 
 	/// <summary>
@@ -560,6 +575,8 @@ public sealed partial class FightScreen : Node2D
 			}
 		}
 		var uiChanged = HoverUi != ui;
+		if (uiChanged && ui is not null)
+			audio.Play("hover");
 		HoverUi = ui;
 		HoveredUnit = unit;
 		if (Hovered != cell || uiChanged)
@@ -786,7 +803,7 @@ public sealed partial class FightScreen : Node2D
 		await Clock.Wait(150);
 		Meter.Fc = Clock.Now;
 		Meter.Done = true;
-		audio.Play("stamp");
+		audio.Play("stamp", TierOf(Meter.Cast));
 		Fx.Shake(0.25f);
 		heatTarget = 0;
 		await Clock.Wait(400);
@@ -796,6 +813,7 @@ public sealed partial class FightScreen : Node2D
 	async Task PlayEnemyPhase(IReadOnlyList<FightEvent> events)
 	{
 		Busy = true;
+		enemyTurn = true;
 		Refresh();
 		await Clock.Wait(120);
 		foreach (var e in events)
@@ -807,7 +825,7 @@ public sealed partial class FightScreen : Node2D
 					if (step.To.X != step.From.X)
 						v.LookLeft = step.To.X < step.From.X;
 					await Hop(v, step.To, 150, 3);
-					audio.Play("tap");
+					audio.Play("tap", who: v.Kind);
 					break;
 				case RuneTriggered rune:
 					RuneFires(rune.Cell);
@@ -851,6 +869,7 @@ public sealed partial class FightScreen : Node2D
 					break;
 			}
 		}
+		enemyTurn = false;
 		Done();
 	}
 
@@ -895,7 +914,7 @@ public sealed partial class FightScreen : Node2D
 		Fx.Shake(tier switch { 1 => 0.05f, 2 => 0.15f, 3 => 0.3f, _ => 0.5f } * (inCast ? 1 : 0.7f));
 		if (tier == 4)
 			Fx.Flash(Ui.White, 140, Clock.Real);
-		audio.Play("hit", big: tier >= 3);
+		audio.Play("hit", tier, who: u.Kind);
 
 		var p = Pos(u);
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
@@ -938,7 +957,7 @@ public sealed partial class FightScreen : Node2D
 		var iy = Ui.BY + (impact.Cell.Y + 0.6f + d.Y * 0.5f) * Ui.C;
 		Clock.HitStop(120);
 		Fx.Shake(0.4f);
-		audio.Play("impact");
+		audio.Play("impact", who: u.Kind, other: impact.OtherId is { } hit && units.TryGetValue(hit, out var against) ? against.Kind : "wall");
 		Fx.Dust(ix, iy, 16, new Color("d8d0e8"), Clock.Now);
 		Fx.Chips(ix, iy, 6, new Color("e9d9c0"), Clock.Now);
 		(u.Ox, u.Oy) = (-d.X * 5, -d.Y * 5);
@@ -955,7 +974,7 @@ public sealed partial class FightScreen : Node2D
 		Clock.Animate(t => u.Dis = t, 0, 1.25f, 520, Clock.Linear);
 		Clock.HitStop(90);
 		Fx.Shake(0.25f);
-		audio.Play("kill");
+		audio.Play("kill", who: u.Kind);
 	}
 
 	async Task Explode(Exploded boom)
@@ -1000,7 +1019,7 @@ public sealed partial class FightScreen : Node2D
 		await Clock.Wait(75);
 		foreach (var cell in strike.Cells)
 			StrikeFlashes.Add((cell, Clock.Now));
-		audio.Play("drum");
+		audio.Play("drum", who: u.Kind);
 		Fx.Shake(0.1f);
 		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 6 * t, d.Y * 6 * t), 1, 0, 150);
 		await Clock.Wait(110);
@@ -1031,14 +1050,15 @@ public sealed partial class FightScreen : Node2D
 				shownRocks.Add(placed.Cell);
 				Fx.Dust(c.X, c.Y + 8, 12, new Color("918a96"), Clock.Now);
 				Fx.Shake(0.15f);
-				audio.Play("impact");
+				audio.Play("tap", who: "rock");
+				audio.Play("tap", who: "rock");
 				break;
 			case "bomb" when placed.UnitId is { } id && Fight.UnitById(id) is { } bomb:
 				var view = ViewOf(bomb);
 				units[id] = view;
 				view.Put(placed.Cell);
 				Clock.Animate(t => view.Oy = -12 * (1 - t) * Ui.PX, 0, 1, 160, Clock.In);
-				audio.Play("tap");
+				audio.Play("tap", who: "bomb");
 				break;
 			case "rune":
 				shownRunes.Add(placed.Cell);
