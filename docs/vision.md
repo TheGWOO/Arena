@@ -2,6 +2,9 @@
 
 > Status: **draft** (2026-12-20). The owner chose the concept and its pillars; everything else here is a proposal.
 > Each section says which. Mechanics not yet agreed belong in [ideas.md](ideas.md) or in a design doc's open questions.
+> **Superseded in part:** after the first playtest, [design/foundations.md](design/foundations.md) holds the game's
+> foundations as macro intentions (its section 0) and the hypotheses the next prototypes test. This page will be
+> rewritten from those intentions once the prototypes have confirmed them.
 
 ## Decided by the owner (2026-12-20)
 

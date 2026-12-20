@@ -12,6 +12,10 @@
 | 3. Classes and content | More classes, spells, relics, bosses; balance by simulation. | Not started |
 | 4. Look and production | The final name, visual style and assets. | Not started |
 
+> **Being redefined (2026-12-20):** after the first playtest, the next prototype follows the foundations in
+> [design/foundations.md](design/foundations.md#8-candidate-prototypes) (candidate P1, « the first stage »). The
+> section below describes the first prototype, as built.
+
 ## Next milestone: the first prototype
 
 Goal: answer one question through play: **is placing the hero and spending AP for multiplied hits fun, on its own,

@@ -13,6 +13,11 @@ follows them, not the other way around.
   ([roadmap](roadmap.md#how-to-play-it)): the rules in the core with their tests, a greedy bot that placed the
   threshold, and one Godot screen with placeholder shapes.
 
+- **Foundations, after the playtest:** the owner rejected endless waves for finite fights chained like Dofus's dream
+  dungeons. Eight reference studies followed ([research/](research/)), and Claude's synthesis of them into the game's
+  foundations was revised with the owner: macro intentions (the foundations) and the hypotheses the next prototypes test:
+  [design/foundations.md](design/foundations.md).
+
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
 ## Index
@@ -21,6 +26,7 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 |-----|---------------|
 | [vision.md](vision.md) | What the game is, what the owner decided, what is only proposed, non-goals. |
 | [design/](design/) | One doc per game system, from [the template](design/_template.md). |
+| [design/foundations.md](design/foundations.md) | The foundations as macro intentions (genre, references, game feel, pacing), then the working hypotheses drawn from the studies: the core, the modifier layers, the systems, the candidate prototypes. |
 | [design/arena-round.md](design/arena-round.md) | A round: board, turn, AP, spells, scoring, phases, the run's loop. |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
