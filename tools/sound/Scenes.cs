@@ -192,6 +192,7 @@ static class Scenes
 			// from 820 ms (260 ms each, 50 apart, `gold` as the last lands), the board turns over at 1,000 ms; the
 			// door later reveals the next tableau.
 			var t = s.Cast(2, 4, [1, 2], turn: 2, who: "brute", kill: true);
+			s.Play(t, "spin");
 			s.Play(t + 0.12, "victory");
 			for (var i = 0; i < 5; i++)
 				s.Play(t + 0.82 + 0.05 * i, "gain", i);
