@@ -72,7 +72,7 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   tiles lands, smeared by a softer one (its tiles land up to 30 ms apart), rising then falling. The cover darkens
   the music, except right after a victory, where it turns softly under the gains. The reveal adds a whirl for the
   spiral backdrop's vortex and a rolled strum. Then `figure_drop` per figurine; the hero comes last, after a short
-  silence (n = 1), with the band's downbeat. The victory's backdrop spin has its own whirl.
+  silence (n = 1), with the band's downbeat. The victory's backdrop spin has its own whirl (`spin`, as the fight is won, 120 ms before `victory`).
 - **Variation:** every effect varies a little in pitch and level, so repeats never sound mechanical.
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
 - **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,

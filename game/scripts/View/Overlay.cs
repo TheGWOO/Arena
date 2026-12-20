@@ -257,8 +257,16 @@ sealed partial class Overlay : Control
 		Clear(offers);
 		Stats(run);
 		buttons.Visible = !s.PathOpen;
+		// The table says what it is; only a pack, a replacement and the doors keep a title.
+		rewardTitle.Visible = s.PathOpen || s.Pending is not null || run.Status == RunStatus.Pack;
+		stats.Visible = false;
 		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
-		skip.Text = s.Pending is not null ? "Annuler · Échap" : run.Status == RunStatus.Shop ? "Partir · Espace" : "Passer · Espace";
+		if (s.Pending is not null)
+			Face(skip, Glyph("cross", Ui.Dim), KeyChip("Échap"));
+		else if (run.Status == RunStatus.Shop)
+			Face(skip, Glyph("door", Ui.Text), KeyChip("Espace"));
+		else
+			Face(skip, Glyph("skip", Ui.Text), KeyChip("Espace"));
 		if (s.PathOpen)
 			Doors(run);
 		else if (s.Pending is { } p)
@@ -359,7 +367,7 @@ sealed partial class Overlay : Control
 		for (var i = 0; i < run.Offers.Count; i++)
 		{
 			var index = i;
-			Card().Setup(i, run.Offers[i]);
+			Card().Setup(i, run.Offers[i], rangeBonus: run.Loadout.RangeBonus);
 			lastCard.Pressed += () => s.Choose(index);
 		}
 	}
@@ -372,7 +380,7 @@ sealed partial class Overlay : Control
 			if (run.Cards[i] is not { } offer)
 				continue;
 			var index = i;
-			Card().Setup(i, offer, run.CanBuy(i));
+			Card().Setup(i, offer, run.CanBuy(i), run.Loadout.RangeBonus);
 			lastCard.Pressed += () => s.Choose(index);
 		}
 		if (run.Pack is { } pack)
@@ -386,10 +394,52 @@ sealed partial class Overlay : Control
 			lastCard.Pressed += () => s.Choose(run.Cards.Count + 1);
 		}
 		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
-		rest.Text = $"Repos +{heal} PV · {run.ShopRules.RestPrice} or";
 		rest.Disabled = !run.CanRest;
-		reroll.Text = $"R  Relancer · {run.RerollCost} or";
+		Face(rest, Glyph("heart", Ui.Red), Text($"+{heal}", Ui.Red), Space(), Glyph("coin", Ui.Gold), Text(run.ShopRules.RestPrice.ToString(), Ui.Gold));
 		reroll.Disabled = !run.CanReroll;
+		Face(reroll, Glyph("die", Ui.Text), Space(), Glyph("coin", Ui.Gold), Text(run.RerollCost.ToString(), Ui.Gold), Space(), KeyChip("R"));
+	}
+
+	// ---- A button's face: icons and key chips, no sentence ----
+
+	static void Face(Button button, params Control[] parts)
+	{
+		button.Text = "";
+		if (button.GetNodeOrNull("Face") is { } old)
+		{
+			button.RemoveChild(old);
+			old.QueueFree();
+		}
+		var face = new HBoxContainer { Name = "Face", MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
+		face.AddThemeConstantOverride("separation", 3);
+		face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		face.Modulate = button.Disabled ? Ui.A(Colors.White, 0.4f) : Colors.White;
+		foreach (var part in parts)
+			face.AddChild(part);
+		button.AddChild(face);
+	}
+
+	static Bit Glyph(string glyph, Color colour) =>
+		new() { Glyph = glyph, Colour = colour, CustomMinimumSize = new Vector2(Ui.GlyphSize(glyph).X, 12), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
+	static Label Text(string text, Color colour) =>
+		new() { Text = text, ThemeTypeVariation = "Pixel", Modulate = colour, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
+	static Control Space() => new() { CustomMinimumSize = new Vector2(4, 0), MouseFilter = MouseFilterEnum.Ignore };
+
+	/// <summary>A key's chip: its name in a thin frame.</summary>
+	static Control KeyChip(string key)
+	{
+		var chip = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+		chip.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+		{
+			BgColor = Colors.Transparent,
+			BorderColor = Ui.Dim,
+			BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
+			ContentMarginLeft = 3, ContentMarginRight = 3, ContentMarginTop = 0, ContentMarginBottom = 0,
+		});
+		chip.AddChild(new Label { Text = key.ToUpperInvariant(), ThemeTypeVariation = "PixelDim", MouseFilter = MouseFilterEnum.Ignore });
+		return chip;
 	}
 
 	/// <summary>The bar is full: what the pending pick replaces.</summary>
@@ -409,7 +459,7 @@ sealed partial class Overlay : Control
 		for (var i = 0; i < run.Bar.Count; i++)
 		{
 			var index = i;
-			Card().Setup(i, run.Bar[i]);
+			Card().Setup(i, run.Bar[i], run.Loadout.RangeBonus);
 			lastCard.Pressed += () => s.Replace(index);
 		}
 	}

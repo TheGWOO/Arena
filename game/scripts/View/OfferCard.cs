@@ -1,13 +1,15 @@
 using Arena.Core.Content;
 using Arena.Core.Runs;
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
 
 /// <summary>
-/// One choice between two fights (scenes/ui/offer_card.tscn), in the board's grammar: a big icon on the colour of its
-/// kind (teal a spell, violet a relic, gold an upgrade or a pack, red a pact), the Base in a teal box, the AP as gold
-/// pips, one short line. Names and full texts are in the tooltip. Pressed, it is taken.
+/// One choice between two fights (scenes/ui/offer_card.tscn), a plate of 82×122 with its key and its price under it.
+/// A spell (or an upgrade, or a spell of the bar to replace) is its sheet (<see cref="SpellPlate"/>); the rest, a big
+/// icon on the colour of its kind (violet a relic, gold a pack, red a pact) and one short line. Names and full texts
+/// are in the tooltip. Pressed, it is taken.
 /// </summary>
 sealed partial class OfferCard : Button
 {
@@ -16,7 +18,11 @@ sealed partial class OfferCard : Button
 	ColorRect stripe = null!;
 	Label key = null!, baseValue = null!, text = null!;
 	Pips cost = null!;
-	HBoxContainer extra = null!;
+	HBoxContainer extra = null!, price = null!;
+	Label priceValue = null!;
+	Panel back = null!;
+	SpellPlate plate = null!;
+	StyleBox rest = null!, lit = null!;
 
 	/// <summary>Its place among what is on screen, as the screen's choices count it (key 1 is 0).</summary>
 	public int Index { get; private set; }
@@ -35,28 +41,42 @@ sealed partial class OfferCard : Button
 		var teal = Ui.Slab(Ui.Teal);
 		teal.ContentMarginTop = teal.ContentMarginBottom = 0;
 		baseBox.AddThemeStyleboxOverride("panel", teal);
+		// The button draws nothing itself: its plate does, above the key row.
+		rest = GetThemeStylebox("normal");
+		lit = GetThemeStylebox("hover");
+		var none = new StyleBoxEmpty();
+		foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "hover_pressed", "focus" })
+			AddThemeStyleboxOverride(state, none);
+		back = new Panel { MouseFilter = MouseFilterEnum.Ignore, Size = SpellPlate.PlateSize };
+		back.AddThemeStyleboxOverride("panel", rest);
+		AddChild(back);
+		MoveChild(back, 0);
+		plate = new SpellPlate { Visible = false };
+		AddChild(plate);
+		MouseEntered += () => back.AddThemeStyleboxOverride("panel", Disabled ? rest : lit);
+		MouseExited += () => back.AddThemeStyleboxOverride("panel", rest);
+		price = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+		price.AddThemeConstantOverride("separation", 2);
+		price.AddChild(new Bit { Glyph = "coin", Colour = Ui.Gold, CustomMinimumSize = new Vector2(7, 12), MouseFilter = MouseFilterEnum.Ignore });
+		priceValue = new Label { ThemeTypeVariation = "Pixel", MouseFilter = MouseFilterEnum.Ignore };
+		price.AddChild(priceValue);
+		AddChild(price);
 	}
 
 	/// <summary>An offer: free after a fight or in a pack, or for <see cref="Offer.Price"/> gold in the shop.</summary>
-	public void Setup(int index, Offer offer, bool affordable = true)
+	public void Setup(int index, Offer offer, bool affordable = true, int rangeBonus = 0)
 	{
 		SetMeta("tip", $"offer{index}");
 		Key(index, offer.Price, affordable);
 		var zone = Ui.ZoneColour(offer.Zones.FirstOrDefault() ?? "");
-		if (offer.Upgrade is { } upgrade && offer.Spell is { } upgraded)
-		{
-			Look(Ui.EmblemOf(upgraded.Id), Ui.Gold, zone);
-			Spell(upgraded, UpgradeLine(upgraded, upgrade));
-			return;
-		}
 		if (offer.Spell is { } spell)
 		{
-			Look(Ui.EmblemOf(spell.Id), Ui.Teal, zone);
-			Spell(spell, Ui.Reach(spell));
+			Plate(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus);
 			return;
 		}
+		// A relic's sentence is in its tooltip only.
 		Look(Ui.RelicIcon(offer.Relic!), offer.Relic!.Rare ? Ui.Gold : Ui.Violet, zone);
-		Line(offer.Text);
+		Line("");
 	}
 
 	/// <summary>The shop's pack: a few offers of one kind or one archetype, to pick one from.</summary>
@@ -80,12 +100,20 @@ sealed partial class OfferCard : Button
 	}
 
 	/// <summary>A spell of the bar, offered to be replaced by the pending pick.</summary>
-	public void Setup(int index, SpellDef spell)
+	public void Setup(int index, SpellDef spell, int rangeBonus = 0)
 	{
 		SetMeta("tip", $"spell{index}");
 		Key(index, 0, true);
-		Look(Ui.EmblemOf(spell.Id), Ui.Red, Ui.Red);
-		Spell(spell, Ui.Reach(spell));
+		Plate(spell, null, rangeBonus);
+	}
+
+	/// <summary>The card is a spell's sheet.</summary>
+	void Plate(SpellDef spell, SpellDef? was, int rangeBonus)
+	{
+		foreach (var part in new Control[] { back, stripe, iconBox, baseBox, cost, extra, text })
+			part.Visible = false;
+		plate.Visible = true;
+		plate.Setup(spell, was, rangeBonus);
 	}
 
 	/// <summary>A relic held, offered to be replaced by the pending pick.</summary>
@@ -94,7 +122,7 @@ sealed partial class OfferCard : Button
 		SetMeta("tip", $"relic{index}");
 		Key(index, 0, true);
 		Look(Ui.RelicIcon(relic), Ui.Red, Ui.Red);
-		Line(relic.Text);
+		Line("");
 	}
 
 	/// <summary>A door to the next fight: who waits behind it, what winning gives (its icon), extra enemy HP in red.</summary>
@@ -122,6 +150,7 @@ sealed partial class OfferCard : Button
 
 	void Look(Texture2D emblem, Color kind, Color zone)
 	{
+		plate.Visible = false;
 		icon.Texture = emblem;
 		icon.Modulate = Ui.Text;
 		iconBox.AddThemeStyleboxOverride("panel", Ui.Slab(kind, 0.25f));
@@ -130,36 +159,19 @@ sealed partial class OfferCard : Button
 		text.Modulate = Colors.White;
 	}
 
-	void Spell(SpellDef spell, string line)
-	{
-		baseBox.Visible = spell.Base > 0;
-		baseValue.Text = spell.Base.ToString();
-		cost.Visible = true;
-		cost.Count = cost.Full = spell.Cost;
-		Line(line);
-	}
-
 	void Line(string line) => text.Text = line;
 
-	void Key(int index, int price, bool enabled)
+	/// <summary>Its key under the plate, at the left, and its price (a coin and a number) at the right.</summary>
+	void Key(int index, int amount, bool enabled)
 	{
 		Index = index;
-		key.Text = price > 0 ? $"{index + 1}   {price} or" : (index + 1).ToString();
-		key.Modulate = price > 0 ? (enabled ? Ui.Gold : Ui.Red) : Colors.White;
+		key.Text = (index + 1).ToString();
+		price.Visible = amount > 0;
+		priceValue.Text = amount.ToString();
+		priceValue.Modulate = enabled ? Ui.Gold : Ui.Red;
+		price.ResetSize();
+		price.Position = new Vector2(SpellPlate.PlateSize.X - price.GetCombinedMinimumSize().X - 2, 124);
 		Disabled = !enabled;
 		Modulate = enabled ? Colors.White : new Color(1, 1, 1, 0.5f);
-	}
-
-	static string UpgradeLine(SpellDef s, SpellUpgrade u)
-	{
-		var after = Run.Upgraded(s, u);
-		return u.Kind switch
-		{
-			UpgradeKind.Base => $"Base {s.Base} → {after.Base}",
-			UpgradeKind.Cost => $"{s.Cost} PA → {after.Cost} PA",
-			UpgradeKind.Uses => $"{s.Uses} → {after.Uses} par tour",
-			UpgradeKind.Range => $"Portée {s.RangeMax} → {after.RangeMax}",
-			_ => $"{(s.Effect == SpellEffect.Pull ? "Attire" : "Pousse")} {s.Amount} → {after.Amount}",
-		};
 	}
 }

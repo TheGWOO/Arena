@@ -170,6 +170,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		var n = tokens.Count;
 		var t = Start(word);
 		Kit.Victory(t, word, Kit.VictoryEndMs(n));
+		audio.Cue("spin");
 		var stir = Start(backdrop);
 		backdrop.To(stir, Backdrop.Victory, 500);
 		backdrop.To(stir, Backdrop.Between, 700, 1300);
@@ -178,6 +179,8 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		{
 			audio.Cue("victory");
 			var open = audio.OpensInMs;
+			if (GodotObject.IsInstanceValid(word))
+				Kit.Foil(Start(word), word, open);
 			for (var i = 0; i < pieces.Count; i++)
 				if (GodotObject.IsInstanceValid(pieces[i]))
 					Kit.Bob(Start(pieces[i]), pieces[i], i, open);
