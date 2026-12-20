@@ -702,6 +702,10 @@ sealed class SoundEngine
 					Lute(tones, St(D2 * 2, 7), tones.Now + 0.04, 0.14, false);
 				}
 				break;
+			case "spin":
+				// The fight is won: the spiral backdrop spins fast for half a second (120 ms before `victory`).
+				Whirl(0.38, 0.5, 0.035);
+				break;
 			case "victory":
 				Victory();
 				break;
@@ -783,8 +787,6 @@ sealed class SoundEngine
 	void Victory()
 	{
 		victoryAt = Now;
-		// The spiral backdrop spins fast for half a second.
-		Whirl(0.38, 0.5, 0.035);
 		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.25);
 		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.12);
 		var start = Phrase([1, 1, 4], 0.085, true);
