@@ -162,7 +162,7 @@ also needs its own emblem (art, to come).
 
 ### Between fights: the board turned over
 
-*Proposed (2026-12-20), answering the owner's "the shop overlaps the board".* The left column (run, gold, relics) and
+*Decided (owner, 2026-12-20), answering his "the shop overlaps the board"; with the organic victory below.* The left column (run, gold, relics) and
 the bottom bar (hero, spells) never leave the screen and stay hoverable during every choice. At the victory the board
 **turns over** (`Cover`): its dark backs, and a flat table over the right column, are the surface of every choice
 (loot, shop, pack, doors), clearly apart from the fight and darker than any plate. No extra screen and no extra time:
@@ -175,7 +175,7 @@ Espace), cancel (×, Échap).
 | Step | What shows | Fx |
 |------|------------|----|
 | Fight | the total crashes into the enemies' HP bar | (cast kit) |
-| Victory | ~1.3 s on the sound's timeline: the bar bursts; the tiles lift and settle on their own beats outward from the kill; the word lands on the cue; the build bobs and the foil sweeps as the music opens; gains fly to the gold; the board turns over under them; the backdrop spins up | `Victory`, `Breath`, `Bob`, `Hop`, `Gain`, `Cover` |
+| Victory | *decided direction (owner, 2026-12-20): organic, every element moves in its own stylised way.* ~1.3 s on the sound's timeline: the bar bursts; the tiles lift and settle on their own beats outward from the kill; the word lands on the cue; the build bobs and the foil sweeps as the music opens; gains fly to the gold; the board turns over under them; the backdrop spins up | `Victory`, `Breath`, `Bob`, `Hop`, `Gain`, `Cover` |
 | Loot | three plates stand up on the board; the taken one flies to its slot or relic home, which stamps; the others lie down | `standUp`, `take`, `stamp`, `lieDown` |
 | Shop | the stall spreads over the board and the right column; coins fly from the purse when buying; reroll flips the plates | `coin`, `take`, `reroll` |
 | Doors | two arches stand up: reward icon (its kind's shape), enemies on their bases, extra HP in red | `standUp` |

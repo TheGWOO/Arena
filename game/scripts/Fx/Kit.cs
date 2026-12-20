@@ -39,6 +39,9 @@ public static class Kit
 
 	const int Rows = 7;
 
+	/// <summary>How far a figurine falls and how high the hero hops, in the stage's pixels (320×180, ×2 on screen).</summary>
+	const float DropHeight = 14, HopHeight = 5;
+
 	const double DealTime = DealMs / 1000.0, DealStagger = DealStaggerMs / 1000.0, DealLead = DealLeadMs / 1000.0,
 		PickPunch = PickPunchMs / 1000.0, PickTime = PickMs / 1000.0, LeaveTime = LeaveMs / 1000.0,
 		LeaveStagger = LeaveStaggerMs / 1000.0, PanelInTime = PanelInMs / 1000.0, PanelOutTime = PanelOutMs / 1000.0,
@@ -218,10 +221,10 @@ public static class Kit
 
 	/// <summary>
 	/// The victory's word: it falls from big and lands squashed at <see cref="VictoryLandMs"/> (the cue), settles, a foil
-	/// glint sweeps it at <see cref="VictoryFoilMs"/>, and it lies down at <paramref name="endMs"/>. A Label, or a control
+	/// glint sweeps it when the music opens (<paramref name="openMs"/>, by default <see cref="VictoryFoilMs"/>), and it lies down at <paramref name="endMs"/>. A Label, or a control
 	/// holding one: the foil goes on the first.
 	/// </summary>
-	public static void Victory(Tween t, Control word, int endMs)
+	public static void Victory(Tween t, Control word, int endMs, int openMs = VictoryFoilMs)
 	{
 		word.PivotOffset = word.Size / 2;
 		var rest = word.Modulate;
@@ -239,7 +242,7 @@ public static class Kit
 			foil.SetShaderParameter("sweep", -0.3f);
 			label.Material = foil;
 			t.TweenMethod(Callable.From((float k) => foil.SetShaderParameter("sweep", k)), -0.3f, 1.3f, 0.38)
-				.SetDelay(VictoryFoilMs / 1000.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+				.SetDelay(openMs / 1000.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 		}
 		var end = endMs / 1000.0;
 		t.TweenProperty(word, "scale", new Vector2(1.06f, 0.04f), LeaveTime).SetDelay(end).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
@@ -251,12 +254,12 @@ public static class Kit
 
 	/// <summary>
 	/// A piece of the build (a relic, a bar slot, the purse) answers the victory: a three-pixel bob, piece
-	/// <paramref name="i"/> after the ones before it, from <see cref="VictoryBobMs"/>.
+	/// <paramref name="i"/> after the ones before it, from the music's opening (<paramref name="openMs"/>, by default <see cref="VictoryBobMs"/>).
 	/// </summary>
-	public static void Bob(Tween t, Control piece, int i)
+	public static void Bob(Tween t, Control piece, int i, int openMs = VictoryBobMs)
 	{
 		var at = piece.Position;
-		var delay = (VictoryBobMs + BobStaggerMs * i) / 1000.0;
+		var delay = (openMs + BobStaggerMs * i) / 1000.0;
 		t.TweenProperty(piece, "position", at + new Vector2(0, -3), 0.1).SetDelay(delay).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
 		t.TweenProperty(piece, "position", at, 0.16).SetDelay(delay + 0.1).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 	}
@@ -266,7 +269,7 @@ public static class Kit
 	{
 		var at = hero.Position;
 		var d = VictoryHopMs / 1000.0;
-		t.TweenProperty(hero, "position", at + new Vector2(0, -9), 0.12).SetDelay(d).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+		t.TweenProperty(hero, "position", at + new Vector2(0, -HopHeight), 0.12).SetDelay(d).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
 		t.TweenProperty(hero, "position", at, 0.1).SetDelay(d + 0.12).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
 		t.TweenProperty(hero, "scale", new Vector2(1.08f, 0.92f), 0.04).SetDelay(d + 0.22);
 		t.TweenProperty(hero, "scale", Vector2.One, 0.08).SetDelay(d + 0.26).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
@@ -325,7 +328,7 @@ public static class Kit
 		var at = figurine.Position;
 		var delay = DropDelayMs(i, Mathf.Max(n, i + 1), heroLast) / 1000.0;
 		var rest = figurine.Modulate;
-		figurine.Position = at + new Vector2(0, -24);
+		figurine.Position = at + new Vector2(0, -DropHeight);
 		figurine.Modulate = rest with { A = 0 };
 		t.TweenProperty(figurine, "modulate", rest, DropTime * 0.4).SetDelay(delay);
 		t.TweenProperty(figurine, "position", at, DropTime * 0.7).SetDelay(delay).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
