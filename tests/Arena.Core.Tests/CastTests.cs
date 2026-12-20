@@ -31,7 +31,7 @@ public class CastTests
 	}
 
 	[Fact]
-	public void The_chain_carries_a_figure_to_the_later_hits_of_the_cast()
+	public void A_figure_raises_the_mult_for_the_later_hits_of_the_cast()
 	{
 		var fight = Make([".......", "...H...", "...M...", "...M...", ".......", ".......", "......."]);
 		fight.At(3, 2).Facing = Direction.Down;
@@ -66,17 +66,103 @@ public class CastTests
 	}
 
 	[Fact]
-	public void A_push_stopped_by_a_unit_is_a_small_flat_collision_for_both()
+	public void A_push_stopped_by_a_unit_is_a_collision_that_raises_the_mult_and_hits_both()
 	{
 		var fight = Make([".......", ".......", "...M...", "...M...", "...H...", ".......", "......."]);
 
 		var hits = fight.CastAt(ShoveSlot, 3, 3).Hits();
 
-		Assert.Equal(HitKind.Spell, hits[0].Kind);
+		Assert.Equal((HitKind.Spell, 1L), (hits[0].Kind, hits[0].Mult));
 		var collisions = hits.Where(h => h.Kind == HitKind.Impact).ToList();
 		Assert.Equal(2, collisions.Count);
-		Assert.All(collisions, h => Assert.Equal((5L, 1L), (h.Base, h.Mult)));
-		Assert.All(collisions, h => Assert.Empty(h.Figures));
+		Assert.All(collisions, h => Assert.Equal((5L, 2L), (h.Base, h.Mult)));
+		Assert.Equal([Figure.Collision], collisions[0].Figures);
+		Assert.Equal(2L, fight.TurnMult);
+	}
+
+	[Fact]
+	public void The_turn_mult_carries_to_the_next_casts_and_resets_at_the_next_turn()
+	{
+		var fight = Make([".......", "...H...", "...M...", ".......", ".......", ".......", "......."]);
+		fight.At(3, 2).Facing = Direction.Down;
+
+		var first = fight.CastAt(StrikeSlot, 3, 2).Hits()[0];
+		var second = fight.CastAt(StrikeSlot, 3, 2).Hits()[0];
+		var total = fight.TurnTotal;
+		fight.EndTurn();
+
+		Assert.Equal((2L, 3L), (first.Mult, second.Mult));
+		Assert.Equal(20 + 30, total);
+		Assert.Equal((1L, 0L, 50L), (fight.TurnMult, fight.TurnTotal, fight.BestTurn));
+	}
+
+	[Fact]
+	public void A_spell_without_a_limit_is_cast_as_long_as_the_ap_last()
+	{
+		var fight = Make([".......", ".......", "...M...", "...H...", ".......", ".......", "......."]);
+
+		for (var i = 0; i < 3; i++)
+			fight.CastAt(JabSlot, 3, 2);
+
+		Assert.Equal(0, fight.ActionPoints);
+		Assert.False(fight.CanCast(JabSlot));
+	}
+
+	[Fact]
+	public void A_spell_that_turns_its_target_leaves_its_back_to_the_hero()
+	{
+		var fight = Make([".......", ".......", "...M...", "...H...", ".......", ".......", "......."]);
+
+		fight.CastAt(BashSlot, 3, 2);
+		fight.Move(new Cell(3, 2));
+		var hit = fight.CastAt(StrikeSlot, 3, 1).Hits()[0];
+
+		Assert.Equal(Direction.Up, fight.At(3, 1).Facing);
+		Assert.Equal([Figure.Dos], hit.Figures);
+	}
+
+	[Fact]
+	public void A_feint_turns_a_unit_at_range_without_hitting_it()
+	{
+		var fight = Make([".......", "...M...", ".......", "...H...", ".......", ".......", "......."]);
+
+		var events = fight.CastAt(FeintSlot, 3, 1);
+
+		Assert.Empty(events.Hits());
+		Assert.True(fight.IsBehind(fight.At(3, 1)));
+	}
+
+	[Fact]
+	public void An_area_spell_can_aim_at_an_empty_cell_and_hits_what_its_area_covers()
+	{
+		var fight = Make([".......", ".......", "..M....", ".......", "...H...", ".......", "......."]);
+
+		Assert.Contains(new Cell(2, 3), fight.CastTargets(BurstSlot));
+		var hit = Assert.Single(fight.CastAt(BurstSlot, 2, 3).Hits());
+
+		Assert.Equal(new Cell(2, 2), hit.Cell);
+	}
+
+	[Fact]
+	public void A_diagonal_spell_aims_only_on_the_diagonals()
+	{
+		var fight = Make([".......", ".M.....", ".......", "...H...", "...M...", ".......", "......."]);
+
+		var targets = fight.CastTargets(BoltSlot);
+
+		Assert.Equal([new Cell(1, 1)], targets);
+	}
+
+	[Fact]
+	public void The_range_shows_every_cell_in_reach_and_whether_the_sight_gets_there()
+	{
+		var fight = Make([".......", ".......", ".......", "...M...", "...H...", ".......", "......."]);
+
+		var range = fight.RangeCells(ThrowSlot).ToDictionary(r => r.Cell, r => r.Sight);
+
+		Assert.True(range[new Cell(5, 4)]);
+		Assert.False(range[new Cell(3, 1)]);
+		Assert.False(range.ContainsKey(new Cell(3, 3)));
 	}
 
 	[Fact]
@@ -122,7 +208,7 @@ public class CastTests
 	}
 
 	[Fact]
-	public void A_placed_bomb_explodes_when_struck_and_hurts_its_neighbours_and_the_hero()
+	public void A_placed_bomb_explodes_when_struck_raises_the_mult_and_hurts_its_neighbours_and_the_hero()
 	{
 		var fight = Make([".......", ".......", "..M....", ".......", "...H...", ".......", "......."]);
 
@@ -131,7 +217,7 @@ public class CastTests
 		var events = fight.CastAt(StrikeSlot, 3, 3);
 
 		Assert.Single(events.OfType<Exploded>());
-		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Explosion && h.Cell == new Cell(2, 2));
+		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Explosion && h.Cell == new Cell(2, 2) && h.Mult == 2);
 		Assert.Equal(52, fight.Hp);
 	}
 

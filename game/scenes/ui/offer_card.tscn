@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/View/OfferCard.cs" id="1_offer"]
 
 [node name="OfferCard" type="Button"]
-custom_minimum_size = Vector2(120, 128)
+custom_minimum_size = Vector2(112, 128)
 focus_mode = 0
 script = ExtResource("1_offer")
 

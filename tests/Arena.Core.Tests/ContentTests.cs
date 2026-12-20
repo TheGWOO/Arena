@@ -9,11 +9,11 @@ public class ContentTests
 	static readonly Dictionary<string, string> Valid = new()
 	{
 		[GameContent.RulesFile] = """
-			{ "grid_size": 7, "chain_mult": true, "figure_mult": 1, "collision_base": 5, "explosion_base": 20,
-			  "explosion_hero_damage": 8, "heal_after_fight": 8, "rest_heal": 15, "max_spells": 5, "max_relics": 5 }
+			{ "grid_size": 7, "figure_mult": 1, "collision_base": 5, "explosion_base": 20,
+			  "explosion_hero_damage": 8, "heal_after_fight": 8, "max_spells": 5, "max_relics": 5 }
 			""",
 		[GameContent.SpellsFile] = """
-			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "shape": "melee", "base": 15, "text": "t" } ] }
+			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t" } ] }
 			""",
 		[GameContent.EnemiesFile] = """{ "enemies": [ { "id": "dummy", "name": "M", "glyph": "M", "hp": 40 } ] }""",
 		[GameContent.HeroesFile] = """
@@ -105,7 +105,7 @@ public class ContentTests
 	public void A_relic_effect_outside_the_vocabulary_is_an_error(string effect, string field)
 	{
 		var problems = ProblemsWith(GameContent.RelicsFile, $$"""
-			{ "relics": [ { "id": "r", "name": "R", "text": "t", "zones": ["force"], "effects": [ {{effect}} ] } ] }
+			{ "relics": [ { "id": "r", "name": "R", "text": "t", "zones": ["choc"], "effects": [ {{effect}} ] } ] }
 			""");
 
 		Assert.Contains(problems, p => p.Field == field);
@@ -115,7 +115,7 @@ public class ContentTests
 	public void An_unknown_zone_is_an_error()
 	{
 		var problems = ProblemsWith(GameContent.SpellsFile, """
-			{ "spells": [ { "id": "strike", "name": "F", "cost": 1, "shape": "melee", "base": 5, "text": "t", "zones": ["fire"] } ] }
+			{ "spells": [ { "id": "strike", "name": "F", "cost": 1, "base": 5, "text": "t", "zones": ["fire"] } ] }
 			""");
 
 		Assert.Equal("zones", Assert.Single(problems).Field);
@@ -133,5 +133,35 @@ public class ContentTests
 		var problems = GameContent.Load(new MemorySource(files)).Problems;
 
 		Assert.Equal("reward", Assert.Single(problems).Field);
+	}
+
+	[Theory]
+	[InlineData(""" "range": [2, 4], "effect": "pull", "amount": 3 """, "pattern")]
+	[InlineData(""" "range": [1, 3], "area": "line" """, "pattern")]
+	[InlineData(""" "range": [1, 3], "effect": "teleport", "aim": "unit" """, "aim")]
+	[InlineData(""" "range": [0, 3] """, "range")]
+	[InlineData(""" "pattern": "spiral" """, "pattern")]
+	public void A_spell_whose_layers_do_not_fit_is_an_error(string fields, string field)
+	{
+		var problems = ProblemsWith(GameContent.SpellsFile, $$"""
+			{ "spells": [ { "id": "strike", "name": "F", "cost": 1, "text": "t", {{fields}} } ] }
+			""");
+
+		Assert.Contains(problems, p => p.Field == field);
+	}
+
+	[Fact]
+	public void A_pact_that_costs_nothing_is_an_error()
+	{
+		var files = new Dictionary<string, string>(Valid)
+		{
+			[GameContent.ShopFile] = """
+				{ "gold_start": 0, "gold_per_fight": 5, "gold_clean": 2, "spell_price": 4, "relic_price": 6, "rare_price": 9,
+				  "reroll_price": 1, "reroll_step": 1, "rest_price": 3, "rest_heal": 15, "cards": 3, "packs": [],
+				  "pacts": [ { "id": "free", "name": "F", "gold": 99 } ] }
+				""",
+		};
+
+		Assert.Equal("hp", Assert.Single(GameContent.Load(new MemorySource(files)).Problems).Field);
 	}
 }

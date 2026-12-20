@@ -7,38 +7,49 @@ namespace Arena.Core.Tests;
 /// <summary>Content owned by the tests, so tuning the shipped JSON never breaks a rule test.</summary>
 static class TestFights
 {
-	static SpellDef Spell(string id, SpellShape shape, int cost = 1, int @base = 10, SpellEffect effect = SpellEffect.None,
-		int amount = 0, int min = 1, int max = 1, bool los = false, bool aligned = false, int uses = 1) =>
-		new(id, id, cost, uses, shape, min, max, los, aligned, @base, effect, amount, [], "");
+	static SpellDef Spell(string id, int cost = 1, int @base = 10, SpellEffect effect = SpellEffect.None, int amount = 0,
+		int min = 1, int max = 1, bool los = false, Pattern pattern = Pattern.Any, Area area = Area.Cell, bool turns = false,
+		int uses = 1)
+	{
+		var places = effect is SpellEffect.Teleport or SpellEffect.PlaceRock or SpellEffect.PlaceBomb;
+		var aim = places ? Aim.Empty : area != Area.Cell || max == 0 ? Aim.Cell : Aim.Unit;
+		return new(id, id, cost, uses, min, max, pattern, los, aim, area, @base, effect, amount, turns, [], "");
+	}
 
-	public static readonly SpellDef Strike = Spell("strike", SpellShape.Melee, uses: 2);
-	public static readonly SpellDef Shove = Spell("shove", SpellShape.Melee, effect: SpellEffect.Push, amount: 2);
-	public static readonly SpellDef Throw = Spell("throw", SpellShape.Ranged, min: 2, max: 4, los: true);
-	public static readonly SpellDef Hook = Spell("hook", SpellShape.Ranged, @base: 0, effect: SpellEffect.Pull, amount: 3, min: 2, max: 4, los: true, aligned: true);
-	public static readonly SpellDef Blink = Spell("blink", SpellShape.Ranged, @base: 0, effect: SpellEffect.Teleport, min: 1, max: 3);
-	public static readonly SpellDef Swap = Spell("swap", SpellShape.Ranged, @base: 0, effect: SpellEffect.Swap, min: 1, max: 4);
-	public static readonly SpellDef Bomb = Spell("bomb", SpellShape.Ranged, @base: 0, effect: SpellEffect.PlaceBomb, min: 1, max: 3);
-	public static readonly SpellDef Wall = Spell("wall", SpellShape.Ranged, @base: 0, effect: SpellEffect.PlaceRock, min: 1, max: 2);
-	public static readonly SpellDef Pierce = Spell("pierce", SpellShape.Line, max: 3);
-	public static readonly SpellDef Whirl = Spell("whirl", SpellShape.Around);
-	public static readonly SpellDef Bleed = Spell("bleed", SpellShape.Self, cost: 0, @base: 0, effect: SpellEffect.Bleed, amount: 6, uses: 2);
+	public static readonly SpellDef Strike = Spell("strike", uses: 2);
+	public static readonly SpellDef Shove = Spell("shove", effect: SpellEffect.Push, amount: 2);
+	public static readonly SpellDef Throw = Spell("throw", min: 2, max: 4, los: true);
+	public static readonly SpellDef Hook = Spell("hook", @base: 0, effect: SpellEffect.Pull, amount: 3, min: 2, max: 4, los: true, pattern: Pattern.Line);
+	public static readonly SpellDef Blink = Spell("blink", @base: 0, effect: SpellEffect.Teleport, min: 1, max: 3);
+	public static readonly SpellDef Swap = Spell("swap", @base: 0, effect: SpellEffect.Swap, min: 1, max: 4);
+	public static readonly SpellDef Bomb = Spell("bomb", @base: 0, effect: SpellEffect.PlaceBomb, min: 1, max: 3);
+	public static readonly SpellDef Wall = Spell("wall", @base: 0, effect: SpellEffect.PlaceRock, min: 1, max: 2);
+	public static readonly SpellDef Pierce = Spell("pierce", max: 3, pattern: Pattern.Line, area: Area.Line);
+	public static readonly SpellDef Whirl = Spell("whirl", min: 0, max: 0, area: Area.Circle);
+	public static readonly SpellDef Bleed = Spell("bleed", cost: 0, @base: 0, effect: SpellEffect.Bleed, amount: 6, min: 0, max: 0, uses: 2);
+	public static readonly SpellDef Feint = Spell("feint", @base: 0, max: 3, turns: true);
+	public static readonly SpellDef Burst = Spell("burst", min: 2, max: 4, los: true, area: Area.Cross);
+	public static readonly SpellDef Jab = Spell("jab", cost: 2, uses: 0);
+	public static readonly SpellDef Bash = Spell("bash", effect: SpellEffect.Push, amount: 1, turns: true);
+	public static readonly SpellDef Bolt = Spell("bolt", max: 3, pattern: Pattern.Diagonal, los: true);
 
-	public static readonly SpellDef[] All = [Strike, Shove, Throw, Hook, Blink, Swap, Bomb, Wall, Pierce, Whirl, Bleed];
+	public static readonly SpellDef[] All = [Strike, Shove, Throw, Hook, Blink, Swap, Bomb, Wall, Pierce, Whirl, Bleed, Feint, Burst, Jab, Bash, Bolt];
 
 	public const int StrikeSlot = 0, ShoveSlot = 1, ThrowSlot = 2, HookSlot = 3, BlinkSlot = 4, SwapSlot = 5, BombSlot = 6,
-		WallSlot = 7, PierceSlot = 8, WhirlSlot = 9, BleedSlot = 10;
+		WallSlot = 7, PierceSlot = 8, WhirlSlot = 9, BleedSlot = 10, FeintSlot = 11, BurstSlot = 12, JabSlot = 13, BashSlot = 14,
+		BoltSlot = 15;
 
 	static EnemyDef Enemy(string id, char glyph, long hp, Attack attack = Attack.None, int steps = 0, int damage = 0,
 		int min = 1, int max = 1, bool isObject = false, params Quirk[] quirks) =>
 		new(id, id, glyph, hp, isObject, attack, steps, damage, min, max, quirks.ToHashSet(), "");
 
-	public static Rules Rules(bool chain = true) => new(
-		GridSize: 7, ChainMult: chain, FigureMult: 1, CollisionBase: 5, ExplosionBase: 20, ExplosionHeroDamage: 8,
-		HealAfterFight: 8, RestHeal: 15, MaxSpells: 11, MaxRelics: 5);
+	public static Rules Rules() => new(
+		GridSize: 7, FigureMult: 1, CollisionBase: 5, ExplosionBase: 20, ExplosionHeroDamage: 8, HealAfterFight: 8,
+		MaxSpells: 16, MaxRelics: 5);
 
-	public static GameContent Content(bool chain = true) => new()
+	public static GameContent Content() => new()
 	{
-		Rules = Rules(chain),
+		Rules = Rules(),
 		Spells = All.ToDictionary(s => s.Id),
 		Enemies = new Dictionary<string, EnemyDef>
 		{
@@ -70,11 +81,9 @@ static class TestFights
 		new(kind, amount, [], Per.None, Stat.ActionPoints, TriggerEvent.Killed, TriggerAction.GainAp);
 
 	/// <summary>A fight from a 7×7 layout, with the test bar and these relics; enemies start facing the hero.</summary>
-	public static Fight Make(string[] layout, params RelicDef[] relics) => Make(true, layout, relics);
-
-	public static Fight Make(bool chain, string[] layout, params RelicDef[] relics)
+	public static Fight Make(string[] layout, params RelicDef[] relics)
 	{
-		var content = Content(chain);
+		var content = Content();
 		var loadout = new Loadout(content.Heroes[0], All, relics, 60);
 		return Fight.Start(content, new TableauDef("test", layout), loadout);
 	}

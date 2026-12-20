@@ -26,14 +26,20 @@ public sealed class Unit(int id, EnemyDef def, Cell cell, Direction facing, int 
 
 public enum FightStatus { Playing, Won, Lost }
 
-/// <summary>The placement figures (docs/design/mechanics.md, « Hits, Base × Mult »).</summary>
+/// <summary>What raises the turn's Mult (docs/design/mechanics.md §8): the three figures, and modifiers.</summary>
 public enum Figure
 {
-	/// <summary>The hero strikes from the unit's back half-plane (the core's only figure).</summary>
+	/// <summary>The hero strikes from the unit's back half-plane.</summary>
 	Dos,
 
-	/// <summary>A collision, once a modifier makes it a figure.</summary>
-	Mur,
+	/// <summary>A push or pull stopped early.</summary>
+	Collision,
+
+	/// <summary>A bomb, a barrel or a powder-carrier explodes.</summary>
+	Explosion,
+
+	/// <summary>A modifier's trigger (not a figure on a hit).</summary>
+	Modifier,
 }
 
 public enum HitKind { Spell, Impact, Explosion, Rune }

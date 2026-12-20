@@ -16,7 +16,7 @@ sealed partial class Overlay : Control
 	PanelContainer reward = null!;
 	Label rewardTitle = null!;
 	HBoxContainer offers = null!, stats = null!, buttons = null!;
-	Button rest = null!, reroll = null!;
+	Button rest = null!, reroll = null!, skip = null!;
 	string builtFor = "";
 	TextureRect edge = null!;
 	PanelContainer toast = null!, runPanel = null!, tooltip = null!;
@@ -51,6 +51,9 @@ sealed partial class Overlay : Control
 		rest.Pressed += () => s.Rest();
 		reroll = GetNode<Button>("%RerollButton");
 		reroll.Pressed += () => s.Reroll();
+		skip = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 24), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		skip.Pressed += () => s.SkipOrCancel();
+		buttons.AddChild(skip);
 	}
 
 	public override void _Process(double delta)
@@ -87,7 +90,7 @@ sealed partial class Overlay : Control
 		toastTitle.Text = status.Item2 == RunStatus.Won ? "Partie gagnée" : won ? "Victoire" : "Défaite";
 		toastTitle.Modulate = won ? Ui.Gold : Ui.Red;
 		toastHint.Text = status.Item2 == RunStatus.Reward
-			? $"PV {s.Fight.Hp} → {s.Run.Hp} · Espace"
+			? $"+{s.Run.LastGold} or{(s.Run.LastClean ? " · sans dégât" : "")} · PV {s.Fight.Hp} → {s.Run.Hp} · Espace"
 			: $"Combat {s.TableauIndex + 1}/{s.TableauCount} · Espace · nouvelle partie";
 		var style = (StyleBoxFlat)toast.GetThemeStylebox("panel").Duplicate();
 		style.BorderColor = won ? Ui.Gold : Ui.Red;
@@ -100,8 +103,9 @@ sealed partial class Overlay : Control
 	// ---- The offers between two fights ----
 
 	/// <summary>
-	/// The panel between two fights: the offers after a win (with rest and reroll), then the doors to the next fight;
-	/// both above the hero's current stats, bar and relics, so a pick is made knowing what it adds to.
+	/// The panel between two fights: the free loot after a win, the shop, an open pack, the slot a pick replaces, then
+	/// the doors to the next fight; all above the hero's current stats, bar and relics, so a pick is made knowing what
+	/// it adds to.
 	/// </summary>
 	void Reward()
 	{
@@ -113,46 +117,106 @@ sealed partial class Overlay : Control
 			return;
 		}
 		var run = s.Run;
-		var key = s.PathOpen ? $"path{run.FightIndex}" : $"offers{string.Join(",", run.Offers.Select(o => o.Id + o.Upgrade))}{run.Hp}";
+		var key = $"{run.Status}{run.FightIndex}{s.Pending}";
 		if (key == builtFor)
 			return;
 		builtFor = key;
 		Clear(offers);
 		Stats(run);
+		buttons.Visible = !s.PathOpen;
+		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
+		skip.Text = s.Pending is not null ? "Annuler · Échap" : run.Status == RunStatus.Shop ? "Partir · Espace" : "Passer · Espace";
 		if (s.PathOpen)
-		{
-			rewardTitle.Text = $"Combat {run.FightIndex + 1}/{run.FightCount}";
-			var doors = run.Doors;
-			for (var i = 0; i < doors.Count; i++)
-			{
-				var card = OfferScene.Instantiate<OfferCard>();
-				offers.AddChild(card);
-				card.Setup(i, doors[i], s.Content);
-				var index = i;
-				card.Pressed += () => s.ChooseDoor(index);
-			}
-			buttons.Visible = false;
-		}
+			Doors(run);
+		else if (s.Pending is { } p)
+			Replaced(run, p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index]);
+		else if (run.Status == RunStatus.Shop)
+			Shop(run);
 		else
-		{
-			rewardTitle.Text = run.RewardKind switch { "spell" => "Un sort", "relic" => "Une relique", _ => "Une amélioration" };
-			for (var i = 0; i < run.Offers.Count; i++)
-			{
-				var card = OfferScene.Instantiate<OfferCard>();
-				offers.AddChild(card);
-				card.Setup(i, run.Offers[i]);
-				var index = i;
-				card.Pressed += () => s.Choose(index);
-			}
-			buttons.Visible = true;
-			var heal = Math.Min(run.MaxHp - run.Hp, s.Fight.Rules.RestHeal);
-			rest.Text = $"4  Repos  +{heal} PV";
-			rest.Disabled = heal <= 0;
-			reroll.Text = $"5  Relancer  -{run.RerollCost} PV";
-			reroll.Disabled = !run.CanReroll;
-		}
+			Loot(run);
 		reward.ResetSize();
 		CallDeferred(MethodName.CentreReward);
+	}
+
+	void Doors(Run run)
+	{
+		rewardTitle.Text = $"Combat {run.FightIndex + 1}/{run.FightCount}";
+		for (var i = 0; i < run.Doors.Count; i++)
+		{
+			var index = i;
+			Card().Setup(i, run.Doors[i], s.Content);
+			lastCard.Pressed += () => s.ChooseDoor(index);
+		}
+	}
+
+	void Loot(Run run)
+	{
+		rewardTitle.Text = run.Status == RunStatus.Pack ? run.OpenedPack?.Name ?? "Paquet" : "Butin";
+		for (var i = 0; i < run.Offers.Count; i++)
+		{
+			var index = i;
+			Card().Setup(i, run.Offers[i]);
+			lastCard.Pressed += () => s.Choose(index);
+		}
+	}
+
+	void Shop(Run run)
+	{
+		rewardTitle.Text = "Boutique";
+		for (var i = 0; i < run.Cards.Count; i++)
+		{
+			if (run.Cards[i] is not { } offer)
+				continue;
+			var index = i;
+			Card().Setup(i, offer, run.CanBuy(i));
+			lastCard.Pressed += () => s.Choose(index);
+		}
+		if (run.Pack is { } pack)
+		{
+			Card().Setup(run.Cards.Count, pack, run.CanOpenPack);
+			lastCard.Pressed += () => s.Choose(run.Cards.Count);
+		}
+		if (run.Pact is { } pact)
+		{
+			Card().Setup(run.Cards.Count + 1, pact, run.CanTakePact);
+			lastCard.Pressed += () => s.Choose(run.Cards.Count + 1);
+		}
+		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
+		rest.Text = $"Repos +{heal} PV · {run.ShopRules.RestPrice} or";
+		rest.Disabled = !run.CanRest;
+		reroll.Text = $"R  Relancer · {run.RerollCost} or";
+		reroll.Disabled = !run.CanReroll;
+	}
+
+	/// <summary>The bar is full: what the pending pick replaces.</summary>
+	void Replaced(Run run, Offer offer)
+	{
+		rewardTitle.Text = $"{offer.Name} remplace…";
+		if (offer.IsRelic)
+		{
+			for (var i = 0; i < run.Relics.Count; i++)
+			{
+				var index = i;
+				Card().Setup(i, run.Relics[i]);
+				lastCard.Pressed += () => s.Replace(index);
+			}
+			return;
+		}
+		for (var i = 0; i < run.Bar.Count; i++)
+		{
+			var index = i;
+			Card().Setup(i, run.Bar[i]);
+			lastCard.Pressed += () => s.Replace(index);
+		}
+	}
+
+	OfferCard lastCard = null!;
+
+	OfferCard Card()
+	{
+		lastCard = OfferScene.Instantiate<OfferCard>();
+		offers.AddChild(lastCard);
+		return lastCard;
 	}
 
 	/// <summary>Empties a container at once, so its size is measured without the old children.</summary>
@@ -170,6 +234,7 @@ sealed partial class Overlay : Control
 	{
 		Clear(stats);
 		var l = run.Loadout;
+		Stat($"{run.Gold} or", Ui.Gold, "gold");
 		Stat($"PV {run.Hp}/{run.MaxHp}", Ui.Red, "hp");
 		Stat($"PA {l.ActionPoints}", Ui.Gold, "ap");
 		Stat($"PM {l.MovementPoints}", Ui.Blue, "mp");
@@ -205,6 +270,7 @@ sealed partial class Overlay : Control
 
 	public void Invalidate()
 	{
+		builtFor = "";
 		foreach (var child in runBody.GetChildren())
 			child.QueueFree();
 	}
@@ -214,15 +280,15 @@ sealed partial class Overlay : Control
 		var f = s.Fight;
 		Title("La partie", "PixelBig");
 		Gap();
-		Line("Vide la barre des ennemis pour gagner. Chaque coup : {teal:Base} × {gold:Mult}.");
+		Line("Vide la barre des ennemis pour gagner. Chaque coup : {teal:Base} × {gold:Mult du tour}.");
 		Line("Les ennemis avancent puis frappent. {red:Rouge} : ce que coûte une case si tu finis ton tour dessus.");
 		Gap();
 		Title("Mots-clés", "Pixel", Ui.Gold);
-		Grid(new[] { Keywords.Dos, Keywords.Chain, Keywords.Collision, Keywords.Explosion, Keywords.Fuse, Keywords.Sight, Keywords.Guard }
+		Grid(new[] { Keywords.Chain, Keywords.Dos, Keywords.Turn, Keywords.Collision, Keywords.Explosion, Keywords.Fuse, Keywords.Sight, Keywords.Guard, Keywords.Fury }
 			.Select(k => (k, Keywords.Define(k, f.Rules))).ToArray());
 		Gap();
 		Title("Sorts", "Pixel", Ui.Teal);
-		Grid(f.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", SpellLine(sp))).ToArray());
+		Grid(f.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", $"{Ui.Reach(sp)} · {SpellLine(sp)}")).ToArray());
 		if (s.Run.Relics.Count > 0)
 		{
 			Gap();
@@ -232,7 +298,7 @@ sealed partial class Overlay : Control
 		Gap();
 		Title("Touches", "Pixel", Ui.Blue);
 		Grid(
-			("Espace", "fin du tour    Z  annuler le pas    R  rejouer le combat / relancer"),
+			("Espace", "fin du tour    Z  annuler le pas    R  rejouer le combat / relancer la boutique"),
 			("Clic droit", "lâcher le sort    clic pendant un sort : passer"),
 			("M", "musique    F11  plein écran    Tab  fermer"));
 		runPanel.ResetSize();

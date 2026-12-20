@@ -71,29 +71,30 @@ public class EnemyTests
 	}
 
 	[Fact]
-	public void A_bomb_left_alone_explodes_at_the_end_of_the_enemy_phase()
+	public void A_bomb_left_alone_explodes_at_the_end_of_the_heros_turn_before_the_enemies_move()
 	{
 		var fight = Make([".......", ".......", ".M.....", ".......", "...H...", ".......", "......."]);
 		fight.CastAt(BombSlot, 1, 3);
 
 		var events = fight.EndTurn();
 
-		Assert.Single(events.OfType<Exploded>());
-		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Explosion && h.Cell == new Cell(1, 2));
+		var boom = events.ToList().FindIndex(e => e is Exploded);
+		Assert.True(boom >= 0 && boom < events.ToList().FindIndex(e => e is EnemyPhaseStarted));
+		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Explosion && h.Cell == new Cell(1, 2) && h.HeroTurn);
 		Assert.DoesNotContain(fight.Units, u => u.IsObject);
-		Assert.Equal(60, fight.Hp);
 	}
 
 	[Fact]
-	public void An_enemy_strikes_from_out_of_a_bombs_blast_when_it_can()
+	public void A_bombs_fuse_explodes_in_the_turns_mult()
 	{
-		var fight = Make([".......", "....B..", ".......", "...H...", ".......", ".......", "......."]);
-		fight.CastAt(BombSlot, 2, 1);
+		var fight = Make([".......", "...H...", "...M...", ".......", ".......", ".......", "......."]);
+		fight.At(3, 2).Facing = Direction.Down;
+		fight.CastAt(StrikeSlot, 3, 2);
+		fight.CastAt(BombSlot, 2, 3);
 
-		fight.EndTurn();
+		var blast = fight.EndTurn().Hits().First(h => h.Kind == HitKind.Explosion);
 
-		Assert.Equal(new Cell(4, 3), fight.Enemies.Single().Cell);
-		Assert.Equal(53, fight.Hp);
+		Assert.Equal(3L, blast.Mult);
 	}
 
 	[Fact]
@@ -141,5 +142,19 @@ public class EnemyTests
 		var events = fight.EndTurn();
 
 		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Rune && h.Base == 15);
+	}
+
+	[Fact]
+	public void Past_the_par_enemies_walk_further_and_hit_harder_each_turn()
+	{
+		var fight = Make(["...B...", ".......", ".......", ".......", ".......", ".......", "#..H..#"]);
+		for (var i = 0; i < 4; i++)
+		{
+			fight.Move(new Cell(i % 2 == 0 ? 4 : 3, 6));
+			fight.EndTurn();
+		}
+
+		Assert.Equal((5, 1), (fight.Turn, fight.Fury));
+		Assert.Equal((3, 10), (fight.StepsOf(fight.Enemies.Single()), fight.DamageOf(fight.Enemies.Single())));
 	}
 }

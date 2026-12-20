@@ -56,8 +56,8 @@ public class RelicTests
 
 		var collision = fight.CastAt(ShoveSlot, 3, 3).Hits().First(h => h.Kind == HitKind.Impact);
 
-		Assert.Equal((30L, 2L), (collision.Base, collision.Mult));
-		Assert.Equal([Figure.Mur], collision.Figures);
+		Assert.Equal((30L, 3L), (collision.Base, collision.Mult));
+		Assert.Equal([Figure.Collision], collision.Figures);
 	}
 
 	[Fact]
@@ -106,5 +106,70 @@ public class RelicTests
 
 		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Rune);
 		Assert.False(fight.IsRune(new Cell(2, 2)));
+	}
+
+	[Fact]
+	public void A_times_mult_multiplies_the_hits_with_its_tags()
+	{
+		var fight = Make([".......", "...H...", "...M...", ".......", ".......", ".......", "......."],
+			Relic(Number(EffectKind.Times, 2, Per.None, "dos")));
+		fight.At(3, 2).Facing = Direction.Down;
+
+		Assert.Equal(4L, fight.CastAt(StrikeSlot, 3, 2).Hits()[0].Mult);
+	}
+
+	[Fact]
+	public void A_trigger_can_raise_the_turns_mult_on_each_cast()
+	{
+		var fight = Make(Pair, Relic(On(TriggerEvent.Cast, TriggerAction.AddMult)));
+
+		fight.CastAt(StrikeSlot, 3, 3);
+		var second = fight.CastAt(StrikeSlot, 3, 3).Hits()[0];
+
+		Assert.Equal(3L, second.Mult);
+	}
+
+	[Fact]
+	public void A_kill_from_behind_can_refund_ap()
+	{
+		var fight = Make([".......", "...H...", "...W...", ".......", ".......", ".......", "...M..."],
+			Relic(On(TriggerEvent.KilledFromBehind, TriggerAction.GainAp, 2)));
+		fight.At(3, 2).Facing = Direction.Down;
+
+		fight.CastAt(StrikeSlot, 3, 2);
+
+		Assert.Equal(7, fight.ActionPoints);
+	}
+
+	[Fact]
+	public void A_pushed_unit_can_turn_its_back_to_the_hero()
+	{
+		var fight = Make([".......", ".......", ".......", "...M...", "...H...", ".......", "......."],
+			Relic(Rule(EffectKind.PushTurns, 1)));
+
+		fight.CastAt(ShoveSlot, 3, 3);
+
+		Assert.True(fight.IsBehind(fight.At(3, 1)));
+	}
+
+	[Fact]
+	public void Range_can_be_a_stat()
+	{
+		var fight = Make(["...M...", ".......", ".......", ".......", ".......", ".......", "...H..."],
+			Relic(StatTrade(Stat.Range, 2)));
+
+		Assert.Contains(new Cell(3, 0), fight.CastTargets(ThrowSlot));
+	}
+
+	[Fact]
+	public void A_kill_can_heal_the_hero()
+	{
+		var fight = Make([".......", ".......", "...W...", "...H...", "M......", ".......", "......."],
+			Relic(On(TriggerEvent.Killed, TriggerAction.Heal, 3)));
+		fight.CastAt(BleedSlot, 3, 3);
+
+		fight.CastAt(StrikeSlot, 3, 2);
+
+		Assert.Equal(57, fight.Hp);
 	}
 }

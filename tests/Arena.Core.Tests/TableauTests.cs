@@ -25,6 +25,29 @@ public class TableauTests(ITestOutputHelper output)
 	}
 
 	[Fact]
+	public void A_good_player_wins_the_first_fight_without_a_scratch()
+	{
+		var fight = Fight.Start(Shipped, Shipped.Tableau(Shipped.Run.Steps[0][0]));
+
+		var result = CleanBot.Solve(fight);
+
+		output.WriteLine($"clean: {result.Clean} in {result.Turns} turns");
+		output.WriteLine($"--play \"{string.Join(";", result.Script)}\"");
+		Assert.True(result.Clean);
+	}
+
+	[Fact]
+	public void Each_tableau_cleanly_with_the_start_kit()
+	{
+		foreach (var tableau in Shipped.Tableaux)
+		{
+			var watch = System.Diagnostics.Stopwatch.StartNew();
+			var result = CleanBot.Solve(Fight.Start(Shipped, tableau), maxTurns: 6, beam: 12, width: 24, depth: 4);
+			output.WriteLine($"{tableau.Id}: clean {result.Clean} in {result.Turns} turns ({watch.ElapsedMilliseconds} ms)");
+		}
+	}
+
+	[Fact]
 	public void Each_tableau_with_the_start_kit()
 	{
 		foreach (var tableau in Shipped.Tableaux)
@@ -38,8 +61,11 @@ public class TableauTests(ITestOutputHelper output)
 	[Theory]
 	[InlineData("choc")]
 	[InlineData("ombre")]
-	[InlineData("terrain")]
-	[InlineData("force")]
+	[InlineData("rafale")]
+	[InlineData("artificier")]
+	[InlineData("geomancien")]
+	[InlineData("tireur")]
+	[InlineData("sang")]
 	public void Runs_by_focus(string focus)
 	{
 		var wins = 0;
@@ -48,7 +74,7 @@ public class TableauTests(ITestOutputHelper output)
 			var report = RunBot.Play(Shipped, seed, focus);
 			if (report.Status == RunStatus.Won)
 				wins++;
-			output.WriteLine($"{focus} #{seed}: {report.Status} at {report.Reached + 1}/{Shipped.Run.Steps.Count} | {string.Join(" ", report.Fights)} | {string.Join(", ", report.Picks)}");
+			output.WriteLine($"{focus} #{seed}: {report.Status} at {report.Reached + 1}/{Shipped.Run.Steps.Count}, best turn {report.BestTurn} | {string.Join(" ", report.Fights)} | {string.Join(", ", report.Picks)}");
 		}
 		output.WriteLine($"{focus}: {wins}/3 won");
 		Assert.True(wins >= 0);

@@ -251,6 +251,7 @@ offset_bottom = 352.0
 metadata/tip = "turn"
 
 [node name="TurnLabel" type="Label" parent="Footer"]
+unique_name_in_owner = true
 layout_mode = 0
 offset_left = 8.0
 offset_top = 6.0
@@ -268,6 +269,28 @@ offset_right = 60.0
 offset_bottom = 44.0
 theme_type_variation = &"PixelBig"
 text = "1"
+
+[node name="GoldLabel" type="Label" parent="Footer"]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 6.0
+offset_right = 116.0
+offset_bottom = 19.0
+theme_type_variation = &"PixelDim"
+text = "Or"
+
+[node name="Gold" type="Label" parent="Footer"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 64.0
+offset_top = 18.0
+offset_right = 116.0
+offset_bottom = 44.0
+mouse_filter = 1
+theme_type_variation = &"PixelBig"
+theme_override_colors/font_color = Color(1, 0.722, 0.11, 1)
+text = "0"
+metadata/tip = "gold"
 
 [node name="RunButton" type="Button" parent="Footer"]
 unique_name_in_owner = true
@@ -410,7 +433,7 @@ theme_override_constants/separation = 3
 [node name="Header" type="Label" parent="QueuePanel/Column"]
 layout_mode = 2
 theme_type_variation = &"PixelDim"
-text = "Ensuite"
+text = "Ordre"
 
 [node name="Queue" type="VBoxContainer" parent="QueuePanel/Column"]
 unique_name_in_owner = true

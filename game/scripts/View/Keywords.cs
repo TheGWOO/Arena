@@ -8,7 +8,7 @@ namespace Arena.Game.View;
 /// </summary>
 static class Keywords
 {
-	public const string Dos = "Dos", Chain = "Chaîne", Push = "Poussée", Pull = "Attraction", Collision = "Collision",
+	public const string Dos = "Dos", Chain = "Mult du tour", Turn = "Tourner", Fury = "Fureur", Push = "Poussée", Pull = "Attraction", Collision = "Collision",
 		Explosion = "Explosion", Fuse = "Mèche", Teleport = "Téléport", Swap = "Échange", Rock = "Rocher", Rune = "Rune",
 		Sight = "Vue", Area = "Zone", Guard = "Garde", Object = "Objet";
 
@@ -18,12 +18,14 @@ static class Keywords
 	public static string Define(string key, Rules r) => key switch
 	{
 		Dos => $"frapper une cible par son dos doré : +{r.FigureMult} Mult.",
-		Chain => "le Mult gagné reste jusqu'à la fin du sort.",
+		Chain => "dos, collision, explosion : +1 Mult pour tous les coups suivants du tour.",
+		Turn => "la cible pivote : son dos te fait face.",
+		Fury => $"après le tour {r.Par}, chaque tour : ennemis +1 pas, +{r.FuryDamage} % de dégâts.",
 		Push => "éloigne la cible de toi.",
 		Pull => "ramène la cible vers toi, en ligne.",
-		Collision => $"une poussée arrêtée par un obstacle : {r.CollisionBase} dégâts aux deux.",
-		Explosion => $"Base {r.ExplosionBase} sur les 8 cases autour ; toi aussi, -{r.ExplosionHeroDamage} PV.",
-		Fuse => "laissée seule, la bombe explose à la fin du tour ennemi.",
+		Collision => $"une poussée arrêtée par un obstacle : +{r.FigureMult} Mult, Base {r.CollisionBase} aux deux.",
+		Explosion => $"+{r.FigureMult} Mult, Base {r.ExplosionBase} sur les 8 cases autour ; toi aussi, -{r.ExplosionHeroDamage} PV.",
+		Fuse => "laissée seule, la bombe saute à la fin de ton tour.",
 		Teleport => "te pose sur la case, sans marcher.",
 		Swap => "tu prends la place de l'unité, elle prend la tienne.",
 		Rock => "bloque la marche, la vue et les poussées.",
@@ -40,10 +42,12 @@ static class Keywords
 		var keys = new List<string>();
 		if (s.Base > 0)
 			keys.Add(Dos);
-		if (s.Shape is SpellShape.Line or SpellShape.Around)
+		if (s.IsArea)
 			keys.Add(Area);
-		if (s.Shape == SpellShape.Ranged && s.LineOfSight)
+		if (s.LineOfSight)
 			keys.Add(Sight);
+		if (s.Turns)
+			keys.Add(Turn);
 		keys.AddRange(s.Effect switch
 		{
 			SpellEffect.Push => [Push, Collision],

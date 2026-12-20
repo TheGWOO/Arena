@@ -41,40 +41,70 @@ static class Ui
 	/// <summary>A spell's emblem (art/icons), by its id.</summary>
 	public static string EmblemOf(string spellId) => spellId switch
 	{
-		"frappe" => "sword",
-		"javelot" => "lance",
-		"poussee" => "push",
+		"entaille" or "estoc" => "sword",
+		"javelot" or "carreau" => "lance",
+		"bourrade" or "poussee" or "onde" => "push",
 		"grappin" => "hook",
 		"ombre" => "wind",
-		"echange" => "swap",
-		"bombe" => "bomb",
+		"echange" or "feinte" => "swap",
+		"bombe" or "mortier" => "bomb",
 		"rempart" => "wall",
 		"percee" => "chevrons",
-		"tourbillon" => "whirl",
+		"tourbillon" or "fracas" => "whirl",
 		"saignee" => "drop",
 		_ => "fang",
 	};
 
-	/// <summary>The colour of a direction of build (docs/design/mechanics.md §5).</summary>
+	/// <summary>The colour of an archetype (docs/design/mechanics.md §8).</summary>
 	public static Color ZoneColour(string zone) => zone switch
 	{
-		"force" => Ember,
-		"choc" => Blue,
+		"choc" => new Color("e08a3c"),
 		"ombre" => new Color("b08cff"),
-		"terrain" => Teal,
-		"sang" => Red,
+		"rafale" => new Color("f4d35e"),
+		"artificier" => new Color("ff5a3c"),
+		"geomancien" => Teal,
+		"tireur" => Blue,
+		"sang" => new Color("e0447a"),
 		_ => Dim,
 	};
 
 	public static string ZoneName(string zone) => zone switch
 	{
-		"force" => "Force",
 		"choc" => "Choc",
 		"ombre" => "Ombre",
-		"terrain" => "Terrain",
+		"rafale" => "Rafale",
+		"artificier" => "Artificier",
+		"geomancien" => "Géomancien",
+		"tireur" => "Tireur",
 		"sang" => "Sang",
 		_ => zone,
 	};
+
+	/// <summary>Where a spell is cast from and what it covers, in a few words: "2–5 · en vue", "au contact", "croix".</summary>
+	public static string Reach(Arena.Core.Content.SpellDef s)
+	{
+		var where = s.OnSelf ? "sur toi" : s.RangeMax == 1 ? "au contact"
+			: s.RangeMin == s.RangeMax ? $"{s.RangeMax}" : $"{s.RangeMin}–{s.RangeMax}";
+		var parts = new List<string> { where };
+		if (s.Pattern == Arena.Core.Content.Pattern.Line)
+			parts.Add("en ligne");
+		else if (s.Pattern == Arena.Core.Content.Pattern.Diagonal)
+			parts.Add("diagonale");
+		if (s.LineOfSight && s.RangeMax > 1)
+			parts.Add("en vue");
+		parts.Add(s.Area switch
+		{
+			Arena.Core.Content.Area.Cross => "croix",
+			Arena.Core.Content.Area.Circle => "cercle",
+			Arena.Core.Content.Area.Line => "ligne",
+			_ => "",
+		});
+		if (s.Unlimited)
+			parts.Add("à volonté");
+		else if (s.Uses > 1)
+			parts.Add($"{s.Uses}×/tour");
+		return string.Join(" · ", parts.Where(p => p != ""));
+	}
 
 	public static Texture2D Icon(string kind) => GD.Load<Texture2D>($"res://art/icons/{kind}.png");
 
