@@ -201,7 +201,7 @@ so the cues land on them. About 1.5 s of transitions between two fights in all.
 | `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
 | `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
 | `Bob` / `Hop` | the build's pieces bob from 500 ms; the hero hops at 150 ms | 260 / 220 | 30 | - |
-| `Backdrop` | the dithered swirl behind everything (`shaders/backdrop.gdshader`): `Calm`, `Victory`, `Between`, `Vortex` | 220-800 | - | - |
+| `Backdrop` | stirs the arena's smoke (`shaders/swirl.gdshader`, heated by the chain): an extra turn, a twist, a glow; moods `Calm`, `Victory`, `Between`, `Vortex` | 220-800 | - | - |
 | `Stamp` | victory, defeat: lands big and bright, squashes, settles | 250 | - | - |
 
 The deal's lead lets the cards of the screen before lie half flat before the new ones stand: one wave, no overlap.
