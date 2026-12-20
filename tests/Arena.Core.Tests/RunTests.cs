@@ -4,7 +4,7 @@ using Arena.Core.Runs;
 
 namespace Arena.Core.Tests;
 
-/// <summary>The run (docs/design/mechanics.md §6–7): fights in order, HP carried, a pick after each.</summary>
+/// <summary>The run (docs/design/mechanics.md §8): fights in order, HP carried, a free pick, then the shop.</summary>
 public class RunTests
 {
 	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
@@ -18,6 +18,14 @@ public class RunTests
 		return run;
 	}
 
+	static Run InShop(ulong seed, int gold = 0)
+	{
+		var run = WonFirstFight(seed);
+		run.Skip();
+		Assert.Equal(RunStatus.Shop, run.Status);
+		return run;
+	}
+
 	[Fact]
 	public void Winning_a_fight_offers_three_distinct_rewards_of_its_kind_not_already_held()
 	{
@@ -25,8 +33,31 @@ public class RunTests
 
 		Assert.Equal(RunStatus.Reward, run.Status);
 		Assert.Equal(3, run.Offers.Select(o => o.Id).Distinct().Count());
-		Assert.All(run.Offers, o => Assert.NotNull(o.Spell));
+		Assert.All(run.Offers, o => Assert.True(o.IsSpell));
 		Assert.All(run.Offers, o => Assert.DoesNotContain(o.Spell!, run.Bar));
+		Assert.All(run.Offers, o => Assert.Equal(0, o.Price));
+	}
+
+	[Fact]
+	public void Winning_pays_gold_with_a_bonus_for_a_clean_fight()
+	{
+		var run = WonFirstFight(1);
+
+		var shop = Shipped.Shop;
+		Assert.Equal(shop.GoldPerFight + (run.LastClean ? shop.GoldClean : 0), run.LastGold);
+		Assert.Equal(shop.GoldStart + run.LastGold, run.Gold);
+	}
+
+	[Fact]
+	public void Skipping_the_reward_costs_nothing_and_opens_the_shop()
+	{
+		var run = WonFirstFight(2);
+		var (hp, gold, bar) = (run.Hp, run.Gold, run.Bar.Count);
+
+		run.Skip();
+
+		Assert.Equal((RunStatus.Shop, hp, gold, bar), (run.Status, run.Hp, run.Gold, run.Bar.Count));
+		Assert.Equal(Shipped.Shop.Cards, run.Cards.Count);
 	}
 
 	[Fact]
@@ -45,61 +76,140 @@ public class RunTests
 	}
 
 	[Fact]
-	public void Offers_come_from_different_zones()
-	{
-		var run = WonFirstFight(2);
-
-		var zones = run.Offers.Select(o => o.Zones[0]).ToList();
-
-		Assert.True(zones.Distinct().Count() >= 2);
-	}
-
-	[Fact]
 	public void The_same_seed_and_choices_give_the_same_offers()
 	{
 		Assert.Equal(WonFirstFight(5).Offers.Select(o => o.Id), WonFirstFight(5).Offers.Select(o => o.Id));
 	}
 
 	[Fact]
-	public void Choosing_adds_the_offer_and_starts_the_next_fight_with_the_hp_carried()
+	public void Choosing_adds_the_offer_then_the_shop_then_the_doors()
 	{
 		var run = WonFirstFight(3);
-		var hp = run.Hp;
 		var offer = run.Offers[0];
 
 		run.Choose(0);
+		Assert.Equal(RunStatus.Shop, run.Status);
+		run.Leave();
 
 		Assert.Equal((1, RunStatus.Path), (run.FightIndex, run.Status));
 		run.ChooseDoor(0);
 		Assert.Equal(RunStatus.Fighting, run.Status);
 		Assert.Contains(run.Fight.Bar, s => s.Id == offer.Id);
-		Assert.Equal(hp, run.Fight.Hp);
 	}
 
 	[Fact]
-	public void The_next_fight_is_picked_among_the_doors_and_its_tableau_sets_the_reward()
+	public void A_spell_taken_with_a_full_bar_replaces_the_one_named()
 	{
-		var run = WonFirstFight(6);
-		Assert.Equal("spell", run.RewardKind);
+		var run = WonFirstFight(3);
+		foreach (var id in new[] { "estoc", "poussee" })
+			run.Grant(id);
+		Assert.Equal(Shipped.Rules.MaxSpells, run.Bar.Count);
+		var offer = run.Offers.First(o => run.Bar.All(s => s.Id != o.Id));
+		var index = run.Offers.ToList().IndexOf(offer);
+
+		Assert.True(run.NeedsReplace(offer));
+		Assert.Throws<InvalidOperationException>(() => run.Choose(index));
+		run.Choose(index, replace: 1);
+
+		Assert.Equal(offer.Id, run.Bar[1].Id);
+		Assert.Equal(Shipped.Rules.MaxSpells, run.Bar.Count);
+	}
+
+	[Fact]
+	public void Buying_spends_gold_and_empties_the_card()
+	{
+		var run = InShop(4);
+		var index = Enumerable.Range(0, run.Cards.Count).First(run.CanBuy);
+		var (gold, price) = (run.Gold, run.Cards[index]!.Price);
+
+		run.Buy(index);
+
+		Assert.Equal(gold - price, run.Gold);
+		Assert.Null(run.Cards[index]);
+	}
+
+	[Fact]
+	public void Each_reroll_of_a_visit_costs_more()
+	{
+		var run = InShop(6);
+		var (gold, first) = (run.Gold, run.RerollCost);
+
+		run.Reroll();
+		var second = run.RerollCost;
+		run.Reroll();
+
+		Assert.Equal(first + Shipped.Shop.RerollStep, second);
+		Assert.Equal(gold - first - second, run.Gold);
+	}
+
+	[Fact]
+	public void A_pack_is_bought_then_opened_one_of_its_offers_or_none()
+	{
+		var run = InShop(7);
+		run.TakePactIfGold();
+		while (!run.CanOpenPack && run.CanReroll)
+			run.Reroll();
+		if (!run.CanOpenPack)
+			return;
+		var pack = run.Pack!;
+
+		run.OpenPack();
+
+		Assert.Equal(RunStatus.Pack, run.Status);
+		Assert.InRange(run.Offers.Count, 1, pack.Size);
+		Assert.All(run.Offers, o => Assert.True(pack.Zone == "" || o.Zones.Contains(pack.Zone)));
+		run.Skip();
+		Assert.Equal(RunStatus.Shop, run.Status);
+		Assert.Null(run.Pack);
+	}
+
+	[Fact]
+	public void A_pact_pays_its_cost_for_its_gain_and_can_be_left()
+	{
+		for (ulong seed = 1; seed < 30; seed++)
+		{
+			var run = InShop(seed);
+			if (run.Pact is not { } pact || !run.CanTakePact)
+				continue;
+			var (hp, max, gold) = (run.Hp, run.MaxHp, run.Gold);
+
+			run.TakePact();
+
+			Assert.Equal(Math.Min(hp - pact.Hp, max - pact.MaxHp), run.Hp);
+			Assert.Equal(max - pact.MaxHp, run.MaxHp);
+			Assert.Equal(gold + pact.Gold, run.Gold);
+			Assert.Null(run.Pact);
+			return;
+		}
+		Assert.Fail("no pact offered in 30 seeds");
+	}
+
+	[Fact]
+	public void Resting_costs_gold_and_heals_once_a_visit()
+	{
+		var run = InShop(8);
+		run.TakePactIfGold();
+		if (!run.CanRest)
+			return;
+		var (hp, gold) = (run.Hp, run.Gold);
+
 		run.Rest();
 
-		Assert.Equal(["f2", "f2b"], run.Doors.Select(d => d.Id));
-		run.ChooseDoor(1);
-
-		Assert.Equal("f2b", run.Fight.Tableau.Id);
-		FightBot.Play(run.Fight);
-		run.FinishFight();
-		Assert.Equal("upgrade", run.RewardKind);
+		Assert.Equal(Math.Min(run.MaxHp, hp + Shipped.Shop.RestHeal), run.Hp);
+		Assert.Equal(gold - Shipped.Shop.RestPrice, run.Gold);
+		Assert.False(run.CanRest);
 	}
 
 	[Fact]
 	public void An_upgrade_improves_the_spell_in_its_slot()
 	{
 		var run = WonFirstFight(7);
-		run.Rest();
-		run.ChooseDoor(1);
+		run.Skip();
+		run.Leave();
+		run.ChooseDoor(run.Doors.ToList().FindIndex(d => d.Reward == "upgrade"));
 		FightBot.Play(run.Fight);
 		run.FinishFight();
+		Assert.Equal("upgrade", run.RewardKind);
 		var upgrade = run.Offers[0].Upgrade!;
 		var before = run.Bar[upgrade.Slot];
 
@@ -107,31 +217,15 @@ public class RunTests
 
 		Assert.Equal(Run.Upgraded(before, upgrade), run.Bar[upgrade.Slot]);
 		Assert.NotEqual(before, run.Bar[upgrade.Slot]);
-		Assert.Equal(2, run.Bar.Count);
 	}
+}
 
-	[Fact]
-	public void Rerolling_costs_hp_and_draws_new_offers_of_the_same_kind()
+static class RunTestExtensions
+{
+	/// <summary>Takes the pact when it gives gold, so a test has some to spend.</summary>
+	public static void TakePactIfGold(this Run run)
 	{
-		var run = WonFirstFight(8);
-		var hp = run.Hp;
-
-		run.Reroll();
-
-		Assert.Equal(hp - Shipped.Rules.RerollHp, run.Hp);
-		Assert.Equal(3, run.Offers.Count);
-		Assert.All(run.Offers, o => Assert.NotNull(o.Spell));
-	}
-
-	[Fact]
-	public void Resting_heals_instead()
-	{
-		var run = WonFirstFight(4);
-		var hp = run.Hp;
-
-		run.Rest();
-
-		Assert.Equal(Math.Min(run.MaxHp, hp + Shipped.Rules.RestHeal), run.Hp);
-		Assert.Equal(2, run.Bar.Count);
+		if (run.CanTakePact && run.Pact!.Gold > 0)
+			run.TakePact();
 	}
 }

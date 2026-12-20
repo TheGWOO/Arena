@@ -1,0 +1,32 @@
+{
+  "gold_start": 4,
+  "gold_per_fight": 5,
+  "gold_clean": 3,
+  "spell_price": 4,
+  "relic_price": 6,
+  "rare_price": 10,
+  "reroll_price": 1,
+  "reroll_step": 1,
+  "rest_price": 3,
+  "rest_heal": 15,
+  "cards": 3,
+  "packs": [
+    { "id": "sorts", "name": "Paquet de sorts", "price": 3, "kind": "spell", "size": 3 },
+    { "id": "reliques", "name": "Paquet de reliques", "price": 5, "kind": "relic", "size": 3 },
+    { "id": "rare", "name": "Paquet rare", "price": 9, "kind": "relic", "rare": true, "size": 2 },
+    { "id": "choc", "name": "Paquet Choc", "price": 6, "zone": "choc", "size": 3 },
+    { "id": "ombre", "name": "Paquet Ombre", "price": 6, "zone": "ombre", "size": 3 },
+    { "id": "rafale", "name": "Paquet Rafale", "price": 6, "zone": "rafale", "size": 3 },
+    { "id": "artificier", "name": "Paquet Artificier", "price": 6, "zone": "artificier", "size": 3 },
+    { "id": "geomancien", "name": "Paquet Géomancien", "price": 6, "zone": "geomancien", "size": 3 },
+    { "id": "tireur", "name": "Paquet Tireur", "price": 6, "zone": "tireur", "size": 3 },
+    { "id": "sang", "name": "Paquet Sang", "price": 6, "zone": "sang", "size": 3 }
+  ],
+  "pacts": [
+    { "id": "saignee", "name": "Saignée", "hp": 10, "gold": 5 },
+    { "id": "pacte_or", "name": "Pacte d'or", "max_hp": 6, "gold": 8 },
+    { "id": "savoir", "name": "Pacte du savoir", "max_hp": 6, "gain": "upgrade" },
+    { "id": "marche_noir", "name": "Marché noir", "hp": 15, "gain": "relic" },
+    { "id": "fardeau", "name": "Fardeau", "enemy_hp": 30, "gold": 7 }
+  ]
+}

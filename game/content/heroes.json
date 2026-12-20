@@ -1,5 +1,5 @@
 {
   "heroes": [
-    { "id": "bretteur", "name": "Bretteur", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["frappe", "javelot"] }
+    { "id": "bretteur", "name": "Bretteur", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille", "bourrade", "javelot"] }
   ]
 }

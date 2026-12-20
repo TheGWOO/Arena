@@ -1,47 +1,75 @@
 {
   "spells": [
     {
-      "id": "frappe", "name": "Frappe", "cost": 2, "uses": 2, "shape": "melee", "base": 12, "zones": ["force"],
-      "text": "Frappe une case à côté. Deux fois par tour."
+      "id": "entaille", "name": "Entaille", "cost": 2, "uses": 0, "base": 8, "zones": ["rafale", "ombre"],
+      "text": "Frappe une cible."
     },
     {
-      "id": "javelot", "name": "Javelot", "cost": 3, "shape": "ranged", "range": [2, 4], "base": 14, "zones": ["force"],
-      "text": "Frappe à 2–4 cases, en vue."
+      "id": "bourrade", "name": "Bourrade", "cost": 1, "base": 4, "effect": "push", "amount": 1, "turns": true,
+      "zones": ["choc", "ombre"], "text": "Repousse de 1 et retourne la cible : son dos te fait face."
     },
     {
-      "id": "poussee", "name": "Poussée", "cost": 2, "shape": "melee", "base": 6, "effect": "push", "amount": 2,
-      "zones": ["choc"], "text": "Frappe et repousse de 2."
+      "id": "javelot", "name": "Javelot", "cost": 3, "uses": 2, "range": [2, 5], "base": 12, "zones": ["tireur"],
+      "text": "Frappe une cible."
     },
     {
-      "id": "grappin", "name": "Grappin", "cost": 2, "shape": "ranged", "range": [2, 4], "aligned": true,
-      "effect": "pull", "amount": 3, "zones": ["choc", "ombre"], "text": "Attire de 3, en ligne."
+      "id": "estoc", "name": "Estoc", "cost": 1, "uses": 0, "base": 4, "zones": ["rafale"],
+      "text": "Frappe une cible."
     },
     {
-      "id": "ombre", "name": "Pas de l'ombre", "cost": 2, "shape": "ranged", "range": [1, 3], "line_of_sight": false,
-      "effect": "teleport", "zones": ["ombre"], "text": "Téléporte à 1–3 cases."
+      "id": "poussee", "name": "Poussée", "cost": 2, "base": 6, "effect": "push", "amount": 2, "zones": ["choc"],
+      "text": "Repousse de 2."
     },
     {
-      "id": "echange", "name": "Transposition", "cost": 1, "shape": "ranged", "range": [1, 4], "line_of_sight": false,
-      "effect": "swap", "zones": ["ombre", "choc"], "text": "Échange ta place avec une unité."
+      "id": "grappin", "name": "Grappin", "cost": 2, "range": [2, 4], "pattern": "line", "effect": "pull", "amount": 3,
+      "zones": ["choc", "ombre"], "text": "Attire de 3."
     },
     {
-      "id": "bombe", "name": "Bombe", "cost": 2, "shape": "ranged", "range": [1, 3], "effect": "place_bomb",
-      "zones": ["terrain"], "text": "Pose une bombe : elle explose si on la frappe ou la heurte, sinon à la fin du tour ennemi."
+      "id": "onde", "name": "Onde", "cost": 3, "range": [1, 3], "pattern": "line", "area": "cross", "base": 6,
+      "effect": "push", "amount": 1, "zones": ["choc", "geomancien"], "text": "Repousse de 1 depuis le centre."
     },
     {
-      "id": "rempart", "name": "Rempart", "cost": 1, "shape": "ranged", "range": [1, 2], "effect": "place_rock",
-      "zones": ["terrain", "choc"], "text": "Pose un rocher : il bloque passage et vue."
+      "id": "ombre", "name": "Pas de l'ombre", "cost": 2, "range": [1, 3], "line_of_sight": false, "effect": "teleport",
+      "zones": ["ombre"], "text": "Te téléporte."
     },
     {
-      "id": "percee", "name": "Percée", "cost": 3, "shape": "line", "range": [1, 3], "base": 14, "zones": ["force"],
-      "text": "Frappe toute une ligne de 3."
+      "id": "echange", "name": "Transposition", "cost": 1, "range": [1, 4], "line_of_sight": false, "effect": "swap",
+      "zones": ["ombre", "choc"], "text": "Échange ta place avec une unité : tu finis dans son dos."
     },
     {
-      "id": "tourbillon", "name": "Tourbillon", "cost": 3, "shape": "around", "base": 10, "zones": ["force", "terrain"],
-      "text": "Frappe les 8 cases autour de toi."
+      "id": "feinte", "name": "Feinte", "cost": 1, "uses": 2, "range": [1, 3], "turns": true, "zones": ["ombre"],
+      "text": "Retourne la cible : son dos te fait face."
     },
     {
-      "id": "saignee", "name": "Saignée", "cost": 0, "shape": "self", "effect": "bleed", "amount": 6, "zones": ["sang"],
+      "id": "bombe", "name": "Bombe", "cost": 2, "range": [1, 3], "effect": "place_bomb", "zones": ["artificier"],
+      "text": "Pose une bombe : elle saute si on la frappe ou la heurte, sinon à la fin de ton tour."
+    },
+    {
+      "id": "rempart", "name": "Rempart", "cost": 1, "range": [1, 2], "effect": "place_rock", "zones": ["geomancien", "choc"],
+      "text": "Pose un rocher : il bloque passage et vue."
+    },
+    {
+      "id": "tourbillon", "name": "Tourbillon", "cost": 3, "range": [0, 0], "area": "circle", "base": 9,
+      "zones": ["geomancien", "rafale"], "text": "Frappe les 8 cases autour de toi."
+    },
+    {
+      "id": "fracas", "name": "Fracas", "cost": 3, "range": [2, 4], "area": "circle", "base": 7, "zones": ["geomancien"],
+      "text": "Frappe la zone, même vide."
+    },
+    {
+      "id": "percee", "name": "Percée", "cost": 3, "range": [1, 3], "pattern": "line", "line_of_sight": false, "area": "line",
+      "base": 12, "zones": ["tireur", "choc"], "text": "Frappe toute une ligne de 3."
+    },
+    {
+      "id": "carreau", "name": "Carreau", "cost": 2, "uses": 2, "range": [1, 4], "pattern": "diagonal", "base": 9,
+      "zones": ["tireur"], "text": "Frappe une cible."
+    },
+    {
+      "id": "mortier", "name": "Mortier", "cost": 4, "range": [3, 6], "line_of_sight": false, "area": "cross", "base": 10,
+      "zones": ["tireur", "artificier"], "text": "Frappe la zone, même vide."
+    },
+    {
+      "id": "saignee", "name": "Saignée", "cost": 0, "range": [0, 0], "effect": "bleed", "amount": 6, "zones": ["sang"],
       "text": "Paie 6 PV, gagne 2 PA."
     }
   ]

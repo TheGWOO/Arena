@@ -21,7 +21,7 @@ sealed partial class Hud : Control
 
 	public FightScreen Screen { get => s; set => s = value; }
 
-	Label combat = null!, heroName = null!, hpValue = null!, turn = null!;
+	Label combat = null!, heroName = null!, hpValue = null!, turn = null!, turnLabel = null!, gold = null!;
 	Label spellName = null!, figure = null!, baseValue = null!, multValue = null!, total = null!, incoming = null!;
 	Pips floorPips = null!, ap = null!, mp = null!;
 	HpBar hp = null!, pool = null!;
@@ -53,6 +53,8 @@ sealed partial class Hud : Control
 		mp = GetNode<Pips>("%MpPips");
 		spells = GetNode<VBoxContainer>("%Spells");
 		turn = GetNode<Label>("%Turn");
+		turnLabel = GetNode<Label>("%TurnLabel");
+		gold = GetNode<Label>("%Gold");
 		run = GetNode<Button>("%RunButton");
 		spellName = GetNode<Label>("%SpellName");
 		figure = GetNode<Label>("%Figure");
@@ -124,13 +126,17 @@ sealed partial class Hud : Control
 		Meter(f);
 		Queue();
 
-		turn.Text = f.Turn.ToString();
+		turn.Text = f.Fury > 0 ? f.Turn.ToString() : $"{f.Turn}/{f.Par}";
+		turn.Modulate = f.Fury > 0 ? Ui.Red : Colors.White;
+		turnLabel.Text = f.Fury > 0 ? $"Fureur {f.Fury}" : "Tour";
+		turnLabel.Modulate = f.Fury > 0 ? Ui.Red : Colors.White;
+		gold.Text = s.Run.Gold.ToString();
 		var playing = f.Status == FightStatus.Playing;
 		end.Disabled = s.Busy;
 		end.Disabled = s.Busy || s.RewardOpen;
 		end.Text = playing ? "Fin du tour" : s.Run.Status switch
 		{
-			Arena.Core.Runs.RunStatus.Reward => "Récompense",
+			Arena.Core.Runs.RunStatus.Reward => "Butin",
 			Arena.Core.Runs.RunStatus.Path => "Combat suivant",
 			_ => "Nouvelle partie",
 		};
@@ -166,9 +172,10 @@ sealed partial class Hud : Control
 	}
 
 	/// <summary>
-	/// The meter. Before a cast it previews the spell in hand: its Base, the Mult its figures will reach, and a "?"
-	/// where the total will be, since damage is only discovered by casting. During the cast it follows each hit: the
-	/// Mult climbs as figures form, and the total swells, bumping on every hit, then stamps gold when the chain ends.
+	/// The turn's meter. Between casts it shows the spell in hand (its Base, the Mult its first hit will have) and the
+	/// turn's total so far, or a "?" before the first hit. During a cast it follows each hit: the Mult climbs as dos,
+	/// collisions and explosions form and stays up for the rest of the turn, the total swells, bumping on every hit,
+	/// and it stamps gold when the turn ends.
 	/// </summary>
 	void Meter(Fight f)
 	{
@@ -178,35 +185,29 @@ sealed partial class Hud : Control
 		{
 			var spell = s.Selected is { } slot ? f.Bar[slot] : null;
 			var strikes = spell is { Base: > 0 };
-			spellName.Text = spell?.Name ?? "";
+			spellName.Text = spell?.Name ?? (f.TurnMult > 1 ? "Mult du tour" : "");
 			figure.Text = s.PreviewFigure ?? "";
 			figure.Modulate = s.PreviewFigure?.StartsWith("Bloqu") == true ? Ui.Dim : Ui.Gold;
 			baseValue.Text = !strikes ? "" : Ui.Number(s.Preview?.Base ?? spell!.Base);
-			multValue.Text = !strikes ? "" : Ui.Number(s.Preview?.FirstMult ?? 1);
-			total.Text = "?";
-			total.AddThemeFontSizeOverride("font_size", 30);
-			total.Modulate = spell is null ? Ui.Line : Ui.Line2;
+			multValue.Text = !strikes && f.TurnMult <= 1 ? "" : Ui.Number(s.Preview?.FirstMult ?? f.TurnMult);
+			var sofar = f.TurnTotal > 0;
+			total.Text = sofar ? Ui.Number(f.TurnTotal) : "?";
+			total.AddThemeFontSizeOverride("font_size", total.Text.Length <= 4 ? 30 : 20);
+			total.Modulate = sofar ? Ui.Text : spell is null ? Ui.Line : Ui.Line2;
 			total.Scale = Vector2.One;
 			total.Rotation = 0;
 			Rim(totalBox, Ui.Line);
 			multBox.Scale = Vector2.One;
-			equals.Text = "=";
-			baseBox.Modulate = multBox.Modulate = new Color(1, 1, 1, spell is null ? 0.3f : 1);
+			equals.Text = sofar ? "+" : "=";
+			baseBox.Modulate = new Color(1, 1, 1, strikes ? 1 : 0.3f);
+			multBox.Modulate = new Color(1, 1, 1, strikes || f.TurnMult > 1 ? 1 : 0.3f);
 			return;
 		}
 		baseBox.Modulate = multBox.Modulate = Colors.White;
-		spellName.Text = s.MeterSpell?.Name ?? "";
-		if (m.Chain == 0 && s.MeterSpell is { Base: 0 })
-		{
-			// A spell that strikes nothing (a teleport, a wall): no numbers to show.
-			baseValue.Text = multValue.Text = total.Text = figure.Text = "";
-			Rim(totalBox, Ui.Line);
-			return;
-		}
-
-		figure.Text = m.Chain > 1 ? $"Chaîne ×{m.Chain}" : "";
-		figure.Modulate = m.Chain > 2 ? Ui.Gold : Ui.Text;
-		baseValue.Text = Ui.Number(m.Base);
+		spellName.Text = m.Done ? "Le tour" : s.MeterSpell?.Name ?? "";
+		figure.Text = m.Label;
+		figure.Modulate = Ui.Gold;
+		baseValue.Text = m.Base > 0 ? Ui.Number(m.Base) : "";
 		multValue.Text = Ui.Number(m.Mult);
 		equals.Text = m.Cast > m.Base * m.Mult ? "+" : "=";
 		var multAge = now - m.Mt;
@@ -214,7 +215,7 @@ sealed partial class Hud : Control
 		multBox.Scale = Vector2.One * (multAge is >= 0 and < 200 ? 1 + 0.3f * (float)(1 - multAge / 200) : 1);
 
 		var v = (long)MathF.Round(m.Shown);
-		var text = Ui.Number(v);
+		var text = m.Cast > 0 || m.Done ? Ui.Number(v) : "?";
 		total.Text = text;
 		total.AddThemeFontSizeOverride("font_size", text.Length <= 4 ? 30 : 20);
 		var a = now - m.Ft;
@@ -253,7 +254,11 @@ sealed partial class Hud : Control
 			rows.RemoveAt(rows.Count - 1);
 		}
 		for (var i = 0; i < foes.Count; i++)
-			rows[i].Show(foes[i].View, foes[i].Damage, s.ShowDanger && foes[i].Threat, s.HoveredUnit == foes[i].View.Id);
+		{
+			var v = foes[i].View;
+			var health = v.IsHero ? s.HeroHpShown / Math.Max(1, s.Fight.MaxHp) : v.Max <= 0 ? 0 : Math.Max(0, v.Hpd) / v.Max;
+			rows[i].Show(v, health, foes[i].Damage, s.ShowDanger && foes[i].Threat, s.HoveredUnit == v.Id);
+		}
 
 		var hurt = s.ShowDanger ? s.IncomingDamage : 0;
 		incoming.Text = hurt > 0 ? hurt.ToString() : "À l'abri";

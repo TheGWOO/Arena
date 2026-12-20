@@ -22,21 +22,29 @@ prototype default and may change with it.
 | Facing | orientation | The direction a unit faces; its back side is the « from behind » side. |
 | Hit | coup | One damage instance; it scores Base × Mult. |
 | Base, Mult | base, mult | The two halves of a hit's score, as in Balatro. |
-| Placement multiplier | multiplicateur de placement | What placement adds to Mult: from behind, aligned, chain; plus the impact hit. |
+| Placement multiplier | multiplicateur de placement | What placement adds to Mult: from behind, collisions, explosions. |
+| Turn Mult | Mult du tour | The Mult every hit of a turn shares: ×1 at its start, +1 for each *dos*, collision or explosion, back to ×1 when the turn ends. Decided. |
+| Turn *(proposed)* | tourner | A verb: the target pivots so its back faces the hero. |
+| Pattern, aim, area *(proposed)* | portée en ligne / diagonale, cible, zone | A spell's layers: which cells of its range it can target, what must stand there, and what it covers. |
+| Par, fury *(proposed)* | par, fureur | A fight's turns before enemies grow: past par, each turn they take +1 step and deal +50 %. |
+| Record *(proposed)* | record | The run's best turn total. |
 | Impact *(proposed)* | impact | The hit a push deals when stopped by a wall, an obstacle or another target. |
 | Threshold | seuil | The score a round requires. |
 | Hearts *(proposed)* | cœurs (PV) | The hero's margin of error across rounds. |
 | Relic | relique | A passive modifier that bends a rule; bought in the shop, held in limited slots. |
-| Shop | boutique | Between rounds: spells, relics and services for gold. |
+| Shop | boutique | Between fights: cards, a pack, a pact, rest and rerolls, for gold. |
 | Fight *(proposed)* | combat | One board to clear: every enemy down. Replaces the round in P1. |
 | Danger *(proposed)* | danger | What a cell would cost the hero in PV if the turn ended there; shown in red. |
 | Reach *(proposed)* | portée | The cells from which one enemy could strike the hero next phase. |
 | Object *(proposed)* | objet | A unit that doesn't act and doesn't count for victory: the barrel, the bomb. |
 | Rune *(proposed)* | rune | A mark on a cell that strikes the first enemy entering it, then vanishes. |
-| Zone *(proposed)* | zone | A direction of build (Force, Choc, Ombre, Terrain, Sang): a tag on spells and relics, not a box. |
-| Offer *(proposed)* | récompense | After a fight won: 1 of 3 spells, relics or upgrades, a reroll for PV, or rest. |
+| Archetype *(proposed)* | archétype | A direction of build (Choc, Ombre, Rafale, Artificier, Géomancien, Tireur, Sang): a tag on spells and relics, not a box. Called zone in the code. |
+| Loot *(proposed)* | butin | After a fight won: 1 of 3 spells, relics or upgrades, free, or skip. |
+| Gold *(proposed)* | or | Earned by winning (more without damage), spent in the shop. |
+| Pack *(proposed)* | paquet | A shop item: pick 1 of 2–3 offers of one kind or one archetype. |
+| Pact *(proposed)* | pacte | A shop item, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade. |
 | Door *(proposed)* | porte | One of the fights offered for the next step of a run, with its enemies and its reward. |
 | Upgrade *(proposed)* | amélioration | A reward that improves a spell held: +Base, −1 PA, +1 use, +1 range or +1 push. |
-| Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the enemy phase. |
+| Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the hero's turn. |
 | Keyword *(proposed)* | mot-clé | A word naming a rule, explained under any tooltip that uses it. |
 | Class | classe | The run's hero type: starting deck and passive (Bretteur, Archer, Géomancien, Invocateur, Horloger). |

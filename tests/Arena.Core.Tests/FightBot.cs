@@ -4,96 +4,126 @@ using Arena.Core.Grid;
 namespace Arena.Core.Tests;
 
 /// <summary>
-/// A simulated player for tuning fights: each step it moves and casts whatever removes the most enemy HP (looking one
-/// cast ahead after a cast that deals nothing, such as a teleport), then ends its turn on the reachable cell where
-/// the enemies hurt it least. Not a good player: a floor that a human should beat.
+/// A simulated player for tuning fights. Each turn it plans: a beam over sequences of (walk, cast), each scored by the
+/// enemy HP it removes and the kills, minus what ending the turn would cost (walking to the safest reachable cell).
+/// It sees combos within a turn (a push that turns a back, then strikes in the turn's Mult) but not across turns. Not
+/// a great player: a floor that a human should beat.
 /// </summary>
 static class FightBot
 {
 	public sealed record Result(FightStatus Status, int Turns, int HpLost, long BestCast);
 
+	/// <summary>A plan for the turn: the fight after it, the steps to replay on the real fight, and the script.</summary>
+	sealed record Plan(Fight Fight, List<Action<Fight>> Steps, List<string> Script, double Value);
+
 	/// <param name="script">Receives the bot's play as steps of the game's <c>--play</c> option, to watch it on screen.</param>
-	public static Result Play(Fight fight, int maxTurns = 15, List<string>? script = null)
+	public static Result Play(Fight fight, int maxTurns = 15, List<string>? script = null, int width = 14, int depth = 5)
 	{
 		var startHp = fight.Hp;
-		long best = 0;
 		while (fight.Status == FightStatus.Playing && fight.Turn <= maxTurns)
 		{
-			while (BestOption(fight, lookahead: true) is { Score: > 0 } option)
-			{
-				if (option.Move is { } cell)
-				{
-					fight.Move(cell);
-					script?.Add($"cell:{cell.X},{cell.Y};idle");
-				}
-				script?.Add($"key:{option.Slot + 1};cell:{option.Target.X},{option.Target.Y};idle");
-				var events = fight.Cast(option.Slot, option.Target);
-				best = Math.Max(best, events.OfType<Hit>().LastOrDefault()?.CastTotal ?? 0);
-				if (fight.Status != FightStatus.Playing)
-					break;
-			}
-			if (fight.Status != FightStatus.Playing)
-				break;
-			if (SafestCell(fight) is { } safe)
-			{
-				fight.Move(safe);
-				script?.Add($"cell:{safe.X},{safe.Y};idle");
-			}
-			fight.EndTurn();
-			script?.Add("keyname:Space;idle");
+			var plan = BestTurn(fight, width, depth);
+			script?.AddRange(plan.Script);
+			foreach (var step in plan.Steps)
+				step(fight);
 		}
-		return new Result(fight.Status, fight.Turn, startHp - fight.Hp, best);
+		return new Result(fight.Status, fight.Turn, startHp - fight.Hp, fight.BestTurn);
 	}
 
-	sealed record Option(Cell? Move, int Slot, Cell Target, double Score);
-
-	static Option? BestOption(Fight fight, bool lookahead)
+	static Plan BestTurn(Fight start, int width, int depth)
 	{
-		Option? best = null;
-		var cells = lookahead ? fight.ReachableCells().Keys.Select(c => (Cell?)c).Prepend(null) : [null];
-		foreach (var move in cells)
+		var layer = new List<Plan> { new(start.Clone(), [], [], 0) };
+		Plan? best = null;
+		for (var d = 0; d <= depth && layer.Count > 0; d++)
 		{
-			var moved = fight.Clone();
-			if (move is { } cell)
-				moved.Move(cell);
+			var children = new Dictionary<string, Plan>();
+			foreach (var p in layer)
+			{
+				var end = Close(start, p);
+				if (best is null || end.Value > best.Value)
+					best = end;
+				if (d == depth || p.Fight.Status != FightStatus.Playing)
+					continue;
+				foreach (var child in Casts(start, p))
+					children.TryAdd(Key(child.Fight), child);
+			}
+			layer = children.Values.OrderByDescending(p => p.Value).Take(width).ToList();
+		}
+		return best!;
+	}
+
+	/// <summary>Ends the turn on the reachable cell where the enemies hurt least (ties: nearest an enemy).</summary>
+	static Plan Close(Fight start, Plan p)
+	{
+		var f = p.Fight;
+		if (f.Status != FightStatus.Playing)
+			return p;
+		Cell? best = null;
+		var bestKey = (f.Danger(f.Hero), Nearest(f, f.Hero));
+		foreach (var cell in f.ReachableCells().Keys)
+		{
+			var key = (f.Danger(cell), Nearest(f, cell));
+			if (key.CompareTo(bestKey) < 0)
+				(best, bestKey) = (cell, key);
+		}
+		var after = f.Clone();
+		var script = new List<string>(p.Script);
+		var steps = new List<Action<Fight>>(p.Steps);
+		if (best is { } c)
+		{
+			after.Move(c);
+			steps.Add(x => x.Move(c));
+			script.Add($"cell:{c.X},{c.Y};idle");
+		}
+		after.EndTurn();
+		steps.Add(x => x.EndTurn());
+		script.Add("keyname:Space;idle");
+		return new Plan(after, steps, script, Value(start, after));
+	}
+
+	static IEnumerable<Plan> Casts(Fight start, Plan p)
+	{
+		var f = p.Fight;
+		foreach (var move in f.ReachableCells().Keys.Select(c => (Cell?)c).Prepend(null))
+		{
+			var moved = f.Clone();
+			if (move is { } m)
+				moved.Move(m);
 			for (var slot = 0; slot < moved.Bar.Count; slot++)
 			{
 				foreach (var target in moved.CastTargets(slot))
 				{
 					var after = moved.Clone();
-					after.Cast(slot, target);
-					var score = Value(fight, after);
-					// A cast that deals nothing (teleport, place, pull) is worth what it sets up, from where it leaves us.
-					if (lookahead && move is null && score <= 0 && after.Status == FightStatus.Playing)
-						score = 0.9 * (BestOption(after, lookahead: false)?.Score ?? 0);
-					if (best is null || score > best.Score)
-						best = new Option(move, slot, target, score);
+					var events = after.Cast(slot, target);
+					if (!events.Any(e => e is Hit or UnitMoved or UnitTurned or Placed or HeroMoved or Gained))
+						continue;
+					var script = new List<string>(p.Script);
+					var steps = new List<Action<Fight>>(p.Steps);
+					if (move is { } c)
+					{
+						script.Add($"cell:{c.X},{c.Y};idle");
+						steps.Add(x => x.Move(c));
+					}
+					var (s, t) = (slot, target);
+					steps.Add(x => x.Cast(s, t));
+					script.Add($"key:{slot + 1};cell:{target.X},{target.Y};idle");
+					// A setup (a turn, a placed bomb, a higher Mult) is worth a little before it pays.
+					var value = Value(start, after) + 2.0 * (after.TurnMult - 1) + 0.5 * after.ActionPoints;
+					yield return new Plan(after, steps, script, value);
 				}
 			}
 		}
-		return best;
 	}
 
 	static long EnemyHp(Fight f) => f.Enemies.Sum(u => u.Hp);
 
 	static double Value(Fight before, Fight after) =>
-		after.Status == FightStatus.Won ? 1e12
+		after.Status == FightStatus.Won ? 1e12 - 15.0 * (before.Hp - after.Hp)
 		: after.Status == FightStatus.Lost ? -1e12
 		: EnemyHp(before) - EnemyHp(after) + 40.0 * (before.Enemies.Count() - after.Enemies.Count()) - 15.0 * (before.Hp - after.Hp);
 
-	/// <summary>The reachable cell (or staying) where ending the turn costs least; ties go to the cell nearest an enemy.</summary>
-	static Cell? SafestCell(Fight fight)
-	{
-		Cell? best = null;
-		var bestKey = (fight.Danger(fight.Hero), Nearest(fight, fight.Hero));
-		foreach (var cell in fight.ReachableCells().Keys)
-		{
-			var key = (fight.Danger(cell), Nearest(fight, cell));
-			if (key.CompareTo(bestKey) < 0)
-				(best, bestKey) = (cell, key);
-		}
-		return best;
-	}
-
 	static int Nearest(Fight fight, Cell c) => fight.Enemies.Select(u => u.Cell.Manhattan(c)).DefaultIfEmpty(0).Min();
+
+	static string Key(Fight f) =>
+		$"{f.Hero}|{f.ActionPoints}|{f.MovementPoints}|{f.Hp}|{f.TurnMult}|{string.Join(";", f.Units.Select(u => $"{u.Id}{u.Cell}{u.Hp}{u.Facing}"))}|{f.Rocks.Count}|{f.Runes.Count}";
 }

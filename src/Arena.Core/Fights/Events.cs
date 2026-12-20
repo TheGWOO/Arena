@@ -13,7 +13,8 @@ public sealed record SpellCast(int Slot, SpellDef Spell, Cell Target, Direction 
 
 /// <summary>
 /// One damage instance. <see cref="Mult"/> is the Mult it used; <see cref="Figures"/> the figures it formed;
-/// <see cref="CastTotal"/> the running total of the action that caused it (a cast, or one enemy's turn).
+/// <see cref="Total"/> the running total: the turn's, in the hero's turn (<see cref="HeroTurn"/>), else the enemy
+/// phase's.
 /// </summary>
 public sealed record Hit(
 	int UnitId,
@@ -25,7 +26,14 @@ public sealed record Hit(
 	IReadOnlyList<Figure> Figures,
 	bool Blocked,
 	long HpLeft,
-	long CastTotal) : FightEvent;
+	long Total,
+	bool HeroTurn) : FightEvent;
+
+/// <summary>A figure (or a modifier, <see cref="Figure.Modifier"/>) raised the running Mult by <see cref="By"/>, to <see cref="Mult"/>.</summary>
+public sealed record MultRaised(long Mult, long By, Figure Source) : FightEvent;
+
+/// <summary>The hero's turn is over: its total and the Mult it reached (after the fuses' explosions).</summary>
+public sealed record TurnEnded(long Total, long Mult) : FightEvent;
 
 /// <summary>A unit moved: walking, pushed or pulled (<see cref="Pushed"/>), or swapped (<see cref="Swapped"/>).</summary>
 public sealed record UnitMoved(int UnitId, Cell From, Cell To, bool Pushed, bool Swapped = false) : FightEvent;
@@ -44,7 +52,7 @@ public sealed record Placed(Cell Cell, string What, int? UnitId = null) : FightE
 
 public sealed record RuneTriggered(Cell Cell) : FightEvent;
 
-/// <summary>The hero gained AP or MP from a rule (<c>"ap"</c>, <c>"mp"</c>).</summary>
+/// <summary>The hero gained AP, MP or HP from a rule (<c>"ap"</c>, <c>"mp"</c>, <c>"hp"</c>).</summary>
 public sealed record Gained(string Stat, int Amount) : FightEvent;
 
 /// <summary>The hero paid HP for a spell.</summary>

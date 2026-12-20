@@ -15,6 +15,7 @@ public sealed class GameContent
 	public const string TableauxFile = "tableaux.json";
 	public const string RelicsFile = "relics.json";
 	public const string RunFile = "run.json";
+	public const string ShopFile = "shop.json";
 
 	public const char Floor = '.';
 	public const char Rock = '#';
@@ -27,6 +28,7 @@ public sealed class GameContent
 	public required IReadOnlyList<TableauDef> Tableaux { get; init; }
 	public IReadOnlyDictionary<string, RelicDef> Relics { get; init; } = new Dictionary<string, RelicDef>();
 	public RunDef Run { get; init; } = new([]);
+	public ShopDef Shop { get; init; } = ShopDef.None;
 
 	/// <summary>The kinds of reward a tableau can offer.</summary>
 	public static readonly IReadOnlySet<string> RewardKinds = new HashSet<string> { "spell", "relic", "upgrade" };
@@ -40,13 +42,26 @@ public sealed class GameContent
 	/// <summary>The object a <see cref="SpellEffect.PlaceBomb"/> spell creates.</summary>
 	public const string BombId = "bomb";
 
-	static readonly Dictionary<string, SpellShape> Shapes = new()
+	static readonly Dictionary<string, Pattern> Patterns = new()
 	{
-		["melee"] = SpellShape.Melee,
-		["ranged"] = SpellShape.Ranged,
-		["line"] = SpellShape.Line,
-		["around"] = SpellShape.Around,
-		["self"] = SpellShape.Self,
+		["any"] = Pattern.Any,
+		["line"] = Pattern.Line,
+		["diagonal"] = Pattern.Diagonal,
+	};
+
+	static readonly Dictionary<string, Area> Areas = new()
+	{
+		["cell"] = Area.Cell,
+		["cross"] = Area.Cross,
+		["circle"] = Area.Circle,
+		["line"] = Area.Line,
+	};
+
+	static readonly Dictionary<string, Aim> Aims = new()
+	{
+		["unit"] = Aim.Unit,
+		["cell"] = Aim.Cell,
+		["empty"] = Aim.Empty,
 	};
 
 	static readonly Dictionary<string, SpellEffect> SpellEffects = new()
@@ -79,8 +94,10 @@ public sealed class GameContent
 		["base"] = EffectKind.Base,
 		["mult"] = EffectKind.Mult,
 		["stat"] = EffectKind.Stat,
+		["times"] = EffectKind.Times,
 		["collision_figure"] = EffectKind.CollisionFigure,
 		["runes"] = EffectKind.Runes,
+		["push_turns"] = EffectKind.PushTurns,
 		["on"] = EffectKind.On,
 	};
 
@@ -97,13 +114,18 @@ public sealed class GameContent
 		["mp"] = Stat.MovementPoints,
 		["max_hp"] = Stat.MaxHp,
 		["push"] = Stat.Push,
+		["range"] = Stat.Range,
 	};
 
 	static readonly Dictionary<string, TriggerEvent> Events = new()
 	{
 		["killed"] = TriggerEvent.Killed,
+		["killed_dos"] = TriggerEvent.KilledFromBehind,
 		["teleported"] = TriggerEvent.Teleported,
 		["collided"] = TriggerEvent.Collided,
+		["exploded"] = TriggerEvent.Exploded,
+		["cast"] = TriggerEvent.Cast,
+		["rune"] = TriggerEvent.Rune,
 	};
 
 	static readonly Dictionary<string, TriggerAction> Actions = new()
@@ -112,37 +134,41 @@ public sealed class GameContent
 		["gain_mp"] = TriggerAction.GainMp,
 		["place_rock"] = TriggerAction.PlaceRock,
 		["push_on"] = TriggerAction.PushOn,
+		["add_mult"] = TriggerAction.AddMult,
+		["heal"] = TriggerAction.Heal,
 	};
 
 	/// <summary>The tags a hit can carry; a modifier naming another tag is a content error.</summary>
 	public static readonly IReadOnlySet<string> HitTags = new HashSet<string>
 	{
-		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos",
+		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far",
 	};
 
-	/// <summary>The synergy zones (docs/design/mechanics.md, « The synergy map »).</summary>
-	public static readonly IReadOnlySet<string> Zones = new HashSet<string> { "force", "choc", "ombre", "terrain", "sang" };
+	/// <summary>The archetypes, as zones of the synergy map (docs/design/mechanics.md §8).</summary>
+	public static readonly IReadOnlySet<string> Zones = new HashSet<string>
+	{
+		"choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang",
+	};
 
 	public static GameContent Load(IContentSource source)
 	{
 		var problems = new List<ContentError>();
 
-		var rules = new Rules(7, true, 1, 5, 20, 8, 8, 15, 5, 5);
+		var rules = new Rules(7, 1, 5, 20, 8, 8, 5, 5);
 		if (Root(RulesFile, source, problems) is { } rulesRoot)
 		{
 			var f = new Fields(RulesFile, "rules", rulesRoot, problems);
 			rules = new Rules(
 				GridSize: f.Int("grid_size", 3, 15),
-				ChainMult: f.Bool("chain_mult"),
 				FigureMult: f.Int("figure_mult", 0, 100),
 				CollisionBase: f.Int("collision_base", 0, 10_000),
 				ExplosionBase: f.Int("explosion_base", 0, 10_000),
 				ExplosionHeroDamage: f.Int("explosion_hero_damage", 0, 1000),
 				HealAfterFight: f.Int("heal_after_fight", 0, 1000),
-				RestHeal: f.Int("rest_heal", 0, 1000),
 				MaxSpells: f.Int("max_spells", 1, 8),
 				MaxRelics: f.Int("max_relics", 0, 10),
-				RerollHp: f.Int("reroll_hp", 0, 1000, fallback: 4));
+				Par: f.Int("par", 1, 50, fallback: 4),
+				FuryDamage: f.Int("fury_damage", 0, 1000, fallback: 50));
 			f.RejectUnknown();
 		}
 
@@ -170,6 +196,14 @@ public sealed class GameContent
 			f.RejectUnknown();
 		}
 
+		var shop = ShopDef.None;
+		if (source.Read(ShopFile) is not null && Root(ShopFile, source, problems) is { } shopRoot)
+		{
+			var f = new Fields(ShopFile, "shop", shopRoot, problems);
+			shop = ReadShop(f);
+			f.RejectUnknown();
+		}
+
 		var content = new GameContent
 		{
 			Rules = rules,
@@ -179,6 +213,7 @@ public sealed class GameContent
 			Tableaux = tableaux,
 			Relics = ById(relics, r => r.Id),
 			Run = run,
+			Shop = shop,
 			Problems = problems,
 		};
 		CheckReferences(content, enemies, problems);
@@ -195,31 +230,42 @@ public sealed class GameContent
 
 	static SpellDef ReadSpell(Fields f)
 	{
-		var shape = f.Choice("shape", Shapes) ?? SpellShape.Melee;
 		var (min, max) = f.Range("range", 0, 15, (1, 1));
+		var effect = f.Choice("effect", SpellEffects, SpellEffect.None);
+		var area = f.Choice("area", Areas, Area.Cell);
+		var places = effect is SpellEffect.Teleport or SpellEffect.PlaceRock or SpellEffect.PlaceBomb;
+		var aim = f.Choice("aim", Aims, places ? Aim.Empty : area != Area.Cell || max == 0 ? Aim.Cell : Aim.Unit);
 		var spell = new SpellDef(
 			f.String("id"),
 			f.String("name"),
 			f.Int("cost", 0, 20),
-			f.Int("uses", 1, 5, fallback: 1),
-			shape,
+			f.Int("uses", 0, 5, fallback: 1),
 			min,
 			max,
-			f.Bool("line_of_sight", fallback: shape == SpellShape.Ranged),
-			f.Bool("aligned", fallback: false),
+			f.Choice("pattern", Patterns, Pattern.Any),
+			f.Bool("line_of_sight", fallback: max >= 2),
+			aim,
+			area,
 			f.Int("base", 0, 1_000_000, fallback: 0),
-			f.Choice("effect", SpellEffects, SpellEffect.None),
+			effect,
 			f.Int("amount", 0, 50, fallback: 0),
+			f.Bool("turns", fallback: false),
 			ReadZones(f),
 			f.String("text"));
 		if (spell.Effect is SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed && spell.Amount == 0)
 			f.Error("amount", "push, pull and bleed need an amount");
-		if (spell.Effect is SpellEffect.Pull && !spell.Aligned)
-			f.Error("aligned", "a pull needs an aligned target");
-		if (spell.NeedsEmpty && spell.Shape != SpellShape.Ranged)
-			f.Error("shape", "teleporting and placing aim at a cell: the shape must be ranged");
-		if (shape is SpellShape.Ranged && min < 1)
-			f.Error("range", "a ranged spell's minimum is at least 1");
+		if (spell.Effect is SpellEffect.Pull && spell.Pattern != Pattern.Line)
+			f.Error("pattern", "a pull needs a target in line");
+		if (spell.Area == Area.Line && spell.Pattern != Pattern.Line)
+			f.Error("pattern", "a line area needs a target in line");
+		if (places && (spell.Aim != Aim.Empty || spell.Area != Area.Cell || spell.OnSelf))
+			f.Error("aim", "teleporting and placing aim at one free cell");
+		if (spell.Effect is SpellEffect.Bleed != spell.OnSelf && spell.Area == Area.Cell)
+			f.Error("range", "a bleed, and only a bleed, is cast on the hero alone (range [0, 0])");
+		if (spell.OnSelf && spell.Aim != Aim.Cell)
+			f.Error("aim", "a spell cast on the hero aims at its cell");
+		if (!spell.OnSelf && min < 1)
+			f.Error("range", "a spell cast away from the hero has a minimum of at least 1");
 		return spell;
 	}
 
@@ -270,11 +316,12 @@ public sealed class GameContent
 		f.StringList("layout"),
 		f.Int("hp_percent", 10, 1000, fallback: 100),
 		f.Bool("boss", fallback: false),
-		f.String("reward", required: false));
+		f.String("reward", required: false),
+		f.Int("par", 0, 50, fallback: 0));
 
 	static RelicDef ReadRelic(Fields f)
 	{
-		var relic = new RelicDef(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), []);
+		var relic = new RelicDef(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), [], f.Bool("rare", fallback: false));
 		var effects = new List<RelicEffect>();
 		foreach (var e in f.Objects("effects", required: true))
 		{
@@ -293,12 +340,61 @@ public sealed class GameContent
 			if (kind is EffectKind.Base or EffectKind.Mult or EffectKind.Stat or EffectKind.CollisionFigure or EffectKind.Runes
 				&& effect.Amount == 0)
 				e.Error("amount", "this effect needs a non-zero amount");
+			if (kind is EffectKind.Times && effect.Amount < 2)
+				e.Error("amount", "a ×Mult needs an amount of at least 2");
 			e.RejectUnknown();
 			effects.Add(effect);
 		}
 		if (effects.Count == 0)
 			f.Error("effects", "a relic needs at least one effect");
 		return relic with { Effects = effects };
+	}
+
+	static ShopDef ReadShop(Fields f)
+	{
+		var packs = new List<PackDef>();
+		foreach (var p in f.Objects("packs", required: true))
+		{
+			var kind = p.String("kind", required: false);
+			if (kind == "")
+				kind = "any";
+			if (kind is not ("spell" or "relic" or "any"))
+				p.Error("kind", $"unknown kind '{kind}' (expected spell, relic or any)");
+			var zone = p.String("zone", required: false);
+			if (zone != "" && !Zones.Contains(zone))
+				p.Error("zone", $"unknown zone '{zone}'");
+			packs.Add(new PackDef(p.String("id"), p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Bool("rare", fallback: false)));
+			p.RejectUnknown();
+		}
+		var pacts = new List<PactDef>();
+		foreach (var p in f.Objects("pacts", required: true))
+		{
+			var gain = p.String("gain", required: false);
+			if (gain is not ("" or "relic" or "upgrade"))
+				p.Error("gain", $"unknown gain '{gain}' (expected relic or upgrade)");
+			var pact = new PactDef(p.String("id"), p.String("name"), p.Int("hp", 0, 100, fallback: 0), p.Int("max_hp", 0, 100, fallback: 0),
+				p.Int("enemy_hp", 0, 500, fallback: 0), p.Int("gold", 0, 100, fallback: 0), gain);
+			if (pact.Hp + pact.MaxHp + pact.EnemyHp == 0)
+				p.Error("hp", "a pact costs something: hp, max_hp or enemy_hp");
+			if (pact.Gold == 0 && gain == "")
+				p.Error("gold", "a pact gives something: gold or a gain");
+			pacts.Add(pact);
+			p.RejectUnknown();
+		}
+		return new ShopDef(
+			f.Int("gold_start", 0, 100),
+			f.Int("gold_per_fight", 0, 100),
+			f.Int("gold_clean", 0, 100),
+			f.Int("spell_price", 0, 100),
+			f.Int("relic_price", 0, 100),
+			f.Int("rare_price", 0, 100),
+			f.Int("reroll_price", 0, 100),
+			f.Int("reroll_step", 0, 100),
+			f.Int("rest_price", 0, 100),
+			f.Int("rest_heal", 0, 1000),
+			f.Int("cards", 0, 5),
+			packs,
+			pacts);
 	}
 
 	static void CheckReferences(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)

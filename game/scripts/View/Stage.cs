@@ -33,6 +33,7 @@ sealed partial class Stage : Node2D
 		Floor();
 		Runes();
 		Reading();
+		FacingMarks();
 		Rocks();
 		BrazierFires();
 		Bases();
@@ -102,6 +103,16 @@ sealed partial class Stage : Node2D
 			foreach (var cell in S.Reach.Keys)
 				Dither(cell, Ui.A(Ui.Blue, 0.38f), 5);
 		}
+		// A spell's range, as Dofus shows it: blue where it can reach in sight, grey where a wall or a unit hides it.
+		foreach (var (cell, sight) in S.RangeView)
+		{
+			if (sight)
+				Dither(cell, Ui.A(Ui.Blue, 0.5f), 6);
+			else
+				Dither(cell, Ui.A(Ui.Dim, 0.45f), 7);
+		}
+		if (planning && S.Selected is null && S.HoveredUnit is { } hid && S.Fight.UnitById(hid) is { IsObject: false } foe)
+			HalfPlanes(foe);
 		if (planning && S.Selected is null)
 		{
 			// A spell card under the pointer shows where it could strike; a cell in reach shows the walk there.
@@ -185,6 +196,73 @@ sealed partial class Stage : Node2D
 
 		if (planning && S.Hovered is { } h && S.Fight.InBounds(h))
 			Frame(h, Ui.A(Ui.Text, 0.35f));
+	}
+
+	/// <summary>
+	/// A hovered enemy's back half-plane in gold (hit from there: dos), and, behind a guard, its front half-plane in
+	/// grey (hit from there: nothing).
+	/// </summary>
+	void HalfPlanes(Unit u)
+	{
+		var f = u.Facing.Offset();
+		for (var y = 0; y < Ui.N; y++)
+		{
+			for (var x = 0; x < Ui.N; x++)
+			{
+				var dot = (x - u.Cell.X) * f.X + (y - u.Cell.Y) * f.Y;
+				if (dot < 0)
+					Dither(new Cell(x, y), Ui.A(Ui.Gold, 0.55f), 7);
+				else if (dot > 0 && u.Def.Has(Arena.Core.Content.Quirk.FrontGuard))
+					Dither(new Cell(x, y), Ui.A(Ui.Line2, 0.6f), 7);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Where each enemy looks, on its cell's edges: a gold bar on its back edge (lit when the hero stands behind it),
+	/// a red chevron on its front edge, a steel bar there too when its front is guarded.
+	/// </summary>
+	void FacingMarks()
+	{
+		foreach (var u in S.AllViews().Where(v => !v.IsHero && !v.Inert && !v.Dead && v.Dis < 0.5f))
+		{
+			var unit = S.Fight.UnitById(u.Id);
+			var lit = unit is not null && S.Planning && S.Fight.IsBehind(unit) && Math.Sin(S.Clock.Now * 0.008) > -0.3;
+			var guard = unit?.Def.Has(Arena.Core.Content.Quirk.FrontGuard) == true;
+			var x0 = MathF.Round(Ui.LBX + u.X * Ui.CS + u.Ox / Ui.PX);
+			var y0 = MathF.Round(Ui.LBY + u.Y * Ui.CS + u.Oy / Ui.PX);
+			const int cs = Ui.CS;
+			var back = lit ? Ui.Gold : new Color("b8891c");
+			var (fx, fy) = u.Face switch
+			{
+				Direction.Up => (0, -1),
+				Direction.Down => (0, 1),
+				Direction.Left => (-1, 0),
+				_ => (1, 0),
+			};
+			// The back edge: a gold bar across the cell's side opposite the face.
+			if (fx == 0)
+				R(x0 + 3, fy > 0 ? y0 : y0 + cs - 3, cs - 7, 2, back);
+			else
+				R(fx > 0 ? x0 : x0 + cs - 3, y0 + 3, 2, cs - 7, back);
+			// The front edge: a steel bar when guarded, and a red chevron pointing out.
+			if (guard)
+			{
+				if (fx == 0)
+					R(x0 + 3, fy > 0 ? y0 + cs - 3 : y0, cs - 7, 2, new Color("c8d0dc"));
+				else
+					R(fx > 0 ? x0 + cs - 3 : x0, y0 + 3, 2, cs - 7, new Color("c8d0dc"));
+			}
+			var tip = new Vector2(x0 + cs / 2 - 1 + fx * (cs / 2 + 1), y0 + cs / 2 - 1 + fy * (cs / 2 + 1));
+			for (var k = 0; k < 3; k++)
+			{
+				var w = 2 * k + 1;
+				if (fx == 0)
+					R(tip.X - k, tip.Y - fy * k, w, 1, Ui.Red);
+				else
+					R(tip.X - fx * k, tip.Y - k, 1, w, Ui.Red);
+			}
+		}
 	}
 
 	/// <summary>A marching dotted line between two cells' centres, with an arrowhead or a ring at its end.</summary>
@@ -281,7 +359,7 @@ sealed partial class Stage : Node2D
 		}
 	}
 
-	// ---- The figurines' bases: a rim in the unit's colour, its golden back, a notch where it faces ----
+	// ---- The figurines' bases: a rim in the unit's colour, white when hovered ----
 
 	/// <summary>Where a figurine's base sits on the stage, following its moves and nudges.</summary>
 	public static Vector2 Foot(UnitView u) =>
@@ -302,35 +380,6 @@ sealed partial class Stage : Node2D
 		Ellipse(cx, cy + 1, 7, 2, new Color("0b0710"));
 		Ellipse(cx, cy, 7, 2, hov ? new Color("f3eadb") : rim);
 		Ellipse(cx, cy, 6, 1, new Color("29232f"));
-		if (u.IsHero || u.Dead)
-			return;
-		var unit = S.Fight.UnitById(u.Id);
-		var lit = unit is not null && S.Planning && S.Fight.IsBehind(unit) && Math.Sin(S.Clock.Now * 0.008) > -0.3;
-		var back = lit ? Ui.Gold : new Color("8a6a20");
-		var notch = u.Inert ? new Color("e9d9c0") : Ui.Red;
-		switch (u.Face)
-		{
-			case Direction.Right or Direction.Left:
-				var b = u.Face == Direction.Right ? -1 : 1;
-				for (var dy = -1; dy <= 1; dy++)
-				{
-					R(cx + b * 7, cy + dy, 1, 1, back);
-					R(cx + b * 6, cy + dy, 1, 1, back);
-				}
-				R(cx - b * 8 - (b > 0 ? 1 : 0), cy - 1, 2, 2, notch);
-				break;
-			case Direction.Down:
-				R(cx - 5, cy - 1, 11, 1, back);
-				R(cx, cy - 2, 1, 1, back);
-				R(cx - 1, cy + 2, 2, 2, notch);
-				break;
-			case Direction.Up:
-				R(cx - 5, cy + 1, 11, 1, back);
-				R(cx, cy + 2, 1, 1, back);
-				R(cx - 7, cy - 2, 2, 1, notch);
-				R(cx + 6, cy - 2, 2, 1, notch);
-				break;
-		}
 	}
 
 	void Ellipse(float cx, float cy, int rx, int ry, Color col)
