@@ -61,16 +61,16 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   - A figure adds a soft second mallet note; a kill is an accent (a harder knock, a crack, the topple), never a tier.
 - **Stamp by the turn's tier** (its total over the fight's enemy HP): the strum's richness, the sub thump and the duck;
   the bell run from tier 2 (50 %).
-- **Victory** (`victory`, about 1.3 s, under the picture; owner, 2026-12-20: the first try was "more unpleasant than
-  satisfying" and clashed with the chill theme): a soft felt thump now; then, on the music's pulse, a slow roll of
-  the tonic with Dorian's bright sixth (D F A B E) and the theme's opening (A, D, E) on soft bells, an eighth apart,
-  the last held, while the music blooms open. Then `gain` per token (a soft coin, one step up the chord on the music
-  box) and `gold` when they land.
+- **Victory** (`victory`, about 1.5 s, under the picture). Owner, 2026-12-20: bells and strums on top sounded
+  unpleasant, then "volatile, almost out of tune" (a fixed chord over the music's moving harmony). Now the **theme
+  itself plays it**: a soft felt thump at once; then, on the music's pulse, its flute takes the lead for a rising
+  phrase on the chord being played (arpeggio, legato, the last note held with vibrato) over a lute strum of that
+  chord, while the tune steps aside and the music opens a little. Then `gain` per token (a soft coin, one step up
+  the chord on the music box) and `gold` when they land.
+- **Record:** the stamp, then a shorter flute phrase the same way, and the music's lift.
 - **Tableau change:** `cover` / `reveal` (n = rows) play a stone clack per row of the tiles' wave, rising then falling,
   while the music slows and darkens like a tape, then comes back; `figure_drop` per figurine, the hero last (n = 1)
   with the band's downbeat.
-- **Record** (the core's: ×1.5 the run's best, 2–3 a run): the stamp, then the theme's first three notes on bells and
-  the music's lift. Not the victory fanfare.
 - **Variation:** every effect varies a little in pitch and level, so repeats never sound mechanical.
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
 - **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,
@@ -90,8 +90,8 @@ Owner, 2026-12-20: transitions and overlaps must sound natural. **Prototype defa
 - **The music makes room:** a sidechain follows the effects and lowers the music by up to about 4 dB under them,
   with a fast attack and a 0.3 s release, on top of the stamp's and breath's ducks.
 - **In tune, in time:** every tone comes from the chord the music is playing; the music's pitch never bends under an
-  effect; a musical flourish (the victory, a record's motif) waits for the theme's next eighth, while its impact
-  sounds at once.
+  effect; a musical phrase (the victory, a record) is played by the band itself on its next eighth, while its
+  impact sounds at once.
 - **No pile-ups:** the same cue repeated within 120 ms plays softer each time (down to 40 %).
 
 ## Data

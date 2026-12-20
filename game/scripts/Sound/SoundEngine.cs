@@ -40,6 +40,12 @@ sealed class SoundEngine
 
 	/// <summary>When the theme's first eighth sounded, in the music's time: the grid musical flourishes land on.</summary>
 	double origin = -1;
+
+	/// <summary>Until when (music time) a phrase of the victory or a record has the lead: the theme's tune rests.</summary>
+	double phraseUntil = -1;
+
+	/// <summary>The theme's lead notes still sounding or scheduled, so a phrase can take the lead cleanly.</summary>
+	readonly List<(double End, Param Gain)> leads = [];
 	Layers layers = Moods.LayersOf(new SoundContext());
 	int step;
 	double next = -1;
@@ -168,6 +174,17 @@ sealed class SoundEngine
 	}
 
 	// ---- Harmony: what the music plays now ----
+
+	/// <summary>The chord the music plays at a time of its own (scheduled chords run a little ahead of what is heard).</summary>
+	(int[] Voicing, int Root) ChordAt(double t)
+	{
+		for (var i = chords.Count - 1; i >= 0; i--)
+		{
+			if (chords[i].T <= t + 0.001)
+				return (chords[i].Voicing, chords[i].Root);
+		}
+		return Ch["Dm9"];
+	}
 
 	(int[] Voicing, int Root) ChordNow()
 	{
@@ -577,12 +594,9 @@ sealed class SoundEngine
 		stampDepth = 0.15 + 0.1 * w;
 		if (!record)
 			return;
-		// The theme's first three notes (A, D, E), an octave up, after the strum: the record is the theme's own.
-		int[] motif = [7, 12, 14];
-		var v = 0.05 + 0.01 * w;
-		var start = Grid(0.4);
-		for (var i = 0; i < motif.Length; i++)
-			Glock(St(D4 * 2, motif[i]), v, start + i * Eighth / 2, 0.45 + 0.08 * w);
+		// The theme's flute answers the stamp with a short rising phrase on the current chord: the record is the
+		// theme's own.
+		var start = Phrase([1, 1, 2], 0.06 + 0.005 * w, false);
 		liftAt = Now + start;
 		liftDepth = 0.35 + 0.12 * w;
 	}
@@ -738,25 +752,82 @@ sealed class SoundEngine
 	}
 
 	/// <summary>
-	/// A fight won, in the theme's own calm: a soft felt thump now, then on the music's pulse a slow harp-like roll of
-	/// the tonic with Dorian's bright sixth (D F A B E), and the theme's opening (A, D, E) on soft bells, one an eighth,
-	/// the last one held, while the music blooms open. About 1.3 s; nothing harsh, nothing out of the key.
+	/// A fight won, played by the theme itself (owner, 2026-12-20: effects on top sounded volatile and out of tune):
+	/// a soft felt thump now; then, on the music's next eighth past what it has already scheduled, the band's own
+	/// flute takes the lead for a rising phrase on the chord it is playing, gliding note to note and holding the last
+	/// with its vibrato, over a lute strum of the same chord; the music opens a little around it. About 1.5 s.
 	/// </summary>
 	void Victory()
 	{
-		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.3);
-		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.15);
-		(int[] Voicing, int Root) bloom = ([3, 7, 11, 14], 0);
-		var roll = Grid(0.02);
-		Strum(7, roll, 0.17, 0.055, bloom);
-		var bell = Grid(roll + 0.35);
-		int[] motif = [7, 12, 14];
-		for (var i = 0; i < motif.Length; i++)
-			Glock(St(D4 * 2, motif[i]), i == 2 ? 0.06 : 0.05, bell + i * Eighth, i == 2 ? 0.7 : 0.45);
+		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.25);
+		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.12);
+		var start = Phrase([1, 1, 4], 0.085, true);
 		stampAt = Now;
-		stampDepth = 0.15;
-		liftAt = Now + bell;
-		liftDepth = 0.55;
+		stampDepth = 0.1;
+		liftAt = Now + start;
+		liftDepth = 0.3;
+	}
+
+	/// <summary>
+	/// A phrase in the theme's voice: the flute (or, music off, the same flute among the effects) climbs the current
+	/// chord's tones in arpeggio (as the theme opens: a fourth, then a third) and lands on the highest, each note
+	/// <paramref name="lengths"/> eighths long, joined legato; the theme's own tune rests meanwhile. Returns the delay
+	/// before it starts, in seconds.
+	/// </summary>
+	double Phrase(double[] lengths, double v, bool strum)
+	{
+		var inMusic = MusicOn && origin >= 0;
+		var into = inMusic ? music : tones;
+		var start = into.Now + 0.05;
+		if (inMusic)
+		{
+			// Past what the sequencer has already scheduled (a quarter second ahead), on the pulse.
+			var k = Math.Ceiling((music.Now + 0.27 - origin) / Eighth);
+			start = origin + k * Eighth;
+		}
+		if (inMusic)
+		{
+			// The tune steps aside: its notes still ringing or already scheduled fade as the phrase comes in.
+			foreach (var (end, gain) in leads)
+			{
+				if (end > start - 0.05)
+					gain.FadeOut(start - 0.06, 0.05);
+			}
+		}
+		var (voicing, root) = inMusic ? ChordAt(start) : ChordNow();
+		var classes = new HashSet<int> { Mod(root) };
+		foreach (var c in voicing)
+			classes.Add(Mod(c));
+		var picked = new List<int>();
+		for (var n = 17; n >= 5 && picked.Count < lengths.Length; n--)
+		{
+			if (classes.Contains(Mod(n)) && (picked.Count == 0 || picked[^1] - n >= 3))
+				picked.Add(n);
+		}
+		picked.Reverse();
+		double? from = null;
+		var t = start;
+		for (var i = 0; i < picked.Count; i++)
+		{
+			var f = St(D4, picked[i]);
+			var d = lengths[i] * Eighth;
+			Flute(f, t, i == picked.Count - 1 ? d : d + 0.01, from, v, into);
+			from = f;
+			t += d;
+		}
+		if (strum)
+		{
+			var bass = Mod(root) > 4 ? Mod(root) - 12 : Mod(root);
+			int[] notes = [bass, .. voicing];
+			for (var i = 0; i < notes.Length; i++)
+				Lute(into, St(D3, notes[i]), start + i * 0.045, 0.13 * Rnd(0.9, 1.05), inMusic);
+		}
+		if (inMusic)
+		{
+			phraseUntil = t + Eighth;
+			lastLead = null;
+		}
+		return start - into.Now;
 	}
 
 	/// <summary>A music box's tine as an effect: a pure note with a faint upper partial.</summary>
@@ -903,6 +974,11 @@ sealed class SoundEngine
 		var mel = sec == "B" ? MelB : MelA;
 		if (!(sec is "A" or "B" or "A2" || (sec == "Brk" && bar < 4)))
 			return;
+		if (t < phraseUntil)
+		{
+			lastLead = null;
+			return;
+		}
 		foreach (var (at, n, len) in mel[bar])
 		{
 			if (at != e)
@@ -982,8 +1058,9 @@ sealed class SoundEngine
 	/// The lead: a soft flute that glides into a note joined to the one before, sways with a vibrato that only arrives
 	/// on held notes, and is doubled slightly detuned on both sides.
 	/// </summary>
-	void Flute(double f, double t, double d, double? legatoFrom, double v)
+	void Flute(double f, double t, double d, double? legatoFrom, double v, Synth? into = null)
 	{
+		var target = into ?? music;
 		var depth = new Param(0).Set(0, t);
 		if (d > 0.45)
 			depth.Target(f * 0.0055, t + 0.22, 0.12);
@@ -1004,8 +1081,13 @@ sealed class SoundEngine
 				Panned = true, PanPos = pan, VibratoDepth = depth, VibratoRate = rate, Start = t, End = t + d + 0.2,
 			});
 		}
-		music.Add(new GroupVoice { Parts = [.. parts], Gain = g, Start = t, End = t + d + 0.2 });
+		target.Add(new GroupVoice { Parts = [.. parts], Gain = g, Start = t, End = t + d + 0.2 });
+		if (into is null)
+		{
+			leads.RemoveAll(l => l.End < t - 1);
+			leads.Add((t + d + 0.2, g));
+		}
 		if (legatoFrom is null)
-			music.Add(NoiseV(t, "bandpass", f * 2, q: 2, a: 0.02, d: 0.08, v: v * 0.35));
+			target.Add(NoiseV(t, "bandpass", f * 2, q: 2, a: 0.02, d: 0.08, v: v * 0.35));
 	}
 }
