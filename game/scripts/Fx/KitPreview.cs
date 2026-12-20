@@ -91,7 +91,7 @@ public partial class KitPreview : Node2D
 				f.Visible = true;
 			word.Visible = true;
 			word.Modulate = Colors.White;
-			Kit.Victory(t, word, Kit.VictoryEndMs(2));
+			Kit.Victory(t, word, Kit.VictoryEndMs(2), Kit.VictoryFoilMs);
 			Kit.Hop(t, figs[^1]);
 			backdrop.To(t, Backdrop.Victory, 500);
 			backdrop.To(t, Backdrop.Between, 700, 1300);
