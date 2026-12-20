@@ -3,23 +3,22 @@
 Everything about what the game is and how it is built. These docs are the source of truth for the design: code
 follows them, not the other way around.
 
-## Current state (2026-12-20)
+## Current state (2026-12-21)
 
 - **The concept** was chosen by the owner on 2026-12-20, after a search across several directions
   ([concept search](research/concept-search.md), in French). Only the concept and its pillars are decided; the name,
   the numbers, the look and the engine are proposals ([vision](vision.md)).
-- **The round** is drafted in [design/arena-round.md](design/arena-round.md), with its open questions.
-- **The first prototype** (one round with the Bretteur, scope agreed by the owner) is built and waits for a playtest
-  ([roadmap](roadmap.md#how-to-play-it)): the rules in the core with their tests, a greedy bot that placed the
-  threshold, and one Godot screen with placeholder shapes.
+- **The first prototype** (one round with the Bretteur, [design/arena-round.md](design/arena-round.md)) was played.
 
 - **Foundations, after the playtest:** the owner rejected endless waves for finite fights chained like Dofus's dream
   dungeons. Eight reference studies followed ([research/](research/)), and Claude's synthesis of them into the game's
   foundations was revised with the owner: macro intentions (the foundations) and the hypotheses the next prototypes test:
   [design/foundations.md](design/foundations.md).
 
-- **P1, « the first stage »** (agreed 2026-12-20): being built in three milestones (the fight, the stage, the
-  ambience); see [roadmap](roadmap.md).
+- **P1, « the first stage »** (agreed 2026-12-20): built, played and polished by a team of sessions (sound, visual,
+  design, implementation) on 2026-12-20/21.
+- **Next:** four phases, one at a time (flow and screens, look and feel, code cleanup, content), run autonomously
+  under the [autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21); see the [roadmap](roadmap.md).
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 

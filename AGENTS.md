@@ -6,12 +6,13 @@ points only point here: `CLAUDE.md` imports this file.
 ## The project
 
 Arena (a code name) is a private, personal game project: a short-round roguelike that takes Balatro's pillars onto a
-small tactical grid. The hero spends action points (AP) on spells; where they strike from multiplies the damage; each
-round is a score attack against a threshold, followed by a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
+small tactical grid. The hero spends action points (AP) on spells; where they strike from multiplies the damage;
+short, finite fights chain into a run with rewards and a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase: the first prototype, one playable round, built and waiting for the owner's playtest (2026-12-20).** Read `docs/README.md` first, then
-`docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
+**Current phase: P1, « the first stage », built and polished (2026-12-21); next, the four phases of
+`docs/roadmap.md`, one at a time, under the [autonomy mandate](#autonomy-mandate-owner-2026-12-21).** Read
+`docs/README.md` first, then `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
 
 **The guardrail:** the game must play at once and stay fast. A round is a short score attack, never a slow tactical
 battle; no tutorial screens or long expositions. When a proposal makes rounds longer or slower, say so.
@@ -21,8 +22,8 @@ battle; no tutorial screens or long expositions. When a proposal makes rounds lo
 | Path | What |
 |------|------|
 | `docs/` | Vision, system designs, decisions, roadmap. Start at `docs/README.md`. |
-| `src/Arena.Core/` | Engine-free game logic. No Godot. `Rounds/` the round's rules (`Round`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
-| `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard, and `GreedyBot` (a simulated player used to place thresholds). |
+| `src/Arena.Core/` | Engine-free game logic. No Godot. `Fights/` a fight's rules (`Fight`), `Runs/` the run (`Run`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
+| `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard, and the bots that simulate play (`FightBot`, `RunBot`, `CleanBot`, `SignificanceSim`). |
 | `game/` | The Godot project (`project.godot`, `Arena.csproj`): `scenes/` (the fight and its `ui/`), `scripts/`, `ui/theme.tres`, `shaders/`, `art/` (font, sprites, icons). `scripts/Main.cs` is the entry point and lists the launch options. Content is JSON in `game/content/`. |
 | `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play). `art/make_art.py` rebuilds `game/art/` from its pixel grids (needs `fonttools`). |
 
@@ -56,7 +57,7 @@ install location. The .NET SDK is pinned in `global.json`.
 The owner owns the vision. Agents help shape it, they don't decide it.
 
 - Ask questions and propose options with a clear recommendation. Write something down as decided only when the
-  owner has agreed to it.
+  owner has agreed to it. During the roadmap's current phases, the autonomy mandate below applies instead.
 - Keep the split visible: `docs/vision.md` separates what the owner decided from what is only proposed, and every
   design doc labels its numbers and rules as **decided** or **prototype default**.
 - Raw ideas go in `docs/ideas.md`, unfiltered. Promote them to the vision or a design doc once agreed.
@@ -65,6 +66,20 @@ The owner owns the vision. Agents help shape it, they don't decide it.
 - When a decision changes, update the doc in place and mark the old record `Superseded`. Docs describe the current
   truth; git history keeps the past.
 - Use the terms in `docs/glossary.md` consistently. Add new terms there when they are agreed.
+
+## Autonomy mandate (owner, 2026-12-21)
+
+For the four phases in `docs/roadmap.md`, the work runs without the owner's intervention.
+
+- Follow your recommendations; don't wait for the owner's approval.
+- In doubt, settle it with a small check: a quick test, a simulation, a throwaway prototype, or a short reference study
+  of how other games handle it. Then pick what seems best for the game.
+- Leave room for creative proposals: try them when the case is good.
+- Label such choices **team decision** (with the date), not **decided**, so the owner can review them later. The
+  foundations' intentions (`docs/design/foundations.md` §0) stay the compass: a choice that bends one needs a check
+  behind it and a note saying so.
+- Escalate only what no check can settle, and actions that need the owner whatever the mandate (pushing, publishing,
+  deleting work that is not yours).
 
 ## Collaboration
 
@@ -97,5 +112,7 @@ The owner owns the vision. Agents help shape it, they don't decide it.
 ## Git
 
 - `main` is the integration branch. There is no remote yet: never create one or push unless the owner asks.
+- During a roadmap phase run by a team of sessions, the phase integrates on its own branch; the session that holds
+  `main` merges it there once the phase ends with `check.ps1` green.
 - Commit messages: one imperative subject line (e.g. "Add the round's scoring"), plus the attribution trailer.
 - Run `pwsh tools/check.ps1` before committing code. Remove a short-lived branch once merged.

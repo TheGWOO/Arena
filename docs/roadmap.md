@@ -1,13 +1,32 @@
 # Roadmap
 
-> Updated 2026-12-20.
+> Updated 2026-12-21.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
-| 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | **Building** |
-| 3. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Later |
+| 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
+| 3. P1 to a full prototype | The four phases below, one at a time. | **Next** |
+| 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Later |
+
+## The four phases (owner's notes, 2026-12-21)
+
+Run one at a time, each by its own orchestrator and team, under the
+[autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21).
+
+1. **Flow and screens.** Splash, main menu, settings: the whole flow. True fullscreen, never a small window with black
+   borders. Each phase of play gets a layout of its own; the upgrade phases most of all: their own space and theme
+   variation that marks leaving the fight, centred, no longer laid over the board.
+2. **Look and feel.** Cleaner, more efficient silhouettes for spell icons and figures (still simple and minimal). A
+   keyword grammar in texts (colour, pictogram, anchored explanations: whatever reads fastest). Appeal of cards and
+   plates (a reward makes you want it, more so when rare; shaders that say rarity, as in Balatro). Signs and feedback
+   in fights, the meta and menus. Interactivity: a hovered card moves a little and its shaders react; tokens that feel
+   like objects, not web icons; a game that reacts to the player without idling all the time.
+3. **Code cleanup.** Solid for today's needs; no legacy carried for nothing.
+4. **Content.** More archetypes, spells and relics; board layouts (holes, blockers in the same grid); levels and
+   escalation up to a final boss whose defeat wins the run, then endless, as in Balatro; new rewards and new ways to
+   earn them.
 
 ## P1
 
@@ -15,15 +34,12 @@ Three milestones, each playable with `pwsh tools/play.ps1`.
 
 1. **The fight** ([fight.md](design/fight.md)): five tableaux, the chain, enemies with shown intents, the pixel
    board, the cast sequencer and hit kit. **Played.**
-2. **The run** ([mechanics.md §7](design/mechanics.md#7-p1s-run-third-pass)): carried PV, doors, the Colosse.
-   **Played twice.** The third pass after the second playtest adds the turn's Mult, spells in layers (range,
-   pattern, sight, aim, area) with their range on screen, *Tourner*, facing drawn on the board, the turn's order with
-   portraits, bombs that explode at the end of your turn, par and fury, seven archetypes, gold, the shop, packs, pacts
-   and replacing a spell when the bar is full. The fight screen follows layout B2
-   ([graphic-grammar.md](design/graphic-grammar.md#b2-in-the-game-p1-2026-12-20)): the numbers on the board, a
-   Dofus-style bottom bar. **Built, waiting for the playtest.** Later: a visual pass on keyword,
-   PA and PM colours; an action log; the titans' screen.
-3. **The ambience:** the theme and the heat, sounds, the shader kit, tooltips, speed controls.
+2. **The run** ([mechanics.md §7](design/mechanics.md#7-p1s-run-third-pass)): carried PV, doors, the Colosse, the
+   turn's Mult, spells in layers, seven archetypes, gold, the shop, packs, pacts. The fight screen follows layout B2
+   ([graphic-grammar.md](design/graphic-grammar.md)). **Played.**
+3. **The ambience and polish** (2026-12-20/21): the theme's moods and cues, sound proportionate to the hit, the spell
+   sheet after Dofus, archetypes by enamel colour, the build visible during choices, the board turned over as the
+   table of choices, transitions through one kit. **Done.**
 
 **Success:** 3–5 turns and 1–2 minutes a fight; 10–20 % HP lost when played well; stalling never pays; understood
 without text; numbers that surprise upward; Bowling and Backstab runs that feel different.
