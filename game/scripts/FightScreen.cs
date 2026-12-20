@@ -201,7 +201,7 @@ public sealed partial class FightScreen : Node2D
 
 	/// <summary>Sets what the screen plays; call before adding it to the tree.</summary>
 	/// <paramref name="sharedAudio"/>: the shell's audio, which outlives the run (the music plays from the menu on);
-	/// without it, the screen makes its own.
+	/// without it, the screen uses <see cref="Audio.Instance"/>, or makes its own.
 	internal void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit, Audio? sharedAudio = null)
 	{
 		givenAudio = sharedAudio;
@@ -226,7 +226,9 @@ public sealed partial class FightScreen : Node2D
 		hud.GetNode<HudFx>("%Fx").Screen = this;
 		overlay = GetNode<Overlay>("Overlay");
 		overlay.Screen = this;
-		if (givenAudio is null)
+		// The game's one Audio (the shell's, which outlives the run), else one of the screen's own.
+		givenAudio ??= Audio.Instance;
+		if (givenAudio is null || !IsInstanceValid(givenAudio))
 		{
 			givenAudio = new Audio { Name = "Audio" };
 			AddChild(givenAudio);
