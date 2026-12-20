@@ -13,7 +13,7 @@ public class TableauTests(ITestOutputHelper output)
 	[Fact]
 	public void The_start_kit_clears_the_first_fight()
 	{
-		var fight = Fight.Start(Shipped, Shipped.Tableau(Shipped.Run.Fights[0]));
+		var fight = Fight.Start(Shipped, Shipped.Tableau(Shipped.Run.Steps[0][0]));
 		var script = new List<string>();
 
 		var result = FightBot.Play(fight, script: script);
@@ -22,6 +22,17 @@ public class TableauTests(ITestOutputHelper output)
 		output.WriteLine($"--play \"{string.Join(";", script)}\"");
 		Assert.Equal(FightStatus.Won, result.Status);
 		Assert.InRange(result.Turns, 2, 7);
+	}
+
+	[Fact]
+	public void Each_tableau_with_the_start_kit()
+	{
+		foreach (var tableau in Shipped.Tableaux)
+		{
+			var script = new List<string>();
+			var result = FightBot.Play(Fight.Start(Shipped, tableau), script: script);
+			output.WriteLine($"{tableau.Id}: {result.Status}, {result.Turns} turns, {result.HpLost} HP lost | {string.Join(";", script)}");
+		}
 	}
 
 	[Theory]
@@ -37,7 +48,7 @@ public class TableauTests(ITestOutputHelper output)
 			var report = RunBot.Play(Shipped, seed, focus);
 			if (report.Status == RunStatus.Won)
 				wins++;
-			output.WriteLine($"{focus} #{seed}: {report.Status} at {report.Reached + 1}/{Shipped.Run.Fights.Count} | {string.Join(" ", report.Fights)} | {string.Join(", ", report.Picks)}");
+			output.WriteLine($"{focus} #{seed}: {report.Status} at {report.Reached + 1}/{Shipped.Run.Steps.Count} | {string.Join(" ", report.Fights)} | {string.Join(", ", report.Picks)}");
 		}
 		output.WriteLine($"{focus}: {wins}/3 won");
 		Assert.True(wins >= 0);

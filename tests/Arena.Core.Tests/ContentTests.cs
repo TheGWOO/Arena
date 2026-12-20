@@ -122,16 +122,16 @@ public class ContentTests
 	}
 
 	[Fact]
-	public void A_run_needs_one_reward_after_each_fight_but_the_last()
+	public void A_fight_before_the_last_needs_a_reward()
 	{
 		var files = new Dictionary<string, string>(Valid)
 		{
 			[GameContent.TableauxFile] = Tableau(["...M...", Row, Row, "...H...", Row, Row, Row]),
-			[GameContent.RunFile] = """{ "fights": ["t", "t"], "rewards": [] }""",
+			[GameContent.RunFile] = """{ "steps": [ { "doors": ["t"] }, { "doors": ["t"] } ] }""",
 		};
 
 		var problems = GameContent.Load(new MemorySource(files)).Problems;
 
-		Assert.Equal("rewards", Assert.Single(problems).Field);
+		Assert.Equal("reward", Assert.Single(problems).Field);
 	}
 }

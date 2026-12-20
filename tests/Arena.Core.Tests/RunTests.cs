@@ -69,9 +69,58 @@ public class RunTests
 
 		run.Choose(0);
 
-		Assert.Equal((1, RunStatus.Fighting), (run.FightIndex, run.Status));
-		Assert.Contains(offer.Spell!, run.Fight.Bar);
+		Assert.Equal((1, RunStatus.Path), (run.FightIndex, run.Status));
+		run.ChooseDoor(0);
+		Assert.Equal(RunStatus.Fighting, run.Status);
+		Assert.Contains(run.Fight.Bar, s => s.Id == offer.Id);
 		Assert.Equal(hp, run.Fight.Hp);
+	}
+
+	[Fact]
+	public void The_next_fight_is_picked_among_the_doors_and_its_tableau_sets_the_reward()
+	{
+		var run = WonFirstFight(6);
+		Assert.Equal("spell", run.RewardKind);
+		run.Rest();
+
+		Assert.Equal(["f2", "f2b"], run.Doors.Select(d => d.Id));
+		run.ChooseDoor(1);
+
+		Assert.Equal("f2b", run.Fight.Tableau.Id);
+		FightBot.Play(run.Fight);
+		run.FinishFight();
+		Assert.Equal("upgrade", run.RewardKind);
+	}
+
+	[Fact]
+	public void An_upgrade_improves_the_spell_in_its_slot()
+	{
+		var run = WonFirstFight(7);
+		run.Rest();
+		run.ChooseDoor(1);
+		FightBot.Play(run.Fight);
+		run.FinishFight();
+		var upgrade = run.Offers[0].Upgrade!;
+		var before = run.Bar[upgrade.Slot];
+
+		run.Choose(0);
+
+		Assert.Equal(Run.Upgraded(before, upgrade), run.Bar[upgrade.Slot]);
+		Assert.NotEqual(before, run.Bar[upgrade.Slot]);
+		Assert.Equal(2, run.Bar.Count);
+	}
+
+	[Fact]
+	public void Rerolling_costs_hp_and_draws_new_offers_of_the_same_kind()
+	{
+		var run = WonFirstFight(8);
+		var hp = run.Hp;
+
+		run.Reroll();
+
+		Assert.Equal(hp - Shipped.Rules.RerollHp, run.Hp);
+		Assert.Equal(3, run.Offers.Count);
+		Assert.All(run.Offers, o => Assert.NotNull(o.Spell));
 	}
 
 	[Fact]

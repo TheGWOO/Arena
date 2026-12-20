@@ -51,6 +51,52 @@ public class EnemyTests
 	}
 
 	[Fact]
+	public void Objects_do_not_block_the_line_of_sight()
+	{
+		var fight = Make([".......", "...L...", "...K...", ".......", "...H...", ".......", "......."]);
+
+		fight.EndTurn();
+
+		Assert.Equal(55, fight.Hp);
+	}
+
+	[Fact]
+	public void An_enemy_walks_around_a_wall_rather_than_wait_behind_it()
+	{
+		var fight = Make([".......", "...B...", "######.", ".......", ".......", ".......", "...H..."]);
+
+		fight.EndTurn();
+
+		Assert.Equal(new Cell(5, 1), fight.Units[0].Cell);
+	}
+
+	[Fact]
+	public void A_bomb_left_alone_explodes_at_the_end_of_the_enemy_phase()
+	{
+		var fight = Make([".......", ".......", ".M.....", ".......", "...H...", ".......", "......."]);
+		fight.CastAt(BombSlot, 1, 3);
+
+		var events = fight.EndTurn();
+
+		Assert.Single(events.OfType<Exploded>());
+		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Explosion && h.Cell == new Cell(1, 2));
+		Assert.DoesNotContain(fight.Units, u => u.IsObject);
+		Assert.Equal(60, fight.Hp);
+	}
+
+	[Fact]
+	public void An_enemy_strikes_from_out_of_a_bombs_blast_when_it_can()
+	{
+		var fight = Make([".......", "....B..", ".......", "...H...", ".......", ".......", "......."]);
+		fight.CastAt(BombSlot, 2, 1);
+
+		fight.EndTurn();
+
+		Assert.Equal(new Cell(4, 3), fight.Enemies.Single().Cell);
+		Assert.Equal(53, fight.Hp);
+	}
+
+	[Fact]
 	public void Standing_next_to_a_slinger_is_inside_its_minimum_range()
 	{
 		var fight = Make(["#######", "#L#....", "#H#....", ".......", ".......", ".......", "......."]);

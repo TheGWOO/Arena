@@ -18,7 +18,10 @@ public sealed class Unit(int id, EnemyDef def, Cell cell, Direction facing, int 
 
 	public bool IsObject => Def.IsObject;
 
-	internal Unit Clone() => new(Id, Def, Cell, Facing, Order, MaxHp) { Hp = Hp };
+	/// <summary>Enemy phases left before it explodes on its own (a bomb's fuse); 0 for none.</summary>
+	public int Fuse { get; internal set; } = def.Fuse;
+
+	internal Unit Clone() => new(Id, Def, Cell, Facing, Order, MaxHp) { Hp = Hp, Fuse = Fuse };
 }
 
 public enum FightStatus { Playing, Won, Lost }

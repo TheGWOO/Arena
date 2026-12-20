@@ -17,8 +17,17 @@ static class RunBot
 		var run = Run.Start(content, seed);
 		var fights = new List<string>();
 		var picks = new List<string>();
-		while (run.Status is RunStatus.Fighting or RunStatus.Reward)
+		while (run.Status is RunStatus.Fighting or RunStatus.Reward or RunStatus.Path)
 		{
+			if (run.Status == RunStatus.Path)
+			{
+				// Doors: alternate by seed and step, so the bot plays every tableau across seeds.
+				var doors = run.Doors;
+				var door = (int)((seed + (ulong)run.FightIndex) % (ulong)doors.Count);
+				picks.Add($"door:{doors[door].Id}");
+				run.ChooseDoor(door);
+				continue;
+			}
 			if (run.Status == RunStatus.Fighting)
 			{
 				var result = FightBot.Play(run.Fight);
@@ -53,7 +62,7 @@ static class RunBot
 			return -1;
 		for (var i = 0; i < run.Offers.Count; i++)
 		{
-			if (run.Offers[i].Zones.Contains(focus))
+			if (run.Offers[i].Upgrade is null && run.Offers[i].Zones.Contains(focus))
 				return i;
 		}
 		return 0;

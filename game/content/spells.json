@@ -26,7 +26,7 @@
     },
     {
       "id": "bombe", "name": "Bombe", "cost": 2, "shape": "ranged", "range": [1, 3], "effect": "place_bomb",
-      "zones": ["terrain"], "text": "Pose une bombe : elle explose quand on la frappe ou la heurte."
+      "zones": ["terrain"], "text": "Pose une bombe : elle explose si on la frappe ou la heurte, sinon à la fin du tour ennemi."
     },
     {
       "id": "rempart", "name": "Rempart", "cost": 1, "shape": "ranged", "range": [1, 2], "effect": "place_rock",

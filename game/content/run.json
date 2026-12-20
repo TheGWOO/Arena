@@ -1,4 +1,11 @@
 {
-  "fights": ["f1", "f2", "f3", "f4", "f5", "f6", "boss"],
-  "rewards": ["spell", "relic", "spell", "relic", "spell", "relic"]
+  "steps": [
+    { "doors": ["f1"] },
+    { "doors": ["f2", "f2b"] },
+    { "doors": ["f3", "f3b"] },
+    { "doors": ["f4", "f4b"] },
+    { "doors": ["f5", "f5b"] },
+    { "doors": ["f6", "f6b"] },
+    { "doors": ["boss"] }
+  ]
 }

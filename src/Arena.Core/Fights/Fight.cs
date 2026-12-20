@@ -137,8 +137,9 @@ public sealed class Fight
 	public bool CanUndo => Status == FightStatus.Playing && moves.Count > 0;
 
 	/// <summary>
-	/// Whether nothing blocks the line between two cells' centres: rocks, units and the hero block it, the two ends
-	/// do not (<paramref name="ignore"/> is a unit that does not count, such as an enemy looking from another cell).
+	/// Whether nothing blocks the line between two cells' centres: rocks, enemies and the hero block it; objects (barrels,
+	/// bombs) and the two ends do not (<paramref name="ignore"/> is a unit that does not count, such as an enemy looking
+	/// from another cell).
 	/// </summary>
 	public bool HasLineOfSight(Cell from, Cell to, Unit? ignore = null)
 	{
@@ -152,7 +153,7 @@ public sealed class Fight
 				continue;
 			if (rocks.Contains(c) || c == Hero)
 				return false;
-			if (UnitAt(c) is { } u && u != ignore)
+			if (UnitAt(c) is { IsObject: false } u && u != ignore)
 				return false;
 		}
 		return true;
@@ -436,6 +437,21 @@ public sealed class Fight
 			if (CheckEnd(events))
 				return events;
 		}
+
+		// Fuses burn down at the end of the enemy phase; a bomb whose fuse is out explodes.
+		var fuses = new Action(chain: false) { Events = events };
+		foreach (var bomb in units.Where(u => u.Fuse > 0).ToList())
+		{
+			bomb.Fuse--;
+			if (bomb.Fuse > 0 || !units.Contains(bomb))
+				continue;
+			units.Remove(bomb);
+			events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
+			fuses.Explosions.Enqueue(bomb);
+			Explode(fuses);
+		}
+		if (CheckEnd(events))
+			return events;
 
 		Turn++;
 		StartTurn();
@@ -724,17 +740,63 @@ public sealed class Fight
 	};
 
 	/// <summary>
-	/// Where the enemy goes this phase: the nearest cell (fewest steps, then the first found) from which it can strike
-	/// the hero; else the cell that brings it closest, without stepping inside a ranged enemy's minimum range.
+	/// Where the enemy goes this phase: a cell from which it can strike the hero, out of a bomb's blast if it can, then
+	/// the nearest; else the cell that brings it closest by the path around rocks and objects (see
+	/// <see cref="Distances"/>), out of a blast, then the nearest.
 	/// </summary>
 	(IReadOnlyList<Cell> Path, bool Strikes) PlanTurn(Unit enemy)
 	{
 		var paths = PathsWithin(enemy, enemy.Def.Steps, heroBlocks: true);
-		var striking = paths.Where(p => StrikesFrom(enemy, p.Key, Hero)).OrderBy(p => p.Value.Count).FirstOrDefault();
+		var striking = paths.Where(p => StrikesFrom(enemy, p.Key, Hero))
+			.OrderBy(p => InBlast(p.Key)).ThenBy(p => p.Value.Count).FirstOrDefault();
 		if (striking.Value is not null)
 			return (striking.Value, true);
-		var best = paths.OrderBy(p => Approach(enemy, p.Key)).ThenBy(p => p.Value.Count).First();
+		var distances = Distances(enemy);
+		var best = paths
+			.OrderBy(p => distances.TryGetValue(p.Key, out var d) ? d : 1000 + Approach(enemy, p.Key))
+			.ThenBy(p => InBlast(p.Key)).ThenBy(p => p.Value.Count).First();
 		return (best.Value, false);
+	}
+
+	/// <summary>Whether a cell is next to a bomb whose fuse runs out at the end of this enemy phase.</summary>
+	bool InBlast(Cell c) => units.Any(u => u.Fuse == 1 && u.Cell.Chebyshev(c) == 1);
+
+	/// <summary>
+	/// For each cell, how many steps the enemy needs from there to a cell where it could strike the hero, walking around
+	/// rocks and objects; other enemies count as passable, since they move too.
+	/// </summary>
+	Dictionary<Cell, int> Distances(Unit enemy)
+	{
+		var distances = new Dictionary<Cell, int>();
+		var frontier = new Queue<Cell>();
+		for (var y = 0; y < Size; y++)
+		{
+			for (var x = 0; x < Size; x++)
+			{
+				var c = new Cell(x, y);
+				if (Walkable(c) && StrikesFrom(enemy, c, Hero))
+				{
+					distances[c] = 0;
+					frontier.Enqueue(c);
+				}
+			}
+		}
+		while (frontier.Count > 0)
+		{
+			var cell = frontier.Dequeue();
+			foreach (var d in Directions.All)
+			{
+				var next = cell + d.Offset();
+				if (!distances.ContainsKey(next) && Walkable(next))
+				{
+					distances[next] = distances[cell] + 1;
+					frontier.Enqueue(next);
+				}
+			}
+		}
+		return distances;
+
+		bool Walkable(Cell c) => InBounds(c) && !rocks.Contains(c) && c != Hero && UnitAt(c) is not { IsObject: true };
 	}
 
 	int Approach(Unit enemy, Cell c)

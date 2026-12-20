@@ -11,7 +11,8 @@ public sealed record Rules(
 	int HealAfterFight,
 	int RestHeal,
 	int MaxSpells,
-	int MaxRelics);
+	int MaxRelics,
+	int RerollHp = 4);
 
 /// <summary>How a spell picks its target (docs/design/mechanics.md, « The five verbs »).</summary>
 public enum SpellShape
@@ -113,7 +114,8 @@ public sealed record EnemyDef(
 	int RangeMin,
 	int RangeMax,
 	IReadOnlySet<Quirk> Quirks,
-	string Text)
+	string Text,
+	int Fuse = 0)
 {
 	public bool Has(Quirk quirk) => Quirks.Contains(quirk);
 }
@@ -166,7 +168,9 @@ public sealed record RelicDef(string Id, string Name, string Text, IReadOnlyList
 /// An authored fight: one string per row. <c>.</c> floor, <c>#</c> rock, <c>H</c> the hero, any enemy's glyph.
 /// Enemies' HP is scaled by <see cref="HpPercent"/>.
 /// </summary>
-public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false);
+/// <summary>One fight's board; <see cref="Reward"/> is what winning it offers (spell, relic or upgrade; none for the boss).</summary>
+public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, string Reward = "");
 
 /// <summary>The run: its fights in order and what each won fight offers.</summary>
-public sealed record RunDef(IReadOnlyList<string> Fights, IReadOnlyList<string> Rewards);
+/// <summary>The run's steps in order; each holds the doors (tableaux) the player picks the next fight from.</summary>
+public sealed record RunDef(IReadOnlyList<IReadOnlyList<string>> Steps);

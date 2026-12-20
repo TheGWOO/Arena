@@ -26,7 +26,10 @@ public sealed class GameContent
 	public required IReadOnlyList<HeroDef> Heroes { get; init; }
 	public required IReadOnlyList<TableauDef> Tableaux { get; init; }
 	public IReadOnlyDictionary<string, RelicDef> Relics { get; init; } = new Dictionary<string, RelicDef>();
-	public RunDef Run { get; init; } = new([], []);
+	public RunDef Run { get; init; } = new([]);
+
+	/// <summary>The kinds of reward a tableau can offer.</summary>
+	public static readonly IReadOnlySet<string> RewardKinds = new HashSet<string> { "spell", "relic", "upgrade" };
 	public IReadOnlyList<ContentError> Problems { get; init; } = [];
 
 	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
@@ -138,7 +141,8 @@ public sealed class GameContent
 				HealAfterFight: f.Int("heal_after_fight", 0, 1000),
 				RestHeal: f.Int("rest_heal", 0, 1000),
 				MaxSpells: f.Int("max_spells", 1, 8),
-				MaxRelics: f.Int("max_relics", 0, 10));
+				MaxRelics: f.Int("max_relics", 0, 10),
+				RerollHp: f.Int("reroll_hp", 0, 1000, fallback: 4));
 			f.RejectUnknown();
 		}
 
@@ -149,11 +153,20 @@ public sealed class GameContent
 		// The relics and the run are optional: a content set without them is a single fight (tests, tools).
 		var relics = source.Read(RelicsFile) is null ? [] : Records(RelicsFile, "relics", source, problems, ReadRelic);
 
-		var run = new RunDef([], []);
+		var run = new RunDef([]);
 		if (source.Read(RunFile) is not null && Root(RunFile, source, problems) is { } runRoot)
 		{
 			var f = new Fields(RunFile, "run", runRoot, problems);
-			run = new RunDef(f.StringList("fights"), f.StringList("rewards"));
+			var steps = new List<IReadOnlyList<string>>();
+			foreach (var step in f.Objects("steps", required: true))
+			{
+				var doors = step.StringList("doors");
+				if (doors.Count == 0)
+					step.Error("doors", "a step needs at least one door");
+				step.RejectUnknown();
+				steps.Add(doors);
+			}
+			run = new RunDef(steps);
 			f.RejectUnknown();
 		}
 
@@ -240,7 +253,8 @@ public sealed class GameContent
 			min,
 			max,
 			quirks,
-			f.String("text", required: false));
+			f.String("text", required: false),
+			f.Int("fuse", 0, 10, fallback: 0));
 	}
 
 	static HeroDef ReadHero(Fields f) => new(
@@ -255,7 +269,8 @@ public sealed class GameContent
 		f.String("id"),
 		f.StringList("layout"),
 		f.Int("hp_percent", 10, 1000, fallback: 100),
-		f.Bool("boss", fallback: false));
+		f.Bool("boss", fallback: false),
+		f.String("reward", required: false));
 
 	static RelicDef ReadRelic(Fields f)
 	{
@@ -301,12 +316,19 @@ public sealed class GameContent
 			problems.Add(new ContentError(EnemiesFile, BombId, "id", "a bomb spell needs an object with id 'bomb'"));
 		foreach (var tableau in content.Tableaux)
 			CheckLayout(content, tableau, problems);
-		foreach (var id in content.Run.Fights.Where(id => content.Tableaux.All(t => t.Id != id)))
-			problems.Add(new ContentError(RunFile, "run", "fights", $"unknown tableau '{id}'"));
-		foreach (var reward in content.Run.Rewards.Where(r => r is not ("spell" or "relic")))
-			problems.Add(new ContentError(RunFile, "run", "rewards", $"unknown reward '{reward}' (expected spell or relic)"));
-		if (content.Run.Fights.Count > 0 && content.Run.Rewards.Count != content.Run.Fights.Count - 1)
-			problems.Add(new ContentError(RunFile, "run", "rewards", "one reward after each fight but the last"));
+		foreach (var tableau in content.Tableaux.Where(t => t.Reward != "" && !RewardKinds.Contains(t.Reward)))
+			problems.Add(new ContentError(TableauxFile, tableau.Id, "reward", $"unknown reward '{tableau.Reward}' (expected one of: {string.Join(", ", RewardKinds)})"));
+		var steps = content.Run.Steps;
+		for (var i = 0; i < steps.Count; i++)
+		{
+			foreach (var id in steps[i])
+			{
+				if (content.Tableaux.FirstOrDefault(t => t.Id == id) is not { } tableau)
+					problems.Add(new ContentError(RunFile, "run", "steps", $"unknown tableau '{id}'"));
+				else if (i < steps.Count - 1 && tableau.Reward == "")
+					problems.Add(new ContentError(TableauxFile, id, "reward", "a fight before the last needs a reward"));
+			}
+		}
 		if (content.Heroes.Count == 0)
 			problems.Add(new ContentError(HeroesFile, "heroes", "(list)", "at least one hero is needed"));
 		if (content.Tableaux.Count == 0)

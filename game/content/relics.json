@@ -13,7 +13,7 @@
       "effects": [ { "kind": "stat", "stat": "push", "amount": 1 } ]
     },
     {
-      "id": "mur_porteur", "name": "Mur porteur", "text": "Les chocs forment une figure : +1 Mult, 15 Base par case.",
+      "id": "mur_porteur", "name": "Mur porteur", "text": "Les collisions donnent +1 Mult, et 15 Base par case.",
       "zones": ["choc"], "effects": [ { "kind": "collision_figure", "amount": 15 } ]
     },
     {

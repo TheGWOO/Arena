@@ -49,7 +49,7 @@ static class TestFights
 			["slinger"] = Enemy("slinger", 'L', 10_000, Attack.Ranged, steps: 1, damage: 5, min: 2, max: 4),
 			["guard"] = Enemy("guard", 'G', 10_000, quirks: Quirk.FrontGuard),
 			["keg"] = Enemy("keg", 'K', 1, isObject: true, quirks: Quirk.Explodes),
-			[GameContent.BombId] = Enemy(GameContent.BombId, 'O', 1, isObject: true, quirks: Quirk.Explodes),
+			[GameContent.BombId] = Enemy(GameContent.BombId, 'O', 1, isObject: true, quirks: Quirk.Explodes) with { Fuse = 1 },
 		},
 		Heroes = [new HeroDef("hero", "Hero", 60, 6, 3, All.Select(s => s.Id).ToList())],
 		Tableaux = [],

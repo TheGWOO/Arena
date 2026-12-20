@@ -13,6 +13,18 @@
       "quirks": ["front_guard"], "text": "Ses sorts de face ne lui font rien."
     },
     {
+      "id": "chien", "name": "Chien", "glyph": "D", "hp": 28, "attack": "melee", "steps": 3, "damage": 5,
+      "text": "Rapide : avance de 3 et mord au contact."
+    },
+    {
+      "id": "arbaletrier", "name": "Arbalétrier", "glyph": "A", "hp": 30, "attack": "ranged", "range": [3, 5], "steps": 1,
+      "damage": 5, "text": "Tire à 3–5 cases, s'il te voit."
+    },
+    {
+      "id": "poudrier", "name": "Poudrier", "glyph": "P", "hp": 32, "attack": "melee", "steps": 2, "damage": 5,
+      "quirks": ["explodes"], "text": "Explose à sa mort : gare à ses voisins."
+    },
+    {
       "id": "colosse", "name": "Colosse", "glyph": "C", "hp": 280, "attack": "melee", "steps": 1, "damage": 12,
       "quirks": ["front_guard"], "text": "Ses sorts de face ne lui font rien. Chocs et explosions passent."
     },
@@ -21,8 +33,8 @@
       "text": "Explose quand on le frappe ou le heurte."
     },
     {
-      "id": "bomb", "name": "Bombe", "glyph": "O", "hp": 1, "object": true, "quirks": ["explodes"],
-      "text": "Explose quand on la frappe ou la heurte."
+      "id": "bomb", "name": "Bombe", "glyph": "O", "hp": 1, "object": true, "quirks": ["explodes"], "fuse": 1,
+      "text": "Explose quand on la frappe ou la heurte, sinon à la fin du tour ennemi."
     }
   ]
 }
