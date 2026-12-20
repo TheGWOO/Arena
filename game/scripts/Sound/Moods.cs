@@ -45,10 +45,13 @@ static class Moods
 	public static readonly MoodFx Calm = new(Cutoff: 1600, Drive: 0, Crush: 0, Wow: 0.0012, Room: 0.28, Gain: 1);
 	public static readonly MoodFx Boss = new(Cutoff: 2000, Drive: 0.35, Crush: 0.08, Wow: 0.0012, Room: 0.3, Gain: 0.8);
 	public static readonly MoodFx BackRoom = new(Cutoff: 750, Drive: 0, Crush: 0, Wow: 0.002, Room: 0.5, Gain: 1.15);
-	public static readonly MoodFx Choice = new(Cutoff: 2600, Drive: 0, Crush: 0, Wow: 0.002, Room: 0.5, Gain: 0.95);
+	/// <summary>
+	/// The antechamber between fights (team decision, 2026-12-21, on look's room): warm and close, the filter open, a
+	/// small room, a touch of tape warmth. Loot, pack, shop and doors all happen there.
+	/// </summary>
+	public static readonly MoodFx Antechamber = new(Cutoff: 4200, Drive: 0.06, Crush: 0, Wow: 0.0022, Room: 0.2, Gain: 0.95);
 	public static readonly MoodFx Title = new(Cutoff: 2300, Drive: 0, Crush: 0, Wow: 0.0025, Room: 0.65, Gain: 0.95);
 	public static readonly MoodFx Pause = new(Cutoff: 650, Drive: 0, Crush: 0, Wow: 0.002, Room: 0.45, Gain: 0.6);
-	public static readonly MoodFx Shop = new(Cutoff: 3000, Drive: 0.12, Crush: 0, Wow: 0.0035, Room: 0.2, Gain: 0.9);
 	public static readonly MoodFx Bright = new(Cutoff: 12000, Drive: 0, Crush: 0, Wow: 0.001, Room: 0.32, Gain: 1);
 
 	/// <summary>The settings the music glides toward, before transients (breath, stamp, tape stop).</summary>
@@ -57,9 +60,7 @@ static class Moods
 		var room = c.Heard;
 		var m = c.Won ? Bright : room switch
 		{
-			Room.Doors => BackRoom,
-			Room.Choice => Choice,
-			Room.Shop => Shop,
+			Room.Doors or Room.Choice or Room.Shop => Antechamber,
 			Room.Title => Title,
 			Room.Pause => Pause,
 			_ => c.Boss ? Boss : Calm,
@@ -89,17 +90,17 @@ static class Moods
 		switch (c.Heard)
 		{
 			case Room.Pause:
-			case Room.Doors:
 				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: false, MusicBox: true, Heartbeat: false, Heavy: false);
 			case Room.Choice:
-				// The band takes a breather: the tune on the lute alone over pad and a soft bass, no pulse.
-				return new Layers(Lead: false, Bass: true, Drum: false, Shaker: false, MusicBox: false, Heartbeat: false, Heavy: false, LuteTune: true);
+			case Room.Doors:
+				// The band takes a breather in the antechamber: the tune on the lute alone over the pad; no drum, no bass.
+				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: false, MusicBox: false, Heartbeat: false, Heavy: false, LuteTune: true);
 			case Room.Title:
 				// The arena at night, empty: the flute alone over pad and lute in a big room; no bass, no pulse.
 				return new Layers(Lead: true, Bass: false, Drum: false, Shaker: false, MusicBox: false, Heartbeat: false, Heavy: false);
 			case Room.Shop:
-				// A little radio behind the counter: the band without its drum, the tune on the music box.
-				return new Layers(Lead: false, Bass: true, Drum: false, Shaker: true, MusicBox: true, Heartbeat: false, Heavy: false);
+				// The same, with the shaker ticking softly like a counter's busy hands.
+				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: true, MusicBox: false, Heartbeat: false, Heavy: false, LuteTune: true);
 		}
 		var danger = c.Danger > 0.3f && !c.Won;
 		return new Layers(Lead: !danger, Bass: true, Drum: true, Shaker: true, MusicBox: false, Heartbeat: danger, Heavy: c.Boss && !c.Won);

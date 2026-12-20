@@ -238,8 +238,8 @@ static class Scenes
 			for (var i = 0; i < 4; i++)
 				s.Play(t + 0.82 + 0.05 * i, "gain", i);
 			s.Play(t + 1.28, "gold");
-			s.Play(t + 1.0, "cover", 7);
-			s.Set(t + 1.5, c => c.Room = Room.Choice);
+			s.Play(t + 1.0, "away");
+			s.Set(t + 1.32, c => c.Room = Room.Choice);
 			s.Play(t + 1.5, "panel_in");
 			for (var i = 0; i < 3; i++)
 				s.Play(t + 1.6 + 0.05 * i, "deal", i);
@@ -254,7 +254,7 @@ static class Scenes
 			s.Set(t + 24, c => c.Room = Room.Doors);
 			s.Play(t + 29, "door");
 			s.Set(t + 29.3, c => c.Room = Room.Fight);
-			s.Play(t + 29.3, "reveal", 7);
+			s.Play(t + 29.3, "arrive");
 		}, SkipIntro: false),
 		new("14-volumes.wav", 16, s =>
 		{
