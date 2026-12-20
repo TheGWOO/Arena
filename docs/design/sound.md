@@ -68,9 +68,11 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   chord, while the tune steps aside and the music opens a little. Then `gain` per token (a soft coin, one step up
   the chord on the music box) and `gold` when they land.
 - **Record:** the stamp, then a shorter flute phrase the same way, and the music's lift.
-- **Tableau change:** `cover` / `reveal` (n = rows) play a stone clack per row of the tiles' wave, rising then falling,
-  while the music slows and darkens like a tape, then comes back; `figure_drop` per figurine, the hero last (n = 1)
-  with the band's downbeat.
+- **Tableau change** (on the visual kit's timings): `cover` / `reveal` (n = rows) play a stone clack as each row of
+  tiles lands, smeared by a softer one (its tiles land up to 30 ms apart), rising then falling. The cover darkens
+  the music, except right after a victory, where it turns softly under the gains. The reveal adds a whirl for the
+  spiral backdrop's vortex and a rolled strum. Then `figure_drop` per figurine; the hero comes last, after a short
+  silence (n = 1), with the band's downbeat. The victory's backdrop spin has its own whirl.
 - **Variation:** every effect varies a little in pitch and level, so repeats never sound mechanical.
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
 - **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,
