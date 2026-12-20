@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+		Engine-free game logic. This project must never reference Godot or any engine package:
+		tests/Arene.Core.Tests/ArchitectureTests.cs fails if it does.
+	-->
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<RootNamespace>Arene.Core</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Arene.Core.Tests" />
+	</ItemGroup>
+
+</Project>

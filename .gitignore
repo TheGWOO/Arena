@@ -1,0 +1,15 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+*.DotSettings.user
+.vs/
+.idea/
+
+# Godot (editor cache and build output; .import and .uid files ARE committed)
+.godot/
+
+# OS
+Thumbs.db
+.DS_Store

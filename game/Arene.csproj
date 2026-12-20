@@ -1,0 +1,14 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+
+	<!-- Presentation layer: scenes, input, audio, UI. Game rules live in Arene.Core, never here. -->
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<EnableDynamicLoading>true</EnableDynamicLoading>
+		<RootNamespace>Arene.Game</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\src\Arene.Core\Arene.Core.csproj" />
+	</ItemGroup>
+
+</Project>
