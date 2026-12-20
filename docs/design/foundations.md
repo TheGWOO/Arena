@@ -70,10 +70,10 @@ The strongest signals are the ones several unrelated games reach independently.
 |---|--------------|---------------------------|
 | D1 | **Turn limit.** ItB fixes 5 turns per mission; everyone else has none. | ItB's count works only because it is paired with endless spawns and a protected objective (ItB §6), the two things that made the first prototype feel like waves. Keep ItB's *lesson* (a run-wide stake a slow fight damages; threats the hero cannot just walk away from), not its counter. Turn limits become a boss rule or an optional challenge. |
 | D2 | **Drawn hand or fixed kit.** Balatro and StS draw; Dofus, Wakfu and DD use a chosen loadout; ItB's weapons are fixed. | **Decided by the owner (2026-12-20): no drawn hand** ("j'aime pas du tout la main piochée dans ce genre de jeu"). The hero's kit is a fixed spell bar ([5.4](#54-the-heros-kit-spells)); ItB confirms puzzles need known tools. |
-| D3 | **Big numbers or low numbers.** Balatro thrives on exploding numbers; ItB's designers say "keep it all low". | Both, on different axes: **big displayed numbers** for the enemies' HP and the hit breakdown; **low counts** for everything the player must track (enemies, hero HP, turns, slots). |
+| D3 | **Big numbers or low numbers.** Balatro thrives on exploding numbers; ItB's designers say "keep it all low". | **Big numbers** (owner, 2026-12-20: small numbers lack juice): the hero's hits and the enemies' HP explode across the run, Balatro-style; the threat grows slowly. **Low counts** for what the player must track (enemies, turns, slots). See [the number scale](#the-number-scale). |
 | D4 | **Score or health.** Balatro's goal is a score; every other reference's goal is the enemies' health. | Base × Mult becomes **damage**: the goal is the enemies' HP; the breakdown stays the lesson (see [5.3](#53-damage-what-base--mult-becomes)). |
 | D5 | **Who is threatened.** ItB found a hero-only threat trivial ("step out of the way"); StS and Dofus have only the hero to protect. | On a grid the hero can dodge, so Arena needs threats that movement alone does not solve: ranged lines, areas, enemies that move the hero (DD §1), and above all the fact that **the hero must engage to win** (clearing is the goal), with a soft clock that punishes kiting. |
-| D6 | **Coarse or fine health.** Isaac counts in hearts (3–12); StS in ~75 HP; ItB in a grid of 5–7. | A small integer pool, finer than 3 hearts: about **10 HP**, enemy hits of 1–3 (see [5.2](#52-pressure-without-a-turn-limit)). |
+| D6 | **Coarse or fine health.** Isaac counts in hearts (3–12); StS in ~75 HP; ItB in a grid of 5–7. | A pool in the tens, as StS: about **60 HP**, enemy hits of 5 to 15 at first (see [the number scale](#the-number-scale)). Hearts and 1–3 damage hits lack juice (owner, 2026-12-20). |
 | D7 | **Show the outcome or hide it.** Balatro hides the score preview on purpose; ItB and StS show everything. | Show it: aiming on a board needs the preview (Balatro §2). Keep the *flourish* of the resolution, not the surprise. |
 | D8 | **Where modifiers come from.** Balatro sells them; StS and Isaac drop them from fights and bosses, by source. | Both: the shop sells, the hard fight and the boss *give* (a 1-of-3 pick), as distinct sources. |
 | D9 | **Class pools.** StS locks a pool per class; Isaac shares everything; Mewgenics weights a shared pool. | Mewgenics' middle: one shared pool, with each character's offers **weighted** toward its leaning. |
@@ -116,7 +116,7 @@ From the current [vision](../vision.md), [round design](arena-round.md) and firs
 | 3 turns per round | **Drop** | Owner's intention 3; turn limits become boss rules or optional challenges. |
 | Reinforcements replacing defeated targets | **Drop** | What made the prototype feel like waves (ItB §6, Dofus §4). |
 | Overkill counts toward the score | **Change** | No score to count toward; overkill shows, and relics may give it a use. |
-| 3 hearts | **Change** to a finer pool (~10 HP) | StS §4: with enemies that hit, 3 hearts is three mistakes per run. |
+| 3 hearts | **Change** to a pool in the tens (~60 HP) | StS §4: with enemies that hit, 3 hearts is three mistakes per run; and small numbers lack juice. |
 | A drawn hand of 5 from a deck of 8, hand kept between turns | **Drop (decided, 2026-12-20)** | The owner does not want a drawn hand in this kind of game. A fixed spell bar replaces it. |
 | Five classes (Bretteur, Archer, Géomancien, Invocateur, Horloger) | **Change** to *characters* with leanings | Owner's intention 4. Glyphs, summons and delayed spells become shared modifiers, not a character's private game. |
 | Dummies (*Mannequins*) | **Keep as puzzle pieces** | Inert anvils and line-fillers next to real threats. |
@@ -280,16 +280,16 @@ delivers them, L2 levels and L1 make each figure worth more, L4 spreads the hit,
 Content rule (*proposed*): each archetype gets modifiers in **at least three steps**, and unconditional modifiers
 ("+2 Mult", no condition) stay rare and weak: they are glue, not a direction.
 
-A worked example (Bowling; numbers are illustrations). A push spell (Base 2, push 2) strikes a brute standing one cell
+A worked example (Bowling; numbers at the scale of [5.3](#the-number-scale), stage 1). A push spell (Base 10, push 2) strikes a brute standing one cell
 from a mannequin:
 
 | Step | Modifier | Result |
 |------|----------|--------|
 | 1 | L3 variant "push 3" | The brute is stopped after 1 cell: 2 cells not travelled. |
-| 3 | (the spell's own hit) | 2 × 1 = **2** to the brute. |
-| 4 | Core impact: Base 4 per cell not travelled | Impact Base 8, to the brute *and* the mannequin. |
-| 3 | L2 "into a wall" level 2 (+2 Mult); L1 relic "+4 Base on impacts"; L1 relic "×2 on impacts" | (8 + 4) × ((1 + 2) × 2) = **72** to each. |
-| 5 | L4 relic "impacts chain: the unit hit moves 1 further" | The mannequin, against a wall, cannot move: an echo impact, (4 + 4) × 6 = **48**. It does not chain again. |
+| 3 | (the spell's own hit) | 10 × 1 = **10** to the brute. |
+| 4 | Core impact: Base 20 per cell not travelled | Impact Base 40, to the brute *and* the mannequin. |
+| 3 | L2 "into a wall" level 2 (+2 Mult); L1 relic "+20 Base on impacts"; L1 relic "×2 on impacts" | (40 + 20) × ((1 + 2) × 2) = **360** to each. |
+| 5 | L4 relic "impacts chain: the unit hit moves 1 further" | The mannequin, against a wall, cannot move: an echo impact, (20 + 20) × 6 = **240**. It does not chain again. |
 | 6 | L6 relic "+1 AP when an impact kills" | The brute dies: +1 AP for the next cast. |
 
 One cast, three modifiers that each read in a line, and the board did the multiplying.
@@ -413,18 +413,20 @@ fight at most).
 
 ### 5.2 Pressure without a turn limit
 
-This is the system the whole proposal rests on (lesson 1). Recommended: **three light layers and a backstop.**
+This is the system the whole proposal rests on (lesson 1). The owner left its design to Claude (2026-12-20): what
+follows is Claude's call, as **prototype defaults** to be judged in play. **Three light layers and a backstop.**
 
-1. **Carried health** (C2). The hero has about **10 HP** for the run; enemy hits deal 1 to 3, printed in the intent.
-   Healing is never free: it is bought in the shop, competing with power, or comes as a small, known amount after a
-   boss. A fight that dragged has cost HP the next fights need.
-2. **Visible escalation** (C3). From **turn 4**, every enemy hit deals +1 per turn beyond the third, shown as one
-   number on the turn tracker and reflected in each intent. One counter for the whole board, not a per-enemy rule.
+1. **Carried health** (C2). The hero has about **60 HP** for the run; enemy hits deal 5 to 15 in the first stage,
+   printed in the intent ([the number scale](#the-number-scale)). Healing is never free: it is bought in the shop,
+   competing with power, or comes as a known amount after a boss. A fight that dragged has cost HP the next fights need.
+2. **Visible escalation** (C3). From **turn 4**, every enemy hit is multiplied: **×1.5 on turn 4, ×2 on turn 5**, and so
+   on (+50% per turn beyond the third), shown as one multiplier on the turn tracker and reflected in each intent. One
+   counter for the whole board, in the game's own ×Mult grammar.
 3. **Par pays** (C3). Each tableau shows a **par**, in turns (for example *par 3*), measured by the bot. Finishing at
    or under par pays bonus gold, more per turn under par. Over par costs nothing more than the escalation already does.
    Golf's word teaches itself.
 4. **Backstop.** Kiting is limited by the small grid and by threats that reach (lines, pulls). If the bot or playtests
-   still find stalling worth it, escalation doubles from turn 8. It should almost never be seen.
+   still find stalling worth it, the escalation doubles every turn from turn 8. It should almost never be seen.
 
 Turn limits survive as a **boss rule** ("win within 4 turns", with weaker enemies in exchange, Balatro §5) and as an
 **optional challenge** ([5.6](#56-the-run)).
@@ -439,7 +441,8 @@ Turn limits survive as a **boss rule** ("win within 4 turns", with weaker enemie
   defense, which the owner rejects.
 
 **Trade-offs:** three layers are more than one, but each is one number on screen (HP, the escalation counter, par).
-Coarse hearts (3 to 5) would be simpler to read but make every hit a crisis; 10 HP makes damage a gradient.
+Coarse hearts (3 to 5) would be simpler to read but make every hit a crisis and lack juice; a pool in the tens makes
+damage a gradient.
 
 **Speed risks:** too much health (fights become safe and slow), too little (every turn becomes defensive). The bot must
 report HP lost per tableau as well as turns.
@@ -455,10 +458,41 @@ report HP lost per tableau as well as turns.
 - **The breakdown pops on every hit** and shows which relic added what, in order. The preview before a cast shows the
   result (D7).
 - **Enemy HP is a big number that grows by stage** like Balatro's ante table, while the hero's numbers grow faster
-  with a good build; the target feeling is the one-shot: "this enemy has 180 HP, and I just did 240".
+  with a good build; the target feeling is the one-shot: "this enemy has 1,800 HP, and I just did 2,400".
 - **Overkill** shows and does nothing in the core; giving it a use is a layer (L4 "overkill carries to the next enemy
   in line", L8 "overkill pays 1 gold per 50").
-- Hero damage stays small integers (D3): enemy HP is Balatro, hero HP is Into the Breach.
+
+#### The number scale
+
+*Prototype defaults, Claude's call (the owner asked for numbers that explode, as in Balatro, where hands start around
+300 and can end in the trillions).* Two scales, on purpose:
+
+- **The offence explodes.** The player's hits and the enemies' HP grow by orders of magnitude across the run. This is
+  Balatro's growth: the build compounds (×Mult relics, figure levels, echo hits, several figures per hit), and the
+  enemies' HP climbs to demand it.
+- **The threat grows slowly.** The hero's HP and the enemies' hits stay in the tens. Balatro has no defence to scale;
+  if enemy damage exploded too, survival would become a stat check (Dofus's stat layer, which Arena drops). A slowly
+  growing threat against an exploding offence keeps the run's question simple: **kill before you are worn down**. A
+  weak engine means longer fights, so more escalation, so more HP lost: that is how a missing engine costs the run,
+  as a missed blind does in Balatro.
+
+| | Stage 1 | Stage 2 | Stage 3 | Endless (after the last boss) |
+|---|---|---|---|---|
+| A good hit by the hero | 50–300 | 500–5,000 | 5,000–100,000+ | millions, then billions, then trillions |
+| An ordinary enemy's HP | 100–300 | 600–2,000 | 4,000–15,000 | ×5 per stage |
+| A boss's HP | ~1,500 | ~10,000 | ~60,000 | ×5 per stage |
+| An enemy hit on the hero | 5–15 | 8–22 | 12–35 | slow growth (+50% per stage) |
+| The hero's max HP | 60 (+ the body layer, L7) | | | |
+
+- **Starting numbers are not small:** spells have a Base of 10 to 40, the impact a Base of 20 per cell not travelled,
+  each core figure +1 Mult. A first good hit is around 100, a first fight's enemies 100 to 300 HP: Balatro's "300".
+- **Where the trillions are:** as in Balatro, a winning run ends around 10⁵ per hit; the absurd numbers belong to an
+  **endless mode** after the last boss, a chain of finite fights whose HP grows ×5 per stage (the spirit of Dofus's
+  infinite dreams, without waves), and to broken builds, which are allowed (Balatro §3).
+- **Overkill shows in full,** uncapped; the layers can give it a use (L4 carry, L8 gold). The run's biggest hit is
+  shown at the end, a trophy.
+- **Display:** abbreviated past 10,000 (12.4k, 3.1M, then scientific notation), as Balatro does.
+- The curve is the bot's to tune, stage by stage, like Balatro's ante table (Balatro §1).
 
 **Alternatives.**
 
@@ -627,8 +661,9 @@ first prototypes, which also makes Base × Mult the damage, with no separate sco
 1. **Q1. The other stacking rules of [3.4](#34-how-modifiers-insert-stack-and-combine):** one generation of echo
    hits, a figure counted once per hit, events that do not feed themselves, the boss sentence over everything?
    *Recommendation: yes.* Blocks: how the first modifiers are coded. (The canonical order is decided.)
-2. **Q2. The pressure: carried health (~10 HP), escalation from turn 4, par paid in gold?** *Recommendation: all three,
-   with the turn-8 backstop only if needed.* Blocks: whether fights stay short without a limit.
+2. **Q2. The number scale of [5.3](#the-number-scale):** hits from about 100 to 10⁵ over a run and to the trillions in
+   an endless mode; enemy HP following; the hero's HP and the enemies' hits in the tens, growing slowly?
+   *Recommendation: yes.* Blocks: every number of the prototype. (The pressure itself, 5.2, was left to Claude.)
 3. **Q3. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
    bar feels flat.* Blocks: the kit.
 4. **Q4. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
@@ -689,4 +724,6 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 | 2026-12-20 | **No drawn hand:** the hero's spells are a fixed kit. | [5.4](#54-the-heros-kit-spells), D2 |
 | 2026-12-20 | **The core stays minimal and the depth lives in modifier layers**, as in Balatro and Isaac. Penetration, rewritten geometry and similar levers are layers, not the core. | [3](#3-the-core-and-the-layers) |
 | 2026-12-20 | **The core of 3.1 and the eight layers of 3.2 are the working basis for the first prototypes** ("pour les premiers prototypes, on peut partir là-dessus"). Base × Mult is the damage, with no separate score. Two caveats from the owner: Arena must not become a copy of Balatro's workings, and other levers may come. The archetypes, the hook and 3.4 remain proposals. | [3.1](#31-the-core), [3.2](#32-the-modifier-layers) |
+| 2026-12-20 | **Big numbers, not small ones:** HP of 1–3 and hits of 1–2 lack juice; the numbers must grow toward absurd values across a run, as Balatro's go from ~300 to the trillions. The exact scale (5.3) is Claude's proposal. | [5.3](#the-number-scale) |
+| 2026-12-20 | **The pressure without a turn limit is left to Claude** ("je te laisse établir ça toi-même"): carried HP, escalation, par and backstop of 5.2 are Claude's prototype defaults, judged in play. | [5.2](#52-pressure-without-a-turn-limit) |
 | 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
