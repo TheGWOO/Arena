@@ -13,17 +13,17 @@
 ## In short
 
 - **Where the effort goes.** Arena's product is the **resolution of a cast**: the hit, the push, the impact, the
-  Base × Mult breakdown and the echoes. That moment carries the game's promise ("where you strike from is your poker
+  echoes, and **one total that swells through the whole chain reaction** (decided). That moment carries the game's promise ("where you strike from is your poker
   hand") and it is almost entirely **procedural**: timing, numbers, sounds, shake, flashes. It deserves most of the
   artistic effort and costs no drawn assets. Everything else (terrain, menus, characters, story) can stay abstract.
 - **Claude recommended "Jetons"** (round tokens seen from above, an emblem framed by a rim that carries the rules).
 - **Decided: "Figurines"** (pixel-art figurines on bases on a small diorama board, no frame-by-frame animation),
   because it feels less abstract and less like a board game. The base under each figurine keeps the Jetons' best idea:
-  Godot draws the rules on it (facing, back, HP); the AI paints only the figurine, with Retro Diffusion. "Signal"
-  (abstract neon geometry) was the third option.
+  Godot draws the rules on it (facing, back, HP). The figurines are **small and minimalist** (decided, about 12×16
+  pixels), not detailed characters. "Signal" (abstract neon geometry) was the third option.
 - **Information hierarchy** (the owner's requirement): a clean first glance, details on hover and in a sub-menu,
   fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
-- **The first step** for the next prototype costs no art: a cast sequencer that plays the breakdown in time, a hit
+- **The first step** for the next prototype costs no art: a cast sequencer whose total swells hit after hit, a hit
   kit (flash, hit-stop, shake), sliding pushes with impacts, a strict reading layer for intents and facing, about
   fifteen free sounds, a pixel font and hand-made placeholder figurines. **Decided: no paid generation while
   prototyping;** figurines, icons and sounds stay hand-made or procedural, and the AI pipeline of
@@ -68,7 +68,7 @@ Each moment gets one of three treatments: **invest** (craft and tune it, it carr
 
 | Moment | Feeling | Treatment | What it needs |
 |--------|---------|-----------|---------------|
-| **The cast's resolution and the Base × Mult breakdown** | 1, 4 | **Invest** | A sequencer that plays each contribution in time and in space, a pitch ladder, counters, the total's stamp. No drawn assets. |
+| **The cast's resolution: one total swelling through the chain** | 1, 4 | **Invest** | A sequencer that plays the chain hit by hit, each hit adding to one number that never resets, a rising pitch, an accelerating rhythm, the total's stamp. No drawn assets. |
 | **A push into a wall or a unit (impact)** | 2 | **Invest** | The slide, the stop, hit-stop, shake, a hard clack, dust. Mostly procedural. |
 | **A chain of echoes** (pierce, explosion, chained impacts) | 1, 2 | Procedural juice | The same kit, sequenced with rising pitch, each echo a beat. |
 | **A relic firing** | 4, 6 | Procedural juice | The relic shakes and rings at the moment it adds its number (Balatro's lesson: learn by watching). |
@@ -293,9 +293,11 @@ the feel kit and its timing, the semantic colours, and the rule that Godot draws
   (the project already uses a 1920×1080 canvas with the `canvas_items` stretch mode, so the UI stays full resolution
   around it). Cells are **32×32** pixels: a 7×7 board is 224 pixels high and fits with room for the base rims; 8×8
   (256) still fits.
-- **Figurines.** A sprite canvas of about **32×40** pixels, the figure about 24 pixels wide and 32 to 36 tall, its feet
-  on the cell's centre. It overlaps the cell behind it by at most about a third of a cell. Bosses: about 48 pixels
-  tall.
+- **Figurines: small and minimalist** (decided, 2026-12-20). About **12×16 pixels**, as in the first mock-up: a
+  silhouette, a few colours, a one-pixel outline, a weapon or a horn that tells the type apart. They stand inside
+  their cell, about half its height, so they hide nothing behind them. Bosses a little larger (about 16×22). The
+  owner tried larger, near-complete figures (24×32) and found the minimalist ones better-looking as well as simpler
+  to make.
 - **Bases.** A pixel ellipse about 22×8 pixels under the feet, drawn by Godot: a coloured rim (brass for the hero,
   oxblood for enemies, walnut for inert pieces, double gold for a boss), a dark top, the facing notch, the back arc.
 - **Post-process** (light, each part can be switched off): soft scanlines, a faint bloom on bright pixels, a vignette.
@@ -346,9 +348,9 @@ gold and red differ strongly in lightness.
 - **Intents.** The cells an enemy will strike are dithered red and outlined, with the damage number in the first cell
   (full resolution). An arrow shows a move or a pull. Hovering an enemy brightens its intent and dims the others; it is
   never required.
-- **Occlusion,** the direction's known risk, handled by rules: figurines stay under about 1.3 cells tall; intent
-  outlines and numbers are drawn above the figurines; a figurine standing in front of a hovered or targeted cell fades
-  to half opacity; the floor never tilts.
+- **Occlusion,** the direction's known risk, mostly disappears with small figurines that stay inside their cell.
+  What remains is handled by rules: intent outlines and numbers are drawn above the figurines; a figurine (a boss)
+  standing in front of a hovered cell fades to half opacity; the floor never tilts.
 - **The hero.** Brass base, the only blue-clad figurine. Its HP lives in the HUD (about ten pips).
 - **Statuses** (later layers): small pixel icons over the figurine's head, at most two.
 - **Relics.** Small pixel plaques in five slots at the top; a relic shakes and rings when it adds to a hit.
@@ -366,14 +368,14 @@ are always on screen, everything looks alike, and the hierarchy is not obvious.
 
 | Tier | What it holds | How it shows |
 |------|---------------|--------------|
-| **1. The glance** (always visible) | The board: units, intents with their damage and order, backs, HP plates. The hero's HP, AP and MP. The turn and the escalation counter. During a cast: the breakdown and the cast meter. | Large, high contrast, in fixed places |
+| **1. The glance** (always visible) | The board: units, intents with their damage and order, backs, HP plates. The hero's HP, AP and MP. The turn and the escalation counter. During a cast: the cast's swelling total. | Large, high contrast, in fixed places |
 | **2. On hover** | A relic's line of text; a spell's cost, shape and numbers; an enemy's quirk and exact intent; a figure's name and level; a cell's effect; what a status does. | One tooltip, one or two lines, appearing at once next to the pointer; the hovered thing is highlighted on the board |
 | **3. On demand** | The figures and their levels (Arena's equivalent of Balatro's hands table), the full relic list, the run (stage, the boss's sentence, the doors), the fight's par, the run's stats. | One "run" panel opened by a key or a button, closed by the same; it pauses nothing and never opens by itself |
 
 **Visual hierarchy rules** (*proposed*):
 
-1. **The board is the focal point;** everything else frames it. During a cast, the focus moves to the breakdown over
-   the target and the cast meter, then returns.
+1. **The board is the focal point;** everything else frames it. During a cast, the focus moves to the hits on the
+   board and the swelling total, then returns.
 2. **Fixed homes, learned once:** HP, AP and MP top left; turn, escalation and par top right; relics top centre;
    spells bottom; the cast meter on the right. Nothing moves between fights.
 3. **Icons on screen, words on hover:** relics show only their icon in the bar, spells their icon and AP cost; their
@@ -411,12 +413,22 @@ The feel kit is the same as in the comparison; only its pixel rendering changes.
 | Wind-up | The hero's figurine leans 2 pixels toward the target | 80 ms |
 | Hit | The target flashes white (a shader), squashes by one pixel; a hit sound | 60 ms flash |
 | Hit-stop | Everything freezes | 40 to 160 ms by tier (below) |
-| Breakdown | Each contribution pops over the target, one per beat: "6" in teal, "+2 De dos" in gold, "×2" in violet; the relic that added it shakes; the cast meter counts | 90 ms per contribution, compressed so the whole breakdown stays under 700 ms |
-| Total | The damage is stamped on a dark plate, scale 1.6 → 1.0 with overshoot; the HP plate counts down | 120 ms |
+| Hit lands | Its damage pops over the target with the name of the figure or relic that fired ("De dos", "Collision ×2", "Écho"); a relic that fired shakes; **the cast's total counts up by that amount**, bumps and climbs one note; a "chain ×N" counter grows | a 240 ms count-up; the next hit follows 300 ms later, then a little sooner each time (down to about 130 ms) |
+| End of the chain | The total is stamped: a final bump, a chord, a light shake; it glows more the larger it is | 150 ms |
 | Push | The figurine slides on its base, accelerating, 70 ms per cell, lifted 2 to 3 pixels | 70 ms per cell |
-| Impact | Hit-stop, shake, a crack, pixel dust and chips; a one-pixel bounce back; the impact's own breakdown follows | as a hit |
-| Echo | Each echo starts 120 ms after the previous one, one pitch step higher | 120 ms apart |
+| Impact | Hit-stop, shake, a crack, pixel dust and chips; a one-pixel bounce back; the impact adds to the same total | as a hit |
+| Echo | Each echo adds to the same total, one pitch step higher, sooner than the last | accelerating |
 | Kill | The figurine tips over and sinks into its base with a puff of pixels; the base fades | 150 ms |
+
+**One action, one swelling number** (decided, 2026-12-20). The owner's words, paraphrased: what matters is not the
+multiplication shown for every hit, but the total output of one action swelling through a chain reaction, as Balatro's
+score swells; a per-hit breakdown that resets after each hit breaks it. So the per-hit Base × Mult is not played step
+by step: each hit shows its damage and the name of what fired, and the cast meter holds one number for the whole cast.
+The Base × Mult of the cast's first hit is still shown before casting ([3.3](#33-reading-the-board)), and the exact
+calculation of every hit can live in a tooltip or the run log. *A design question this raises, for the foundations:*
+whether the rules themselves should pool along a chain (for example each figure formed in a cast adds Mult to every
+later hit of the same cast, the foundations' "turn momentum" alternative), so that the number swells for a reason
+and not only on screen.
 
 **Tiers.** Hit-stop, shake and the number's size grow with the damage's order of magnitude:
 
@@ -487,8 +499,7 @@ Original in every note; no imitation of Balatro's psychedelic organ loop.
 ### 3.7 The AI production pipeline
 
 **Decided (owner, 2026-12-20): not during prototyping.** While the game is being prototyped, figurines, icons and
-sounds are generated by code (figurines from simple shapes, outlined and shaded pixel by pixel) or hand-made, as in
-the mock-up ("ça suffit largement"). The pipeline below is the
+sounds are hand-made in code (small pixel grids) or procedural, as in the mock-up ("ça suffit largement"). The pipeline below is the
 proposal for the production phase, once the prototype has proved the game.
 
 **What the AI makes, what Godot draws, what is done by hand.**
@@ -507,7 +518,7 @@ proposal for the production phase, once the prototype has proved the game.
 
 **Figurines: the sprite pipeline** (with the Retro Diffusion tools installed in this environment).
 
-1. **A style bible** (one page under `docs/art/`): the palette as a swatch image, the sprite size (32×40), the pose
+1. **A style bible** (one page under `docs/art/`): the palette as a swatch image, the sprite size (about 12×16), the pose
    rule (standing, three-quarter view, facing right, full body, feet at the bottom centre, no base, no ground, no
    shadow), a one-pixel dark outline, and 4 to 6 approved reference sprites once they exist.
 2. **A prompt template,** the same for every subject, following the tool's prompt rules (never "pixel art" or
@@ -547,7 +558,7 @@ game's grammar; they are written in code and data.
 | Risk | Answer |
 |------|--------|
 | The most crowded look among indie roguelikes, close to Balatro's | Arena's own palette (a night-purple diorama, not a green felt), figurines on bases as the signature, no card motifs, no screen curvature, no psychedelic background |
-| Occlusion on a grid seen with standing figures | Flat floor, figurines under 1.3 cells, overlays above figurines, fading in front of the hovered cell ([3.3](#33-reading-the-board)) |
+| Occlusion on a grid seen with standing figures | Flat floor, small figurines inside their cell, overlays above figurines, fading in front of the hovered cell ([3.3](#33-reading-the-board)) |
 | Still figurines read as a budget limit | The toy framing: bases, hops, tipping over; idle bob; never a half-animated limb |
 | Big numbers lose punch at low resolution | Numbers and UI on a full-resolution layer, in a pixel-style MSDF font |
 | AI sprites drift in style | One palette, one prompt template, references, contact sheets, then a style lock |
@@ -565,12 +576,12 @@ Ranked by impact per effort:
 
 | # | Item | Impact | Effort | Assets |
 |---|------|--------|--------|--------|
-| 1 | **The cast sequencer**: beats in the rules' order, the breakdown popping per contribution with the figure's name, the cast meter, the stamp | Very high: the game's promise | Medium (needs the core to list contributions) | None |
+| 1 | **The cast sequencer**: the chain played hit by hit in the rules' order, one total swelling without reset, the figure or relic named on each hit, an accelerating rhythm, the final stamp | Very high: the game's promise | Medium (needs the core to list contributions) | None |
 | 2 | **The hit kit**: white flash shader, squash, hit-stop and shake by tier | Very high | Low | None |
 | 3 | **Pushes and impacts**: the accelerating slide, the stop, the bounce, pixel dust | High: the board as a weapon | Low | None |
 | 4 | **The pixel stage**: the 480×270 `SubViewport` ×4, the floor, walls and obstacles, the full-resolution overlay layer | High: the direction itself | Low | None |
 | 5 | **The reading layer**: bases with rim, facing notch, gold back arc, HP plate; dithered red intents with number and order badge; gold reach and a preview of geometry and figures, without damage | High: clarity and speed | Medium | None |
-| 6 | **Procedural figurines**: as in the mock-up, each figurine is a few simple shapes (ellipses, rectangles, triangles) rasterised at 24×32, then the code adds a dark outline and edge shading pixel by pixel; one per unit type, mirrored for facing | Medium | Low | None |
+| 6 | **Minimalist figurines**: as in the mock-up, a 12×16 grid of letters per unit type (one letter per pixel, one colour per letter), mirrored for facing | Medium | Low | None |
 | 7 | **About fifteen sounds** from section 3.6, from Kenney CC0 packs and jsfxr, with the pentatonic pitch ladder | High: half of the feel | Low | Free |
 | 8 | **The pixel font** (MSDF) and the palette applied to the UI | Medium | Low | Free |
 | 9 | **The information hierarchy**: fixed homes, tooltips for relics, spells and enemies, the run panel with the figures' levels, the idle cast meter | High: a clean first glance | Medium | None |
@@ -609,3 +620,5 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **Information hierarchy as a requirement:** a clean first glance, details on hover and in a sub-menu, fixed places for everything, as in Balatro. How to meet it (the three tiers and the rules of 3.4) remains a proposal. | [3.4](#34-information-hierarchy-ui-and-typography) |
 | 2026-12-20 | **No paid generation while prototyping:** figurines, icons and sounds stay hand-made in code or procedural, as in the mock-up. The AI pipeline of 3.7 is for the production phase. | [3.7](#37-the-ai-production-pipeline), [4](#4-the-first-step-for-the-next-prototype) |
 | 2026-12-20 | **No total before a cast:** the player does not see the whole calculation or the damage before casting, as in Balatro; discovering the result and learning the orders of magnitude is part of the game. The owner will carry it into the game design (it reverses the foundations' D7). What the preview still shows (geometry, the spell's Base and the figures) is a proposal. | [3.3](#33-reading-the-board) |
+| 2026-12-20 | **Small, minimalist figurines** (about 12×16 pixels, as in the first mock-up), not detailed characters: simpler to make and better-looking. | [3.2](#32-resolution-view-and-palette) |
+| 2026-12-20 | **One action, one swelling number:** a cast's hits add to one total that swells through the chain and never resets; the per-hit Base × Mult is not played step by step. Whether the rules pool along a chain is a design question for the foundations. | [3.5](#35-screen-feel-vfx-and-timing) |
