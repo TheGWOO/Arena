@@ -172,30 +172,33 @@ Espace), cancel (×, Échap).
 
 ### The Fx kit's timings
 
-The kit (`game/scripts/Fx/`) plays these; every call emits a sound cue (name, tier, delay). A click finishes the
-running transition; nothing blocks input. About 1.5 s of transitions between two fights in all.
+*Agreed with the implementation and the sound (2026-12-20).* `game/scripts/View/Flow.cs` (implementation) knows when,
+owns the Tween (a click or key speeds it ×4, never blocks: cards are clickable while they arrive) and fires the sound
+cues; `Arena.Game.Fx.Kit` (visual) says how, adding its tweeners to that Tween and exposing its durations as constants
+so the cues land on them. About 1.5 s of transitions between two fights in all.
 
-| Fx | ms | Stagger | Curve | Cue |
-|----|----|---------|-------|-----|
-| standUp | 220 | 60 | out-back | `piece_up` |
-| lieDown | 140 | 30 | in | `piece_down` |
-| take | 280 | - | in-out | `take` |
-| stamp | 120 | - | out-back, strong | `stamp` |
-| reroll | 180 | 40 | in-out | `flip` |
-| coin | 260 | 50 | in-out | `coin` |
-| hover | 80 | - | out | `hover` |
-| burst | 320 | - | out | `victory` |
-| waveOut | 110 per row | 35 | in | `tiles_out` |
-| waveIn | 130 per row | 35 | out-back | `tiles_in` |
-| drop | 180 | 60 | in, then a 1-pixel bounce | `figure_drop` |
-| tooltip | 0 | - | - | - |
+| Kit call | What | ms | Stagger | Cue |
+|----------|------|----|---------|-----|
+| `Deal` | a plate or door stands up | 180 | 50 | `deal` |
+| `Pick` | the taken plate flies to its home, which stamps | 200 | - | `take` |
+| `Leave` | the others lie down | 150 | - | `leave` |
+| `PanelIn` / `PanelOut` | the run panel (Tab) | 140 / 120 | - | `panel_in` / `panel_out` |
+| `Cover` / `Reveal` | the tiles flip in a wave from the door's side (a shader on a full-screen wipe, on the board's grid) | 220 / 260 | - | `cover` / `reveal` |
+| `Drop` | at Reveal, figurines drop onto their bases, the hero last | 180 | 60 | - |
+| `Gain` | victory's tokens fly to the gold | 260 | 50 | - |
+| `Hover` | a plate rises 3 px | 80 | - | - |
+| `Stamp` | victory, defeat | 120 | - | - |
 
-### Escalation (to set with the design's significance scale)
+A record's visual lift starts 0.4 s after its stamp, with the music's.
 
-| Tier | When | Number | Hit-stop | Shake | Light |
-|------|------|--------|----------|-------|-------|
-| 0 · plain | an ordinary hit | 20, no glow | 40 ms | 0 | - |
-| 1 · clean | a figure (dos, collision) | 20 + the figure's stamp | 70 ms | 0.1 | a brief gold glint |
-| 2 · strong | Mult ≥ 3, or a kill | 30 | 110 ms | 0.25 | braziers up, embers |
-| 3 · flare | total ≥ half the enemies' remaining HP | 30, flames | 140 ms | 0.4 | white edges, bloom |
-| 4 · blast | a run record, or the board cleared in one turn | 30 × 1.5, foil | 180 ms | 0.6 | flash, shockwave, 0.3 s slow-down |
+### Escalation
+
+The tiers are the design's ([significance](significance.md)): **Quiet** shows nothing, and the juice rises with the
+tier, never with the number of hits.
+
+| Tier | Number | Hit-stop | Shake | Light |
+|------|--------|----------|-------|-------|
+| Quiet | 20, no glow | 40 ms | 0 | - |
+| Low | 20 + the figure's stamp | 70 ms | 0.1 | a brief gold glint |
+| High | 30, flames | 120 ms | 0.3 | braziers up, embers, bloom |
+| Peak | 30 × 1.5, foil | 180 ms | 0.6 | white edges, shockwave, 0.3 s slow-down |
