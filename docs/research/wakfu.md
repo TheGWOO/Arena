@@ -127,6 +127,46 @@ draft of bonuses between waves, the closest thing to a roguelike loop in the gam
 - The gambler class proves a **draw-and-hand mechanic** can sit inside a tactical kit as *one class's* identity,
   which supports Arena keeping the draw but varying how each class relates to it.
 
+### Shared core or distinct classes? (the owner's question)
+
+The owner wants Arena's starting characters to play **the same game with leanings**, as in Isaac, Balatro or Slay the
+Spire: a few unique traits, a core of modifiers everyone can reach, a nature that favours some styles. How Wakfu sits
+against that:
+
+**Where Wakfu supports it (facts):**
+
+- Every class starts from the **same resources** (6 AP, 3 MP, 6 WP) and the same combat rules: facing, lock and
+  dodge, push and collision **[wiki-char] [wiki-combat]**.
+- **7 common passives** and **3 common neutral spells** are open to every class **[wiki-spell]**, and many of them are
+  leanings rather than kits: "+1 AP, −20 % damage", "+60 % HP, −25 % damage" (a natural tank, Magdalene-style)
+  **[wiki-spell]**.
+- **Elements are shared** across classes: each class takes 3 of the same 4, so "a fire build" means something on any
+  class **[wiki-spell]**.
+- The gear, masteries and the rifts' artifacts (+% rear, melee or area damage) are **universal modifiers** that bend
+  every class the same way **[calc-formulas] [wiki-rifts]**.
+
+**Where it conflicts (facts):**
+
+- Each class's **mechanic and third bar** are a separate mini-game: portals, a clock dial, traps and a double, a tarot
+  deck, summons sharing WP **[wiki-elio] [wiki-xel] [wiki-sram] [wiki-eca] [wiki-osa]**. Mastering one class teaches
+  little about another.
+- Ankama itself reworked the time-mage class because it was **too complicated to play** **[mop-xelor]**: the cost of
+  very distinct classes, paid by the developer.
+- Not verified here: Ankama's later tactical game, *Waven*, is reported (search snippet from Breakflip, article not
+  read) to have made spells universal instead of tied to a class in its 2025 overhaul **[breakflip-waven]**. **Unverified**, but it would
+  be the same studio moving toward a shared pool.
+
+**Analysis:** Wakfu is two layers. The **shared layer** (resources, board rules, common passives, elements, universal
+modifiers) is exactly the "same game" the owner wants; the **class layer** (mechanic plus third bar) is where Wakfu
+turns into different games. For Arena:
+
+- **Share across all characters:** the board rules (facing, push, impact, Base × Mult), AP and MP, the relic and shop
+  pool, most of the spell pool, and trade-off passives as relics.
+- **Keep unique per character:** a starting deck slanted to a style, one passive trait (more hearts and fewer MP; one
+  more card drawn; a free first push), perhaps one signature spell. A **leaning**, not a second rulebook.
+- **Avoid:** a per-character resource or third bar with its own rules. If one character ever gets a gauge, it should
+  feed on the shared rules (e.g. a gauge that fills on hits from behind) rather than add a new object on the board.
+
 ---
 
 ## 3. Combat: what differs from Dofus
@@ -220,9 +260,13 @@ Ranked by value for a short-round roguelike with a few spells per hero.
 1. **Passives with a downside as relics.** "+1 AP, −20 % damage" changes how a round plays in one line. Make a share
    of Arena's relics trade-offs, and some of them **spell modifiers** (bend one spell's rule) **[wiki-spell]
    [devblog]**.
-2. **One build-and-spend loop per class**, outside the drawn hand: each class has one gauge or state its ordinary
-   spells feed and one way to cash it (the third bar idea). This is where class depth should live, not in more
-   spells **[wiki-iop] [wiki-sram] [wiki-spell]**.
+2. **Characters lean; they don't rewrite the rules.** Copy Wakfu's *shared* layer (same resources and board rules,
+   common passives, universal modifiers), not its class layer. A character is a slanted starting deck plus one trait
+   (the "+60 % HP, −25 % damage" kind of nature), drawing on a pool every character can reach. Wakfu's per-class
+   mini-games (portals, dials, tarot) are what make its classes different games, and its developer had to simplify
+   one of them **[wiki-spell] [mop-xelor]**. If a character gets a build-and-spend loop at all, it should feed on the
+   shared rules (hits from behind, impacts), not add a new object; this replaces the "one loop per class" reading of
+   section 2 as a default.
 3. **Draft on the board, and the refused option helps the enemy.** Between fights (or at a boss), offer two rewards;
    the one not taken goes to the next fight's enemies. It fits Arena's finite chained fights and its "placement
    decides" pillar **[wiki-rifts]**.
@@ -238,6 +282,8 @@ Ranked by value for a short-round roguelike with a few spells per hero.
 
 **What NOT to copy**
 
+- **A class mechanic with its own objects and rules** (a third bar per class): it makes each class a separate game
+  and works against the owner's "same game with leanings".
 - **12 spells + 6 passives + a third bar + 3 resources.** Right for an MMO played for years, far too much for a
   1–2 minute fight. Arena's hand of 5 and one class loop is the right size.
 - **The stat layer**: masteries per element, distance and state, resistances, Force of Will, lock and dodge formulas.
@@ -281,6 +327,10 @@ Read on 2026-12-20. Unofficial sources are marked.
   <https://sites.google.com/view/wakfucalc/en/guides/initiative-186-mobs>
 - **[mop-xelor]** Massively Overpowered, news on the time-mage class revamp (date not shown, around 2021,
   **unverified**): <https://massivelyop.com/?p=327153>
+
+- **[breakflip-waven]** Breakflip, article on Waven's 2025 overhaul (seen only as a search snippet, not read,
+  **unverified**):
+  <https://www.breakflip.com/actualites/waven/waven-revient-en-2025-avec-une-refonte-totale-et-un-hard-reset-les-nouveautes-vont-vous-surprendre-66536>
 
 Not readable by automated tools (blocked): methodwakfu.com and most official wakfu.com tutorial and patch-note pages.
 A human check of the official patch notes would settle the **unverified** points (slot unlock levels, spell
