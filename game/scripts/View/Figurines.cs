@@ -13,6 +13,26 @@ sealed partial class Figurines : Node2D
 
 	readonly Dictionary<UnitView, Sprite2D> sprites = [];
 
+	/// <summary>Stand-ins the transition kit moves as a fight appears; a figurine follows its offset, scale and tint.</summary>
+	readonly Dictionary<UnitView, Node2D> drops = [];
+
+	/// <summary>Fresh stand-ins for these figurines, in this order, for the kit's drop.</summary>
+	public List<Node2D> DropStandIns(IEnumerable<UnitView> order)
+	{
+		foreach (var old in drops.Values)
+			old.QueueFree();
+		drops.Clear();
+		var list = new List<Node2D>();
+		foreach (var u in order)
+		{
+			var stand = new Node2D { Visible = false };
+			AddChild(stand);
+			drops[u] = stand;
+			list.Add(stand);
+		}
+		return list;
+	}
+
 	public FightScreen Screen { get; set; } = null!;
 
 	public override void _Ready() => YSortEnabled = true;
@@ -25,6 +45,11 @@ sealed partial class Figurines : Node2D
 		{
 			sprites[gone].QueueFree();
 			sprites.Remove(gone);
+		}
+		foreach (var gone in drops.Keys.Where(v => !views.Contains(v)).ToList())
+		{
+			drops[gone].QueueFree();
+			drops.Remove(gone);
 		}
 		foreach (var u in views)
 		{
@@ -39,11 +64,11 @@ sealed partial class Figurines : Node2D
 				sprites[u] = sprite;
 				AddChild(sprite);
 			}
-			Show(sprite, u, s);
+			Show(sprite, u, s, drops.GetValueOrDefault(u));
 		}
 	}
 
-	static void Show(Sprite2D sprite, UnitView u, FightScreen s)
+	static void Show(Sprite2D sprite, UnitView u, FightScreen s, Node2D? drop)
 	{
 		sprite.Visible = !u.Gone;
 		if (!sprite.Visible)
@@ -55,6 +80,15 @@ sealed partial class Figurines : Node2D
 		var bob = u.Dead ? 0 : (int)Math.Floor((s.Clock.Now / 650 + u.Phase) % 2);
 		var width = sprite.Texture.GetWidth();
 		sprite.Position = new Vector2(foot.X - width / 2, foot.Y - 14 - lift + squash - bob);
+		// A drop as the fight appears: the stand-in's offset, and its scale kept on the feet.
+		var scale = drop?.Scale ?? Vector2.One;
+		sprite.Scale = scale;
+		sprite.SelfModulate = drop?.Modulate ?? Colors.White;
+		if (drop is not null)
+		{
+			var height = sprite.Texture.GetHeight();
+			sprite.Position += (drop.Position + new Vector2(width * (1 - scale.X) / 2, height * (1 - scale.Y))).Round();
+		}
 		sprite.FlipH = u.LookLeft;
 		var m = (ShaderMaterial)sprite.Material;
 		m.SetShaderParameter("flash", s.Clock.Now < u.FlashUntil ? 1f : 0f);

@@ -60,6 +60,7 @@ public sealed partial class FightScreen : Node2D
 	ShaderMaterial swirl = null!;
 	ShaderMaterial post = null!;
 	Hud hud = null!;
+	Figurines figurines = null!;
 	Overlay overlay = null!;
 	bool skipping;
 	float heatTarget;
@@ -198,7 +199,8 @@ public sealed partial class FightScreen : Node2D
 		swirl = (ShaderMaterial)GetNode<CanvasItem>("StageView/Viewport/Smoke").Material;
 		post = (ShaderMaterial)GetNode<CanvasItem>("Post").Material;
 		GetNode<Stage>("StageView/Viewport/Stage").Screen = this;
-		GetNode<Figurines>("StageView/Viewport/Figurines").Screen = this;
+		figurines = GetNode<Figurines>("StageView/Viewport/Figurines");
+		figurines.Screen = this;
 		GetNode<StageFx>("StageView/Viewport/StageFx").Screen = this;
 		GetNode<Glow>("Glow").Screen = this;
 		hud = GetNode<Hud>("Hud");
@@ -249,6 +251,8 @@ public sealed partial class FightScreen : Node2D
 		dangerFight = null;
 		Fx.Clear();
 		hud.Setup(Fight.Bar, run.Relics);
+		var order = units.Values.Where(v => v.Inert).Concat(units.Values.Where(v => !v.Inert)).Append(hero);
+		Flow.Drop(figurines.DropStandIns(order), heroLast: true);
 		overlay.Invalidate();
 		SyncViews();
 		Refresh();
@@ -1158,7 +1162,7 @@ public sealed partial class FightScreen : Node2D
 		}
 		if (Fight.Status == FightStatus.Won)
 		{
-			audio.Play("win");
+			audio.Cue("victory");
 			Fx.EmberAt(Ui.LBX + Ui.N * Ui.CS / 2f, Ui.LBY + Ui.N * Ui.CS / 2f, 40, 40, Clock.Now);
 		}
 		else if (Fight.Status == FightStatus.Lost)
@@ -1524,7 +1528,7 @@ public sealed partial class FightScreen : Node2D
 		{
 			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Bar.Count:
 				var sp = Bar[int.Parse(s[5..])];
-				return [$"{sp.Name}", $"{{gold:{sp.Cost} PA}} · {Ui.Reach(sp)}", sp.Text];
+				return [sp.Name, $"{{gold:{sp.Cost} PA}} · {Ui.Reach(sp)}", .. SpellNote(sp)];
 			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
 				var relic = run.Relics[int.Parse(r[5..])];
 				return [relic.Name, relic.Text];
@@ -1566,6 +1570,23 @@ public sealed partial class FightScreen : Node2D
 		return null;
 	}
 
+	/// <summary>A spell's one line of text, only where no icon says it (docs/design/spells.md §2).</summary>
+	static string[] SpellNote(SpellDef sp) => sp.Effect is SpellEffect.PlaceBomb or SpellEffect.Bleed ? [sp.Text] : [];
+
+	/// <summary>The spell whose sheet the pointer asks for: a bar slot, or a spell or an upgrade on offer.</summary>
+	internal (SpellDef Spell, SpellDef? Was, int RangeBonus)? HoverSpell
+	{
+		get
+		{
+			var bonus = run.Loadout.RangeBonus;
+			if (HoverSlot is { } slot)
+				return (Bar[slot], null, bonus);
+			if (HoverUi is { } o && o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { Spell: { } sp } offer)
+				return offer.Upgrade is { } up ? (Run.Upgraded(sp, up), sp, bonus) : (sp, null, bonus);
+			return null;
+		}
+	}
+
 	Offer? OfferAt(int index)
 	{
 		if (run.Status == RunStatus.Shop)
@@ -1579,8 +1600,8 @@ public sealed partial class FightScreen : Node2D
 		var zones = string.Join(" · ", offer.Zones.Select(Ui.ZoneName));
 		if (offer.Spell is { } sp)
 		{
-			var kind = offer.Upgrade is not null ? "{gold:Amélioration}" : $"{{teal:Sort}} · {zones}";
-			return [sp.Name, kind, $"{{gold:{sp.Cost} PA}} · {Ui.Reach(sp)}", sp.Text];
+			var shown = offer.Upgrade is { } up ? Run.Upgraded(sp, up) : sp;
+			return [shown.Name, $"{{gold:{shown.Cost} PA}} · {Ui.Reach(shown)}", .. SpellNote(shown)];
 		}
 		return [offer.Name, $"Relique{(offer.Relic!.Rare ? " rare" : "")} · {zones}", offer.Text];
 	}

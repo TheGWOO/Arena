@@ -66,17 +66,7 @@ static class Ui
 	};
 
 	/// <summary>The colour of an archetype (docs/design/mechanics.md §8).</summary>
-	public static Color ZoneColour(string zone) => zone switch
-	{
-		"choc" => new Color("e08a3c"),
-		"ombre" => new Color("b08cff"),
-		"rafale" => new Color("f4d35e"),
-		"artificier" => new Color("ff5a3c"),
-		"geomancien" => Teal,
-		"tireur" => Blue,
-		"sang" => new Color("e0447a"),
-		_ => Dim,
-	};
+	public static Color ZoneColour(string zone) => Arena.Game.Fx.Archetypes.Colour(zone);
 
 	public static string ZoneName(string zone) => zone switch
 	{

@@ -15,6 +15,7 @@ sealed class Flow(Audio audio)
 	public const float Hurried = 4;
 
 	readonly List<Tween> running = [];
+	readonly HashSet<Control> dealing = [];
 	bool hurried;
 
 	/// <summary>A cut is covering the screen: the old fight is still under it, so the board takes no input.</summary>
@@ -73,6 +74,8 @@ sealed class Flow(Audio audio)
 			var n = i;
 			t.TweenCallback(Callable.From(() => audio.Cue("deal", n))).SetDelay(Kit.DealDelay(i));
 			Kit.Deal(t, card, i, cards.Count, rest);
+			dealing.Add(card);
+			t.Finished += () => dealing.Remove(card);
 		}
 	}
 
@@ -86,6 +89,33 @@ sealed class Flow(Audio audio)
 		var t = Start(ghost);
 		Kit.Pick(t, ghost, to);
 		t.Finished += ghost.QueueFree;
+	}
+
+	/// <summary>The pointer enters or leaves a card; a card still being dealt is left alone.</summary>
+	public void Hover(Control card, bool on)
+	{
+		if (dealing.Contains(card) || !card.IsInsideTree())
+			return;
+		Kit.Hover(Start(card), card, on);
+	}
+
+	/// <summary>
+	/// A fight appears: its figurines fall onto their bases one after the other, halfway through the reveal, the hero
+	/// last when <paramref name="heroLast"/>. Each is a stand-in node whose offset, scale and tint the figurines follow.
+	/// </summary>
+	public void Drop(IReadOnlyList<Node2D> figurines, bool heroLast)
+	{
+		var lead = Kit.RevealMs * 0.4 / 1000;
+		for (var i = 0; i < figurines.Count; i++)
+		{
+			var t = Start(figurines[i]);
+			t.TweenInterval(lead);
+			t.Chain();
+			Kit.Drop(t, figurines[i], i);
+			var hero = heroLast && i == figurines.Count - 1 ? 1 : 0;
+			t.Parallel().TweenCallback(Callable.From(() => audio.Cue("figure_drop", hero)))
+				.SetDelay((Kit.DropStaggerMs * i + Kit.DropMs * 0.7) / 1000);
+		}
 	}
 
 	/// <summary>The cards not taken leave (ghosts, freed after).</summary>
@@ -131,7 +161,7 @@ sealed class Flow(Audio audio)
 		if (Covering)
 			return;
 		Covering = true;
-		audio.Cue("cover");
+		audio.Cue("cover", Ui.N);
 		wipe.Visible = true;
 		var cover = Start(wipe);
 		Kit.Cover(cover, wipe, Board);
@@ -144,7 +174,7 @@ sealed class Flow(Audio audio)
 	/// <summary>The wipe uncovers the screen: after a cut, and when the game opens.</summary>
 	public void Reveal(ColorRect wipe)
 	{
-		audio.Cue("reveal");
+		audio.Cue("reveal", Ui.N);
 		wipe.Visible = true;
 		var reveal = Start(wipe);
 		Kit.Reveal(reveal, wipe, Board);

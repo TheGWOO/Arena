@@ -1,6 +1,7 @@
 using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Runs;
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -21,7 +22,9 @@ sealed partial class Overlay : Control
 	TextureRect edge = null!;
 	PanelContainer toast = null!, runPanel = null!, tooltip = null!;
 	Label toastTitle = null!, toastHint = null!, tipTitle = null!;
-	RichTextLabel tipBody = null!;
+	RichTextLabel tipBody = null!, tipNote = null!;
+	SpellPlate plate = null!;
+	Control plateGap = null!;
 	Control dim = null!;
 	VBoxContainer runBody = null!;
 	FightScreen s = null!;
@@ -71,6 +74,14 @@ sealed partial class Overlay : Control
 		skip = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 24), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 		skip.Pressed += () => s.SkipOrCancel();
 		buttons.AddChild(skip);
+		// A spell's sheet: its plate under the name and the glance line, then one line where no code says it.
+		var column = tipBody.GetParent();
+		plateGap = new Control { CustomMinimumSize = new Vector2(0, 4), MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+		column.AddChild(plateGap);
+		plate = new SpellPlate { Visible = false };
+		column.AddChild(plate);
+		tipNote = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.Off, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+		column.AddChild(tipNote);
 		ghosts = new Control { MouseFilter = MouseFilterEnum.Ignore };
 		AddChild(ghosts);
 		MoveChild(ghosts, tooltip.GetIndex());
@@ -350,9 +361,11 @@ sealed partial class Overlay : Control
 
 	OfferCard Card()
 	{
-		lastCard = OfferScene.Instantiate<OfferCard>();
-		offers.AddChild(lastCard);
-		return lastCard;
+		var card = lastCard = OfferScene.Instantiate<OfferCard>();
+		offers.AddChild(card);
+		card.MouseEntered += () => s.Flow.Hover(card, true);
+		card.MouseExited += () => s.Flow.Hover(card, false);
+		return card;
 	}
 
 	/// <summary>Empties a container at once, so its size is measured without the old children.</summary>
@@ -502,8 +515,17 @@ sealed partial class Overlay : Control
 		{
 			tipKey = key;
 			tipTitle.Text = info[0];
-			tipBody.Text = Ui.Rich(string.Join("\n", info.Skip(1)));
-			tipBody.Visible = info.Count > 1;
+			var spell = s.HoverSpell;
+			plate.Visible = plateGap.Visible = spell is not null;
+			if (spell is { } sp)
+				plate.Setup(sp.Spell, sp.Was, sp.RangeBonus);
+			// With a plate, the body is the glance line and what follows goes under the plate.
+			var body = spell is null ? info.Skip(1) : info.Skip(1).Take(1);
+			var note = spell is null ? [] : info.Skip(2).ToList();
+			tipBody.Text = Ui.Rich(string.Join("\n", body));
+			tipBody.Visible = body.Any();
+			tipNote.Text = Ui.Rich(string.Join("\n", note));
+			tipNote.Visible = note.Count > 0;
 			tooltip.ResetSize();
 		}
 		tooltip.Visible = true;
