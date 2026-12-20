@@ -188,24 +188,30 @@ static class Scenes
 		}, SkipIntro: false),
 		new("11-victory.wav", 12, s =>
 		{
-			// The last enemy falls, the victory stamp, then the gains fly to the gold.
+			// The last enemy falls; on the visual kit's victory: the word lands at 120 ms (`victory`), the gains fly
+			// from 820 ms (260 ms each, 50 apart, `gold` as the last lands), the board turns over at 1,000 ms; the
+			// door later reveals the next tableau.
 			var t = s.Cast(2, 4, [1, 2], turn: 2, who: "brute", kill: true);
-			s.Play(t + 0.1, "victory");
+			s.Play(t + 0.12, "victory");
 			for (var i = 0; i < 5; i++)
-				s.Play(t + 0.8 + 0.05 * i, "gain", i);
-			s.Play(t + 0.8 + 0.05 * 4 + 0.26, "gold");
-			s.Set(t + 2.5, c => c.Room = Room.Choice);
-			s.Play(t + 2.5, "panel_in");
+				s.Play(t + 0.82 + 0.05 * i, "gain", i);
+			s.Play(t + 0.82 + 0.05 * 4 + 0.26, "gold");
+			s.Play(t + 1.0, "cover", 7);
+			s.Set(t + 1.5, c => c.Room = Room.Choice);
+			s.Play(t + 1.5, "panel_in");
 		}),
 		new("12-tableau.wav", 12, s =>
 		{
-			// Twice: the board covers, the next one reveals, the figurines drop on their bases, the hero last.
+			// Twice: the board covers, the next one reveals (rows at 80 + 40 r ms), the enemies drop 60 ms apart, the
+			// hero last after 80 ms of silence.
 			foreach (var t in new[] { 2.0, 7.0 })
 			{
-				s.Play(t, "cover", 6);
-				s.Play(t + 0.3, "reveal", 6);
-				for (var i = 0; i < 4; i++)
-					s.Play(t + 0.62 + 0.06 * i, "figure_drop", i == 3 ? 1 : 0);
+				s.Play(t, "cover", 7);
+				s.Play(t + 0.35, "reveal", 7);
+				var drop = t + 0.35 + 0.14 + 0.126;
+				for (var i = 0; i < 3; i++)
+					s.Play(drop + 0.06 * i, "figure_drop", 0);
+				s.Play(drop + 0.06 * 2 + 0.18 + 0.08, "figure_drop", 1);
 			}
 		}),
 	];

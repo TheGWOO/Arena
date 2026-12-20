@@ -9,7 +9,7 @@ namespace Arena.Game.View;
 /// whatever is running; the look of each moment is the visual kit's (<see cref="Kit"/>). Real time, never the fight's
 /// clock, and never blocking: cards can be taken while they arrive. Only a cut's cover holds the board, a few frames.
 /// </summary>
-sealed class Flow(Audio audio)
+sealed class Flow(Audio audio, Backdrop backdrop)
 {
 	/// <summary>How much faster a hurried moment runs.</summary>
 	public const float Hurried = 4;
@@ -20,6 +20,12 @@ sealed class Flow(Audio audio)
 
 	/// <summary>A cut is covering the screen: the old fight is still under it, so the board takes no input.</summary>
 	public bool Covering { get; private set; }
+
+	/// <summary>
+	/// The board is turned over, from a victory to the door: its backs and the table beside them carry the choices, and
+	/// the next cut only turns it back.
+	/// </summary>
+	public bool Turned { get; private set; }
 
 	/// <summary>Something of the flow is playing.</summary>
 	public bool Playing
@@ -33,6 +39,9 @@ sealed class Flow(Audio audio)
 
 	/// <summary>The board's rect on the canvas, for a cut aligned on its cells.</summary>
 	static Rect2 Board => new(Ui.BX, Ui.BY, Ui.N * Ui.C, Ui.N * Ui.C);
+
+	/// <summary>The table the turned board spreads into, over the right column, where the choices are laid.</summary>
+	public static Rect2 Table => new(Ui.BX - 6, Ui.BY - 6, 636 - Ui.BX + 6, Ui.N * Ui.C + 12);
 
 	/// <summary>A click or a key: everything running finishes faster, and so does the rest of a cut.</summary>
 	public void Hurry()
@@ -151,25 +160,36 @@ sealed class Flow(Audio audio)
 	}
 
 	/// <summary>
-	/// A fight won (~1.3 s, the kit's timeline): the word lands with the cue, the hero hops, the build bobs, the gains
-	/// pop up then fly to the purse; <paramref name="landed"/> runs as the last one lands, <paramref name="done"/> once
-	/// the word has lain down. A click hurries it all.
+	/// A fight won (~1.3 s, the kit's timeline): the word lands with the cue, the hero hops, the build bobs as the music
+	/// opens, the gains pop up then fly to the purse, the board turns over under them and the smoke spins up;
+	/// <paramref name="landed"/> runs as the last gain lands, <paramref name="done"/> once the word has lain down. The
+	/// board stays turned until the next cut. A click hurries it all.
 	/// </summary>
-	public void Victory(Control word, Node2D hero, IReadOnlyList<Control> pieces, IReadOnlyList<Control> tokens, Vector2 purse, Action landed, Action done)
+	public void Victory(Control word, Node2D hero, IReadOnlyList<Control> pieces, IReadOnlyList<Control> tokens, Vector2 purse, ColorRect wipe, Action landed, Action done)
 	{
 		var n = tokens.Count;
 		var t = Start(word);
 		Kit.Victory(t, word, Kit.VictoryEndMs(n));
-		t.TweenCallback(Callable.From(() => audio.Cue("victory"))).SetDelay(Kit.VictoryLandMs / 1000.0);
+		var stir = Start(backdrop);
+		backdrop.To(stir, Backdrop.Victory, 500);
+		backdrop.To(stir, Backdrop.Between, 700, 1300);
+		// The build answers the music, whose opening is known once the cue is played (it waits for the theme's pulse).
+		t.TweenCallback(Callable.From(() =>
+		{
+			audio.Cue("victory");
+			var open = audio.OpensInMs;
+			for (var i = 0; i < pieces.Count; i++)
+				if (GodotObject.IsInstanceValid(pieces[i]))
+					Kit.Bob(Start(pieces[i]), pieces[i], i, open);
+		})).SetDelay(Kit.VictoryLandMs / 1000.0);
 		t.TweenCallback(Callable.From(() =>
 		{
 			audio.Cue("gold");
 			landed();
 		})).SetDelay(Kit.VictoryEndMs(n) / 1000.0);
+		t.TweenCallback(Callable.From(() => TurnOver(wipe))).SetDelay(Kit.VictoryCoverMs / 1000.0);
 		t.Finished += done;
 		Kit.Hop(Start(hero), hero);
-		for (var i = 0; i < pieces.Count; i++)
-			Kit.Bob(Start(pieces[i]), pieces[i], i);
 		for (var i = 0; i < n; i++)
 		{
 			var token = tokens[i];
@@ -187,14 +207,32 @@ sealed class Flow(Audio audio)
 	/// <summary>The end of a fight is stamped: Victoire, Défaite.</summary>
 	public void Stamp(Control toast) => Kit.Stamp(Start(toast), toast);
 
+	/// <summary>The board turns over onto its backs and the table, and stays so until the next cut.</summary>
+	void TurnOver(ColorRect wipe)
+	{
+		if (Turned || Covering)
+			return;
+		Turned = true;
+		audio.Cue("cover", Ui.N);
+		wipe.Visible = true;
+		Kit.Cover(Start(wipe), wipe, Board, Table);
+	}
+
 	/// <summary>
 	/// From one fight to the next: the wipe covers the screen, <paramref name="swap"/> builds the next fight under it,
-	/// then the wipe reveals it. Only the cover holds the board; the reveal plays over a board already live.
+	/// then the wipe reveals it. Only the cover holds the board; the reveal plays over a board already live. A board
+	/// already turned over (after a victory) only turns back.
 	/// </summary>
 	public async Task Cut(ColorRect wipe, Action swap)
 	{
 		if (Covering)
 			return;
+		if (Turned)
+		{
+			swap();
+			Reveal(wipe);
+			return;
+		}
 		Covering = true;
 		audio.Cue("cover", Ui.N);
 		wipe.Visible = true;
@@ -209,10 +247,15 @@ sealed class Flow(Audio audio)
 	/// <summary>The wipe uncovers the screen: after a cut, and when the game opens.</summary>
 	public void Reveal(ColorRect wipe)
 	{
+		var table = Turned ? Table : default;
+		Turned = false;
 		audio.Cue("reveal", Ui.N);
 		wipe.Visible = true;
 		var reveal = Start(wipe);
-		Kit.Reveal(reveal, wipe, Board);
+		Kit.Reveal(reveal, wipe, Board, table);
+		var stir = Start(backdrop);
+		backdrop.To(stir, Backdrop.Vortex, 220);
+		backdrop.To(stir, Backdrop.Calm, 800, Kit.RevealMs);
 		reveal.Finished += () => wipe.Visible = false;
 	}
 }

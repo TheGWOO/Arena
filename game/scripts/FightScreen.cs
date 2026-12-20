@@ -210,7 +210,10 @@ public sealed partial class FightScreen : Node2D
 		overlay = GetNode<Overlay>("Overlay");
 		overlay.Screen = this;
 		audio = GetNode<Audio>("Audio");
-		Flow = new Flow(audio);
+		// The smoke behind the stage stirs for the flow's moments (a victory, the turn back to the next fight).
+		var backdrop = new Backdrop { Smoke = swirl };
+		AddChild(backdrop);
+		Flow = new Flow(audio, backdrop);
 		NewRun(startAt);
 		Flow.Reveal(overlay.Wipe);
 	}
