@@ -22,6 +22,14 @@ sealed partial class Hud : Control
 	readonly List<QueueRow> rows = [];
 	FightScreen s = null!;
 
+	/// <summary>The slot the overlay makes pulse (a new spell's), unless an offer under the pointer shows its own.</summary>
+	int pulse = -1;
+
+	/// <summary>Between fights, the offer under the pointer: the build it would make, and what in the build it echoes.</summary>
+	Arena.Core.Fights.Loadout? next;
+	Arena.Core.Runs.BuildEcho? echo;
+	string[] echoZones = [];
+
 	public FightScreen Screen { get => s; set => s = value; }
 
 	Label turn = null!, gold = null!, poolValue = null!, incoming = null!;
@@ -102,11 +110,33 @@ sealed partial class Hud : Control
 	}
 
 	/// <summary>Makes the slot a pending spell would fill pulse, or none (-1).</summary>
-	public void PulseSlot(int slot)
+	public void PulseSlot(int slot) => pulse = slot;
+
+	/// <summary>Reads the offer under the pointer: its build, its echo, the slot it goes to.</summary>
+	void Preview()
 	{
+		var hover = s.HoverOffer;
+		next = hover is { } h ? s.Run.LoadoutWith(h.Offer, h.Replace) : null;
+		echo = hover is { } e ? s.Run.Echo(e.Offer) : null;
+		echoZones = hover?.Offer.Zones.ToArray() ?? [];
+		var slot = pulse;
+		if (hover is { Offer: var offer, Replace: var replace })
+		{
+			slot = offer.Upgrade is { } up ? up.Slot
+				: offer.IsRelic ? -1
+				: replace >= 0 ? replace
+				: s.Run.Bar.Count < s.Content.Rules.MaxSpells ? s.Run.Bar.Count : -1;
+		}
 		for (var i = 0; i < cards.Count; i++)
 			cards[i].Pulse = i == slot;
 	}
+
+	/// <summary>The colour an echoed spell shares with the offer: their first common archetype.</summary>
+	Color? EchoColour(SpellDef spell) =>
+		spell.Zones.FirstOrDefault(echoZones.Contains) is { } zone ? Ui.ZoneColour(zone) : null;
+
+	/// <summary>Whether relic <paramref name="index"/> shares an archetype with the offer under the pointer (null: none hovered).</summary>
+	public bool? RelicEchoed(int index) => echo is { } e ? e.Relics.Contains(index) : null;
 
 	/// <summary>A relic as one tile in the colour of its archetype; its name and text are in its tooltip.</summary>
 	static Control RelicIcon(RelicDef relic, int index)
@@ -129,6 +159,7 @@ sealed partial class Hud : Control
 		floorPips.Count = s.TableauCount;
 		floorPips.Full = s.TableauIndex + 1;
 
+		Preview();
 		Hero(f);
 		Spells(f);
 		Goal();
@@ -175,6 +206,10 @@ sealed partial class Hud : Control
 		stats.Mp = s.MovementPoints;
 		stats.MpMax = between ? s.MovementPoints : f.Loadout.MovementPoints;
 		stats.MpBlink = between ? 0 : Math.Min(s.HoverPath.Count, f.MovementPoints);
+		stats.HpNext = next?.Hp ?? (int)MathF.Round(stats.Hp);
+		stats.MaxHpNext = next?.MaxHp ?? stats.MaxHp;
+		stats.ApNext = next?.ActionPoints ?? stats.Ap;
+		stats.MpNext = next?.MovementPoints ?? stats.Mp;
 	}
 
 	/// <summary>The bar: castable or not in a fight; between fights the whole build, lit, to read while choosing.</summary>
@@ -185,6 +220,7 @@ sealed partial class Hud : Control
 		for (var i = 0; i < bar.Count && i < cards.Count; i++)
 		{
 			var sp = bar[i];
+			cards[i].Echo = echo is { } e && e.Slots.Contains(i) ? EchoColour(sp) ?? Ui.Gold : null;
 			if (s.Between)
 				cards[i].Show(true, false, sp.Uses, sp.Unlimited, true);
 			else

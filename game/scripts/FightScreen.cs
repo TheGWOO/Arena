@@ -67,6 +67,7 @@ public sealed partial class FightScreen : Node2D
 	int ladder;
 
 	internal Run Run => run;
+	internal Hud Hud => hud;
 	internal Fight Fight => run.Fight;
 	internal Clock Clock { get; } = new();
 	internal Effects Fx { get; } = new();
@@ -797,6 +798,26 @@ public sealed partial class FightScreen : Node2D
 		}
 		var pointer = Planning && cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
 		Input.SetDefaultCursorShape(pointer ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+	}
+
+	/// <summary>
+	/// The offer under the pointer between fights, and the slot or relic it would replace (-1: none): an offer card, or
+	/// with a pick pending, the spell or relic it would replace.
+	/// </summary>
+	internal (Offer Offer, int Replace)? HoverOffer
+	{
+		get
+		{
+			if (!RewardOpen || HoverUi is not { } tip)
+				return null;
+			if (Pending is { } p)
+			{
+				var pending = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
+				var kind = pending.IsRelic ? "relic" : "spell";
+				return tip.StartsWith(kind) && int.TryParse(tip[5..], out var slot) ? (pending, slot) : null;
+			}
+			return tip.StartsWith("offer") && OfferAt(int.Parse(tip[5..])) is { } offer ? (offer, -1) : null;
+		}
 	}
 
 	/// <summary>A menu covers the board: the offers, the doors, or the run panel.</summary>

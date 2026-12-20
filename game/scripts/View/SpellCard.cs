@@ -56,8 +56,32 @@ sealed partial class SpellCard : Button
 		Modulate = new Color(1, 1, 1, 0.45f);
 	}
 
+	/// <summary>An archetype colour framing the slot: an offer under the pointer shares it with this spell (none: null).</summary>
+	public Color? Echo
+	{
+		get => echo;
+		set
+		{
+			if (echo == value)
+				return;
+			echo = value;
+			QueueRedraw();
+		}
+	}
+
+	Color? echo;
+
 	/// <summary>Makes the slot pulse gold: the slot a new spell will fill.</summary>
-	public bool Pulse { set => pulseFrom = value ? Time.GetTicksMsec() : -1; }
+	public bool Pulse
+	{
+		set
+		{
+			if (value == pulseFrom >= 0)
+				return;
+			pulseFrom = value ? Time.GetTicksMsec() : -1;
+			QueueRedraw();
+		}
+	}
 
 	public override void _Process(double delta)
 	{
@@ -67,14 +91,20 @@ sealed partial class SpellCard : Button
 
 	public override void _Draw()
 	{
-		if (pulseFrom < 0 || Math.Sin(Time.GetTicksMsec() * 0.01) < 0)
-			return;
+		if (echo is { } e)
+			Frame(e, 2);
+		if (pulseFrom >= 0 && Math.Sin(Time.GetTicksMsec() * 0.01) >= 0)
+			Frame(Ui.Gold, 1);
+	}
+
+	void Frame(Color c, float t)
+	{
 		var w = Size.X;
 		var h = Size.Y;
-		Ui.R(this, 0, 0, w, 1, Ui.Gold);
-		Ui.R(this, 0, h - 1, w, 1, Ui.Gold);
-		Ui.R(this, 0, 0, 1, h, Ui.Gold);
-		Ui.R(this, w - 1, 0, 1, h, Ui.Gold);
+		Ui.R(this, 0, 0, w, t, c);
+		Ui.R(this, 0, h - t, w, t, c);
+		Ui.R(this, 0, 0, t, h, c);
+		Ui.R(this, w - t, 0, t, h, c);
 	}
 
 	/// <summary>Shows the slot's state; a spell castable more than once a turn shows how many casts are left.</summary>

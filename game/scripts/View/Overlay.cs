@@ -36,6 +36,9 @@ sealed partial class Overlay : Control
 	bool rewardShown, closing, runShown;
 	float dimA;
 
+	/// <summary>The relics on the panel's stats row: those an offer under the pointer doesn't echo dim.</summary>
+	readonly List<Control> relicIcons = [];
+
 	/// <summary>Cards out of their container: taken or leaving, over the panels.</summary>
 	Control ghosts = null!;
 
@@ -80,6 +83,8 @@ sealed partial class Overlay : Control
 		Edge();
 		Toast();
 		Reward();
+		for (var i = 0; i < relicIcons.Count; i++)
+			relicIcons[i].SelfModulate = Ui.A(Colors.White, s.Hud.RelicEchoed(i) == false ? 0.3f : 1);
 		dimA += ((s.Modal ? 1 : 0) - dimA) * Math.Min(1, 16 * (float)delta);
 		dim.Visible = dimA > 0.01f;
 		dim.Modulate = Ui.A(Colors.White, dimA);
@@ -364,6 +369,7 @@ sealed partial class Overlay : Control
 	void Stats(Run run)
 	{
 		Clear(stats);
+		relicIcons.Clear();
 		stats.AddChild(new Bit { Glyph = "coin", Colour = Ui.Gold, CustomMinimumSize = new Vector2(8, 12), MouseFilter = MouseFilterEnum.Ignore });
 		Stat(run.Gold.ToString(), Ui.Gold, "gold");
 		if (run.Relics.Count > 0)
@@ -383,6 +389,7 @@ sealed partial class Overlay : Control
 			var icon = new TextureRect { Texture = texture, Modulate = colour, StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Pass };
 			icon.SetMeta("tip", tip);
 			stats.AddChild(icon);
+			relicIcons.Add(icon);
 		}
 	}
 
