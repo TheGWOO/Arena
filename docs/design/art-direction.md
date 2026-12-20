@@ -25,8 +25,9 @@
   fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
 - **The first step** for the next prototype costs no art: a cast sequencer that plays the breakdown in time, a hit
   kit (flash, hit-stop, shake), sliding pushes with impacts, a strict reading layer for intents and facing, about
-  fifteen free sounds, a pixel font and hand-made placeholder figurines. Generated figurines come after a small style
-  test (about one dollar), with the owner's go-ahead before any paid generation.
+  fifteen free sounds, a pixel font and hand-made placeholder figurines. **Decided: no paid generation while
+  prototyping;** figurines, icons and sounds stay hand-made or procedural, and the AI pipeline of
+  [3.7](#37-the-ai-production-pipeline) waits for the production phase.
 
 ## How to read this
 
@@ -475,6 +476,10 @@ Original in every note; no imitation of Balatro's psychedelic organ loop.
 
 ### 3.7 The AI production pipeline
 
+**Decided (owner, 2026-12-20): not during prototyping.** While the game is being prototyped, figurines, icons and
+sounds are hand-made in code or procedural, as in the mock-up ("ça suffit largement"). The pipeline below is the
+proposal for the production phase, once the prototype has proved the game.
+
 **What the AI makes, what Godot draws, what is done by hand.**
 
 | Asset | Made by | Why |
@@ -542,8 +547,8 @@ game's grammar; they are written in code and data.
 
 The [foundations' next prototype](foundations.md#8-the-next-prototype) lists art as out of scope. This proposal agrees
 for drawn art but argues that **the feel kit belongs in it**: the prototype's question includes whether a one-shot
-feels like a one-shot, and Balatro shows that the feel *is* the scoring's appeal. Everything below except the last two
-items is procedural or free.
+feels like a one-shot, and Balatro shows that the feel *is* the scoring's appeal. Everything below is procedural or
+free: no paid generation while prototyping (decided). The Retro Diffusion style test waits for the production phase.
 
 Ranked by impact per effort:
 
@@ -559,8 +564,7 @@ Ranked by impact per effort:
 | 8 | **The pixel font** (MSDF) and the palette applied to the UI | Medium | Low | Free |
 | 9 | **The information hierarchy**: fixed homes, tooltips for relics, spells and enemies, the run panel with the figures' levels, the idle cast meter | High: a clean first glance | Medium | None |
 | 10 | **Speed controls** (hold to fast-forward, click to skip) and the kill, hero-hurt and board-cleared set-pieces | Medium | Low | None |
-| 11 | **The style test**: 4 figurines (the hero, a brute, a powder keg, the boss) with Retro Diffusion, 4 candidates each, run through the pipeline and judged in game | Medium: settles identity | Low | Paid, about $1 with RD Lite, **after the owner's go-ahead** |
-| 12 | **One music loop**, calm layer only | Low to medium | Low | Free draft or a small AI music cost, after the go-ahead |
+| 11 | **One music loop**, calm layer only | Low to medium | Low | Free: hand-made or procedural |
 
 Not now: the boss set-piece (until a boss is built), statuses, the shop's look, the tension music layer.
 
@@ -569,7 +573,7 @@ Not now: the boss set-piece (until a boss is built), statuses, the shop's look, 
 ## 5. Open questions for the owner
 
 Ranked by how much they block the next step. Each has Claude's recommendation. Settled on 2026-12-20: the direction
-(Figurines).
+(Figurines) and no paid generation while prototyping.
 
 1. **Q1. The view:** a flat floor seen from above with standing figurines (as in the mock-up), or a true isometric
    board? *Recommendation: the flat floor; isometric makes every rule harder to draw and to read.*
@@ -581,8 +585,6 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
    *Recommendation: yes; it frees red for danger.*
 5. **Q5. The sound:** the hybrid of toy foley and chiptune-tinged music, or pure chiptune as in the mock-up's
    Figurines? *Recommendation: the hybrid; to judge by ear once the first sounds are in the game.*
-6. **Q6. The budget for the style test:** may Claude spend about one dollar on Retro Diffusion for four figurines?
-   *Recommendation: yes, with an estimate before each later batch.*
 
 ---
 
@@ -594,3 +596,4 @@ Points the owner has agreed to, with the date.
 |------|----------|---------|
 | 2026-12-20 | **The art direction is B, Figurines:** pixel-art figurines on bases on a small diorama board, no frame-by-frame animation. Chosen after playing the mock-up, over Claude's recommendation (Jetons), because it feels less abstract and less like a board game. The details of section 3 remain proposals. | [2.2](#22-b-figurines-pixel-art-figurines-on-a-diorama), [3](#3-the-chosen-direction-figurines) |
 | 2026-12-20 | **Information hierarchy as a requirement:** a clean first glance, details on hover and in a sub-menu, fixed places for everything, as in Balatro. How to meet it (the three tiers and the rules of 3.4) remains a proposal. | [3.4](#34-information-hierarchy-ui-and-typography) |
+| 2026-12-20 | **No paid generation while prototyping:** figurines, icons and sounds stay hand-made in code or procedural, as in the mock-up. The AI pipeline of 3.7 is for the production phase. | [3.7](#37-the-ai-production-pipeline), [4](#4-the-first-step-for-the-next-prototype) |
