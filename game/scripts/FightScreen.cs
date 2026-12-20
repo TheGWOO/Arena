@@ -2,6 +2,7 @@ using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
+using Arena.Game.Fx;
 using Arena.Game.Sound;
 using Arena.Game.View;
 using Godot;
@@ -233,6 +234,9 @@ public sealed partial class FightScreen : Node2D
 	void ShowFight()
 	{
 		RewardOpen = false;
+		victory = false;
+		breathAt = -1;
+		GoldInFlight = 0;
 		units.Clear();
 		foreach (var u in Fight.Units)
 			units[u.Id] = ViewOf(u);
@@ -488,7 +492,7 @@ public sealed partial class FightScreen : Node2D
 
 	void Continue()
 	{
-		if (Busy || RewardOpen || PathOpen || Clock.Real - overAt < 700)
+		if (Busy || RewardOpen || PathOpen || victory || run.Status != RunStatus.Reward && run.Status != RunStatus.Shop && Clock.Real - overAt < 700)
 			return;
 		switch (run.Status)
 		{
@@ -719,6 +723,11 @@ public sealed partial class FightScreen : Node2D
 		Listen();
 		audio.Quiet = skipping;
 
+		if (breathAt >= 0 && Clock.Real - breathAt > Kit.BreathEndMs)
+			breathAt = -1;
+		foreach (var v in AllViews())
+			v.Ride = TileBreath((int)MathF.Round(v.X), (int)MathF.Round(v.Y)).Lift;
+
 		ShakeNow = Fx.ShakeOffset(Clock.Real);
 		stageView.Position = ShakeNow;
 		var burn = MeterOn > 0.5f ? Heat * 1.1f + (Meter.Done ? 0.4f : 0) : 0;
@@ -825,6 +834,49 @@ public sealed partial class FightScreen : Node2D
 			}
 			return tip.StartsWith("offer") && OfferAt(int.Parse(tip[5..])) is { } offer ? (offer, -1) : null;
 		}
+	}
+
+	// ---- A fight won mid-run: the kit's victory, then the loot on its own ----
+
+	/// <summary>The victory is playing: the loot opens at its end (a click hurries it).</summary>
+	bool victory;
+
+	/// <summary>When the board's breath started (real ms; negative: none), and the last foe's cell, its centre.</summary>
+	double breathAt = -1;
+	Vector2I lastKill;
+
+	/// <summary>The gold won, still flying to the purse: the purse shows it once it lands.</summary>
+	internal int GoldInFlight { get; private set; }
+
+	/// <summary>The hero's stand-in node, for the kit's hop.</summary>
+	internal Node2D HeroStandIn => figurines.StandIn(hero);
+
+	/// <summary>Starts the victory's state: the board breathes from the last kill, the gold waits for its tokens.</summary>
+	internal void BeginVictory()
+	{
+		victory = true;
+		breathAt = Clock.Real;
+		GoldInFlight = run.LastGold;
+	}
+
+	internal void GoldLanded() => GoldInFlight = 0;
+
+	internal void VictoryDone()
+	{
+		if (!victory)
+			return;
+		victory = false;
+		GoldInFlight = 0;
+		Continue();
+	}
+
+	/// <summary>How a tile is lifted (stage pixels) and lit at a victory's breath.</summary>
+	internal (float Lift, float Light) TileBreath(int x, int y)
+	{
+		if (breathAt < 0)
+			return (0, 1);
+		var (lift, light) = Kit.Breath(Clock.Real - breathAt, new Vector2I(x, y), lastKill);
+		return (MathF.Round(lift / Ui.PX), light);
 	}
 
 	/// <summary>A menu covers the board: the offers, the doors, or the run panel.</summary>
@@ -1162,7 +1214,9 @@ public sealed partial class FightScreen : Node2D
 		}
 		if (Fight.Status == FightStatus.Won)
 		{
-			audio.Cue("victory");
+			// Mid-run, the kit's victory plays the cue on its word; the run's last win keeps its stamp.
+			if (run.Status == RunStatus.Won)
+				audio.Cue("victory");
 			Fx.EmberAt(Ui.LBX + Ui.N * Ui.CS / 2f, Ui.LBY + Ui.N * Ui.CS / 2f, 40, 40, Clock.Now);
 		}
 		else if (Fight.Status == FightStatus.Lost)
@@ -1319,6 +1373,7 @@ public sealed partial class FightScreen : Node2D
 	void Kill(UnitView u)
 	{
 		u.Dead = true;
+		lastKill = new Vector2I((int)MathF.Round(u.X), (int)MathF.Round(u.Y));
 		var p = Pos(u);
 		Fx.EmberAt(p.X / Ui.PX, p.Y / Ui.PX - 4, 14, 5, Clock.Now);
 		Clock.Animate(t => u.Dis = t, 0, 1.25f, 520, Clock.Linear);
@@ -1675,7 +1730,7 @@ public sealed partial class FightScreen : Node2D
 					break;
 				case "idle":
 					await Frames(3);
-					while (Busy || Flow.Covering)
+					while (Busy || Flow.Covering || victory)
 						await Frames(1);
 					break;
 				case "shot":

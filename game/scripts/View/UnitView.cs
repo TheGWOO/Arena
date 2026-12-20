@@ -24,6 +24,9 @@ sealed class UnitView(int id, string kind, bool hero)
 	public float Oy { get; set; }
 
 	public float Lift { get; set; }
+
+	/// <summary>How high the tile under it is lifted (stage pixels), at a victory's breath: it rides it.</summary>
+	public float Ride { get; set; }
 	public float Sq { get; set; }
 	public float Wob { get; set; }
 	public float Dis { get; set; }

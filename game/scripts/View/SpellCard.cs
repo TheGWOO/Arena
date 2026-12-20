@@ -33,6 +33,8 @@ sealed partial class SpellCard : Button
 		Slot = slot;
 		empty = false;
 		SetMeta("tip", $"spell{slot}");
+		zones = spell.Zones;
+		QueueRedraw();
 		icon.Texture = Ui.Icon(emblem);
 		icon.Visible = cost.Visible = true;
 		key.Text = (slot + 1).ToString();
@@ -48,6 +50,8 @@ sealed partial class SpellCard : Button
 		Slot = slot;
 		empty = true;
 		RemoveMeta("tip");
+		zones = [];
+		QueueRedraw();
 		icon.Visible = cost.Visible = false;
 		key.Text = (slot + 1).ToString();
 		uses.Text = "";
@@ -56,20 +60,13 @@ sealed partial class SpellCard : Button
 		Modulate = new Color(1, 1, 1, 0.45f);
 	}
 
-	/// <summary>An archetype colour framing the slot: an offer under the pointer shares it with this spell (none: null).</summary>
-	public Color? Echo
-	{
-		get => echo;
-		set
-		{
-			if (echo == value)
-				return;
-			echo = value;
-			QueueRedraw();
-		}
-	}
+	/// <summary>Whether an offer under the pointer echoes this spell (null: none hovered); the others dim.</summary>
+	public bool? Echoed { get; set; }
 
-	Color? echo;
+	bool raised;
+
+	/// <summary>The spell's archetypes, its frame's enamel.</summary>
+	IReadOnlyList<string> zones = [];
 
 	/// <summary>Makes the slot pulse gold: the slot a new spell will fill.</summary>
 	public bool Pulse
@@ -91,8 +88,7 @@ sealed partial class SpellCard : Button
 
 	public override void _Draw()
 	{
-		if (echo is { } e)
-			Frame(e, 2);
+		Arena.Game.Fx.Archetypes.Enamel(this, zones, new Rect2(Vector2.Zero, Size));
 		if (pulseFrom >= 0 && Math.Sin(Time.GetTicksMsec() * 0.01) >= 0)
 			Frame(Ui.Gold, 1);
 	}
@@ -115,10 +111,15 @@ sealed partial class SpellCard : Button
 		uses.Text = !unlimited && usesLeft > 1 ? $"×{usesLeft}" : "";
 		Disabled = !usable;
 		SetPressedNoSignal(selected);
-		Position = new Vector2(Slot * Spacing, selected ? -3 : 0);
+		// Only on a change, so a victory's bob can move the slot meanwhile.
+		if (selected != raised)
+		{
+			raised = selected;
+			Position = new Vector2(Slot * Spacing, selected ? -3 : 0);
+		}
 		key.Modulate = selected ? Ui.Gold : Colors.White;
 		icon.Modulate = selected ? Ui.Gold : usable ? Ui.Text : Ui.Line2;
 		cost.Colour = usable ? (selected ? Ui.Gold : new Color("9c7a30")) : affordable ? Ui.Line2 : Ui.Red;
-		Modulate = new Color(1, 1, 1, usable ? 1 : 0.6f);
+		Modulate = new Color(1, 1, 1, (usable ? 1 : 0.6f) * (Echoed == false ? 0.4f : 1));
 	}
 }

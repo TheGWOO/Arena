@@ -146,6 +146,13 @@ sealed partial class Overlay : Control
 		if (status.Item1 == FightStatus.Playing)
 			return;
 		var won = status.Item1 == FightStatus.Won;
+		if (won && status.Item2 is RunStatus.Reward or RunStatus.Shop)
+		{
+			Victory();
+			return;
+		}
+		toastHint.Visible = true;
+		Centre(toast);
 		toastTitle.Text = status.Item2 == RunStatus.Won ? "Partie gagnée" : won ? "Victoire" : "Défaite";
 		toastTitle.Modulate = won ? Ui.Gold : Ui.Red;
 		toastHint.Text = status.Item2 == RunStatus.Reward
@@ -155,6 +162,49 @@ sealed partial class Overlay : Control
 		style.BorderColor = won ? Ui.Gold : Ui.Red;
 		toast.AddThemeStyleboxOverride("panel", style);
 		s.Flow.Stamp(toast);
+	}
+
+	/// <summary>A fight won mid-run: one word, the gains as tokens flying to the purse, then the loot on its own.</summary>
+	void Victory()
+	{
+		toastTitle.Text = "Victoire";
+		toastTitle.Modulate = Ui.Gold;
+		toastHint.Visible = false;
+		var style = (StyleBoxFlat)toast.GetThemeStylebox("panel").Duplicate();
+		style.BorderColor = Ui.Gold;
+		toast.AddThemeStyleboxOverride("panel", style);
+		Centre(toast);
+		var shop = s.Content.Shop;
+		var gains = new List<int> { shop.GoldPerFight };
+		if (s.Run.LastClean)
+			gains.Add(shop.GoldClean);
+		var hero = Ui.CellCentre(s.Fight.Hero.X, s.Fight.Hero.Y);
+		var tokens = gains.Select((g, i) => Token(g, hero + new Vector2((i - (gains.Count - 1) / 2f) * 30, -44))).ToList();
+		s.BeginVictory();
+		s.Flow.Victory(toast, s.HeroStandIn, s.Hud.VictoryPieces(), tokens, s.Hud.PurseCentre, s.GoldLanded, s.VictoryDone);
+	}
+
+	/// <summary>Sizes a panel to its content and centres it over the board.</summary>
+	static void Centre(Control panel)
+	{
+		panel.ResetSize();
+		panel.Size = panel.GetCombinedMinimumSize();
+		var board = new Vector2(Ui.BX + Ui.N * Ui.C / 2f, Ui.BY + Ui.N * Ui.C / 2f);
+		panel.Position = (board - panel.Size / 2).Round();
+	}
+
+	/// <summary>A gain of victory: a coin and its amount, centred on <paramref name="at"/>, on the ghost layer.</summary>
+	Control Token(int amount, Vector2 at)
+	{
+		var token = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+		token.AddThemeConstantOverride("separation", 2);
+		token.AddChild(new Bit { Glyph = "coin", Colour = Ui.Gold, CustomMinimumSize = new Vector2(8, 12), MouseFilter = MouseFilterEnum.Ignore });
+		token.AddChild(new Label { Text = $"+{amount}", ThemeTypeVariation = "Pixel", Modulate = Ui.Gold, MouseFilter = MouseFilterEnum.Ignore });
+		ghosts.AddChild(token);
+		token.ResetSize();
+		token.Size = token.GetCombinedMinimumSize();
+		token.Position = (at - token.Size / 2).Round();
+		return token;
 	}
 
 	// ---- The offers between two fights ----
