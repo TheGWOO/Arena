@@ -26,8 +26,8 @@
 <header>
 	<h1>Arena · maquette de direction artistique et de ressenti</h1>
 	<p class="sub">Le même sort joué dans les trois directions de <code>docs/design/art-direction.md</code>. Direction retenue par
-		le propriétaire le 2026-12-20 : B, Figurines ; le reste est une proposition. Les emblèmes et les figurines sont des formes faites à la main, provisoires : aucune image
-		générée.</p>
+		le propriétaire le 2026-12-20 : B, Figurines ; le reste est une proposition. Tout est dessiné ou généré par le code : aucune image générée par une
+		IA, aucun fichier.</p>
 	<div class="bar">
 		<button data-skin="jetons">A. Jetons</button>
 		<button data-skin="figurines" class="on">B. Figurines (retenue)</button>
@@ -36,6 +36,7 @@
 		<button id="play" class="play">▶ Jouer le sort (Espace)</button>
 		<button id="speed">Vitesse ×1</button>
 		<button id="sound">Son : activé</button>
+		<button id="run">La partie (Tab)</button>
 	</div>
 </header>
 <div id="caption"></div>
@@ -43,15 +44,17 @@
 <footer>
 	Le sort : un coup d'épaule frappe la brute <b>de dos</b> et la pousse de 2 cases ; elle bute contre le baril
 	(<b>impact</b>, doublé par la relique <i>Mur porteur</i>) ; le baril explose et touche ses voisins (<b>échos</b>) ;
-	la brute tombe et la relique <i>Curée</i> rend 1 PA. Chaque contribution sonne un cran plus haut sur une gamme
-	pentatonique. Clic sur le plateau pendant le sort : passer à la fin. Pas de musique dans la maquette.
-	Couleurs : <span style="color:#ffb81c">or</span> = tes occasions et le Mult, <span style="color:#ff4a3d">rouge</span>
-	= les menaces, <span style="color:#3ec7c0">sarcelle</span> = la Base, <span style="color:#b36bff">violet</span> = ×Mult.
+	la brute tombe et la relique <i>Curée</i> rend 1 PA. Avant le lancer, l'aperçu montre la géométrie, la Base du sort et
+	ses figures, jamais les dégâts ni le total : ils se découvrent pendant la résolution.<br>
+	L'écran suit trois niveaux d'information : <b>le coup d'œil</b> (plateau, PV, PA, PM, tour, reliques en icônes, sorts),
+	<b>le survol</b> (passe la souris sur une unité, un rocher, une relique, un sort ou la figure « De dos » ; survoler un
+	ennemi isole son intention) et <b>la partie</b> (Tab : figures et niveaux, reliques, sorts, boss). Clic sur le plateau
+	pendant le sort : passer à la fin. Les figurines sont générées par le code à partir de formes simples. Pas de musique.
 </footer>
 <script>
 "use strict";
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
-const W = 1280, H = 720, N = 7, C = 84, BX = 54, BY = 66;
+const W = 1280, H = 720, N = 7, C = 84, BX = 54, BY = 84;
 const GOLD = "#ffb81c", RED = "#ff4a3d", TEAL = "#3ec7c0", VIOLET = "#b36bff";
 const low = document.createElement("canvas");
 low.width = Math.ceil(W / 3); low.height = H / 3;
@@ -198,7 +201,7 @@ let S;
 const FACE = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
 function unit(id, kind, x, y, face, hp, extra = {}) {
 	return { id, kind, x, y, face, hp, hpd: hp, max: hp, ox: 0, oy: 0, lift: 0, sq: 0, sink: 0, flashUntil: -1,
-		dead: false, backLit: false, popN: 0, ...extra };
+		dead: false, backLit: false, popN: 0, phase: Math.random() * 2, ...extra };
 }
 function initialState() {
 	return {
@@ -215,7 +218,7 @@ function initialState() {
 			{ name: "Curée", desc: "+1 PA par victoire", glyph: "fang", fire: -1e9 },
 		],
 		meter: { base: 0, mult: 0, dmg: 0, cast: 0, fb: -1e9, fm: -1e9, fx: -1e9, ft: -1e9, fc: -1e9, label: "Aperçu : le sort et ses figures" },
-		preview: true, ap: 6, apFlash: -1e9, ladder: 0, edge: null,
+		preview: true, meterOn: 0, ap: 6, apFlash: -1e9, ladder: 0, edge: null,
 	};
 }
 const U = id => S.units.find(u => u.id === id);
@@ -291,6 +294,7 @@ async function play() {
 	playing = true; S.preview = false; updatePlayBtn();
 	const hero = U("hero"), brute = U("brute"), keg = U("keg"), lancer = U("lancer");
 	S.meter.label = "Coup d'épaule"; S.ap = 3; S.apFlash = gt;
+	tween(S, "meterOn", 1, 180, eOut);
 	brute.backLit = true;
 	await wait(120);
 
@@ -333,7 +337,7 @@ async function play() {
 		if (u.hp <= 0) {
 			kill(u); sfx("kill"); hitstop(100); shake(0.25); await wait(200);
 			S.relics[2].fire = gt; S.ap += 1; S.apFlash = gt; sfx("coin");
-			popAt(820, 205, "+1 PA", GOLD, { size: 24, rise: 16 });
+			popAt(AP_X + 30, TOP_Y + 34, "+1 PA", GOLD, { size: 24, rise: 16 });
 			await wait(160);
 		}
 	}
@@ -439,7 +443,7 @@ function drawJetons(g) {
 		g.fillStyle = "#4a505c"; rr(g, px + 11, py + 9, C - 22, C - 30, 6); g.fill();
 		g.fillStyle = "#6a717e"; g.fillRect(px + 16, py + 10, C - 32, 2);
 	}
-	for (const u of S.units) if (u.intent && !u.dead) {
+	for (const u of S.units) if (u.intent && !u.dead) { g.globalAlpha = intentAlpha(u);
 		intentCells(u).forEach((c, i) => {
 			const x = BX + c[0] * C + 3, y = BY + c[1] * C + 3, w = C - 6;
 			g.save(); rr(g, x, y, w, w, 8); g.clip();
@@ -451,6 +455,7 @@ function drawJetons(g) {
 			if (i === 0) txt(g, String(u.intent.dmg), x + w - 15, y + w - 15, TH.jetons.num(24), RED, "center", "#14161c", 5);
 		});
 	}
+	g.globalAlpha = 1;
 	if (S.preview) drawPreview(g, "rgba(255,184,28,0.95)", 3);
 	const order = [...S.units].sort((a, b) => a.y - b.y);
 	for (const u of order) drawToken(g, u);
@@ -517,36 +522,71 @@ function drawParticles(g) {
 
 // ---------- B. Figurines (pixel art on a low-resolution canvas)
 
-const PAL = { k: "#1b1424", G: "#e8eef5", g: "#9aa6b6", d: "#5c6678", b: "#3e6fb0", B: "#79aee8", s: "#f0c49a",
-	r: "#9c2f3a", R: "#e0565b", w: "#7a4a2a", W: "#b07a45", y: "#ffd24a", o: "#ff8a2a", n: "#e9d9c0", h: "#4b2e1f" };
-const SPR = {
-	hero: ["..........G.", ".....kkk..G.", "....kGGGk.G.", "...kGgggGkG.", "...kgkkkgkG.", "...kGgggGkG.",
-		"....kkkkk.y.", "...kbBBbk.k.", "..kbbBBbbks.", "..ksbbbbbk..", "..kkbbbbbk..", "...kbkkbk...",
-		"...kdk.kdk..", "...kdk.kdk..", "..kkk...kkk.", "............"],
-	brute: ["..n......n..", ".kn......nk.", ".kn.kkkk.nk.", "..kkrrrrkk..", "..krRRRRrk..", "..krkyykrk..",
-		"..krrrrrrk..", ".kkrnnnnrkk.", "krrrrrrrrrrk", "krRrrrrrrRrk", "ksrrrrrrrrsk", "kskrrrrrrksk",
-		".k.krrrrk.k.", "...krk.krk..", "..kkk...kkk.", "............"],
-	keg: [".......y....", "......o.....", ".....k......", "...kkkkk....", "..kWWWWWk...", "..kdddddk...",
-		".kWWWWWWWk..", ".kwwwwwwwk..", ".kWWWWWWWk..", ".kdddddddk..", ".kwwwwwwwk..", ".kWWWWWWWk..",
-		"..kdddddk...", "..kwwwwwk...", "...kkkkk....", "............"],
-	lancer: ["G...........", "gG..........", "Gg...kkk....", ".k..krrrk...", ".k..kssk....", ".k..kskk....",
-		".k.kkrrkk...", ".ksrrRRrrk..", ".k.krrrrk...", ".k.krrrrk...", ".k..krrk....", ".k..krrk....",
-		".k.krkkrk...", ".k.kd..dk...", ".k.kk..kk...", "............"],
-};
+// Figurines are generated by code: simple shapes rasterised at 24×32, then a dark outline and edge shading are added
+// pixel by pixel. No image file and no image generator.
+const SPRW = 24, SPRH = 32;
 function pxEllipse(g, cx, cy, rx, ry, col) {
 	g.fillStyle = col;
 	for (let dy = -ry; dy <= ry; dy++) { const w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (dy / ry) ** 2))); g.fillRect(cx - w, cy + dy, 2 * w + 1, 1); }
 }
-function drawSprite(g, rows, x, y, flip, white, clipY) {
-	for (let r = 0; r < rows.length; r++) {
-		if (y + r > clipY) break;
-		const row = rows[r];
-		for (let c = 0; c < 12; c++) {
-			const ch = row[flip ? 11 - c : c]; if (!ch || ch === ".") continue;
-			g.fillStyle = white ? "#ffffff" : PAL[ch]; g.fillRect(x + c, y + r, 1, 1);
-		}
+function buildSprite(draw) {
+	const c = document.createElement("canvas"); c.width = SPRW; c.height = SPRH;
+	const g = c.getContext("2d");
+	const P = {
+		R: (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); },
+		E: (x, y, rx, ry, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); },
+		Q: (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); },
+		RR: (x, y, w, h, r, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); },
+	};
+	draw(P);
+	const d = g.getImageData(0, 0, SPRW, SPRH).data, px = [];
+	for (let i = 0; i < SPRW * SPRH; i++) px.push(d[i * 4 + 3] >= 128 ? [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]] : null);
+	const at = (x, y) => (x < 0 || y < 0 || x >= SPRW || y >= SPRH ? null : px[y * SPRW + x]);
+	const out = g.createImageData(SPRW, SPRH), wout = g.createImageData(SPRW, SPRH), o = out.data, w = wout.data;
+	const set = (i, r, gg, b) => { o[i * 4] = r; o[i * 4 + 1] = gg; o[i * 4 + 2] = b; o[i * 4 + 3] = 255; w[i * 4] = w[i * 4 + 1] = w[i * 4 + 2] = 255; w[i * 4 + 3] = 255; };
+	for (let y = 0; y < SPRH; y++) for (let x = 0; x < SPRW; x++) {
+		const i = y * SPRW + x, p = px[i];
+		if (p) {
+			const lit = !at(x - 1, y) || !at(x, y - 1), dark = !at(x + 1, y) || !at(x, y + 1);
+			const k = lit && !dark ? 1.28 : dark && !lit ? 0.7 : 1;
+			set(i, Math.min(255, p[0] * k), Math.min(255, p[1] * k), Math.min(255, p[2] * k));
+		} else if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) set(i, 27, 20, 36);
 	}
+	const mk = data => { const n = document.createElement("canvas"); n.width = SPRW; n.height = SPRH; n.getContext("2d").putImageData(data, 0, 0); return n; };
+	return { img: mk(out), white: mk(wout) };
 }
+const SPRITES = {
+	hero: buildSprite(({ R, E, Q, RR }) => {
+		E(5, 19, 3.5, 5.5, "#2a4a80"); E(5, 19, 1.4, 2.6, "#ffd24a");
+		R(8, 24, 3, 6, "#3a4252"); R(13, 24, 3, 6, "#3a4252"); R(8, 29, 4, 2, "#2a2f3a"); R(13, 29, 5, 2, "#2a2f3a");
+		RR(7, 13, 11, 12, 3, "#3e6fb0"); R(11, 14, 3, 9, "#ffd24a"); R(7, 22, 11, 2, "#6b4226");
+		E(8, 15, 3, 2.6, "#c4ccd8"); E(16.5, 15, 3, 2.6, "#c4ccd8");
+		E(12, 9, 5, 5, "#c4ccd8"); R(13, 8, 5, 2, "#1b1424");
+		E(8, 4, 2.4, 3, "#e0565b");
+		R(19, 2, 2, 16, "#e8eef5"); Q([[19, 2], [20, 0], [21, 2]], "#e8eef5");
+		R(17, 18, 6, 2, "#ffd24a"); R(19, 20, 2, 3, "#6b4226"); E(18.5, 19.5, 1.6, 1.6, "#f0c49a");
+	}),
+	brute: buildSprite(({ R, E, Q }) => {
+		R(7, 25, 4, 6, "#6e1f24"); R(14, 25, 4, 6, "#6e1f24");
+		E(12, 19, 9, 8, "#9c2f3a"); E(13, 21, 5, 4.5, "#c25a4a");
+		E(3, 20, 3, 4, "#9c2f3a"); E(21, 20, 3, 4, "#9c2f3a");
+		E(12, 10, 5.2, 4.6, "#7a2430");
+		Q([[8, 8], [2, 1], [10, 6]], "#e9d9c0"); Q([[16, 8], [22, 1], [14, 6]], "#e9d9c0");
+		R(13, 9, 2, 2, "#ffd24a"); R(16, 9, 1, 2, "#ffd24a"); R(12, 13, 5, 1, "#e9d9c0");
+	}),
+	keg: buildSprite(({ R, E, RR }) => {
+		RR(5, 12, 14, 19, 4, "#a8743f"); R(8, 13, 2, 17, "#7a4a2a"); R(14, 13, 2, 17, "#7a4a2a");
+		R(5, 16, 14, 2, "#5c3a22"); R(5, 26, 14, 2, "#5c3a22"); E(12, 13, 6, 2, "#c89058");
+		R(12, 7, 1, 6, "#3a2a1a"); R(13, 5, 1, 3, "#3a2a1a"); E(14.5, 4, 2, 2, "#ff8a2a"); R(14, 3, 1, 1, "#ffd24a");
+	}),
+	lancer: buildSprite(({ R, E, Q, RR }) => {
+		R(19, 3, 1, 28, "#7a4a2a"); Q([[19.5, 0], [22, 4], [19.5, 7], [17, 4]], "#e8eef5");
+		R(9, 24, 3, 6, "#4b2e1f"); R(13, 24, 3, 6, "#4b2e1f"); R(9, 29, 4, 2, "#2a1f18"); R(13, 29, 4, 2, "#2a1f18");
+		RR(8, 13, 9, 12, 3, "#9c2f3a"); R(8, 21, 9, 2, "#6b4226");
+		E(12, 9, 4.6, 4.6, "#6e1f24"); E(14, 10, 2.5, 2.6, "#f0c49a"); R(15, 9, 1, 1, "#1b1424");
+		E(18, 17, 1.8, 1.8, "#f0c49a");
+	}),
+};
 function drawFigurines() {
 	const g = lctx, cs = 28, bx = Math.round(BX / 3), by = Math.round(BY / 3);
 	g.imageSmoothingEnabled = false;
@@ -564,11 +604,13 @@ function drawFigurines() {
 	};
 	if (S.preview) for (const [x, y] of [[2, 3], [1, 2], [1, 4], [0, 3]]) cellDither(x, y, "rgba(255,184,28,0.35)", 4);
 	for (const u of S.units) if (u.intent && !u.dead) for (const [x, y] of intentCells(u)) {
+		g.globalAlpha = intentAlpha(u);
 		cellDither(x, y, "#ff4a3d", 3);
 		g.fillStyle = "#ff4a3d";
 		g.fillRect(bx + x * cs, by + y * cs, cs - 1, 1); g.fillRect(bx + x * cs, by + y * cs + cs - 2, cs - 1, 1);
 		g.fillRect(bx + x * cs, by + y * cs, 1, cs - 1); g.fillRect(bx + x * cs + cs - 2, by + y * cs, 1, cs - 1);
 	}
+	g.globalAlpha = 1;
 	if (S.preview) {
 		g.fillStyle = GOLD;
 		const x0 = bx + 2 * cs, y0 = by + 3 * cs;
@@ -598,8 +640,16 @@ function drawFigurines() {
 			g.fillStyle = u.kind === "keg" ? "#e9d9c0" : RED;
 			const fx = cx - back * 12; g.fillRect(fx - (back > 0 ? 1 : 0), cy - 1, 2, 3); g.fillRect(fx - back * 2, cy, 1, 1);
 		}
-		const lift = u.lift > 0 ? 3 : 0, squash = u.sq > 0.4 ? 1 : 0, sinkY = Math.round(u.sink * 15);
-		drawSprite(g, SPR[u.kind], cx - 6, cy - 15 - lift + squash + sinkY, u.face === "L", gt < u.flashUntil, cy + 1);
+		const lift = u.lift > 0 ? 3 : 0, squash = u.sq > 0.4 ? 1 : 0, sinkY = Math.round(u.sink * 24);
+		const bob = u.dead ? 0 : Math.floor((gt / 650 + u.phase) % 2);
+		const spr = SPRITES[u.kind], img = gt < u.flashUntil ? spr.white : spr.img;
+		const behind = HOV && HOV[0] === Math.round(u.x) && HOV[1] === Math.round(u.y) - 1;
+		g.save(); g.globalAlpha = behind ? 0.45 : 1;
+		g.beginPath(); g.rect(0, 0, low.width, cy + 1); g.clip();
+		const sx = cx - 12, sy = cy - 30 - lift + squash + sinkY - bob;
+		if (u.face === "L") { g.translate(sx + SPRW, sy); g.scale(-1, 1); g.drawImage(img, 0, 0); }
+		else g.drawImage(img, sx, sy);
+		g.restore();
 	}
 	for (const p of parts) {
 		const age = gt - p.t0; if (age < 0 || age > p.life) continue;
@@ -622,16 +672,18 @@ function drawFigurinesHiRes(g) {
 		g.fillStyle = "#0f0b16"; g.fillRect(cx - 20, y - 9, 40, 18);
 		g.strokeStyle = "#8a74b8"; g.lineWidth = 2; g.strokeRect(cx - 20, y - 9, 40, 18);
 		txt(g, String(Math.round(u.hpd)), cx, y + 1, TH.figurines.num(16), "#f1e9ff");
-		if (u.order) { g.fillStyle = "#f1e9ff"; g.fillRect(cx - 38, cy - 40, 18, 18); txt(g, String(u.order), cx - 29, cy - 30, TH.figurines.num(16), "#1a1626"); }
+		if (u.order) { g.fillStyle = "#f1e9ff"; g.fillRect(cx - 44, y - 9, 18, 18); txt(g, String(u.order), cx - 35, y + 1, TH.figurines.num(16), "#1a1626"); }
 	}
-	for (const u of S.units) if (u.intent && !u.dead) {
+	for (const u of S.units) if (u.intent && !u.dead) { g.globalAlpha = intentAlpha(u);
 		const [x, y] = intentCells(u)[0];
-		txt(g, String(u.intent.dmg), BX + x * C + C - 18, BY + y * C + C - 16, TH.figurines.num(24), RED, "center", "#1a1626", 5);
+		txt(g, String(u.intent.dmg), BX + x * C + 16, BY + y * C + 18, TH.figurines.num(24), RED, "center", "#1a1626", 5);
 	}
+	g.globalAlpha = 1;
 }
 
 // ---------- C. Signal
 
+function intentAlpha(u) { return HU && HU.intent && HU !== u ? 0.25 : 1; }
 function glow(g, col, b) { g.shadowColor = col; g.shadowBlur = b; }
 function drawSignal(g) {
 	g.fillStyle = "#05070d"; g.fillRect(0, 0, W, H);
@@ -648,7 +700,7 @@ function drawSignal(g) {
 		g.save(); glow(g, "#7f93ad", 10); g.strokeStyle = "#7f93ad"; g.lineWidth = 2; g.strokeRect(px, py, w, w);
 		g.beginPath(); g.moveTo(px, py); g.lineTo(px + w, py + w); g.moveTo(px + w, py); g.lineTo(px, py + w); g.globalAlpha = 0.4; g.stroke(); g.restore();
 	}
-	for (const u of S.units) if (u.intent && !u.dead) {
+	for (const u of S.units) if (u.intent && !u.dead) { g.globalAlpha = intentAlpha(u);
 		intentCells(u).forEach((c, i) => {
 			const x = BX + c[0] * C + 4, y = BY + c[1] * C + 4, w = C - 8;
 			g.save(); glow(g, RED, 12); g.strokeStyle = RED; g.lineWidth = 2; g.strokeRect(x, y, w, w);
@@ -658,6 +710,7 @@ function drawSignal(g) {
 			if (i === 0) { g.save(); glow(g, RED, 10); txt(g, String(u.intent.dmg), x + w - 13, y + w - 14, TH.signal.num(24), RED); g.restore(); }
 		});
 	}
+	g.globalAlpha = 1;
 	if (S.preview) { g.save(); glow(g, GOLD, 12); drawPreview(g, GOLD, 2); g.restore(); }
 	for (const u of S.units) drawShape(g, u);
 	g.save(); g.globalCompositeOperation = "lighter";
@@ -727,71 +780,173 @@ function box(g, x, y, w, h, T, accent) {
 	else if (skin === "figurines") { g.fillStyle = T.panel; g.fillRect(x, y, w, h); g.strokeStyle = accent || T.line; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); }
 	else { rr(g, x, y, w, h, 8); g.fillStyle = T.panel; g.fill(); g.strokeStyle = accent || "rgba(201,164,92,0.55)"; g.lineWidth = 1; g.stroke(); }
 }
+// ---------- The interface, in three tiers: the glance (always on screen), the hover (tooltips), the run panel (Tab).
+
+const TOP_Y = 38, X = 712, AP_X = 300;
+const RELIC_POS = i => [592 + i * 56, TOP_Y];
+const SPELLS = [
+	{ name: "Coup d'épaule", cost: 3, glyph: "push", lines: ["Base 6, une case devant toi.", "Pousse la cible de 2 cases."] },
+	{ name: "Estoc", cost: 1, glyph: "hero", lines: ["Base 4, une case devant toi."] },
+	{ name: "Bond", cost: 2, glyph: "wind", lines: ["Saute de 2 cases, sans frapper."] },
+	{ name: "Moulinet", cost: 4, glyph: "fang", lines: ["Base 5 sur les 4 cases voisines."] },
+];
+const SPELL_POS = i => [X + i * 84, 594];
+const CHIP = { x: X + 214, y: 148, w: 124, h: 34 };
+const HINT = { x: 1088, y: 680, w: 152, h: 30 };
+const FIGURES = [
+	["De dos", "niv. 1", "+2 Mult", "Frapper une cible par son dos doré."],
+	["Collision", "niv. 1", "+1 Mult", "Une poussée arrêtée par un mur, un rocher ou une unité."],
+	["En ligne", "niv. 1", "+1 Mult par cible", "Toucher plusieurs ennemis alignés d'un seul sort."],
+];
+let mouse = null, runOpen = false, HOV = null, HU = null;
+
+function relicIcon(g, r, cx, cy, size) {
+	const T = TH[skin], age = gt - r.fire, firing = age >= 0 && age < 420;
+	const j = firing ? Math.sin(age * 0.09) * 5 * (1 - age / 420) : 0, h = size / 2;
+	g.save(); g.translate(cx + j, cy); g.rotate(j * 0.03); if (firing) g.scale(1.15, 1.15);
+	if (skin === "signal") { glow(g, firing ? VIOLET : T.line, firing ? 20 : 8); g.strokeStyle = firing ? VIOLET : T.line; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, h, 0, Math.PI * 2); g.stroke(); glyph(g, r.glyph, h * 0.55, firing ? "#ffffff" : "#bfefff", "#05070d"); }
+	else if (skin === "figurines") { g.fillStyle = "#c9a45c"; g.fillRect(-h, -h, size, size); g.fillStyle = "#3b2f1d"; g.fillRect(-h + 4, -h + 4, size - 8, size - 8); if (firing) { g.strokeStyle = VIOLET; g.lineWidth = 3; g.strokeRect(-h - 3, -h - 3, size + 6, size + 6); } glyph(g, r.glyph, h * 0.55, "#ecd28f", "#3b2f1d"); }
+	else {
+		if (firing) { g.shadowColor = VIOLET; g.shadowBlur = 22; }
+		const gr = g.createLinearGradient(-h, -h, h, h); gr.addColorStop(0, "#ecd28f"); gr.addColorStop(0.5, "#c9a45c"); gr.addColorStop(1, "#7a5c2b");
+		g.fillStyle = gr; g.beginPath(); g.arc(0, 0, h, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+		glyph(g, r.glyph, h * 0.5, "#4a3414", "#c9a45c");
+	}
+	g.restore();
+}
+
 function drawPanel(g) {
-	const T = TH[skin], m = S.meter, X = 712;
-	txt(g, "RELIQUES", X, 44, T.txt(13), T.dim, "left");
-	S.relics.forEach((r, i) => {
-		const age = gt - r.fire, firing = age >= 0 && age < 420;
-		const cx = X + 30 + i * 150, cy = 92;
-		const j = firing ? Math.sin(age * 0.09) * 6 * (1 - age / 420) : 0;
-		g.save(); g.translate(cx + j, cy); g.rotate(j * 0.03); if (firing) g.scale(1.12, 1.12);
-		if (skin === "signal") { glow(g, firing ? VIOLET : T.line, firing ? 20 : 8); g.strokeStyle = firing ? VIOLET : T.line; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 24, 0, Math.PI * 2); g.stroke(); glyph(g, r.glyph, 13, firing ? "#ffffff" : "#bfefff", "#05070d"); }
-		else if (skin === "figurines") { g.fillStyle = "#c9a45c"; g.fillRect(-24, -24, 48, 48); g.fillStyle = "#3b2f1d"; g.fillRect(-20, -20, 40, 40); if (firing) { g.strokeStyle = VIOLET; g.lineWidth = 3; g.strokeRect(-27, -27, 54, 54); } glyph(g, r.glyph, 13, "#ecd28f", "#3b2f1d"); }
-		else {
-			if (firing) { g.shadowColor = VIOLET; g.shadowBlur = 22; }
-			const gr = g.createLinearGradient(-24, -24, 24, 24); gr.addColorStop(0, "#ecd28f"); gr.addColorStop(0.5, "#c9a45c"); gr.addColorStop(1, "#7a5c2b");
-			g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 25, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
-			g.strokeStyle = "rgba(60,40,10,0.6)"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 19, 0, Math.PI * 2); g.stroke();
-			glyph(g, r.glyph, 12, "#4a3414", "#c9a45c");
-		}
-		g.restore();
-		const mono = skin !== "jetons";
-		txt(g, r.name, cx + 34, cy - 8, T.txt(mono ? 13 : 15), T.text, "left");
-		txt(g, r.desc, cx + 34, cy + 12, T.txt(mono ? 10 : 13), T.dim, "left");
-	});
-	// Hero: HP, AP, MP.
-	txt(g, "PV", X, 160, T.txt(13), T.dim, "left");
+	const T = TH[skin], m = S.meter;
+	// Tier 1, top left: the hero's HP, AP and MP.
 	for (let i = 0; i < 10; i++) {
-		const x = X + 34 + i * 20, y = 160, full = i < 8;
+		const x = 62 + i * 19, y = TOP_Y, full = i < 8;
 		if (skin === "signal") { g.save(); glow(g, full ? "#6fcf6f" : "#26333a", 6); g.strokeStyle = full ? "#6fcf6f" : "#26333a"; g.strokeRect(x - 6, y - 6, 12, 12); g.restore(); }
 		else { g.fillStyle = full ? "#d8473f" : "#3a3f4b"; if (skin === "figurines") g.fillRect(x - 6, y - 6, 12, 12); else { g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.fill(); } }
 	}
 	const apAge = gt - S.apFlash, apS = apAge >= 0 && apAge < 250 ? 1.3 - 0.3 * apAge / 250 : 1;
-	g.save(); g.translate(X + 280, 160); g.scale(apS, apS); txt(g, `PA ${S.ap}/6`, 0, 0, T.num(22), S.preview ? T.text : GOLD, "left"); g.restore();
-	txt(g, "PM 3/3", X + 390, 160, T.num(22), T.text, "left");
-	// The cast meter.
-	txt(g, m.label.toUpperCase(), X, 212, T.txt(13), S.preview ? GOLD : T.dim, "left");
-	const pulse = (t, d = 160) => { const a = gt - t; return a >= 0 && a < d ? 1 + 0.28 * (1 - a / d) : 1; };
-	box(g, X, 228, 200, 104, T, TEAL);
-	box(g, X + 250, 228, 200, 104, T, m.fx > 0 && gt - m.fx < 500 ? VIOLET : GOLD);
-	txt(g, "BASE", X + 14, 246, T.txt(13), TEAL, "left");
-	txt(g, "MULT", X + 264, 246, T.txt(13), GOLD, "left");
-	txt(g, "×", X + 225, 282, T.num(34), T.dim);
-	const sb = pulse(m.fb), sm = pulse(m.fm);
-	g.save(); g.translate(X + 100, 288); g.scale(sb, sb); if (skin === "signal") glow(g, TEAL, 14); txt(g, S.preview ? "6" : String(m.base), 0, 0, T.num(58), TEAL); g.restore();
-	g.save(); g.translate(X + 350, 288); g.scale(sm, sm); if (skin === "signal") glow(g, GOLD, 14); txt(g, S.preview ? "3" : String(m.mult), 0, 0, T.num(58), GOLD); g.restore();
-	box(g, X, 350, 450, 74, T);
-	txt(g, "DÉGÂTS DU COUP", X + 14, 368, T.txt(13), T.dim, "left");
-	const st = pulse(m.ft, 200);
-	g.save(); g.translate(X + 330, 390); g.scale(st, st); txt(g, S.preview ? "?" : String(m.dmg), 0, 0, T.num(44), S.preview ? T.dim : "#ffffff", "center"); g.restore();
-	box(g, X, 440, 450, 84, T, m.done ? GOLD : null);
-	txt(g, "TOTAL DU SORT", X + 14, 458, T.txt(13), T.dim, "left");
-	const sc = m.done ? pulse(m.fc, 300) : 1;
-	g.save(); g.translate(X + 330, 486); g.scale(sc, sc); if (skin === "signal") glow(g, GOLD, m.done ? 18 : 4);
-	txt(g, S.preview ? "?" : String(m.cast), 0, 0, T.num(m.done ? 56 : 46), m.done ? GOLD : S.preview ? T.dim : "#ffffff", "center"); g.restore();
-	// The spell.
-	box(g, X, 548, 72, 72, T, GOLD);
-	g.save(); g.translate(X + 36, 584); glyph(g, "push", 22, skin === "signal" ? "#e9f3ff" : "#ecd28f", T.panel); g.restore();
-	txt(g, "Coup d'épaule", X + 88, 562, T.txt(17), T.text, "left");
-	txt(g, "3 PA · Base 6 · pousse de 2", X + 88, 586, T.txt(14), T.dim, "left");
-	txt(g, "Figures : De dos +2, Collision +1", X + 88, 607, T.txt(14), GOLD, "left");
-	// Legend.
-	const leg = [[GOLD, "Or : tes occasions et le Mult"], [RED, "Rouge : les menaces"], [TEAL, "Sarcelle : la Base"], [VIOLET, "Violet : ×Mult"]];
-	leg.forEach(([c, s], i) => {
-		const col = i % 2, row = Math.floor(i / 2), x = X + col * 260, y = 650 + row * 24;
-		g.fillStyle = c; g.fillRect(x, y - 6, 12, 12); txt(g, s, x + 20, y, T.txt(13), T.dim, "left");
+	g.save(); g.translate(AP_X, TOP_Y); g.scale(apS, apS); txt(g, `PA ${S.ap}`, 0, 0, T.num(24), S.preview ? T.text : GOLD, "left"); g.restore();
+	txt(g, "PM 3", AP_X + 82, TOP_Y, T.num(24), T.text, "left");
+	// Tier 1, top centre: relics as icons only (their text is on hover).
+	S.relics.forEach((r, i) => { const [x, y] = RELIC_POS(i); relicIcon(g, r, x, y, 40); });
+	for (let i = S.relics.length; i < 5; i++) { const [x, y] = RELIC_POS(i); g.strokeStyle = T.dim; g.globalAlpha = 0.35; g.lineWidth = 1; g.strokeRect(x - 17, y - 17, 34, 34); g.globalAlpha = 1; }
+	// Tier 1, top right: the turn, small details beneath.
+	txt(g, "TOUR 2", 1240, TOP_Y - 8, T.num(24), T.text, "right");
+	txt(g, "par 3 · escalade au tour 4", 1240, TOP_Y + 14, T.txt(12), T.dim, "right");
+
+	// The cast meter: asleep while planning, awake during a cast.
+	const on = S.meterOn;
+	if (on < 1) {
+		g.save(); g.globalAlpha = 1 - on;
+		txt(g, "COUP D'ÉPAULE", X, 120, T.txt(13), T.dim, "left");
+		txt(g, "6", X + 10, 165, T.num(40), TEAL, "left");
+		txt(g, "×", X + 62, 165, T.num(28), T.dim, "center");
+		txt(g, "3", X + 90, 165, T.num(40), GOLD, "left");
+		box(g, CHIP.x, CHIP.y, CHIP.w, CHIP.h, T, GOLD);
+		txt(g, "De dos +2", CHIP.x + CHIP.w / 2, CHIP.y + CHIP.h / 2 + 1, T.txt(15), GOLD, "center");
+		txt(g, "Le reste se révèle au lancer.", X, 214, T.txt(13), T.dim, "left");
+		g.restore();
+	}
+	if (on > 0) {
+		g.save(); g.globalAlpha = on;
+		const pulse = (t, d = 160) => { const a = gt - t; return a >= 0 && a < d ? 1 + 0.28 * (1 - a / d) : 1; };
+		txt(g, m.label.toUpperCase(), X, 120, T.txt(13), T.dim, "left");
+		box(g, X, 136, 200, 104, T, TEAL);
+		box(g, X + 250, 136, 200, 104, T, m.fx > 0 && gt - m.fx < 500 ? VIOLET : GOLD);
+		txt(g, "BASE", X + 14, 154, T.txt(13), TEAL, "left");
+		txt(g, "MULT", X + 264, 154, T.txt(13), GOLD, "left");
+		txt(g, "×", X + 225, 190, T.num(34), T.dim);
+		const sb = pulse(m.fb), sm = pulse(m.fm), st = pulse(m.ft, 200), sc = m.done ? pulse(m.fc, 300) : 1;
+		g.save(); g.translate(X + 100, 196); g.scale(sb, sb); if (skin === "signal") glow(g, TEAL, 14); txt(g, String(m.base), 0, 0, T.num(58), TEAL); g.restore();
+		g.save(); g.translate(X + 350, 196); g.scale(sm, sm); if (skin === "signal") glow(g, GOLD, 14); txt(g, String(m.mult), 0, 0, T.num(58), GOLD); g.restore();
+		txt(g, "COUP", X + 14, 278, T.txt(13), T.dim, "left");
+		g.save(); g.translate(X + 120, 280); g.scale(st, st); txt(g, String(m.dmg), 0, 0, T.num(36), "#ffffff", "center"); g.restore();
+		txt(g, "TOTAL DU SORT", X + 230, 278, T.txt(13), T.dim, "left");
+		g.save(); g.translate(X + 400, 280); g.scale(sc, sc); if (skin === "signal") glow(g, GOLD, m.done ? 18 : 4);
+		txt(g, String(m.cast), 0, 0, T.num(m.done ? 46 : 36), m.done ? GOLD : "#ffffff", "center"); g.restore();
+		g.restore();
+	}
+
+	// Tier 1, bottom: the spell bar, icons and costs only.
+	SPELLS.forEach((sp, i) => {
+		const [x, y] = SPELL_POS(i), sel = i === 0;
+		box(g, x, y, 68, 68, T, sel ? GOLD : null);
+		g.save(); g.translate(x + 34, y + 34); g.globalAlpha = sel ? 1 : 0.6; glyph(g, sp.glyph, 20, skin === "signal" ? "#e9f3ff" : "#ecd28f", T.panel); g.restore();
+		g.fillStyle = sel ? GOLD : T.dim; g.beginPath(); g.arc(x + 62, y + 6, 11, 0, Math.PI * 2); g.fill();
+		txt(g, String(sp.cost), x + 62, y + 7, T.num(14), "#14161c");
 	});
+	// Tier 3: the run panel, on demand.
+	box(g, HINT.x, HINT.y, HINT.w, HINT.h, T);
+	txt(g, "Tab · La partie", HINT.x + HINT.w / 2, HINT.y + HINT.h / 2 + 1, T.txt(13), T.dim, "center");
 }
+
+// Tier 2: one tooltip for whatever is under the pointer.
+function hoverInfo() {
+	if (!mouse || runOpen) return null;
+	const { x, y } = mouse;
+	if (HU) {
+		const hp = Math.max(0, Math.round(HU.hpd));
+		if (HU.kind === "hero") return ["Le Bretteur", "PV 8/10 · PA 6 · PM 3", "Penche vers les poussées et les impacts."];
+		if (HU.kind === "brute") return [`Brute · ${hp} PV`, "Intention : frappe la case devant elle (2).", "Agit en 2e. Frappée de dos : De dos."];
+		if (HU.kind === "keg") return [`Baril de poudre · ${hp} PV`, "N'attaque pas.", "Explose s'il subit un impact : touche ses voisins."];
+		if (HU.kind === "lancer") return [`Lancier · ${hp} PV`, "Intention : frappe toute sa ligne (3).", "Agit en 1er."];
+	}
+	if (HOV && S.obstacles.some(([ox, oy]) => ox === HOV[0] && oy === HOV[1])) return ["Rocher", "Ne bouge pas.", "Une poussée qui s'y arrête fait un impact."];
+	for (let i = 0; i < S.relics.length; i++) { const [rx, ry] = RELIC_POS(i); if (Math.abs(x - rx) < 22 && Math.abs(y - ry) < 22) return [S.relics[i].name, S.relics[i].desc]; }
+	for (let i = 0; i < SPELLS.length; i++) { const [sx, sy] = SPELL_POS(i); if (x >= sx && x < sx + 68 && y >= sy && y < sy + 68) return [`${SPELLS[i].name} · ${SPELLS[i].cost} PA`, ...SPELLS[i].lines]; }
+	if (S.meterOn < 0.5 && x >= CHIP.x && x < CHIP.x + CHIP.w && y >= CHIP.y && y < CHIP.y + CHIP.h) return ["Figure : De dos", "Frapper une cible par son dos doré.", "Niveau 1 : +2 Mult."];
+	if (y < TOP_Y + 16 && x < AP_X - 20) return ["Points de vie : 8 sur 10", "Ils se gardent d'un combat à l'autre."];
+	return null;
+}
+function drawTooltip(g) {
+	const info = hoverInfo(); if (!info) return;
+	const T = TH[skin];
+	g.font = T.txt(15); let w = g.measureText(info[0]).width;
+	g.font = T.txt(13); for (const l of info.slice(1)) w = Math.max(w, g.measureText(l).width);
+	w += 24; const h = 18 + info.length * 20;
+	let x = mouse.x + 18, y = mouse.y + 18;
+	if (x + w > W - 6) x = mouse.x - w - 12;
+	if (y + h > H - 6) y = mouse.y - h - 12;
+	box(g, x, y, w, h, T, T.line);
+	if (skin !== "signal") { g.fillStyle = skin === "figurines" ? "#120e1c" : "#111318"; g.fillRect(x + 3, y + 3, w - 6, h - 6); }
+	txt(g, info[0], x + 12, y + 18, T.txt(15), T.text, "left");
+	info.slice(1).forEach((l, i) => txt(g, l, x + 12, y + 40 + i * 20, T.txt(13), T.dim, "left"));
+}
+
+// Tier 3: the run panel (Tab), with what is not needed at a glance.
+function drawRunPanel(g) {
+	if (!runOpen) return;
+	const T = TH[skin];
+	g.fillStyle = "rgba(0,0,0,0.62)"; g.fillRect(0, 0, W, H);
+	const x = 250, y = 96, w = 780, h = 520;
+	box(g, x, y, w, h, T, T.line);
+	if (skin !== "signal") { g.fillStyle = T.panel; g.fillRect(x + 3, y + 3, w - 6, h - 6); }
+	txt(g, "LA PARTIE", x + 30, y + 36, T.num(28), T.text, "left");
+	txt(g, "Étage 1 · combat 2 sur 3 · par 3 tours", x + 30, y + 66, T.txt(15), T.dim, "left");
+	txt(g, "Boss de l'étage : « Seuls les coups de dos comptent. »", x + 30, y + 90, T.txt(15), RED, "left");
+	txt(g, "FIGURES", x + 30, y + 132, T.txt(13), GOLD, "left");
+	FIGURES.forEach((f, i) => {
+		const yy = y + 160 + i * 30;
+		txt(g, f[0], x + 30, yy, T.txt(16), T.text, "left");
+		txt(g, f[1], x + 170, yy, T.txt(14), T.dim, "left");
+		txt(g, f[2], x + 240, yy, T.txt(15), GOLD, "left");
+		txt(g, f[3], x + 400, yy, T.txt(13), T.dim, "left");
+	});
+	txt(g, `RELIQUES ${S.relics.length}/5`, x + 30, y + 272, T.txt(13), VIOLET, "left");
+	S.relics.forEach((r, i) => {
+		const yy = y + 306 + i * 42;
+		relicIcon(g, r, x + 50, yy, 32);
+		txt(g, r.name, x + 80, yy - 8, T.txt(15), T.text, "left");
+		txt(g, r.desc, x + 80, yy + 11, T.txt(13), T.dim, "left");
+	});
+	txt(g, "SORTS", x + 390, y + 272, T.txt(13), TEAL, "left");
+	SPELLS.forEach((sp, i) => {
+		const yy = y + 300 + i * 28;
+		txt(g, `${sp.name} · ${sp.cost} PA`, x + 390, yy, T.txt(15), T.text, "left");
+		txt(g, sp.lines[0], x + 575, yy, T.txt(13), T.dim, "left");
+	});
+	txt(g, "Tab ou Échap pour fermer", x + w - 24, y + h - 22, T.txt(13), T.dim, "right");
+}
+
 function drawEdge(g) {
 	if (!S.edge) return;
 	const a = gt - S.edge.t0; if (a < 0 || a > S.edge.life) return;
@@ -819,6 +974,11 @@ function frame(now) {
 
 	const tr = trauma * trauma, sx = 14 * tr * (Math.sin(now * 0.071) + Math.sin(now * 0.113) * 0.6) / 1.6,
 		sy = 14 * tr * (Math.sin(now * 0.089 + 1) + Math.sin(now * 0.131) * 0.6) / 1.6, rot = 0.026 * tr * Math.sin(now * 0.05);
+	HOV = null; HU = null;
+	if (mouse && !runOpen) {
+		const hx = Math.floor((mouse.x - BX) / C), hy = Math.floor((mouse.y - BY) / C);
+		if (inb([hx, hy])) { HOV = [hx, hy]; HU = S.units.find(u => !u.dead && Math.round(u.x) === hx && Math.round(u.y) === hy) || null; }
+	}
 	const T = TH[skin];
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, H);
@@ -844,6 +1004,8 @@ function frame(now) {
 		vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.45)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 	}
 	drawEdge(ctx);
+	drawRunPanel(ctx);
+	drawTooltip(ctx);
 	requestAnimationFrame(frame);
 }
 
@@ -859,8 +1021,21 @@ document.querySelectorAll("[data-skin]").forEach(b => b.onclick = () => {
 	document.querySelectorAll("[data-skin]").forEach(o => o.classList.toggle("on", o === b));
 	document.getElementById("caption").innerHTML = CAPTIONS[skin];
 });
-cv.addEventListener("click", () => { if (playing) skipping = true; else play(); });
-window.addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); play(); } });
+function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+cv.addEventListener("mousemove", e => { mouse = toCanvas(e); });
+cv.addEventListener("mouseleave", () => { mouse = null; });
+cv.addEventListener("click", e => {
+	const p = toCanvas(e);
+	if (runOpen) { runOpen = false; return; }
+	if (p.x >= HINT.x && p.x < HINT.x + HINT.w && p.y >= HINT.y && p.y < HINT.y + HINT.h) { runOpen = true; return; }
+	if (playing) skipping = true; else play();
+});
+document.getElementById("run").onclick = () => { runOpen = !runOpen; };
+window.addEventListener("keydown", e => {
+	if (e.code === "Space") { e.preventDefault(); runOpen = false; play(); }
+	if (e.code === "Tab") { e.preventDefault(); runOpen = !runOpen; }
+	if (e.code === "Escape") runOpen = false;
+});
 document.getElementById("caption").innerHTML = CAPTIONS[skin];
 reset();
 requestAnimationFrame(frame);
