@@ -558,28 +558,51 @@ chiptune in the lead. The current mock-up plays this hybrid.
 - **Variation without assets:** `AudioStreamRandomizer` for pitch and volume on repeated sounds.
 - **Mixing:** an SFX bus with a compressor; the music ducks briefly under stamps and impacts (a compressor's sidechain).
 
-**The theme, "La fosse"** (*proposed*, playing in the mock-up). The owner found the first sketch (a four-bar loop
-of soft chords with a few notes on top) cosy but too thin: no real theme, no atmosphere. The second sketch gives the
-arena its own tune and its own instruments:
+**The theme, "La fosse"** (*proposed*, playing in the mock-up). Two sketches came before it. The first (four bars
+of soft chords with a few notes) was cosy but had no real theme; the second (a brisk jig in D Dorian with lute, drone,
+frame drum and flute) found the right direction but, in the owner's words, had no finesse: plain triads, every bar
+full, one rigid pattern, everything at once in a 19-second loop.
 
-- **A sixteen-bar jig in 6/8, in D Dorian,** a dotted quarter at 100. The compound metre gives a lilt, the Dorian
-  mode (minor with a bright sixth) an old, slightly mysterious colour: a fighting pit in another age, not a modern
-  club.
-- **Its instruments:** a plucked **lute** arpeggiating the chords, a bowed **drone** on the root and fifth, a **frame
-  drum** on the two beats of each bar, a breathy **flute** for the melody, all in the echo of a **stone room**
-  (a reverb).
-- **Its form:** part A is the tune, rising and answering itself (Dm G Dm C | Dm G C Dm); part B goes lower and darker
-  (B♭ C Dm Dm | B♭ C A A), and its A major (a C sharp, borrowed from the harmonic minor) pulls back to the tune. The
-  A tune is the game's signature: faster for a victory, slower and sparser for the shop, darker for a boss.
-- **Two tempos in the music itself:** the music plays through a low-pass filter tied to the heat. At rest it is soft
-  and round; during a chain the filter opens, a tambourine comes in, the drum doubles and the lute doubles the melody;
-  then it settles again. One piece, two moods, no crossfade needed.
-- **Everything in one key:** each hit's note is in the piece's scale (D minor pentatonic fits D Dorian), so a chain
-  plays over the music instead of against it; the final stamp strums the lute on a D minor chord.
-- **In Godot:** the piece as stems in an `AudioStreamInteractive` or synced players; an `AudioEffectLowPassFilter`
-  on the music bus whose cutoff follows the heat; a `AudioEffectReverb` for the stone room. The shipped music is
-  composed and played for real on this plan; the mock-up's synthesis (the lute is Karplus-Strong string synthesis)
-  only sketches it. Original in every note; no imitation of any other game's music.
+**What gives Balatro's main theme its finesse** (studied from two analyses, not from its notes: a community
+transcription on [Hooktheory](https://www.hooktheory.com/theorytab/view/louisf/balatro-main-theme) and
+[Brenden Jarrett's article](https://brendenjarrett.com/articles/balatros-polyrhythmic-and-polychrome/); they disagree
+on the key and metre, so only the principles are kept):
+
+- **Rich chords that move little:** sevenths, ninths, sus chords and a borrowed chord; voices move by step, so the
+  harmony glows without drawing attention.
+- **A melody with room:** mostly stepwise, about seven notes in ten on chord tones, loosely syncopated, with held
+  notes and rests; the tension sits in the harmony and the rhythm, not in a busy tune.
+- **A hypnotic pulse:** a drum pattern that barely changes for the whole piece, busy light percussion on top, and a
+  play of metres (an intro in 6/8, odd or polyrhythmic figures) that keeps it from feeling square.
+- **Layers that arrive one by one** over a long form: a pad first, the lead later, an arpeggio much later, a thinned
+  section, a climax. The piece does not show everything in its first bars.
+- **A soft, alive lead:** slow attack, a vibrato that keeps moving, width (doubling, flanger), reverb with space before
+  it; the arpeggios in a darkened ping-pong echo.
+- **Stems** the game crossfades for its variants (the shop, for example).
+
+**How "La fosse" applies them**, keeping its own identity (a slow, lilting 6/8 in D Dorian for a small arena at night):
+
+- **Tempo and metre:** a dotted quarter at 76, slower and swaying rather than a brisk jig. Part B plays its tune and
+  its lute in twos (2+2+2) against the pulse's threes (3+3): the arena's own polyrhythm.
+- **Harmony:** Dm9, G9, Cmaj9, B♭maj7♯11, A7sus4 resolving to A7♭9; part B adds Fmaj7, Gm9 and Em7. A soft pad of
+  detuned saws holds the voicings, breathing on a slow filter sweep; one or two voices move at each change.
+- **The tune:** a phrase that starts after a rest, holds a ninth over the tonic chord, answers itself, and leans on the
+  ♯11 (a bright E over B♭) before settling on A; part B goes lower, in twos; A' brings the tune back with a second
+  voice a third below on the lute.
+- **The lead:** a flute that glides into joined notes, gets its vibrato only on held notes, drifts by a few cents, and
+  is doubled slightly detuned left and right.
+- **Form, about 50 seconds per cycle:** an intro with pad and lute only (the shaker joins halfway), then A (bass and
+  drum arrive), B, A', a break where the lute alone remembers the first bars, and round again.
+- **Space and life:** the lute in a two-eighth ping-pong echo, darkened at each repeat; a stone-room reverb on all of
+  it; timing and loudness humanised a little on every note.
+- **Two tempos:** the low-pass filter on the music opens with the heat; a tambourine enters, the drum doubles, the
+  lute doubles the tune an octave down, then it all settles.
+- **One key:** each hit's note is in D minor pentatonic, which fits D Dorian; the final stamp strums the lute.
+- **In Godot:** stems (pad, lute, bass and drum, lead, heat percussion) in an `AudioStreamInteractive` or synced
+  players, so variants (shop, boss, victory) are crossfades of the same piece; an `AudioEffectLowPassFilter` on the
+  music bus whose cutoff follows the heat; an `AudioEffectReverb` and an `AudioEffectDelay`. The shipped music is
+  composed and played for real on this plan; the mock-up's synthesis only sketches it. Original in every note; no
+  imitation of any other game's music.
 
 ### 3.7 The AI production pipeline
 
@@ -696,7 +719,7 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
 6. **Q6. The pillars and the frame:** the pocket arena at night and its four pillars (two tempos, tiny toys and big
    light, everything answers, the number is the hero)? *Recommendation: yes; they come from the owner's own reading
    of what makes Balatro work, and they already decide most details above.*
-7. **Q7. The theme:** "La fosse", the jig in D Dorian for lute, drone, frame drum and flute, opened by the chain?
+7. **Q7. The theme:** "La fosse", the slow 6/8 in D Dorian (pad, lute, bass, frame drum, flute) with its layered form, opened by the chain?
    *Recommendation: yes as a direction; the real music is composed later on the same plan.*
 
 ---

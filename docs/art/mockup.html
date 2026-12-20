@@ -38,9 +38,9 @@
 	<b>Deux temps.</b> Au repos, l'arène est calme : fumée lente, braises, musique feutrée comme dans la pièce d'à côté.
 	Pendant la chaîne, tout chauffe : la fumée accélère et rougit, la musique s'ouvre, le tambour double et un
 	tambourin entre, le total gonfle et finit par brûler. Puis tout retombe.<br>
-	<b>Le thème, « La fosse ».</b> Une gigue en 6/8 en ré dorien : un luth pincé, un bourdon d'archet, un tambour sur
-	cadre, une flûte pour la mélodie ; une partie A (l'air) et une partie B plus sombre, dans l'écho d'une salle de
-	pierre.<br>
+	<b>Le thème, « La fosse ».</b> Un 6/8 lent et balancé en ré dorien, environ 50 secondes par tour : introduction
+	(nappe et luth), A (l'air, à la flûte), B (plus sombre, en deux contre trois), A' (l'air à deux voix), un pont où le
+	luth se souvient de l'air. Accords enrichis, flûte qui glisse et vibre sur les notes tenues, écho de pierre.<br>
 	<b>Le sort.</b> Un coup d'épaule frappe la brute de dos et la pousse contre le baril (collision doublée par la
 	relique <i>Mur porteur</i>) ; le baril explose et touche ses voisins ; la brute tombe et <i>Curée</i> rend 1 PA.
 	Avant le lancer, on voit la géométrie, la Base et le Mult du sort, jamais le total.<br>
@@ -84,7 +84,7 @@ const PENTA = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31, 34, 36];
 const D2 = 73.42, D3 = 146.83, D4 = 293.66;
 const st = (base, s) => base * Math.pow(2, s / 12);
 const fq = n => st(D4, PENTA[Math.min(n, PENTA.length - 1)]);
-let AC = null, SFXBUS = null, MUSBUS = null, MUSLP = null, NB = null;
+let AC = null, SFXBUS = null, MUSBUS = null, MUSLP = null, LUTEBUS = null, NB = null;
 function audio() {
 	if (!AC) {
 		AC = new (window.AudioContext || window.webkitAudioContext)();
@@ -97,7 +97,13 @@ function audio() {
 		SFXBUS = AC.createGain(); SFXBUS.gain.value = 0.5; SFXBUS.connect(comp);
 		const sfxSend = AC.createGain(); sfxSend.gain.value = 0.15; SFXBUS.connect(sfxSend); sfxSend.connect(rev);
 		MUSLP = AC.createBiquadFilter(); MUSLP.type = "lowpass"; MUSLP.frequency.value = 1600; MUSLP.Q.value = 0.5;
-		MUSBUS = AC.createGain(); MUSBUS.gain.value = 0.32; MUSLP.connect(MUSBUS); MUSBUS.connect(comp); MUSBUS.connect(rev);
+		MUSBUS = AC.createGain(); MUSBUS.gain.value = 0.55; MUSLP.connect(MUSBUS); MUSBUS.connect(comp); MUSBUS.connect(rev);
+		// The lute goes through a soft ping-pong echo (two eighths, darkened on each repeat), panned wide.
+		LUTEBUS = AC.createGain(); LUTEBUS.connect(MUSLP);
+		const dl = AC.createDelay(1), dr = AC.createDelay(1), fb = AC.createGain(), dlp = AC.createBiquadFilter(), send = AC.createGain();
+		dl.delayTime.value = dr.delayTime.value = 2 * EIGHTH; fb.gain.value = 0.32; dlp.type = "lowpass"; dlp.frequency.value = 1800; send.gain.value = 0.3;
+		const pl = AC.createStereoPanner(), pr = AC.createStereoPanner(); pl.pan.value = -0.7; pr.pan.value = 0.7;
+		LUTEBUS.connect(send); send.connect(dlp); dlp.connect(dl); dl.connect(pl); pl.connect(MUSLP); dl.connect(dr); dr.connect(pr); pr.connect(MUSLP); dr.connect(fb); fb.connect(dlp);
 		NB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
 		const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 	}
@@ -146,76 +152,150 @@ const SFX = {
 };
 function sfx(name, ...a) { if (!soundOn || skipping) return; audio(); try { SFX[name](...a); } catch (e) { /* audio is optional */ } }
 
-// The theme, "La fosse": a sixteen-bar jig in 6/8 in D Dorian, for a small arena at night. A plucked lute
-// (Karplus-Strong synthesis) arpeggiates the chords over a bowed drone and a frame drum; a breathy flute carries the
-// melody. Part A is the tune (Dm G Dm C | Dm G C Dm); part B goes darker (Bb C Dm Dm | Bb C A A) and its A major
-// (a C sharp) pulls back home. The chain's heat opens the filter, brings in a tambourine and doubles the drum.
-const EIGHTH = 0.2; // a dotted quarter at 100 beats per minute
-const CHORD = { Dm: [0, 3], G: [-7, 4], C: [-2, 4], Bb: [-4, 4], A: [-5, 4] };
-const FORM = ["Dm", "G", "Dm", "C", "Dm", "G", "C", "Dm", "Bb", "C", "Dm", "Dm", "Bb", "C", "A", "A"];
-const MELODY = [ // per bar: [semitones from D4, length in eighths]
-	[[7, 2], [12, 1], [14, 2], [15, 1]], [[14, 3], [12, 2], [9, 1]], [[7, 2], [5, 1], [3, 2], [5, 1]], [[7, 3], [5, 2], [2, 1]],
-	[[7, 2], [12, 1], [14, 2], [15, 1]], [[17, 3], [15, 2], [14, 1]], [[14, 2], [12, 1], [10, 2], [14, 1]], [[12, 6]],
-	[[3, 3], [0, 2], [3, 1]], [[5, 3], [2, 2], [5, 1]], [[7, 2], [10, 1], [7, 2], [5, 1]], [[3, 3], [5, 3]],
-	[[12, 3], [10, 2], [8, 1]], [[10, 3], [8, 2], [5, 1]], [[7, 2], [11, 1], [14, 2], [11, 1]], [[7, 6]],
+// The theme, "La fosse": a slow, lilting 6/8 in D Dorian for a small arena at night. What gives it finesse, learned
+// from how Balatro's theme is built (not from its notes): extended chords that move one voice at a time; a melody
+// with room in it (held notes, rests, a tension held over a chord); a hypnotic pulse that never changes while the
+// layers arrive one by one over a long form; a soft lead that glides and sways; humanised timing; space (echo, reverb).
+// Form: an intro (pad and lute), then A (the tune), B (darker, in hemiola: 2+2+2 against the pulse's 3+3), A' (the
+// tune with a second voice), a break (the lute remembers the tune), and round again: about 50 seconds per cycle.
+const EIGHTH = 60 / 76 / 3; // a dotted quarter at 76 beats per minute
+const CH = { // pad voicing in semitones from D3, bass in semitones from D2
+	Dm9: [[3, 7, 10, 14], 0], G9: [[3, 7, 9, 14], 5], Cmaj9: [[2, 5, 9, 12], -2], Bb7s11: [[3, 7, 12, 14], -4],
+	A7sus: [[2, 5, 7, 12], 7], A7b9: [[2, 5, 8, 11], 7], Fmaj7: [[2, 7, 10, 15], 3], Gm9: [[3, 7, 8, 12], 5], Em7: [[2, 5, 9, 12], 2],
+};
+const CHORDS = {
+	I: ["Dm9", "Dm9", "G9", "G9", "Dm9", "Dm9", "Bb7s11", "A7sus"],
+	A: ["Dm9", "G9", "Dm9", "Cmaj9", "Dm9", "G9", "Bb7s11", ["A7sus", "A7b9"]],
+	B: ["Bb7s11", "Cmaj9", "Dm9", "Fmaj7", "Gm9", "Dm9", "Em7", ["A7sus", "A7b9"]],
+};
+const MEL_A = [ // per bar: [start eighth, semitones from D4, length in eighths]
+	[[1, 7, 1], [2, 12, 2], [4, 14, 2]], [[0, 15, 3], [3, 14, 1], [4, 12, 2]], [[0, 14, 4]], [[1, 12, 1], [2, 14, 1], [3, 17, 3]],
+	[[0, 15, 2], [2, 14, 1], [3, 12, 3]], [[0, 9, 2], [2, 10, 1], [3, 12, 3]], [[0, 14, 3], [3, 12, 2], [5, 10, 1]], [[0, 7, 5]],
 ];
-let musStep = 0, musNext = 0, musTimer = null;
+const MEL_B = [
+	[[0, 3, 2], [2, 5, 2], [4, 7, 2]], [[0, 7, 2], [2, 9, 2], [4, 12, 2]], [[0, 10, 3], [3, 7, 3]], [[0, 14, 2], [2, 12, 2], [4, 10, 2]],
+	[[0, 8, 3], [3, 7, 1], [4, 5, 2]], [[0, 3, 4], [4, 2, 2]], [[0, 5, 2], [2, 7, 1], [3, 9, 3]], [[0, 12, 3], [3, 11, 3]],
+];
+const CYCLE = ["A", "B", "A2", "Brk"];
+const DORIAN = [0, 2, 3, 5, 7, 9, 10];
+function thirdBelow(n) { // the scale note two degrees under n, for the second voice of A'
+	const o = Math.floor(n / 12), pc = ((n % 12) + 12) % 12; let k = DORIAN.indexOf(pc); if (k < 0) return n - 4;
+	k -= 2; return k < 0 ? (o - 1) * 12 + DORIAN[k + 7] : o * 12 + DORIAN[k];
+}
+let musStep = 0, musNext = 0, musTimer = null, lastLead = null;
 function startMusic() {
 	if (!musicOn || musTimer) return;
-	audio(); musNext = AC.currentTime + 0.1; musStep = 0;
-	musTimer = setInterval(() => { while (musNext < AC.currentTime + 0.2) { playStep(musStep, musNext); musStep = (musStep + 1) % 96; musNext += EIGHTH; } }, 25);
+	audio(); musNext = AC.currentTime + 0.1; musStep = 0; lastLead = null;
+	musTimer = setInterval(() => { while (musNext < AC.currentTime + 0.25) { playStep(musStep, musNext); musStep++; musNext += EIGHTH; } }, 25);
 }
 function stopMusic() { clearInterval(musTimer); musTimer = null; }
+const hum = () => rnd(-0.008, 0.008), vel = () => rnd(0.85, 1.1);
 // A plucked string: a burst of noise circulating in a delay line that averages itself (Karplus-Strong), rendered once
 // per pitch and cached.
 const KS = new Map();
 function ksBuffer(f) {
 	const key = Math.round(f * 10); if (KS.has(key)) return KS.get(key);
-	const sr = AC.sampleRate, len = Math.floor(sr * 1.8), b = AC.createBuffer(1, len, sr), d = b.getChannelData(0);
+	const sr = AC.sampleRate, len = Math.floor(sr * 2), b = AC.createBuffer(1, len, sr), d = b.getChannelData(0);
 	const n = Math.max(2, Math.round(sr / f - 0.5)), ring = new Float32Array(n);
 	for (let i = 0; i < n; i++) ring[i] = Math.random() * 2 - 1;
-	for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) ring[i] = 0.5 * (ring[i] + ring[(i + 1) % n]);
+	for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) ring[i] = 0.5 * (ring[i] + ring[(i + 1) % n]);
 	let p = 0;
-	for (let i = 0; i < len; i++) { const nx = (p + 1) % n; d[i] = ring[p]; ring[p] = 0.4988 * (ring[p] + ring[nx]); p = nx; }
+	for (let i = 0; i < len; i++) { const nx = (p + 1) % n; d[i] = ring[p]; ring[p] = 0.499 * (ring[p] + ring[nx]); p = nx; }
 	KS.set(key, b); return b;
 }
-function lute(f, t, v = 0.22, bus = MUSLP) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = ksBuffer(f); g.gain.value = v; s.connect(g); g.connect(bus); s.start(t); }
-function flute(f, t, d, v = 0.085) {
-	const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), g2 = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
-	o.frequency.value = f; o2.type = "triangle"; o2.frequency.value = f;
-	lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.3, d * 0.7));
-	lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
-	g2.gain.value = 0.3; o2.connect(g2); g2.connect(g); o.connect(g);
-	g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.05);
-	g.gain.setValueAtTime(v, t + Math.max(0.06, d - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.14);
+function lute(f, t, v = 0.2, bus = null) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = ksBuffer(f); g.gain.value = v; s.connect(g); g.connect(bus || LUTEBUS); s.start(t); }
+// The pad: each voice two detuned saws, darkened, breathing on a slow filter sweep; it enters and leaves slowly.
+function pad(voicing, t, d) {
+	const fl = AC.createBiquadFilter(), g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+	fl.type = "lowpass"; fl.frequency.value = 700 + 900 * heat; fl.Q.value = 0.6;
+	lfo.frequency.value = 0.18; lg.gain.value = 260; lfo.connect(lg); lg.connect(fl.frequency);
+	g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.5);
+	g.gain.setValueAtTime(1, t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9);
+	fl.connect(g); g.connect(MUSLP);
+	const stop = t + d + 1;
+	voicing.forEach((s2, k) => {
+		const pan = AC.createStereoPanner(); pan.pan.value = k % 2 ? 0.35 : -0.35; pan.connect(fl);
+		for (const det of [-7, 7]) { const o = AC.createOscillator(), og = AC.createGain(); o.type = "sawtooth"; o.frequency.value = st(D3, s2); o.detune.value = det + rnd(-2, 2); og.gain.value = 0.011; o.connect(og); og.connect(pan); o.start(t); o.stop(stop); }
+	});
+	lfo.start(t); lfo.stop(stop);
+}
+function bass(f, t, d, v = 0.22) {
+	const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), g2 = AC.createGain();
+	o.frequency.value = f; o2.type = "triangle"; o2.frequency.value = f * 2; g2.gain.value = 0.18;
+	g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(v * 0.5, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.08);
+	o.connect(g); o2.connect(g2); g2.connect(g); g.connect(MUSLP);
+	for (const x of [o, o2]) { x.start(t); x.stop(t + d + 0.1); }
+}
+// The lead: a soft flute that glides into a note joined to the one before, sways with a vibrato that only arrives on
+// held notes, drifts by a few cents, and is doubled slightly detuned on both sides for width.
+function flute(f, t, d, legatoFrom, v = 0.06) {
+	const g = AC.createGain(), lfo = AC.createOscillator(), lg = AC.createGain();
+	lfo.frequency.value = rnd(4.6, 5.4);
+	lg.gain.setValueAtTime(0, t); if (d > 0.45) lg.gain.setTargetAtTime(f * 0.0055, t + 0.22, 0.12);
+	lfo.connect(lg);
+	g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (legatoFrom ? 0.025 : 0.07));
+	g.gain.setValueAtTime(v * 0.92, t + Math.max(0.08, d - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.16);
 	g.connect(MUSLP);
-	for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + d + 0.2); }
-	noise({ f: f * 2, q: 2, a: 0.02, d: 0.07, v: v * 0.3, when: t, bus: MUSLP });
-}
-function drone(f, t, d) {
-	for (const [m, v] of [[1, 0.045], [1.5, 0.025], [2, 0.015]]) {
-		const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
-		o.type = "sawtooth"; o.frequency.value = f * m; fl.type = "lowpass"; fl.frequency.value = 420;
-		g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.3);
-		g.gain.setValueAtTime(v, t + d - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.4);
-		o.connect(fl); fl.connect(g); g.connect(MUSLP); o.start(t); o.stop(t + d + 0.45);
+	for (const [det, pan] of [[-5, -0.3], [5, 0.3], [0, 0]]) {
+		const o = AC.createOscillator(), og = AC.createGain(), p = AC.createStereoPanner();
+		o.type = det ? "sine" : "triangle"; o.detune.value = det + rnd(-3, 3); og.gain.value = det ? 0.5 : 0.22; p.pan.value = pan;
+		if (legatoFrom) { o.frequency.setValueAtTime(legatoFrom, t); o.frequency.setTargetAtTime(f, t, 0.035); } else o.frequency.setValueAtTime(f, t);
+		lg.connect(o.frequency); o.connect(og); og.connect(p); p.connect(g); o.start(t); o.stop(t + d + 0.2);
 	}
+	lfo.start(t); lfo.stop(t + d + 0.2);
+	if (!legatoFrom) noise({ f: f * 2, q: 2, a: 0.02, d: 0.08, v: v * 0.35, when: t, bus: MUSLP });
 }
-function frameDrum(t, v) { tone({ f: 105, f2: 52, a: 0.003, d: 0.35, v, when: t, bus: MUSLP }); noise({ ft: "lowpass", f: 500, d: 0.05, v: v * 0.5, when: t, bus: MUSLP }); }
-function tambourine(t, v) { noise({ ft: "highpass", f: 7000, d: 0.06, v, when: t, bus: MUSLP }); noise({ ft: "highpass", f: 8000, d: 0.05, v: v * 0.6, when: t + 0.025, bus: MUSLP }); }
+function frameDrum(t, v) { tone({ f: 98, f2: 50, a: 0.004, d: 0.4, v, when: t, bus: MUSLP }); noise({ ft: "lowpass", f: 420, d: 0.05, v: v * 0.45, when: t, bus: MUSLP }); }
+function shaker(t, v) { noise({ ft: "highpass", f: 6500, a: 0.006, d: 0.045, v, when: t, bus: MUSLP }); }
+function tambourine(t, v) { noise({ ft: "highpass", f: 7500, d: 0.06, v, when: t, bus: MUSLP }); noise({ ft: "highpass", f: 8500, d: 0.05, v: v * 0.6, when: t + 0.025, bus: MUSLP }); }
 function playStep(i, t) {
-	const bar = Math.floor(i / 6) % 16, e = i % 6, hot = heat, [r, third] = CHORD[FORM[bar]];
-	if (e === 0) drone(st(D2, r < -4 ? r + 12 : r), t, EIGHTH * 6);
-	const arp = [r, r + 7, r + 12, r + 12 + third, r + 12, r + 7][e];
-	lute(st(D3, arp), t + (e ? Math.random() * 0.01 : 0), e === 0 ? 0.26 : 0.17);
-	if (e === 0) frameDrum(t, 0.32 + 0.3 * hot);
-	if (e === 3) frameDrum(t, 0.16 + 0.2 * hot);
-	if (hot > 0.45 && e === 5) frameDrum(t, 0.18 * hot);
-	if (hot > 0.25) tambourine(t, (e % 3 === 0 ? 0.06 : 0.035) * hot);
-	let at = 0;
-	for (const [n, len] of MELODY[bar]) {
-		if (at === e) { flute(st(D4, n), t, len * EIGHTH * 0.95); if (hot > 0.55) lute(st(D3, n), t, 0.14); }
-		at += len;
+	const barAll = Math.floor(i / 6), e = i % 6, hot = heat, bar = barAll % 8;
+	const sec = barAll < 8 ? "I" : CYCLE[Math.floor((barAll - 8) / 8) % 4];
+	const harm = sec === "B" ? "B" : sec === "A" || sec === "A2" ? "A" : "I";
+	let chord = CHORDS[harm][bar];
+	const split = Array.isArray(chord);
+	if (split) chord = chord[e < 3 ? 0 : 1];
+	const [voicing, root] = CH[chord];
+	const T = t + hum();
+	// The pad: a new chord at the bar (and at the half bar when the bar splits).
+	if (e === 0 || (split && e === 3)) pad(voicing, t, EIGHTH * (split ? 3 : 6));
+	// The lute: arpeggios with weight on the beats; in B it plays in twos against the pulse.
+	const tones = [root + 12, ...voicing, voicing[1] + 12];
+	if (sec === "B") { if (e % 2 === 0) lute(st(D3, tones[[1, 3, 4][e / 2]]), T, 0.17 * vel()); }
+	else {
+		const pat = [0, 2, 3, 4, 3, 2], w = [0.24, 0.1, 0.15, 0.13, 0.1, 0.12];
+		if (!(sec === "Brk" && bar >= 4 && e % 3 !== 0)) lute(st(D3, tones[pat[e]] - (e === 0 ? 12 : 0)), T, w[e] * vel());
+	}
+	// The bass: from A on; the root on the beat, a fifth before the half bar, a step to lead into the next chord.
+	if (sec !== "I" && sec !== "Brk") {
+		if (e === 0) bass(st(D2, root), T, EIGHTH * 2.6);
+		if (e === 3) bass(st(D2, root + 7), T, EIGHTH * 1.6, 0.14);
+		if (e === 5 && sec !== "B") bass(st(D2, root + (bar % 2 ? -2 : 2)), T, EIGHTH * 0.8, 0.09);
+	}
+	// The pulse: it never changes; only its accents follow the section, and the heat adds to it.
+	if (barAll >= 4) {
+		const acc = sec === "B" ? [0.05, 0.02, 0.04, 0.02, 0.04, 0.02] : [0.05, 0.018, 0.03, 0.04, 0.018, 0.03];
+		shaker(T, acc[e] * (sec === "I" ? 0.6 : 1));
+	}
+	if (sec !== "I") {
+		if (e === 0) frameDrum(T, (sec === "Brk" ? 0.14 : 0.3) + 0.3 * hot);
+		if (e === 3 && sec !== "Brk") frameDrum(T, 0.13 + 0.2 * hot);
+	}
+	if (hot > 0.45 && e === 5) frameDrum(T, 0.16 * hot);
+	if (hot > 0.25) tambourine(T, (e % 3 === 0 ? 0.05 : 0.03) * hot);
+	// The tune: the flute in A, B and A'; in A' the lute adds a second voice a third below; in the break the lute
+	// alone remembers the first four bars.
+	const mel = sec === "B" ? MEL_B : MEL_A;
+	if (sec === "A" || sec === "B" || sec === "A2" || (sec === "Brk" && bar < 4)) {
+		for (const [at, n, len] of mel[bar]) if (at === e) {
+			const f = st(D4, n), d = len * EIGHTH * 0.96;
+			if (sec === "Brk") { lute(f, T, 0.16); continue; }
+			const joined = lastLead && Math.abs(lastLead.end - t) < 0.02 ? lastLead.f : null;
+			flute(f, t, d, joined, sec === "A2" ? 0.07 : 0.06);
+			lastLead = { f, end: t + len * EIGHTH };
+			if (sec === "A2") lute(st(D4, thirdBelow(n)), T + 0.01, 0.12);
+			if (hot > 0.55) lute(f / 2, T, 0.12);
+		}
 	}
 }
 
