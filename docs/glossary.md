@@ -6,7 +6,7 @@ prototype default and may change with it.
 
 | Term | French | Meaning |
 |------|--------|---------|
-| Core | | `src/Arene.Core`, the engine-free library holding all game rules and state. |
+| Core | | `src/Arena.Core`, the engine-free library holding all game rules and state. |
 | Game | | `game/`, the Godot project that presents the core. |
 | Run | partie, run | One attempt, from the class choice to the end (victory or defeat). |
 | Round | tableau | One arena with a damage threshold to reach in a few turns. Balatro's blind. |

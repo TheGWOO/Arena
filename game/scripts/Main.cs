@@ -1,9 +1,9 @@
-using Arene.Core;
-using Arene.Core.Content;
-using Arene.Core.Grid;
+using Arena.Core;
+using Arena.Core.Content;
+using Arena.Core.Grid;
 using Godot;
 
-namespace Arene.Game;
+namespace Arena.Game;
 
 /// <summary>
 /// Entry point: prints the core's banner, loads the content and opens the round. Options (after "--"):

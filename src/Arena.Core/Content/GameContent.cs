@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Arene.Core.Content;
+namespace Arena.Core.Content;
 
 /// <summary>
 /// All game content, loaded and validated from the JSON files in <c>game/content/</c>. Loading never throws on bad

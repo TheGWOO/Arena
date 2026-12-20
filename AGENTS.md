@@ -1,11 +1,11 @@
-# Arène: instructions for AI coding agents
+# Arena: instructions for AI coding agents
 
 This file is the single source of shared project policy for every agent working in this repo. Tool-specific entry
 points only point here: `CLAUDE.md` imports this file.
 
 ## The project
 
-Arène (a code name) is a private, personal game project: a short-round roguelike that takes Balatro's pillars onto a
+Arena (a code name) is a private, personal game project: a short-round roguelike that takes Balatro's pillars onto a
 small tactical grid. The hero spends action points (AP) on spells; where they strike from multiplies the damage; each
 round is a score attack against a threshold, followed by a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
@@ -21,16 +21,16 @@ battle; no tutorial screens or long expositions. When a proposal makes rounds lo
 | Path | What |
 |------|------|
 | `docs/` | Vision, system designs, decisions, roadmap. Start at `docs/README.md`. |
-| `src/Arene.Core/` | Engine-free game logic. No Godot. `Rounds/` the round's rules (`Round`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
-| `tests/Arene.Core.Tests/` | xUnit tests for the core, including the architecture guard, and `GreedyBot` (a simulated player used to place thresholds). |
-| `game/` | The Godot project (`project.godot`, `Arene.csproj`): scenes, input, UI, audio. `scripts/Main.cs` is the entry point and lists the launch options. Content is JSON in `game/content/`. |
+| `src/Arena.Core/` | Engine-free game logic. No Godot. `Rounds/` the round's rules (`Round`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
+| `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard, and `GreedyBot` (a simulated player used to place thresholds). |
+| `game/` | The Godot project (`project.godot`, `Arena.csproj`): scenes, input, UI, audio. `scripts/Main.cs` is the entry point and lists the launch options. Content is JSON in `game/content/`. |
 | `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play). |
 
 ## The dependency rule
 
-- `Arene.Core` references only the .NET base class library. Never `using Godot` there.
+- `Arena.Core` references only the .NET base class library. Never `using Godot` there.
   `ArchitectureTests` fails if the core gains any other reference.
-- `game/` depends on `Arene.Core`, never the reverse.
+- `game/` depends on `Arena.Core`, never the reverse.
 - Rules, state, randomness, data loading and validation belong in the core. `game/` only presents the core's
   state and forwards player input to it.
 - Anything testable without a window gets tested without a window.
@@ -41,8 +41,8 @@ Why: see `docs/decisions/0002-engine-free-core.md`.
 
 ```powershell
 pwsh tools/check.ps1                       # build + tests + Godot import + headless boot; run before committing
-dotnet build Arene.sln
-dotnet test Arene.sln
+dotnet build Arena.sln
+dotnet test Arena.sln
 pwsh tools/play.ps1                        # build and play; game options after it
 pwsh tools/godot.ps1                       # open the Godot editor
 pwsh tools/godot.ps1 --headless --import   # any Godot arguments pass through

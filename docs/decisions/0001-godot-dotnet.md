@@ -6,7 +6,7 @@
 
 ## Context
 
-Arène is developed mostly with AI agents, by the owner of Emery, which already runs on Godot 4.7 .NET. Agents work
+Arena is developed mostly with AI agents, by the owner of Emery, which already runs on Godot 4.7 .NET. Agents work
 best when the source of truth is readable text, everything builds and runs from the command line, and the loop is
 fast. The game is a 2D grid with cards and UI: no high-end rendering.
 

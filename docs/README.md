@@ -1,4 +1,4 @@
-# Arène docs
+# Arena docs
 
 Everything about what the game is and how it is built. These docs are the source of truth for the design: code
 follows them, not the other way around.

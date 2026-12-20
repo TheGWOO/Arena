@@ -1,11 +1,11 @@
-# Arène (code name)
+# Arena (code name)
 
 A private, personal game project: a short-round roguelike where a hero spends action points on spells and the place
 they strike from multiplies the damage. Each round is a score attack on a small grid; between rounds, a shop sells
 spells and relics that bend the rules. It takes Balatro's pillars (a score threshold, short rounds, a shop, bosses that
 change the rules) onto a tactical grid.
 
-*Arène* is a code name; the final name is open.
+*Arena* is a code name (first called « Arène »); the final name is open.
 
 **Status (2026-12-20):** the first prototype, one playable round with the Bretteur, is built and waits for a playtest. See
 [`docs/roadmap.md`](docs/roadmap.md).

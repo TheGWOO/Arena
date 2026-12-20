@@ -1,13 +1,13 @@
-using Arene.Core.Content;
-using Arene.Core.Rounds;
+using Arena.Core.Content;
+using Arena.Core.Rounds;
 using Xunit.Abstractions;
 
-namespace Arene.Core.Tests;
+namespace Arena.Core.Tests;
 
 /// <summary>
 /// The greedy bot over the shipped content. By default a few seeds, to prove rounds always end; with the environment
-/// variable ARENE_SIM set to a number of seeds, it prints the score distribution used to place the threshold:
-/// <c>$env:ARENE_SIM=200; dotnet test --filter Simulation --logger "console;verbosity=detailed"</c>.
+/// variable ARENA_SIM set to a number of seeds, it prints the score distribution used to place the threshold:
+/// <c>$env:ARENA_SIM=200; dotnet test --filter Simulation --logger "console;verbosity=detailed"</c>.
 /// </summary>
 public class SimulationTests(ITestOutputHelper output)
 {
@@ -15,7 +15,7 @@ public class SimulationTests(ITestOutputHelper output)
 	public void Simulation_of_the_shipped_round()
 	{
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
-		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENE_SIM"), out var n) ? n : 5;
+		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM"), out var n) ? n : 5;
 
 		var rounds = Enumerable.Range(1, seeds).Select(seed => GreedyBot.Play(Round.Start(content, (ulong)seed))).ToList();
 

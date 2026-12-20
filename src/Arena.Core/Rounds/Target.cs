@@ -1,7 +1,7 @@
-using Arene.Core.Content;
-using Arene.Core.Grid;
+using Arena.Core.Content;
+using Arena.Core.Grid;
 
-namespace Arene.Core.Rounds;
+namespace Arena.Core.Rounds;
 
 /// <summary>A target on the grid. Ids are unique within a round and never reused.</summary>
 public sealed class Target(int id, TargetDef def, Cell cell, Direction facing)

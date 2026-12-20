@@ -1,6 +1,6 @@
-using Arene.Core.Random;
+using Arena.Core.Random;
 
-namespace Arene.Core.Tests;
+namespace Arena.Core.Tests;
 
 public class RandomTests
 {

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Arene.Core.Content;
+namespace Arena.Core.Content;
 
 /// <summary>
 /// Reads one JSON object's fields strictly, recording a <see cref="ContentError"/> for each problem instead of throwing.

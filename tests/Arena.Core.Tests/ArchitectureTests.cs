@@ -1,7 +1,7 @@
-namespace Arene.Core.Tests;
+namespace Arena.Core.Tests;
 
 /// <summary>
-/// Guards the dependency rule: Arene.Core stays engine-free so it can be built, tested and simulated headlessly.
+/// Guards the dependency rule: Arena.Core stays engine-free so it can be built, tested and simulated headlessly.
 /// </summary>
 public class ArchitectureTests
 {

@@ -171,8 +171,8 @@ impact Base 4 per cell, thresholds, gold. They live in `game/content/`, never in
 - Unit tests per rule in the core: movement, ranges and shapes, each multiplier, impact, scoring order, defeat and
   replacement, win and loss.
 - A round replayed from a seed and a list of inputs gives the same score (determinism).
-- A greedy bot (`tests/Arene.Core.Tests/GreedyBot.cs`) plays the shipped round over many seeds and prints the score
-  distribution: `$env:ARENE_SIM=200; dotnet test --filter Simulation --logger "console;verbosity=detailed"`. Without
+- A greedy bot (`tests/Arena.Core.Tests/GreedyBot.cs`) plays the shipped round over many seeds and prints the score
+  distribution: `$env:ARENA_SIM=200; dotnet test --filter Simulation --logger "console;verbosity=detailed"`. Without
   the variable it plays 5 seeds, to prove rounds always end. A CLI can wrap it once the run needs more.
 
 ## Open questions

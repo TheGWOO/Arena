@@ -16,7 +16,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\src\Arene.Core\Arene.Core.csproj" />
+		<ProjectReference Include="..\..\src\Arena.Core\Arena.Core.csproj" />
 	</ItemGroup>
 
 </Project>

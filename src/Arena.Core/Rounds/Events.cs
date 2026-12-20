@@ -1,7 +1,7 @@
-using Arene.Core.Content;
-using Arene.Core.Grid;
+using Arena.Core.Content;
+using Arena.Core.Grid;
 
-namespace Arene.Core.Rounds;
+namespace Arena.Core.Rounds;
 
 /// <summary>Something that happened in a round, in order. The game animates these; tests read them.</summary>
 public abstract record RoundEvent;

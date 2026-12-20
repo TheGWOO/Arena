@@ -1,4 +1,4 @@
-namespace Arene.Core.Grid;
+namespace Arena.Core.Grid;
 
 /// <summary>The four facings and directions on the grid. Y grows downward, as on screen.</summary>
 public enum Direction { Up, Right, Down, Left }

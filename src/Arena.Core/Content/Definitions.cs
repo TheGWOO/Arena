@@ -1,4 +1,4 @@
-namespace Arene.Core.Content;
+namespace Arena.Core.Content;
 
 /// <summary>The round's basic numbers (prototype defaults, tuned in <c>game/content/rules.json</c>).</summary>
 public sealed record Rules(

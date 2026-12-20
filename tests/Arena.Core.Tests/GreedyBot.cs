@@ -1,7 +1,7 @@
-using Arene.Core.Grid;
-using Arene.Core.Rounds;
+using Arena.Core.Grid;
+using Arena.Core.Rounds;
 
-namespace Arene.Core.Tests;
+namespace Arena.Core.Tests;
 
 /// <summary>
 /// A simple player for calibrating thresholds: each step it takes the move-then-cast with the best score gain, looking

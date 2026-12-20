@@ -5,10 +5,10 @@
 
 ## Decided by the owner (2026-12-20)
 
-### The concept: Arène
+### The concept: Arena
 
-The owner picked « Arène » among the concepts of the [concept search](research/concept-search.md) (« ça me convient
-pas trop mal »). Its pillars, as chosen:
+The owner picked « Arène » (now **Arena**) among the concepts of the [concept search](research/concept-search.md)
+(« ça me convient pas trop mal »). Its pillars, as chosen:
 
 - **Action points.** The hero has a budget of AP each turn; every spell in hand costs AP.
 - **Placement multiplies damage.** Where the hero strikes from matters: from behind, into a wall, along a line of
@@ -52,7 +52,7 @@ score; then bend the rules in the shop and go again.*
 
 ### The name
 
-« Arène » is a **code name**. The final name is open.
+« Arena » is a **code name** (2026-12-20: the owner renamed the project from « Arène »). The final name is open.
 
 ### The numbers (prototype defaults)
 

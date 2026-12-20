@@ -1,4 +1,4 @@
-namespace Arene.Core.Random;
+namespace Arena.Core.Random;
 
 /// <summary>
 /// PCG32 (XSH-RR, 64-bit state). The core's only source of randomness: always created from an explicit seed and

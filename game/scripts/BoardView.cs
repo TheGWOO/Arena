@@ -1,8 +1,8 @@
-using Arene.Core.Grid;
-using Arene.Core.Rounds;
+using Arena.Core.Grid;
+using Arena.Core.Rounds;
 using Godot;
 
-namespace Arene.Game;
+namespace Arena.Game;
 
 /// <summary>
 /// Draws the grid, the hero and the targets, and reports the cell under the mouse. It only reads the round; the screen
@@ -112,7 +112,7 @@ public partial class BoardView : Control
 	void DrawTarget(Round round, Target target, Font font)
 	{
 		var r = CellRect(target.Cell).Grow(-12f);
-		var body = target.Def.Behaviour == Arene.Core.Content.Behaviour.Brute ? new Color("b8453f") : new Color("c9b48a");
+		var body = target.Def.Behaviour == Arena.Core.Content.Behaviour.Brute ? new Color("b8453f") : new Color("c9b48a");
 		DrawRect(r, body);
 
 		// The back edge, where hits count « de dos ».

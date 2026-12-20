@@ -1,6 +1,6 @@
-using Arene.Core.Content;
+using Arena.Core.Content;
 
-namespace Arene.Game;
+namespace Arena.Game;
 
 /// <summary>Reads content files from <c>res://content</c> for the core's loaders.</summary>
 public sealed class GodotContent : IContentSource

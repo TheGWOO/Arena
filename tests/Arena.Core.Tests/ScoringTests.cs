@@ -1,8 +1,8 @@
-using Arene.Core.Grid;
-using Arene.Core.Rounds;
-using static Arene.Core.Tests.TestRounds;
+using Arena.Core.Grid;
+using Arena.Core.Rounds;
+using static Arena.Core.Tests.TestRounds;
 
-namespace Arene.Core.Tests;
+namespace Arena.Core.Tests;
 
 public class ScoringTests
 {

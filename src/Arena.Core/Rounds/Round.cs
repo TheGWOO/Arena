@@ -1,8 +1,8 @@
-using Arene.Core.Content;
-using Arene.Core.Grid;
-using Arene.Core.Random;
+using Arena.Core.Content;
+using Arena.Core.Grid;
+using Arena.Core.Random;
 
-namespace Arene.Core.Rounds;
+namespace Arena.Core.Rounds;
 
 /// <summary>
 /// One round (tableau): the hero spends AP on spells and MP on steps over a few turns to reach a score threshold

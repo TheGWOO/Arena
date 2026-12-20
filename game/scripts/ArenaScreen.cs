@@ -1,9 +1,9 @@
-using Arene.Core.Content;
-using Arene.Core.Grid;
-using Arene.Core.Rounds;
+using Arena.Core.Content;
+using Arena.Core.Grid;
+using Arena.Core.Rounds;
 using Godot;
 
-namespace Arene.Game;
+namespace Arena.Game;
 
 /// <summary>
 /// The prototype's only screen: one round. Click a cell to walk, pick a spell (click or 1-5) then a cell to cast,

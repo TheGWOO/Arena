@@ -1,4 +1,4 @@
-# Runs Godot on the Arene project.
+# Runs Godot on the Arena project.
 #   ./tools/godot.ps1                      open the editor
 #   ./tools/godot.ps1 --headless --import  any other Godot arguments are passed through
 

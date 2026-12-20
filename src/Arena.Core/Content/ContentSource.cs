@@ -1,4 +1,4 @@
-namespace Arene.Core.Content;
+namespace Arena.Core.Content;
 
 /// <summary>Supplies content files by name. The game reads them through Godot; tests read a directory or memory.</summary>
 public interface IContentSource

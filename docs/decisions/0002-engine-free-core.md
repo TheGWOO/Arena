@@ -11,7 +11,7 @@ they need no engine.
 
 ## Decision
 
-All rules, state, randomness and content validation live in `src/Arene.Core`, a plain .NET library that references
+All rules, state, randomness and content validation live in `src/Arena.Core`, a plain .NET library that references
 only the base class library. The Godot project in `game/` references the core and only presents its state and forwards
 input. `ArchitectureTests` enforces the rule. Randomness is an injected, seeded `Pcg32`, so a round is reproducible.
 

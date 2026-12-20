@@ -4,6 +4,6 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/common.ps1"
 
 $godot = Get-Godot
-dotnet build (Join-Path $RepoRoot 'Arene.sln') --nologo -v quiet
+dotnet build (Join-Path $RepoRoot 'Arena.sln') --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 & $godot --path $GameDir '--' @args

@@ -1,7 +1,7 @@
-using Arene.Core.Content;
-using Arene.Core.Rounds;
+using Arena.Core.Content;
+using Arena.Core.Rounds;
 
-namespace Arene.Game;
+namespace Arena.Game;
 
 /// <summary>The French words the prototype shows for spells, bonuses and intentions, built from the content's data.</summary>
 public static class SpellText
@@ -33,8 +33,8 @@ public static class SpellText
 
 	public static string Bonus(MultBonus b) => b.Bonus switch
 	{
-		Arene.Core.Rounds.Bonus.Behind => $"de dos +{b.Amount}",
-		Arene.Core.Rounds.Bonus.Aligned => $"alignés +{b.Amount}",
+		Arena.Core.Rounds.Bonus.Behind => $"de dos +{b.Amount}",
+		Arena.Core.Rounds.Bonus.Aligned => $"alignés +{b.Amount}",
 		_ => $"enchaînement +{b.Amount}",
 	};
 
@@ -42,9 +42,9 @@ public static class SpellText
 
 	public static string Intention(Intention intention) => intention switch
 	{
-		Arene.Core.Rounds.Intention.Strike => "Frappe !",
-		Arene.Core.Rounds.Intention.Step => "Avance",
-		Arene.Core.Rounds.Intention.Turn => "Se tourne",
+		Arena.Core.Rounds.Intention.Strike => "Frappe !",
+		Arena.Core.Rounds.Intention.Step => "Avance",
+		Arena.Core.Rounds.Intention.Turn => "Se tourne",
 		_ => "",
 	};
 }

@@ -5,15 +5,15 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Arene.Core", "src\Arene.Core\Arene.Core.csproj", "{83D2C415-FBE1-4837-8A7D-9B6261773325}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Arena.Core", "src\Arena.Core\Arena.Core.csproj", "{83D2C415-FBE1-4837-8A7D-9B6261773325}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Arene.Core.Tests", "tests\Arene.Core.Tests\Arene.Core.Tests.csproj", "{5E5AED66-AD7C-4FD7-909C-DCB7A6800EA1}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Arena.Core.Tests", "tests\Arena.Core.Tests\Arena.Core.Tests.csproj", "{5E5AED66-AD7C-4FD7-909C-DCB7A6800EA1}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "game", "game", "{AE49D761-A782-2099-29A5-159B937B43CB}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Arene", "game\Arene.csproj", "{4C0BA6F2-D960-411D-B163-C5C9902DEFE1}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Arena", "game\Arena.csproj", "{4C0BA6F2-D960-411D-B163-C5C9902DEFE1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

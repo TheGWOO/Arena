@@ -1,6 +1,6 @@
-using Arene.Core.Content;
+using Arena.Core.Content;
 
-namespace Arene.Core.Tests;
+namespace Arena.Core.Tests;
 
 public class ContentTests
 {

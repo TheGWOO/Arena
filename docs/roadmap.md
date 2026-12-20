@@ -40,7 +40,7 @@ The red edge of a target is its back.
 ## Open decisions (the owner's)
 
 - After playing the prototype: is placement × AP fun, and what to change before the run's loop?
-- The final name (« Arène » is a code name).
+- The final name (« Arena » is a code name).
 - Resolution, visual style and the game's language.
 - Confirming the engine ([0001](decisions/0001-godot-dotnet.md), [0002](decisions/0002-engine-free-core.md)).
 - The round's open questions in [design/arena-round.md](design/arena-round.md#open-questions), most of them through

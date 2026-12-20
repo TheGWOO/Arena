@@ -1,8 +1,8 @@
-using Arene.Core.Content;
-using Arene.Core.Grid;
-using Arene.Core.Rounds;
+using Arena.Core.Content;
+using Arena.Core.Grid;
+using Arena.Core.Rounds;
 
-namespace Arene.Core.Tests;
+namespace Arena.Core.Tests;
 
 /// <summary>Content owned by the tests, so tuning the shipped JSON never breaks a rule test.</summary>
 static class TestRounds
