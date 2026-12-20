@@ -24,7 +24,7 @@
   pixels), not detailed characters. "Signal" (abstract neon geometry) was the third option.
 - **Information hierarchy** (the owner's requirement): a clean first glance, details on hover and in a sub-menu,
   fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
-- **Pillars** (*proposed*): a pocket arena at night; **two tempos** (cosy at rest, galvanizing in the chain), **tiny
+- **Pillars** (decided, 2026-12-20): a pocket arena at night; **two tempos** (cosy at rest, galvanizing in the chain), **tiny
   toys, big light** (minimal assets, shaders do the work), **everything answers**, **the number is the hero**
   ([Pillars](#pillars)).
 - **The first step** for the next prototype costs no art: a cast sequencer whose total swells hit after hit, a hit
@@ -48,7 +48,7 @@
 
 ## Pillars
 
-*Proposed* (2026-12-20). The owner asked for strong intentions: macro pillars that feed every part of the game, art,
+**Decided (2026-12-20).** The owner asked for strong intentions: macro pillars that feed every part of the game, art,
 sound, interface and feel alike. The owner's words, paraphrased: Balatro is very simple but very cool, galvanizing and cosy
 at the same time; you want to stay in it and enjoy its music, though the music is simple; its assets are simplistic,
 but shader effects make them work, readable and alive, with what's needed in the right places.
@@ -732,7 +732,8 @@ Not now: the boss set-piece (until a boss is built), statuses, the shop's look, 
 ## 5. Open questions for the owner
 
 Ranked by how much they block the next step. Each has Claude's recommendation. Settled on 2026-12-20: the direction
-(Figurines), no paid generation while prototyping, the theme for the prototype (Q7) and the graphic pass (Q8).
+(Figurines), no paid generation while prototyping, the pillars and the frame (Q6), the theme for the
+prototype (Q7) and the graphic pass (Q8).
 
 1. **Q1. The view:** a flat floor seen from above with standing figurines (as in the mock-up), or a true isometric
    board? *Recommendation: the flat floor; isometric makes every rule harder to draw and to read.*
@@ -744,9 +745,7 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
    *Recommendation: yes; it frees red for danger.*
 5. **Q5. The sound:** the hybrid of toy foley and warm music, as in the current mock-up? *Recommendation: yes; to
    judge by ear once the first sounds are in the game.*
-6. **Q6. The pillars and the frame:** the pocket arena at night and its four pillars (two tempos, tiny toys and big
-   light, everything answers, the number is the hero)? *Recommendation: yes; they come from the owner's own reading
-   of what makes Balatro work, and they already decide most details above.*
+6. **Q6. The pillars and the frame:** settled on 2026-12-20: the pocket arena at night and its four pillars.
 7. **Q7. The theme:** settled on 2026-12-20: "La fosse" as in the mock-up, for the prototype.
    *Recommendation: yes as a direction; the real music is composed later on the same plan.*
 8. **Q8. The graphic pass after Balatro:** settled on 2026-12-20, as in the mock-up ([the lessons](#lessons-from-balatros-look)).
@@ -768,3 +767,4 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **No synthesized crowd:** the owner found the crowd murmur that started with a cast strange and unpleasant; it is removed. The galvanizing side of the chain comes from the music opening up. | [3.6](#36-sound-and-music) |
 | 2026-12-20 | **The theme for the prototype: "La fosse"** as in the mock-up (a slow 6/8 in D Dorian: pad, lute, bass, frame drum, flute; a layered form of about 50 seconds; its filter and percussion follow the heat). The owner: "much better; enough for the prototype". The shipped music is composed later on the same plan. | [3.6](#36-sound-and-music) |
 | 2026-12-20 | **The graphic pass after Balatro**, as in the mock-up: warm neutral charcoals with saturated colour spent on meaning only (fewer and darker hues than Balatro, no casino), floating slabs, value boxes for Base and Mult, big action buttons, one pixel font with drop shadows, constant gentle motion, a soft bloom with scanlines and no screen curvature. | [3.4](#lessons-from-balatros-look) |
+| 2026-12-20 | **The pillars and the frame:** a pocket arena at night; two tempos (cosy at rest, galvanizing in the chain, through one heat value), tiny toys and big light, everything answers, the number is the hero. | [Pillars](#pillars) |

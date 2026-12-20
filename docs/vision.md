@@ -45,8 +45,13 @@ icons, effects), unlike Emery's animated creatures.
 
 The owner chose the art direction **Figurines** among three proposed: pixel-art figurines standing on bases on a small
 diorama board, no frame-by-frame animation, because it feels less abstract and less like a board game. The owner also
-asked for a clear information hierarchy: a clean first glance, details on hover and in a sub-menu, as in Balatro. The
-details (resolution, palette, sound, pipeline) are proposals in [design/art-direction.md](design/art-direction.md).
+asked for a clear information hierarchy: a clean first glance, details on hover and in a sub-menu, as in Balatro.
+
+The owner then agreed the frame and four pillars that every part of the game leans on: **a pocket arena at night**, a
+small stone pit lit by braziers; **two tempos**, cosy at rest and galvanizing in the chain; **tiny toys, big light**,
+minimal assets made alive by shader effects; **everything answers** the player; **the number is the hero**, one total
+that swells through a cast. Decided details and the remaining proposals are in
+[design/art-direction.md](design/art-direction.md).
 
 ## Proposed, not decided
 
