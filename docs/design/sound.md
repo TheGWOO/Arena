@@ -18,6 +18,9 @@ stays recognisable while effects change its mood with the context**.
   stops it like a tape.
 - Every hit sings a note **of the chord the music is playing**, one higher each time: the chain plays an arpeggio
   over the theme instead of a fixed scale on top of it.
+- **The sound is proportionate** (owner, 2026-12-20: the hit "ding" clashed and came too often, spoiling big scores):
+  an ordinary hit is a soft wooden mallet; the bell comes in with the chain and the total; the sparkle is kept for
+  a total that really matters.
 - Each figurine knocks with **its own material**: wood, resin, metal, stone, clay, straw. A defeated one topples
   with the rattle of a toy falling over.
 - The total counts up with a soft tick; its stamp is as big as the number.
@@ -38,23 +41,43 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 | Growl | The enemy beat | Darker, saturated | — |
 | Danger (overlay, 0–1) | HP at 35 % and below | Darker, deeper tape wow, a little bit-crush | Heartbeat on the pulse, no lead |
 | Boss (**decided**, owner, 2026-12-20: "very cool, keep it") | The Colosse's fight | Saturated, slightly crushed | Bass an octave lower, drum on every pulse |
-| Back room | Rewards, doors | Muffled through a wall, more room | Pad, lute and a music box; no drum or bass |
+| Choice | Reward, pack | Low-pass 2.4 kHz, more room, a little quieter | Pad, lute, soft bass; the tune on a music box; no pulse |
+| Shop | The shop | Low-pass 3 kHz, a touch of drive and tape wow (a radio behind the counter) | No drum; shaker, bass; the tune on a music box |
+| Lift (transient) | A record of the run | The low-pass opens toward 12 kHz for about a bar, then settles | — |
+| Curtain (transient) | Leaving a tableau | The low-pass dips and the music ducks for about half a second, then reopens | — |
+| Back room | Doors, defeat | Muffled through a wall, more room | Pad, lute and a music box; no drum or bass |
 | Tape stop | A defeat | Speed and pitch fall to nothing in 1.4 s, then the back room fades in | — |
 | Bright | The run won | Fully open | — |
 
 ### Sound effects
 
-- **Harmony:** the hit ladder climbs the tones of the current chord (2–3 octaves from D4); past its top, each hit
-  adds an octave sparkle. The stamp strums the current chord, not a fixed D minor.
+- **Harmony:** the hit ladder climbs the tones of the current chord (2–3 octaves from D4). The stamp strums the
+  current chord, not a fixed D minor.
+- **Significance** (prototype default, to set on the design's scale): a cast's total weighs 0 to 1, against the
+  fight's goal when known (the goal itself at 0.75, twice it at about 1), else by size (10, 100, 1,000, 10,000 at
+  0.25, 0.5, 0.75, 1). A hit's weight is ¾ the total's and ¼ the chain's length (full at 11 hits).
+  - The note: a wooden mallet that fades as the weight grows, a glockenspiel bar that comes in above 0.15 and rings
+    longer and brighter with it; high notes are softened. Past the ladder's top, an octave only from 0.6.
+  - A **milestone** (sparkle, shimmer, the music's breath) sounds once, when the total enters the band at 0.75 or 1.
+  - A figure (back, collision) adds a soft second mallet note, not a sparkle.
+- **Mult:** a ratchet, a notch per step, and a lute fifth on the chord; a bell from ×5.
+- **Hit weight** follows the damage's tier only; a lethal hit knocks harder, its topple and two falling lute notes say
+  the rest.
 - **Materials:** knocks are modal synthesis (a few decaying partials and a click). Hero, dog, crossbowman: wood.
   Brute, lancer: resin. Guard, bomb: metal. Colosse, rocks, walls: stone. Powderer, keg: clay. Dummy: straw.
   Size lowers the pitch (the Colosse is big).
 - **Hits:** a whoosh, then the target's knock; tier sets weight. **Impacts:** both materials, hard. **Kills:** a
   topple: two or three quick knocks of the figurine settling, and the falling notes.
 - **Count-up:** a few soft ticks under each note while the total rolls.
-- **Stamp by size:** the total's tier sets the strum's richness, the sub thump, the run of notes and the duck.
+- **Stamp by size:** the total's tier (or its weight against the goal) sets the strum's richness, the sub thump and
+  the duck; the bell run is kept for tiers 3 and 4.
+- **Record:** the stamp, then the theme's first three notes on bells and the music's lift. Not the victory fanfare.
 - **Variation:** every effect varies a little in pitch and level, so repeats never sound mechanical.
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
+- **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,
+  a door, a shop card, by rank: a swish and the next chord tone on the music box, so a row plays an arpeggio),
+  `take`, `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `select` (pitch by
+  slot) / `deselect`, `door`, `shop` (a door bell). Ready if the design wants them: `crit`, `warn` (danger).
 
 ## Data
 
@@ -63,8 +86,8 @@ reads it). The moods' numbers live in `game/scripts/Sound/Moods.cs`.
 
 ## Interactions
 
-`FightScreen` tells `Audio` the context every frame (heat, HP ratio, enemy beat, boss, the run's screen) and names
-the figurine in each `Play`. All sound code under `game/scripts/Sound/` is engine-free; `View/Audio.cs` only feeds
+`FightScreen` tells `Audio` the context every frame (heat, HP ratio, enemy beat, boss, the room, the fight's goal)
+and calls `Hit`, `Chain`, `Mult`, `Stamp`, `Cue` or `Play`, naming the figurine. All sound code under `game/scripts/Sound/` is engine-free; `View/Audio.cs` only feeds
 it to Godot.
 
 ## Verification
