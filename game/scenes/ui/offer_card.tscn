@@ -4,9 +4,9 @@
 [ext_resource type="Script" path="res://scripts/View/Pips.cs" id="2_pips"]
 
 [node name="OfferCard" type="Button"]
-custom_minimum_size = Vector2(108, 148)
-offset_right = 108.0
-offset_bottom = 148.0
+custom_minimum_size = Vector2(82, 136)
+offset_right = 82.0
+offset_bottom = 136.0
 focus_mode = 0
 script = ExtResource("1_offer")
 
@@ -15,7 +15,7 @@ unique_name_in_owner = true
 layout_mode = 0
 offset_left = 2.0
 offset_top = 2.0
-offset_right = 106.0
+offset_right = 80.0
 offset_bottom = 5.0
 mouse_filter = 2
 color = Color(0.243, 0.78, 0.753, 1)
@@ -23,9 +23,9 @@ color = Color(0.243, 0.78, 0.753, 1)
 [node name="IconBox" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 26.0
+offset_left = 13.0
 offset_top = 12.0
-offset_right = 82.0
+offset_right = 69.0
 offset_bottom = 68.0
 mouse_filter = 2
 theme_type_variation = &"Inset"
@@ -40,19 +40,19 @@ stretch_mode = 5
 [node name="Key" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 4.0
-offset_top = 132.0
-offset_right = 104.0
-offset_bottom = 145.0
+offset_left = 2.0
+offset_top = 124.0
+offset_right = 40.0
+offset_bottom = 136.0
 theme_type_variation = &"PixelDim"
 text = "1"
 
 [node name="BaseBox" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 8.0
+offset_left = 6.0
 offset_top = 74.0
-offset_right = 44.0
+offset_right = 42.0
 offset_bottom = 98.0
 mouse_filter = 2
 
@@ -67,9 +67,9 @@ vertical_alignment = 1
 [node name="Cost" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 50.0
+offset_left = 46.0
 offset_top = 83.0
-offset_right = 100.0
+offset_right = 76.0
 offset_bottom = 89.0
 mouse_filter = 2
 script = ExtResource("2_pips")
@@ -82,9 +82,9 @@ AlignRight = true
 [node name="Extra" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 6.0
+offset_left = 4.0
 offset_top = 74.0
-offset_right = 102.0
+offset_right = 78.0
 offset_bottom = 98.0
 mouse_filter = 2
 alignment = 1
@@ -93,10 +93,10 @@ theme_override_constants/separation = 0
 [node name="Text" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 6.0
-offset_top = 104.0
-offset_right = 102.0
-offset_bottom = 130.0
+offset_left = 4.0
+offset_top = 100.0
+offset_right = 78.0
+offset_bottom = 120.0
 theme_type_variation = &"Small"
 text = "2–5 · en vue"
 horizontal_alignment = 1

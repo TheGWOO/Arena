@@ -1631,17 +1631,13 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>A spell's one line of text, only where no icon says it (docs/design/spells.md §2).</summary>
 	static string[] SpellNote(SpellDef sp) => sp.Effect is SpellEffect.PlaceBomb or SpellEffect.Bleed or SpellEffect.Swap ? [sp.Text] : [];
 
-	/// <summary>The spell whose sheet the pointer asks for: a bar slot, or a spell or an upgrade on offer.</summary>
+	/// <summary>The spell whose sheet the pointer asks for: a bar slot (an offer is its own sheet already).</summary>
 	internal (SpellDef Spell, SpellDef? Was, int RangeBonus)? HoverSpell
 	{
 		get
 		{
 			var bonus = run.Loadout.RangeBonus;
-			if (HoverSlot is { } slot)
-				return (Bar[slot], null, bonus);
-			if (HoverUi is { } o && o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { Spell: { } sp } offer)
-				return offer.Upgrade is { } up ? (Run.Upgraded(sp, up), sp, bonus) : (sp, null, bonus);
-			return null;
+			return HoverSlot is { } slot ? (Bar[slot], null, bonus) : null;
 		}
 	}
 
@@ -1659,7 +1655,7 @@ public sealed partial class FightScreen : Node2D
 		if (offer.Spell is { } sp)
 		{
 			var shown = offer.Upgrade is { } up ? Run.Upgraded(sp, up) : sp;
-			return [shown.Name, $"{{gold:{shown.Cost} PA}} · {Ui.Reach(shown)}", .. SpellNote(shown)];
+			return [shown.Name, Overlay.SpellLine(shown)];
 		}
 		return [offer.Name, $"Relique{(offer.Relic!.Rare ? " rare" : "")} · {zones}", offer.Text];
 	}

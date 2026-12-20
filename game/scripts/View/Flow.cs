@@ -179,6 +179,8 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		{
 			audio.Cue("victory");
 			var open = audio.OpensInMs;
+			if (GodotObject.IsInstanceValid(word))
+				Kit.Foil(Start(word), word, open);
 			for (var i = 0; i < pieces.Count; i++)
 				if (GodotObject.IsInstanceValid(pieces[i]))
 					Kit.Bob(Start(pieces[i]), pieces[i], i, open);

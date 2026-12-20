@@ -106,11 +106,24 @@ static class Ui
 		return string.Join(" · ", parts.Where(p => p != ""));
 	}
 
-	public static Texture2D Icon(string kind) => GD.Load<Texture2D>($"res://art/icons/{kind}.png");
+	public static Texture2D Icon(string kind) => Held($"res://art/icons/{kind}.png");
+
+	/// <summary>
+	/// Textures loaded once and kept: a plate draws its icons by code, and a texture nothing else holds would be freed
+	/// after the draw call, leaving a white square where it was drawn.
+	/// </summary>
+	static readonly Dictionary<string, Texture2D> held = [];
+
+	static Texture2D Held(string path)
+	{
+		if (!held.TryGetValue(path, out var texture))
+			held[path] = texture = GD.Load<Texture2D>(path);
+		return texture;
+	}
 
 	/// <summary>A relic's own emblem (game/art/relics), or the gem if it has none.</summary>
 	public static Texture2D RelicIcon(Arena.Core.Content.RelicDef relic) =>
-		ResourceLoader.Exists($"res://art/relics/{relic.Id}.png") ? GD.Load<Texture2D>($"res://art/relics/{relic.Id}.png") : Icon("gem");
+		ResourceLoader.Exists($"res://art/relics/{relic.Id}.png") ? Held($"res://art/relics/{relic.Id}.png") : Icon("gem");
 
 	public static Color Shade(Color c, float f) => new(Math.Clamp(c.R * f, 0, 1), Math.Clamp(c.G * f, 0, 1), Math.Clamp(c.B * f, 0, 1), c.A);
 
@@ -181,6 +194,10 @@ static class Ui
 		["skull"] = ["0111110", "1111111", "1001001", "1111111", "0110110", "0101010"],
 		["coin"] = ["0011100", "0111110", "1110111", "1110111", "1110111", "0111110", "0011100"],
 		["undo"] = ["0010000", "0110000", "1111110", "0110001", "0010001", "0000001", "0011110"],
+		["die"] = ["1111111", "1000001", "1010101", "1000001", "1010101", "1000001", "1111111"],
+		["door"] = ["0011100", "0100010", "1000001", "1000001", "1000101", "1000001", "1000001"],
+		["skip"] = ["1001000", "1101100", "1110110", "1111111", "1110110", "1101100", "1001000"],
+		["cross"] = ["1000001", "0100010", "0010100", "0001000", "0010100", "0100010", "1000001"],
 	};
 
 	/// <summary>Draws one of the grammar's glyphs with its top-left at (x, y), each bit <paramref name="scale"/> pixels.</summary>
