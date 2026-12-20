@@ -313,6 +313,9 @@ Candidate layers or types not in the list yet, to try once the eight are playing
 - **Allies:** a pawn or totem that strikes or serves as a wall. Pace risk: more units, longer turns.
 - **Curses with an upside:** negative modifiers taken for power or gold, as a risk dial.
 - **The route:** modifiers on the run itself (see the boss earlier, a third door, a free reroll).
+- **Levels as a lever** (the owner's track, 2026-12-20, set aside for now): each stage or world introduces new
+  enemies, quirks or board features. A modifier of a particular kind: it acts on the world the build meets, not on the
+  build, and it renews the puzzle at each notch of [the ladder](#the-difficulty-ladder).
 
 ### 3.5 The hook
 
@@ -478,21 +481,22 @@ report HP lost per tableau as well as turns.
 
 | | Stage 1 | Stage 2 | Stage 3 | Endless (after the last boss) |
 |---|---|---|---|---|
-| A good hit by the hero | 50–300 | 500–5,000 | 5,000–100,000+ | millions, then billions, then trillions |
-| An ordinary enemy's HP | 100–300 | 600–2,000 | 4,000–15,000 | ×5 per stage |
-| A boss's HP | ~1,500 | ~10,000 | ~60,000 | ×5 per stage |
+| A good hit by the hero | 50–300 | 300–3,000 | 1,500–30,000+ | millions, then billions, then trillions |
+| An ordinary enemy's HP | 100–300 | 500–1,500 | 2,500–7,500 | ×5 per stage |
+| A boss's HP (the whole tableau) | ~1,200 | ~6,000 | ~30,000 | ×5 per stage |
 | An enemy hit on the hero | 5–15 | 8–22 | 12–35 | slow growth (+50% per stage) |
 | The hero's max HP | 60 (+ the body layer, L7) | | | |
 
 - **Starting numbers are not small:** spells have a Base of 10 to 40, the impact a Base of 20 per cell not travelled,
   each core figure +1 Mult. A first good hit is around 100, a first fight's enemies 100 to 300 HP: Balatro's "300".
-- **Where the trillions are:** as in Balatro, a winning run ends around 10⁵ per hit; the absurd numbers belong to an
+- **Where the trillions are:** as in Balatro, a winning run ends around 10⁴ to 10⁵ per hit; the absurd numbers belong to an
   **endless mode** after the last boss, a chain of finite fights whose HP grows ×5 per stage (the spirit of Dofus's
   infinite dreams, without waves), and to broken builds, which are allowed (Balatro §3).
 - **Overkill shows in full,** uncapped; the layers can give it a use (L4 carry, L8 gold). The run's biggest hit is
   shown at the end, a trophy.
 - **Display:** abbreviated past 10,000 (12.4k, 3.1M, then scientific notation), as Balatro does.
-- The curve is the bot's to tune, stage by stage, like Balatro's ante table (Balatro §1).
+- The curve is the bot's to tune, stage by stage, like Balatro's ante table (Balatro §1); the notches and ceilings
+  are in [the difficulty ladder](#the-difficulty-ladder).
 
 **Alternatives.**
 
@@ -576,6 +580,39 @@ modifiers; summons are deferred (more units, longer turns).
 - **Optional challenge** (C11), later in the run's first version or right away: before a fight, pick one of two
   constraints or none ("only hits from behind", "no movement on turn 1", "clear within par − 1"), for bonus gold.
 - **Losing:** the hero's death ends the run (Dofus's rework calls permadeath its cornerstone). Winning: the third boss.
+
+#### The difficulty ladder
+
+The owner's point (2026-12-20): in Balatro each new tier (small blind, big blind, then the next ante) clearly raises
+the bar a notch, the balance is built around those notches, and each one is a **ceiling the player must break**. Arena
+needs the same ladder, readable at a glance. *Proposed; the numbers are prototype defaults for the bot to tune.*
+
+- **The bar is one number:** each tableau shows its **total HP**, the sum of its enemies' HP, on its door and at the
+  top of the fight, shrinking as enemies fall. It is Balatro's blind requirement, made of enemies.
+- **Notches inside a stage:** first fight **1×** the stage's base, second fight **1.5×** (the hard door **2×**, with its
+  relic), boss **2×** plus its sentence. Nine notches in a run.
+- **Notches between stages:** the base is multiplied by **×5** per stage. The jump between a boss and the next stage's
+  first fight is the one the player must feel.
+
+  | | Stage 1 | Stage 2 | Stage 3 | Endless |
+  |---|---|---|---|---|
+  | Base (first fight's total HP) | 600 | 3,000 | 15,000 | ×5 per stage |
+  | Second fight (normal / hard door) | 900 / 1,200 | 4,500 / 6,000 | 22,500 / 30,000 | |
+  | Boss | 1,200 | 6,000 | 30,000 | |
+  | Damage per turn needed to clear at par (~4) | ~150 | ~750 | ~4,000 | |
+
+- **Ceilings, measured by the bot** (the balance targets):
+  1. **The starting kit with perfect placement** clears stage 1 at par, reaches stage 2 well over par (so it loses HP
+     to the escalation), and cannot clear stage 3. Skill alone breaks the first ceiling, not the later ones.
+  2. **A coherent build** (one archetype, three or four modifiers) clears stage 2 at par.
+  3. **Stage 3 needs a build that touches three steps or more** of the resolution order (3.4).
+  In power, relative to the starting kit: **×1, ×5, ×25**. Good placement is worth roughly ×2 to ×4 per hit over poor
+  placement (the figures), so skill closes part of each notch and the build must deliver the rest. That is the
+  balance Balatro strikes between playing well and building well.
+- **What scales between notches:** the enemies' HP (the bar), the composition (more or stronger enemies, within the
+  2-to-4 cap), the threat (+50% per stage). Never new rules, except the boss's sentence.
+- **A track for later, set aside by the owner:** stages could also **introduce new enemies, quirks or board features**,
+  a lever of its own kind that acts on the world rather than on the build (see [other levers](#other-levers-to-explore)).
 
 **Alternatives.**
 
@@ -661,9 +698,11 @@ first prototypes, which also makes Base × Mult the damage, with no separate sco
 1. **Q1. The other stacking rules of [3.4](#34-how-modifiers-insert-stack-and-combine):** one generation of echo
    hits, a figure counted once per hit, events that do not feed themselves, the boss sentence over everything?
    *Recommendation: yes.* Blocks: how the first modifiers are coded. (The canonical order is decided.)
-2. **Q2. The number scale of [5.3](#the-number-scale):** hits from about 100 to 10⁵ over a run and to the trillions in
-   an endless mode; enemy HP following; the hero's HP and the enemies' hits in the tens, growing slowly?
-   *Recommendation: yes.* Blocks: every number of the prototype. (The pressure itself, 5.2, was left to Claude.)
+2. **Q2. The number scale and the ladder** ([5.3](#the-number-scale), [5.6](#the-difficulty-ladder)): hits from
+   about 100 to 10⁴–10⁵ over a run and to the trillions in an endless mode; the hero's HP and the enemies' hits in the
+   tens; each tableau's bar shown as its total HP; notches 1×, 1.5×, 2× in a stage and ×5 between stages; ceilings
+   set so the starting kit breaks only the first? *Recommendation: yes.* Blocks: every number of the prototype. (The
+   pressure itself, 5.2, was left to Claude.)
 3. **Q3. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
    bar feels flat.* Blocks: the kit.
 4. **Q4. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
@@ -725,5 +764,6 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 | 2026-12-20 | **The core stays minimal and the depth lives in modifier layers**, as in Balatro and Isaac. Penetration, rewritten geometry and similar levers are layers, not the core. | [3](#3-the-core-and-the-layers) |
 | 2026-12-20 | **The core of 3.1 and the eight layers of 3.2 are the working basis for the first prototypes** ("pour les premiers prototypes, on peut partir là-dessus"). Base × Mult is the damage, with no separate score. Two caveats from the owner: Arena must not become a copy of Balatro's workings, and other levers may come. The archetypes, the hook and 3.4 remain proposals. | [3.1](#31-the-core), [3.2](#32-the-modifier-layers) |
 | 2026-12-20 | **Big numbers, not small ones:** HP of 1–3 and hits of 1–2 lack juice; the numbers must grow toward absurd values across a run, as Balatro's go from ~300 to the trillions. The exact scale (5.3) is Claude's proposal. | [5.3](#the-number-scale) |
+| 2026-12-20 | **The run climbs in clear notches**, as Balatro's blinds and antes: each tier raises the bar a notch, and the balance sets ceilings that skill and the build must break. The ladder's numbers (5.6) are Claude's proposal. New enemies or features per level are a track kept in mind, set aside for now. | [5.6](#the-difficulty-ladder) |
 | 2026-12-20 | **The pressure without a turn limit is left to Claude** ("je te laisse établir ça toi-même"): carried HP, escalation, par and backstop of 5.2 are Claude's prototype defaults, judged in play. | [5.2](#52-pressure-without-a-turn-limit) |
 | 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
