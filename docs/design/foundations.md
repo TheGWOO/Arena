@@ -241,10 +241,10 @@ same order and can be fast-forwarded.
 
 #### Stacking rules
 
-1. **The canonical order inside a hit:** all +Base, then all +Mult, then all ×Mult. Additions sum; multipliers
-   multiply. The order of the relics therefore never matters, and the player never has to arrange them. *Alternative:*
-   Balatro's left-to-right relic row, where ordering is a skill (+Mult before ×Mult). It adds depth for experts and
-   fiddling for everyone; it is also the most Balatro-specific mechanic, and the owner does not want a copy.
+1. **The canonical order inside a hit** (**decided**, owner, 2026-12-20): all +Base, then all +Mult, then all ×Mult. Additions sum; multipliers
+   multiply. The order of the relics therefore never matters, and the player never has to arrange them. (Rejected:
+   Balatro's left-to-right relic row, where ordering is a skill; it adds fiddling for everyone and is the most
+   Balatro-specific mechanic.)
 2. **Same numbers add up:** two "+2 Mult from behind" give +4. A figure's levels add linearly.
 3. **A figure counts once per hit,** however many rules make it true ("the side counts as the back" and "the front
    counts as the back" never give the bonus twice).
@@ -621,12 +621,12 @@ What in this proposal threatens "plays at once, stays fast", from most to least 
 
 Ranked by how much they block the next prototype. Each has Claude's recommendation. Settled on 2026-12-20: no drawn
 hand; the core of [3.1](#31-the-core) and the layers of [3.2](#32-the-modifier-layers) as the working basis for the
-first prototypes, which also makes Base × Mult the damage, with no separate score (see the [decision log](#decision-log)).
+first prototypes, which also makes Base × Mult the damage, with no separate score; the canonical order of modifiers
+(see the [decision log](#decision-log)).
 
-1. **Q1. The stacking rules of [3.4](#34-how-modifiers-insert-stack-and-combine):** the canonical order (+Base, +Mult,
-   ×Mult, so the relics' order never matters), one generation of echo hits, the boss sentence over everything?
-   *Recommendation: yes; Balatro's arranged row stays an alternative if the build feels too flat.* Blocks: how the
-   first modifiers are coded.
+1. **Q1. The other stacking rules of [3.4](#34-how-modifiers-insert-stack-and-combine):** one generation of echo
+   hits, a figure counted once per hit, events that do not feed themselves, the boss sentence over everything?
+   *Recommendation: yes.* Blocks: how the first modifiers are coded. (The canonical order is decided.)
 2. **Q2. The pressure: carried health (~10 HP), escalation from turn 4, par paid in gold?** *Recommendation: all three,
    with the turn-8 backstop only if needed.* Blocks: whether fights stay short without a limit.
 3. **Q3. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
@@ -689,3 +689,4 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 | 2026-12-20 | **No drawn hand:** the hero's spells are a fixed kit. | [5.4](#54-the-heros-kit-spells), D2 |
 | 2026-12-20 | **The core stays minimal and the depth lives in modifier layers**, as in Balatro and Isaac. Penetration, rewritten geometry and similar levers are layers, not the core. | [3](#3-the-core-and-the-layers) |
 | 2026-12-20 | **The core of 3.1 and the eight layers of 3.2 are the working basis for the first prototypes** ("pour les premiers prototypes, on peut partir là-dessus"). Base × Mult is the damage, with no separate score. Two caveats from the owner: Arena must not become a copy of Balatro's workings, and other levers may come. The archetypes, the hook and 3.4 remain proposals. | [3.1](#31-the-core), [3.2](#32-the-modifier-layers) |
+| 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
