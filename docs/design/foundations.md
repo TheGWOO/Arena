@@ -1,6 +1,6 @@
 # Foundations (proposal)
 
-> Status: **proposal** (2026-12-20). Claude's synthesis of the eight reference studies in [research/](../research/),
+> Status: **proposal, under discussion** (2026-12-20; revised the same day after the owner's first answers). Claude's synthesis of the eight reference studies in [research/](../research/),
 > derived from the owner's core intentions. **Nothing here is decided until the owner agrees.** Each recommendation is
 > labelled *proposed*; agreed points move to the [decision log](#decision-log) at the end and are marked **decided**
 > where they appear. The current [vision](../vision.md), [round design](arena-round.md) and first prototype were read as
@@ -12,7 +12,8 @@
 1. [The owner's intentions](#0-the-owners-intentions-the-fixed-points): the only fixed points.
 2. [Cross-reading of the studies](#1-cross-reading-of-the-studies): where they agree, where they disagree, what matters.
 3. [Keep, change, drop](#2-what-to-keep-change-or-drop): the current vision and prototype, weighed.
-4. [The hook](#3-the-hook) and [the pillars](#4-the-pillars): what Arena is, in one line and in six.
+4. [The core and the layers](#3-the-core-and-the-layers): the minimal game, the modifier layers, the archetypes they
+   open, and the hook. Then [the pillars](#4-the-pillars).
 5. [The systems](#5-the-systems): for each, a recommended direction, alternatives, trade-offs and speed risks.
 6. [Open questions](#7-open-questions-for-the-owner-ranked) and [the next prototype](#8-the-next-prototype).
 
@@ -68,7 +69,7 @@ The strongest signals are the ones several unrelated games reach independently.
 | # | Disagreement | The proposal's resolution |
 |---|--------------|---------------------------|
 | D1 | **Turn limit.** ItB fixes 5 turns per mission; everyone else has none. | ItB's count works only because it is paired with endless spawns and a protected objective (ItB §6), the two things that made the first prototype feel like waves. Keep ItB's *lesson* (a run-wide stake a slow fight damages; threats the hero cannot just walk away from), not its counter. Turn limits become a boss rule or an optional challenge. |
-| D2 | **Drawn hand or fixed kit.** Balatro and StS draw; Dofus, Wakfu and DD use a chosen loadout; ItB's weapons are fixed. Faeria (an owner favourite) lets the board compensate the draw. | The biggest open fork ([Q1](#7-open-questions-for-the-owner-ranked)). This proposal leans to a **fixed spell bar**, because the owner asks for a puzzle side and ItB shows puzzles need known tools; the draw remains a strong alternative and the next prototype can test both. |
+| D2 | **Drawn hand or fixed kit.** Balatro and StS draw; Dofus, Wakfu and DD use a chosen loadout; ItB's weapons are fixed. | **Decided by the owner (2026-12-20): no drawn hand** ("j'aime pas du tout la main piochée dans ce genre de jeu"). The hero's kit is a fixed spell bar ([5.4](#54-the-heros-kit-spells)); ItB confirms puzzles need known tools. |
 | D3 | **Big numbers or low numbers.** Balatro thrives on exploding numbers; ItB's designers say "keep it all low". | Both, on different axes: **big displayed numbers** for the enemies' HP and the hit breakdown; **low counts** for everything the player must track (enemies, hero HP, turns, slots). |
 | D4 | **Score or health.** Balatro's goal is a score; every other reference's goal is the enemies' health. | Base × Mult becomes **damage**: the goal is the enemies' HP; the breakdown stays the lesson (see [5.3](#53-damage-what-base--mult-becomes)). |
 | D5 | **Who is threatened.** ItB found a hero-only threat trivial ("step out of the way"); StS and Dofus have only the hero to protect. | On a grid the hero can dodge, so Arena needs threats that movement alone does not solve: ranged lines, areas, enemies that move the hero (DD §1), and above all the fact that **the hero must engage to win** (clearing is the goal), with a soft clock that punishes kiting. |
@@ -106,17 +107,17 @@ From the current [vision](../vision.md), [round design](arena-round.md) and firs
 |-----------------|---------|-----|
 | AP for spells, MP for movement, separate (6 AP, 3 MP) | **Keep** | Dofus's feel, readable; Wakfu and Dofus both confirm the split. |
 | Small square grid (7×7), orthogonal movement, a few obstacles | **Keep** (size to test: 7×7 or 8×8) | ItB's 8×8 shows it is enough; small grids make authored tableaux cheap. |
-| Base × Mult with +Base, +Mult, ×Mult and the per-hit breakdown | **Keep, as damage** | Balatro's real tutorial. It now measures damage against enemy HP, not a score. |
+| Base × Mult with +Base, +Mult, ×Mult and the per-hit breakdown | **Keep, as damage** | Balatro's real tutorial. It now measures damage against enemy HP, not a score. The placement bonuses become the core's *figures* ([3.1](#31-the-core)). |
 | From behind (+Mult), facing with a back side | **Keep, and tie facing to the intent** | Wakfu validates it; making an enemy face where it will strike gives facing a double duty (see [5.1](#51-the-fight-loop)). |
 | Impact: push into a wall, obstacle or unit, Base per cell not travelled | **Keep, make it central** | Every grid study converges on it (C6). |
 | Aligned (+Mult per other target in a line) | **Keep** | Cheap positional reward; pairs with pushing enemies into lines. |
-| Chain (+Mult if already hit this turn) | **Change** into a relic or drop | It rewards hitting one target repeatedly, the least positional bonus. |
+| Chain (+Mult if already hit this turn) | **Change** into a modifier (L2 or L6) | Not a core figure: it rewards hitting one target repeatedly, the least positional bonus. |
 | A round is a score attack against a threshold | **Drop** | Replaced by finite fights (owner's intention 3). The threshold-placing bot becomes a turns-to-clear and HP-lost bot. |
 | 3 turns per round | **Drop** | Owner's intention 3; turn limits become boss rules or optional challenges. |
 | Reinforcements replacing defeated targets | **Drop** | What made the prototype feel like waves (ItB §6, Dofus §4). |
 | Overkill counts toward the score | **Change** | No score to count toward; overkill shows, and relics may give it a use. |
 | 3 hearts | **Change** to a finer pool (~10 HP) | StS §4: with enemies that hit, 3 hearts is three mistakes per run. |
-| A drawn hand of 5 from a deck of 8, hand kept between turns | **Question** ([Q1](#7-open-questions-for-the-owner-ranked)) | A kept hand invites hoarding the perfect combo, the kiting risk; a fixed bar suits the puzzle side. |
+| A drawn hand of 5 from a deck of 8, hand kept between turns | **Drop (decided, 2026-12-20)** | The owner does not want a drawn hand in this kind of game. A fixed spell bar replaces it. |
 | Five classes (Bretteur, Archer, Géomancien, Invocateur, Horloger) | **Change** to *characters* with leanings | Owner's intention 4. Glyphs, summons and delayed spells become shared modifiers, not a character's private game. |
 | Dummies (*Mannequins*) | **Keep as puzzle pieces** | Inert anvils and line-fillers next to real threats. |
 | Brute (steps, strikes adjacent) | **Keep** as the first ordinary enemy | One quirk, readable. |
@@ -129,33 +130,107 @@ From the current [vision](../vision.md), [round design](arena-round.md) and firs
 
 ---
 
-## 3. The hook
+## 3. The core and the layers
 
-What Arena has that none of its references has, rather than a collage of them.
+The owner's frame (2026-12-20): Balatro and Isaac are **extremely simple at their core**. In Balatro you play a poker
+hand and it scores; the rules are your cards and the poker hands. In Isaac you shoot left, right, up or down, and you
+move. Then **many modifiers act on different layers**, and that is what sends a run toward different archetypes. Arena
+needs the same split: a minimal core anyone understands in one fight, and layers of modifiers that are the build's
+levers. Penetration, rewritten geometry and the like are **layers, not the core**.
 
-> **Placement is the multiplier, and the build rewrites the geometry.**
+### 3.1 The core
 
-- In **Balatro** the Mult comes from the cards you hold; in Arena it comes from **where you stand and where the
-  enemies are**: behind them, lined up, slammed into a wall or into each other. The equation is written by the board.
-- Arena's modifiers therefore do something Balatro's jokers cannot: they **change what the board counts**. A relic can
-  make any unit count as a wall, turn diagonals into lines, make a defeated enemy leave a rock to push others into, or
-  let overkill pierce to the next enemy in line. Build-making becomes **changing the shape of space**, and each run's
-  build makes the same grid read differently.
+*Proposed.* In two sentences:
+
+> **Move, then strike: each spell hits for Base × Mult, and Mult comes from a few placement figures: from behind,
+> into a wall, in a line. Clear the board before the enemies wear you down.**
+
+Everything in the core, and nothing more:
+
+- **The hero** moves (MP) and casts the spells of a fixed bar (AP). Spells are a small set of shapes: an adjacent hit,
+  a line, a charge, a leap; some push.
+- **The figures** are Arena's poker hands: a short, fixed list of placements the game always recognises, each adding
+  to Mult. Three to start: **from behind** (+Mult), **into a wall** (a push stopped by a wall, an obstacle or a unit
+  deals an impact hit), **in a line** (+Mult per other enemy hit by the same cast). The breakdown on each hit names the
+  figure, so the player learns them by seeing them, as Balatro shows "Pair".
+- **The enemies** show what they will do (number, cells, order) and act in one beat.
+- **The fight** ends when the board is clear; the run ends when the hero dies.
+
+That is the whole game in the first fight. Everything else is a layer. The pressure rules (carried HP, escalation,
+par, [5.2](#52-pressure-without-a-turn-limit)) are part of the frame, not a mechanic the player plays with.
+
+**Alternatives for the core.**
+
+- **A. Isaac's minimum:** one basic strike in the four directions, which pushes one cell; a push into something hurts.
+  No spell bar in the core: spells come as items. The most immediate core, but loses Dofus's "AP and a kit of spells"
+  feel, which the owner liked in the playtest.
+- **B. No figures in the core:** Base × Mult with Mult at 1, and every placement bonus brought by modifiers. The
+  purest split, but then positioning only matters for dodging until the first modifier, and the "placement matters"
+  intention is no longer in the core.
+
+The recommendation sits between them: the figures are to Arena what poker hands are to Balatro, the fixed vocabulary
+that the modifiers then level, extend and bend. Whether the core needs all three figures or only two (from behind and
+into a wall) is for the next prototype to show.
+
+### 3.2 The modifier layers
+
+Each layer is a different place where a modifier can act. A modifier acts on one layer, in one line of text. The table
+gives the layer, what it changes, examples (*proposed*, working texts) and its Balatro or Isaac counterpart.
+
+| # | Layer | What it changes | Examples | Counterpart |
+|---|-------|-----------------|----------|-------------|
+| L1 | **Numbers** | Base, Mult, ×Mult of hits, under a condition | "+4 Mult on hits from behind"; "×2 on impacts"; "+10 Base to your first spell each turn" | Balatro's +Chips, +Mult, ×Mult jokers |
+| L2 | **Figures** | The figures themselves: level one up, relax it, add a new one | "From behind: +1 Mult per level" (bought like a level-up); "the side counts as the back"; new figure "isolated: +2 Mult on an enemy with no neighbour" | Balatro's planets (levelling a hand); new hand types |
+| L3 | **Spells** | The kit: a new spell in a slot, a variant of one, its range, pattern or push | "Lunge becomes a two-cell line"; "every melee spell pushes 1"; a variant pair "more range / more push" | Balatro's deck edits; Dofus's spell variants |
+| L4 | **The hit's path** | What a hit does after it lands | "Hits pierce: they go on through the first enemy"; "overkill carries to the next enemy in line"; "a kill explodes, hitting neighbours"; "impacts chain to the next unit" | Isaac's tear modifiers (piercing, splitting, explosive) |
+| L5 | **The board** | What cells and units count as | "Any unit counts as a wall"; "a defeated enemy leaves a rock"; "lines also run diagonally"; marked cells that hurt whoever ends a turn on them | Isaac's room-changing items; Balatro's board-wide jokers |
+| L6 | **Events and tempo** | Triggers on kill, push, turn start, damage taken; refunds | "+1 AP per kill"; "the first spell each turn costs 1 less"; "after a push, +1 MP" | Balatro's per-hand and per-discard jokers |
+| L7 | **The body** | HP, AP, MP, slots, often as trade-offs | "+1 AP, −1 MP"; "+3 max HP, −1 MP"; "+1 spell slot, −2 max HP" | Isaac's stat items; Wakfu's trade-off passives |
+| L8 | **Economy** | Gold, prices, offers | "+1 gold per turn under par"; "the first reroll each shop is free"; "kills from behind pay 1 gold" | Balatro's money jokers and vouchers |
+
+Bosses act on the same layers in the other direction (a boss sentence removes or bends one: "from behind does not
+count", "the board shrinks", "your first spell each turn costs 1 more"), which keeps them readable (Balatro §5).
+Characters lean through the same layers too ([5.5](#55-characters)).
+
+**What the layers imply for content:** every relic, upgrade, boss rule and character trait names its layer in the
+data, from a closed vocabulary per layer. A new modifier is data; a new *kind* of modifier is a small core change with
+a test, as AGENTS.md requires.
+
+### 3.3 The archetypes the layers open
+
+An archetype is a direction a run can take by stacking modifiers across layers around one figure or one habit. They
+are open to every character; a character only leans toward one or two ([5.5](#55-characters)). Working names.
+
+| Archetype | Built around | Typical layers | The run feels like |
+|-----------|--------------|----------------|--------------------|
+| **Backstab** | the figure *from behind* | L2 (level it, side counts as back), L1 (+Mult from behind), L6 (+MP after a kill), L3 (a leap or swap spell) | Dancing around enemies; every turn ends behind someone. |
+| **Bowling** | the figure *into a wall* | L3 (more push), L4 (impacts chain), L5 (units count as walls, rocks from kills), L1 (×impacts) | Sending enemies into each other and the walls; the board is the weapon. |
+| **Piercing line** | the figure *in a line* | L4 (pierce, overkill carries), L3 (longer lines), L2 (more Mult per aligned enemy), L5 (diagonal lines) | Lining enemies up for one shot through all of them. |
+| **Executioner** | big single hits | L1 (×Mult), L4 (overkill carries), L6 (kill triggers), L8 (kills pay) | Few, enormous hits; one enemy per spell. |
+| **Tempo** | many casts per turn | L6 (AP refunds, cheaper first spell), L7 (+AP), L3 (cheap spells) | Long turns of small hits; the turn is the combo. |
+| **Bruiser** | staying in contact | L7 (more HP), L6 (taking damage gives Mult or AP), L1 (+Mult when adjacent to several enemies) | Standing in the middle and taking the hits (Isaac's Magdalene). |
+| **Terrain** | shaping the board | L5 (rocks, marked cells, walls), L4 (explosions) | Building the board turn after turn, then using it. |
+
+Seven archetypes are enough for the first full version. The first prototype needs two (Bowling and Backstab, the
+Bretteur's natural ones) to check that the layers combine.
+
+### 3.4 The hook
+
+What Arena has that none of its references has, now stated at the right level.
+
+> **Where you strike from is your poker hand.**
+
+- In **Balatro** the score comes from the hand you form with cards; in Arena it comes from **the figure you form with
+  the board**: behind an enemy, slamming it into a wall, lining several up. The core is that simple.
+- The **layers** then do what jokers and Isaac's items do: they level the figures, add new ones, and change what a hit
+  does and what the board counts. That is where penetration and rewritten geometry live, and where runs diverge into
+  archetypes.
 - Against **Into the Breach**, Arena is offensive and explosive: you clear the board with Balatro-sized numbers rather
   than protect buildings with 1-damage bumps. Against **Slay the Spire**, the fight is spatial. Against **Dofus and
   Wakfu**, it takes seconds instead of minutes and has no stat layer. Against **Mewgenics**, one hero and one beat.
 
-In one sentence, for the vision (*proposed*): *each fight is a small tableau you clear in a few turns by turning
-position into multipliers; between fights you bend the rules of space, and go again.*
-
-Alternatives for the hook, if this one does not ring true:
-
-- **"Enemies are your ammunition"**: the identity is in pushing enemies into each other and into their own attacks.
-  Strong and readable, but closer to Into the Breach.
-- **"The one big turn"**: fights built around setting up one explosive turn (the Dofus boss "key and window" made
-  general). Strong Balatro feel; risks making the turns before it feel like waiting.
-
-The recommended hook contains both: ammunition and big turns are what geometry-bending builds produce.
+In one sentence, for the vision (*proposed*): *each fight is a small tableau you clear in a few turns by forming
+placement figures; between fights you stack modifiers that level, bend and extend them, and go again.*
 
 ---
 
@@ -166,23 +241,25 @@ Six pillars, *proposed*. Each one names what it rules out.
 1. **It plays at once and stays fast.** A fight is 3 to 5 turns and 1 to 2 minutes; a turn is a few seconds of
    thought; the enemy phase is one beat; every rule is shown on the board, never explained in a screen. *Rules out:*
    long enemy turns, many units, stat sheets, hidden rolls, text events.
-2. **Placement is the multiplier.** Every hit is Base × Mult and the Mult comes from position: from behind, aligned,
-   into a wall, into another enemy. The breakdown on each hit is the tutorial. *Rules out:* damage that ignores
-   position (elements, resistances, flat stat checks).
+2. **A minimal core: placement figures are the poker hands.** Move, strike; every hit is Base × Mult and the Mult
+   comes from a few figures (from behind, into a wall, in a line). The core fits in two sentences and the breakdown on
+   each hit is the tutorial. *Rules out:* core rules that need explaining, damage that ignores position (elements,
+   resistances, flat stat checks).
 3. **Finite tableaux, read in a glance.** A fight is a composed board of a few enemies, each with one quirk and a
    visible intent (number, cells, order). It ends when the board is clear. *Rules out:* waves, reinforcements, enemies
    whose next move must be guessed.
 4. **The pressure is carried, not timed.** The hero's health carries across the run; inside a fight something visibly
    gets worse each turn; speed pays. A turn limit exists only as a boss rule or a chosen challenge. *Rules out:* a
    default turn limit, free healing, a stall that costs nothing.
-5. **The build bends the board.** Modifiers open to every character, in a closed grammar (+Base, +Mult, ×Mult, and
-   rules about space and events), few slots, short one-line texts. *Rules out:* per-character rulebooks, stacked
-   modifier layers on each spell.
+5. **The depth is in the layers.** Modifiers act on distinct layers of the core (numbers, figures, spells, the hit's
+   path, the board, events, the body, the economy, [3.2](#32-the-modifier-layers)) and send runs toward archetypes;
+   open to every character, one line of text each, few slots. *Rules out:* per-character rulebooks, complexity added to
+   the core instead of a layer.
 6. **A short run of chosen risks.** About ten fights in three stages; between fights, small choices (which fight, which
    offer, which optional constraint); each stage's boss announced when the stage starts. *Rules out:* maps to explore,
    hour-long runs, gotcha bosses.
 
-The current vision's pillars map onto these: AP (kept, in 5.1), placement multiplies damage (pillar 2), score attack
+The current vision's pillars map onto these: AP (kept, in 5.1), placement multiplies damage (pillar 2, as figures), score attack
 (replaced by pillars 3 and 4), classes (replaced by characters, 5.5), relics and shop (pillars 5 and 6), bosses that
 change the rules (5.6).
 
@@ -272,21 +349,22 @@ report HP lost per tableau as well as turns.
 **Recommended.** Base × Mult is **the damage of a hit**. The goal is the enemies' HP.
 
 - **Base** comes from the spell or from the impact rule (Base per cell not travelled).
-- **Mult** starts at 1; placement adds to it: **from behind**, **aligned** (per other unit in the same line or area),
-  **impact** hits get their own Base; relics add +Base, +Mult or ×Mult, in the order of the relic row (Balatro §2).
+- **Mult** starts at 1; the core's figures add to it: **from behind**, **in a line** (per other unit hit by the same
+  cast); **into a wall** makes its own impact hit. Modifiers then act on the layers of [3.2](#32-the-modifier-layers),
+  in the order of the relic row (Balatro §2).
 - **The breakdown pops on every hit** and shows which relic added what, in order. The preview before a cast shows the
   result (D7).
 - **Enemy HP is a big number that grows by stage** like Balatro's ante table, while the hero's numbers grow faster
   with a good build; the target feeling is the one-shot: "this enemy has 180 HP, and I just did 240".
-- **Overkill** shows and does nothing by default; it is the natural hook for geometry relics ("overkill pierces to the
-  next enemy in line", "overkill pays 1 gold per 50").
+- **Overkill** shows and does nothing in the core; giving it a use is a layer (L4 "overkill carries to the next enemy
+  in line", L8 "overkill pays 1 gold per 50").
 - Hero damage stays small integers (D3): enemy HP is Balatro, hero HP is Into the Breach.
 
 **Alternatives.**
 
-- **A. Turn momentum:** each placement bonus earned this turn adds +1 Mult to every later hit this turn. It makes the
-  order of casts matter (set up, then finish) and gives a turn Balatro's "hand" shape. Strong, but one more number to
-  track; better tested as a relic first.
+- **A. Turn momentum in the core:** each figure formed this turn adds +1 Mult to every later hit this turn. It makes
+  the order of casts matter (set up, then finish) and gives a turn Balatro's "hand" shape. Strong, but one more number
+  to track: it belongs in a layer (L6), as the Tempo archetype's engine.
 - **B. A fight score beside the damage:** the fight's total damage pays gold against a threshold. Keeps Balatro's score
   literally, but creates two goals and rewards keeping enemies alive to score more: rejected.
 
@@ -294,30 +372,28 @@ report HP lost per tableau as well as turns.
 
 ### 5.4 The hero's kit: spells
 
-**Recommended (to confirm by test, [Q1](#7-open-questions-for-the-owner-ranked)): a fixed spell bar.**
+**Decided (owner, 2026-12-20): no drawn hand.** The hero's spells are a fixed kit. How the kit works is *proposed*:
 
-- The hero has a **bar of 5 slots**; each spell can be cast **once per turn**; AP decides how many. Nothing is drawn.
+- **A bar of 5 slots;** each spell can be cast **once per turn**; AP decides how many. Nothing is drawn.
 - One slot holds a weak, 1-AP basic strike, so no turn is ever empty (Mewgenics §1).
-- The build changes the bar between fights: **buy a spell into a slot** (replacing one), **upgrade a spell into one of
-  two variants** that keep its role and change its trade-off (Dofus §2). Scarcity of slots creates the choice (Wakfu §1).
+- The build changes the bar between fights (layer L3): **buy a spell into a slot** (replacing one), **upgrade a spell
+  into one of two variants** that keep its role and change its trade-off (Dofus §2). Scarcity of slots creates the
+  choice (Wakfu §1).
 - Spells are content (JSON) from a closed set of patterns (melee, line, charge, leap, area) and effects (push, pull,
   turn, swap).
 
-Why: the owner wants a puzzle side and authored tableaux, and ItB shows a puzzle is only solvable with known tools; a
-bar is Dofus's feel; it removes bad-draw turns and hand reading, which speeds every turn; randomness moves *between*
-fights (offers, compositions), where ItB recommends it ("randomness creates situations, not verdicts").
+Why a fixed bar serves the intentions: the owner wants a puzzle side and authored tableaux, and ItB shows a puzzle is
+only solvable with known tools; it is Dofus's feel; it removes bad-draw turns and hand reading; randomness moves
+*between* fights (offers, compositions), where ItB recommends it.
 
-**Alternatives.**
+**Alternatives for the per-turn limit.**
 
-- **A. A drawn hand, discarded each turn** (StS): roguelike variety, the board compensating the draw (Faeria), deck
-  thinning as a build lever. Discarding the hand each turn removes the hoarding problem of the prototype's kept hand.
-  Cost: the puzzle is never fully solvable, and a bad draw can make a turn feel empty.
-- **B. Hybrid:** a fixed bar of 3 core spells plus 2 drawn from a small deck of extras. Some variety with a reliable
-  base; more to explain.
+- **A. Cooldowns** (Dofus): a strong spell is available every 2 or 3 turns. More planning across turns, more to track.
+- **B. AP only:** any spell can be cast as often as AP allows. The simplest, but the best spell is spammed and the bar
+  shrinks to one spell in practice.
 
-**Trade-offs:** the bar risks a fixed best rotation ("a robot with a hierarchy of decisions", ItB §5); the board's
-variety and enemy intents are what must prevent it. The hand risks variance deciding fights. Both are cheap to try with
-the existing core.
+**Trade-off:** a fixed bar risks a fixed best rotation ("a robot with a hierarchy of decisions", ItB §5); the board's
+variety, the enemy intents and the layers are what must prevent it.
 
 **Speed risks:** too many slots or effects; spells with several clauses.
 
@@ -327,8 +403,9 @@ the existing core.
 
 - **A stat shape:** HP, AP, MP (for example a tank with 13 HP and 2 MP; a skirmisher with 8 HP and 4 MP).
 - **A starting kit:** its bar's starting spells, one of them its **signature spell**.
-- **One trait** that rewards a style *through the shared rules* (for example "impacts +2 Base", "the first hit from
-  behind each turn is ×2", "+1 MP after a kill"), never a new object or resource.
+- **One trait** that rewards a style *through the shared rules*, as a modifier on one layer (for example "impacts +2
+  Base", "the first hit from behind each turn is ×2", "+1 MP after a kill"), never a new object or resource. It tilts
+  the character toward one or two archetypes of [3.3](#33-the-archetypes-the-layers-open).
 - **Weights on offers:** shop and reward offers lean toward its style, with a fixed share of neutral ones (Mewgenics
   §3). Every spell and relic remains available to everyone.
 - Later: unlock each character by playing the way it favours (Isaac §5), and one late upgrade that deepens its trait
@@ -379,26 +456,26 @@ modifiers; summons are deferred (more units, longer turns).
 
 **Recommended.**
 
-- **Relics** are the engine: **5 ordered slots**, sell at half price (Balatro §3). Three families, each in one line:
-  1. **Number relics** in the closed grammar: +Base, +Mult, ×Mult, under a placement condition ("+3 Mult from
-     behind", "×2 on impacts against obstacles").
-  2. **Geometry relics** (the hook): they change what the board counts ("any unit counts as a wall", "lines also go
-     diagonally", "a defeated enemy leaves a rock", "overkill pierces to the next unit in line").
-  3. **Trade-off relics** (Wakfu §1, DD §3): "+1 AP, −1 MP", "+2 HP max, impacts −2 Base". Every flaw has an upside
-     (Mewgenics §3).
-- **Spell variants** as the upgrade path (5.4): pick one of two, between fights only.
+- The modifiers are organised by **layer** ([3.2](#32-the-modifier-layers)); what follows is how the player gets them.
+- **Relics** are the engine: **5 ordered slots**, sell at half price (Balatro §3). A relic acts on one layer (L1, L2,
+  L4, L5, L6, L7 or L8). Trade-off relics (Wakfu §1, DD §3) carry a flaw with an upside (Mewgenics §3).
+- **Figure levels** (L2) are bought like Balatro's planets: one figure gains +1 Mult per level for the run. The
+  cheapest lever to make, and the clearest way to commit to an archetype.
+- **Spells and spell variants** (L3) as the kit's path (5.4): buy into a slot, or pick one of two variants, between
+  fights only.
 - **Relic texts stay under about 15 words** (Balatro's rule of four lines).
 - Later layers, each only once the base is fun: set bonuses at three relics of a family (Isaac §3), a one-shot
   consumable (a scroll that levels one spell, Balatro's planet), an active relic recharged by fights won (Isaac §3).
 
 **Alternatives.**
 
-- **A. Relics only, no spell changes** (Balatro's jokers without the deck): simplest, but the spells never evolve.
+- **A. Relics only, no spell changes or figure levels** (Balatro's jokers without the deck or planets): simplest, but
+  the kit and the figures never evolve, and fewer archetypes open.
 - **B. Modifiers on each spell** (gems or runes socketed into spells): deep, but a second layer on each spell buries
   readability (Balatro's "what not to copy").
 
-**Speed risks:** cascades of triggers on every hit; geometry relics that make the preview harder to read (the preview
-must always reflect them).
+**Speed risks:** cascades of triggers on every hit; board and hit-path modifiers (L4, L5) that make the preview harder
+to read (the preview must always reflect them).
 
 ### 5.8 Economy and shop
 
@@ -442,25 +519,28 @@ What in this proposal threatens "plays at once, stays fast", from most to least 
 
 ## 7. Open questions for the owner, ranked
 
-Ranked by how much they block the next prototype. Each has Claude's recommendation.
+Ranked by how much they block the next prototype. Each has Claude's recommendation. Settled: **Q1, no drawn hand**
+(owner, 2026-12-20).
 
-1. **Q1. The hero's spells: a fixed bar or a drawn hand?** *Recommendation: a fixed bar of 5, each spell once per turn,
-   because it serves the puzzle side and speed; test it against a hand discarded each turn in the next prototype.*
-   Blocks: the whole fight's feel and the build layer.
-2. **Q2. The pressure: carried health (~10 HP), escalation from turn 4, par paid in gold?** *Recommendation: all three,
+1. **Q2. The core: "move, then strike; Base × Mult, with Mult from three placement figures (from behind, into a wall,
+   in a line); clear the board"?** *Recommendation: yes, the figures as Arena's poker hands; the prototype checks
+   whether two figures are enough.* Blocks: everything.
+2. **Q3. The pressure: carried health (~10 HP), escalation from turn 4, par paid in gold?** *Recommendation: all three,
    with the turn-8 backstop only if needed.* Blocks: whether fights stay short without a limit.
-3. **Q3. Base × Mult as damage, with no separate score?** *Recommendation: yes; overkill as a relic hook.* Blocks: the
-   enemy HP scale and every relic.
-4. **Q4. The hook: "placement is the multiplier, and the build rewrites the geometry"?** *Recommendation: adopt it as
-   the working identity; it decides which relics to make first.* Blocks: the first relic set.
-5. **Q5. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
+3. **Q4. The layers and archetypes of [3.2](#32-the-modifier-layers) and [3.3](#33-the-archetypes-the-layers-open):
+   the right split?** *Recommendation: adopt the eight layers as the content vocabulary; start with Bowling and
+   Backstab.* Blocks: the first modifiers.
+4. **Q5. Base × Mult as damage, with no separate score?** *Recommendation: yes; overkill gets a use only through a
+   layer.* Blocks: the enemy HP scale.
+5. **Q6. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
+   bar feels flat.* Blocks: the kit.
+6. **Q7. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
    *Recommendation: yes to all three.* Blocks: the enemy vocabulary.
-6. **Q6. The run: stages of three tableaux with a choice of door for the second, a shop after each fight, three
+7. **Q8. The run: stages of three tableaux with a choice of door for the second, a shop after each fight, three
    stages?** *Recommendation: yes; length to measure in play.* Blocks: the run prototype, not the fight one.
-7. **Q7. Characters: stat shape, starting kit with a signature spell, one trait, weighted offers; classes renamed
-   characters?** *Recommendation: yes; one character in the next prototype, a second one only to test leaning.*
-   Blocks little for now.
-8. **Q8. Later, not blocking:** optional challenges from the first stage or later; health as a price; unlocks as
+8. **Q9. Characters: stat shape, starting kit with a signature spell, one trait on a layer, weighted offers; classes
+   renamed characters?** *Recommendation: yes; one character in the next prototype.* Blocks little for now.
+9. **Later, not blocking:** optional challenges from the first stage or later; health as a price; unlocks as
    onboarding; interest; one undo per fight beyond move undo; the final name.
 
 Once the owner decides, the agreed points go to the [decision log](#decision-log), the vision's pillars are rewritten
@@ -479,10 +559,11 @@ fun, and does placement stay the heart of them?*
 - **4 to 5 enemy types** from 5.1 (brute, lancer, shield-bearer, powder keg, mannequin; the hook if time allows),
   intents with number, cells and order; facing follows the intent; enemies hurt each other.
 - **One boss** in the key-and-window shape.
-- **One character** (the Bretteur, pushes and impacts), its kit as a **fixed bar**, with a switch to play the same
-  tableaux with a **drawn hand** discarded each turn (Q1's A/B).
-- **A minimal shop** between fights: 3 offers from **6 to 8 relics**, at least two of them geometry relics; heal; no
-  spell variants yet.
+- **The core of [3.1](#31-the-core) and nothing more in the fight rules**; one character (the Bretteur, pushes and
+  impacts) with a **fixed bar** of 5 spells.
+- **A minimal shop** between fights: 3 offers from **8 to 10 modifiers** spread over a few layers (numbers, figure
+  levels, the hit's path, the board, the body), enough to push a run toward **Bowling** or **Backstab**; heal; no spell
+  variants yet.
 - **The bot** rewritten to clear tableaux: per composition, turns to clear, HP lost, and whether waiting ever beats
   acting. It sets each tableau's par.
 - Not in scope: doors, challenges, characters beyond one, meta-progression, art.
@@ -496,8 +577,8 @@ fun, and does placement stay the heart of them?*
 | Seconds of thought per turn | a few; the owner's feel decides |
 | Does stalling ever pay? | never, per the bot |
 | HP lost per stage | most, not all; a clean stage should be possible |
-| Bar vs hand | the owner's preference after playing both |
-| Geometry relics | do they change how the board is read? |
+| The core | understood in the first fight with no text beyond the breakdown |
+| Archetypes | two runs that went Bowling and Backstab feel different |
 | The "got it" moment | an enemy pushed into another's attack, a boss window opened, a one-shot |
 
 ---
@@ -508,4 +589,5 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 
 | Date | Decision | Section |
 |------|----------|---------|
-| | | |
+| 2026-12-20 | **No drawn hand:** the hero's spells are a fixed kit. | [5.4](#54-the-heros-kit-spells), D2 |
+| 2026-12-20 | **The core stays minimal and the depth lives in modifier layers**, as in Balatro and Isaac. Penetration, rewritten geometry and similar levers are layers, not the core. (The owner's framing; the exact core and layers in section 3 remain proposals.) | [3](#3-the-core-and-the-layers) |
