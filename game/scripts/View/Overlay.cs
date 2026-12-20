@@ -24,7 +24,6 @@ sealed partial class Overlay : Control
 	Label toastTitle = null!, toastHint = null!, tipTitle = null!;
 	RichTextLabel tipBody = null!, tipNote = null!;
 	SpellPlate plate = null!;
-	Control plateGap = null!;
 	Control dim = null!;
 	VBoxContainer runBody = null!;
 	FightScreen s = null!;
@@ -45,7 +44,10 @@ sealed partial class Overlay : Control
 	/// <summary>Cards out of their container: taken or leaving, over the panels.</summary>
 	Control ghosts = null!;
 
-	/// <summary>The cut between two fights covers the screen with it, over everything.</summary>
+	/// <summary>
+	/// The cut between two fights covers the board with it; from a victory to the door, the board's turned backs and
+	/// the table beside them. Over the board, under the word and the choices laid on it.
+	/// </summary>
 	public ColorRect Wipe { get; private set; } = null!;
 
 	public FightScreen Screen { get => s; set => s = value; }
@@ -76,8 +78,6 @@ sealed partial class Overlay : Control
 		buttons.AddChild(skip);
 		// A spell's sheet: its plate under the name and the glance line, then one line where no code says it.
 		var column = tipBody.GetParent();
-		plateGap = new Control { CustomMinimumSize = new Vector2(0, 4), MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-		column.AddChild(plateGap);
 		plate = new SpellPlate { Visible = false };
 		column.AddChild(plate);
 		tipNote = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.Off, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
@@ -87,7 +87,12 @@ sealed partial class Overlay : Control
 		MoveChild(ghosts, tooltip.GetIndex());
 		Wipe = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false, Size = new Vector2(Ui.W, Ui.H) };
 		AddChild(Wipe);
+		MoveChild(Wipe, toast.GetIndex());
+		bare = new StyleBoxEmpty { ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 6, ContentMarginBottom = 6 };
 	}
+
+	/// <summary>The offers' panel without its plate: on the turned board, the backs are its surface.</summary>
+	StyleBoxEmpty bare = null!;
 
 	public override void _Process(double delta)
 	{
@@ -96,10 +101,12 @@ sealed partial class Overlay : Control
 		Reward();
 		for (var i = 0; i < relicIcons.Count; i++)
 			relicIcons[i].SelfModulate = Ui.A(Colors.White, s.Hud.RelicEchoed(i) == false ? 0.3f : 1);
-		dimA += ((s.Modal ? 1 : 0) - dimA) * Math.Min(1, 16 * (float)delta);
+		// Only the run panel dims the screen: between fights the board is turned over instead, and the build around it
+		// stays in sight.
+		var dimmed = s.RunOpen || s.Modal && !s.Flow.Turned;
+		dimA += ((dimmed ? 1 : 0) - dimA) * Math.Min(1, 16 * (float)delta);
 		dim.Visible = dimA > 0.01f;
 		dim.Modulate = Ui.A(Colors.White, dimA);
-		// Between fights the spell bar stays in sight, under the dim's edge.
 		dim.OffsetBottom = s.RunOpen ? 0 : 300 - Ui.H;
 		RunPanel();
 		Tooltip();
@@ -181,7 +188,7 @@ sealed partial class Overlay : Control
 		var hero = Ui.CellCentre(s.Fight.Hero.X, s.Fight.Hero.Y);
 		var tokens = gains.Select((g, i) => Token(g, hero + new Vector2((i - (gains.Count - 1) / 2f) * 30, -44))).ToList();
 		s.BeginVictory();
-		s.Flow.Victory(toast, s.HeroStandIn, s.Hud.VictoryPieces(), tokens, s.Hud.PurseCentre, s.GoldLanded, s.VictoryDone);
+		s.Flow.Victory(toast, s.HeroStandIn, s.Hud.VictoryPieces(), tokens, s.Hud.PurseCentre, Wipe, s.GoldLanded, s.VictoryDone);
 	}
 
 	/// <summary>Sizes a panel to its content and centres it over the board.</summary>
@@ -458,8 +465,19 @@ sealed partial class Overlay : Control
 
 	void CentreReward()
 	{
+		// On the turned board the offers lie on its backs and table, centred there; else in a panel of their own.
+		if (s.Flow.Turned)
+			reward.AddThemeStyleboxOverride("panel", bare);
+		else
+			reward.RemoveThemeStyleboxOverride("panel");
 		var size = reward.GetCombinedMinimumSize();
 		reward.Size = size;
+		if (s.Flow.Turned)
+		{
+			var table = Flow.Table;
+			reward.Position = (table.GetCenter() - size / 2).Round();
+			return;
+		}
 		reward.Position = new Vector2(MathF.Round((Ui.W - size.X) / 2), MathF.Round(Math.Max(4, (300 - size.Y) / 2)));
 	}
 
@@ -566,7 +584,7 @@ sealed partial class Overlay : Control
 			tipKey = key;
 			tipTitle.Text = info[0];
 			var spell = s.HoverSpell;
-			plate.Visible = plateGap.Visible = spell is not null;
+			plate.Visible = spell is not null;
 			if (spell is { } sp)
 				plate.Setup(sp.Spell, sp.Was, sp.RangeBonus);
 			// With a plate, the body is the glance line and what follows goes under the plate.
