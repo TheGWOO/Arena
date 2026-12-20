@@ -719,18 +719,12 @@ What in this proposal threatens "plays at once, stays fast", from most to least 
 
 Ranked by how much they block the next prototype. Each has Claude's recommendation. Settled on 2026-12-20: no drawn
 hand; the core of [3.1](#31-the-core) and the layers of [3.2](#32-the-modifier-layers) as the working basis for the
-first prototypes, which also makes Base × Mult the damage, with no separate score; the canonical order of modifiers
-(see the [decision log](#decision-log)).
+first prototypes, which also makes Base × Mult the damage, with no separate score; the canonical order of modifiers;
+the number scale, the difficulty ladder and the titans as the working direction (see the [decision log](#decision-log)).
 
 1. **Q1. The other stacking rules of [3.4](#34-how-modifiers-insert-stack-and-combine):** one generation of echo
    hits, a figure counted once per hit, events that do not feed themselves, the boss sentence over everything?
    *Recommendation: yes.* Blocks: how the first modifiers are coded. (The canonical order is decided.)
-2. **Q2. The number scale and the ladder** ([5.3](#the-number-scale), [5.6](#the-difficulty-ladder)): hits from
-   about 100 to 10⁴–10⁵ over a run and to the trillions in an endless mode; enemy hits ×2 per stage and enemies that
-   become titans (tiers, big bodies, the last boss shown from the start); the hero's HP +30 per boss; each tableau's bar
-   shown as its total HP; notches 1×, 1.5×, 2× in a stage and ×5 between stages; ceilings
-   set so the starting kit breaks only the first? *Recommendation: yes.* Blocks: every number of the prototype. (The
-   pressure itself, 5.2, was left to Claude.)
 3. **Q3. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
    bar feels flat.* Blocks: the kit.
 4. **Q4. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
@@ -794,5 +788,6 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 | 2026-12-20 | **Big numbers, not small ones:** HP of 1–3 and hits of 1–2 lack juice; the numbers must grow toward absurd values across a run, as Balatro's go from ~300 to the trillions. The exact scale (5.3) is Claude's proposal. | [5.3](#the-number-scale) |
 | 2026-12-20 | **The run climbs in clear notches**, as Balatro's blinds and antes: each tier raises the bar a notch, and the balance sets ceilings that skill and the build must break. The ladder's numbers (5.6) are Claude's proposal. New enemies or features per level are a track kept in mind, set aside for now. | [5.6](#the-difficulty-ladder) |
 | 2026-12-20 | **Enemies must escalate into titans:** a later enemy shown early must look unbeatable, as Balatro's later requirements do. Starting damage may be lower than proposed. How (5.6) is Claude's proposal. | [5.6](#enemies-that-become-titans) |
+| 2026-12-20 | **The number scale (5.3), the difficulty ladder and the titans (5.6) are validated as the working direction** for the first prototypes ("on peut valider ça dans un premier temps"). The numbers will change with prototyping; what matters is the overall direction. | [5.3](#the-number-scale), [5.6](#the-difficulty-ladder) |
 | 2026-12-20 | **The pressure without a turn limit is left to Claude** ("je te laisse établir ça toi-même"): carried HP, escalation, par and backstop of 5.2 are Claude's prototype defaults, judged in play. | [5.2](#52-pressure-without-a-turn-limit) |
 | 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
