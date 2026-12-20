@@ -184,16 +184,17 @@ so the cues land on them. About 1.5 s of transitions between two fights in all.
 
 | Kit call | What | ms | Stagger | Cue |
 |----------|------|----|---------|-----|
-| `Deal` | a plate or door stands up | 180 | 50 | `deal` |
-| `Pick` | the taken plate flies to its home, which stamps | 200 | - | `take` |
-| `Leave` | the others lie down | 150 | - | `leave` |
-| `PanelIn` / `PanelOut` | the run panel (Tab) | 140 / 120 | - | `panel_in` / `panel_out` |
-| `Cover` / `Reveal` | the tiles flip in a wave from the door's side (a shader on a full-screen wipe, on the board's grid) | 220 / 260 | - | `cover` / `reveal` |
-| `Drop` | at Reveal, figurines drop onto their bases, the hero last | 180 | 60 | - |
-| `Gain` | victory's tokens fly to the gold | 260 | 50 | - |
-| `Hover` | a plate rises 3 px | 80 | - | - |
-| `Stamp` | victory, defeat | 120 | - | - |
+| `Deal` | a plate or door stands up from a flat line at its foot, overshoots, lightens | 180, after a 60 lead | 50 | `deal` |
+| `Pick` | the taken plate is lifted (60), then carried on an arc to its home, tilting and shrinking | 60 + 200 | - | `take` |
+| `Leave` | the others are laid flat and darken | 150 | 30 | `leave` |
+| `PanelIn` / `PanelOut` | the run panel (Tab), the reward panel | 150 / 120 | - | `panel_in` / `panel_out` |
+| `Cover` / `Reveal` | dark tiles flip in a wave on the board's grid, from the door's side and the middle column out (`shaders/tiles.gdshader`) | 280 / 320 | - | `cover` / `reveal` |
+| `Drop` *(to come)* | at Reveal, figurines drop onto their bases, the hero last | 180 | 60 | - |
+| `Gain` *(to come)* | victory's tokens fly to the gold | 260 | 50 | - |
+| `Hover` *(to come)* | a plate rises 3 px | 80 | - | - |
+| `Stamp` | victory, defeat: lands big and bright, squashes, settles | 250 | - | - |
 
+The deal's lead lets the cards of the screen before lie half flat before the new ones stand: one wave, no overlap.
 A record's visual lift starts 0.4 s after its stamp, with the music's.
 
 ### Escalation
