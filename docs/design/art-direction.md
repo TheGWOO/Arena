@@ -48,7 +48,8 @@
 Ranked by how much the game depends on them.
 
 1. **"It exploded."** The payoff: a placement turned into a number far bigger than expected, assembled in front of
-   the player. Balatro's whole appeal rests on it ([Balatro §2](../research/balatro.md): cards step forward one by
+   the player. The player does not know the total before casting; **discovering it is part of the payoff** (the
+   owner's direction, [3.3](#33-reading-the-board)), and over a run they learn their build's orders of magnitude. Balatro's whole appeal rests on it ([Balatro §2](../research/balatro.md): cards step forward one by
    one, escalating sounds, a counter that catches fire).
 2. **"The board is my weapon."** Pushes, walls and collisions must feel *physical*: weight, a stop, a crack. It is what
    makes the figures (into a wall, in a line) satisfying instead of arithmetic.
@@ -326,7 +327,16 @@ gold and red differ strongly in lightness.
 
 - **Cells.** Flat squares with a one-pixel lighter top edge and a faint checker. The hovered cell gets a light outline.
   Reach: a light gold dither. The cast preview: a gold outline on every cell the cast touches, the push path as a
-  dotted gold line, a gold star where an impact will happen, and the predicted damage over each target.
+  dotted gold line, a gold star where an impact will happen; **no predicted damage** (below).
+- **What the preview shows, and what it hides** (the owner's direction, 2026-12-20; the details are *proposed*). As
+  in Balatro, the player must not see the whole calculation or the total before casting: finding out what a cast
+  will do, and learning the build's orders of magnitude, is part of the game, and the numbers should end up far
+  beyond what is needed. The preview shows **the geometry** (cells, push path, impact points, which backs are lit)
+  and **the cast's own Base and the figures it forms** ("Base 6 × Mult 3: De dos"), as Balatro shows a hand's name
+  and level before it is played. It hides **what the relics, impacts and echoes will add, the damage and the total,
+  and whether an enemy will die.** The resolution then reveals all of it, beat by beat. *Risk to watch in play:*
+  not knowing whether an enemy dies matters more on a board where survivors strike back; if planning suffers, a
+  later option is a discreet "lethal" mark, never the number.
 - **Walls.** The board's rim is a raised dark border, so "into a wall" has a visible wall.
 - **Obstacles.** Pixel rocks or pillars, square in footprint: what stands on a base can be pushed, what has no base
   stays.
@@ -368,8 +378,8 @@ are always on screen, everything looks alike, and the hierarchy is not obvious.
    spells bottom; the cast meter on the right. Nothing moves between fights.
 3. **Icons on screen, words on hover:** relics show only their icon in the bar, spells their icon and AP cost; their
    text is tier 2.
-4. **The cast meter sleeps when idle:** small and dim while planning; it shows the preview when a spell is selected,
-   and grows and lights up only during a resolution.
+4. **The cast meter sleeps when idle:** small and dim while planning; when a spell is selected it shows only the
+   spell's Base and the figures' Mult, with the damage and the total hidden; it grows and lights up only during a resolution.
 5. **Three text sizes and two brightnesses:** big for the numbers that matter now, medium for values, small for
    labels; labels dim, values bright. A screen with many things of equal weight is the warning sign.
 6. **No legend:** the colours teach themselves through the breakdown; the meaning of a colour is in the tooltip of
@@ -558,7 +568,7 @@ Ranked by impact per effort:
 | 2 | **The hit kit**: white flash shader, squash, hit-stop and shake by tier | Very high | Low | None |
 | 3 | **Pushes and impacts**: the accelerating slide, the stop, the bounce, pixel dust | High: the board as a weapon | Low | None |
 | 4 | **The pixel stage**: the 480×270 `SubViewport` ×4, the floor, walls and obstacles, the full-resolution overlay layer | High: the direction itself | Low | None |
-| 5 | **The reading layer**: bases with rim, facing notch, gold back arc, HP plate; dithered red intents with number and order badge; gold reach and preview | High: clarity and speed | Medium | None |
+| 5 | **The reading layer**: bases with rim, facing notch, gold back arc, HP plate; dithered red intents with number and order badge; gold reach and a preview of geometry and figures, without damage | High: clarity and speed | Medium | None |
 | 6 | **Placeholder figurines**: hand-made pixel sprites like the mock-up's, one per unit type, mirrored for facing | Medium | Low | None |
 | 7 | **About fifteen sounds** from section 3.6, from Kenney CC0 packs and jsfxr, with the pentatonic pitch ladder | High: half of the feel | Low | Free |
 | 8 | **The pixel font** (MSDF) and the palette applied to the UI | Medium | Low | Free |
@@ -597,3 +607,4 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **The art direction is B, Figurines:** pixel-art figurines on bases on a small diorama board, no frame-by-frame animation. Chosen after playing the mock-up, over Claude's recommendation (Jetons), because it feels less abstract and less like a board game. The details of section 3 remain proposals. | [2.2](#22-b-figurines-pixel-art-figurines-on-a-diorama), [3](#3-the-chosen-direction-figurines) |
 | 2026-12-20 | **Information hierarchy as a requirement:** a clean first glance, details on hover and in a sub-menu, fixed places for everything, as in Balatro. How to meet it (the three tiers and the rules of 3.4) remains a proposal. | [3.4](#34-information-hierarchy-ui-and-typography) |
 | 2026-12-20 | **No paid generation while prototyping:** figurines, icons and sounds stay hand-made in code or procedural, as in the mock-up. The AI pipeline of 3.7 is for the production phase. | [3.7](#37-the-ai-production-pipeline), [4](#4-the-first-step-for-the-next-prototype) |
+| 2026-12-20 | **No total before a cast:** the player does not see the whole calculation or the damage before casting, as in Balatro; discovering the result and learning the orders of magnitude is part of the game. The owner will carry it into the game design (it reverses the foundations' D7). What the preview still shows (geometry, the spell's Base and the figures) is a proposal. | [3.3](#33-reading-the-board) |

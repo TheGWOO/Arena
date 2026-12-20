@@ -214,7 +214,7 @@ function initialState() {
 			{ name: "Élan", desc: "1er sort : −1 PA", glyph: "wind", fire: -1e9 },
 			{ name: "Curée", desc: "+1 PA par victoire", glyph: "fang", fire: -1e9 },
 		],
-		meter: { base: 0, mult: 0, dmg: 0, cast: 0, fb: -1e9, fm: -1e9, fx: -1e9, ft: -1e9, fc: -1e9, label: "Aperçu du sort" },
+		meter: { base: 0, mult: 0, dmg: 0, cast: 0, fb: -1e9, fm: -1e9, fx: -1e9, ft: -1e9, fc: -1e9, label: "Aperçu : le sort et ses figures" },
 		preview: true, ap: 6, apFlash: -1e9, ladder: 0, edge: null,
 	};
 }
@@ -773,12 +773,12 @@ function drawPanel(g) {
 	box(g, X, 350, 450, 74, T);
 	txt(g, "DÉGÂTS DU COUP", X + 14, 368, T.txt(13), T.dim, "left");
 	const st = pulse(m.ft, 200);
-	g.save(); g.translate(X + 330, 390); g.scale(st, st); txt(g, S.preview ? "18" : String(m.dmg), 0, 0, T.num(44), "#ffffff", "center"); g.restore();
+	g.save(); g.translate(X + 330, 390); g.scale(st, st); txt(g, S.preview ? "?" : String(m.dmg), 0, 0, T.num(44), S.preview ? T.dim : "#ffffff", "center"); g.restore();
 	box(g, X, 440, 450, 84, T, m.done ? GOLD : null);
-	txt(g, S.preview ? "APERÇU : DÉGÂTS DU SORT" : "TOTAL DU SORT", X + 14, 458, T.txt(13), S.preview ? GOLD : T.dim, "left");
+	txt(g, "TOTAL DU SORT", X + 14, 458, T.txt(13), T.dim, "left");
 	const sc = m.done ? pulse(m.fc, 300) : 1;
 	g.save(); g.translate(X + 330, 486); g.scale(sc, sc); if (skin === "signal") glow(g, GOLD, m.done ? 18 : 4);
-	txt(g, S.preview ? "122" : String(m.cast), 0, 0, T.num(m.done ? 56 : 46), m.done || S.preview ? GOLD : "#ffffff", "center"); g.restore();
+	txt(g, S.preview ? "?" : String(m.cast), 0, 0, T.num(m.done ? 56 : 46), m.done ? GOLD : S.preview ? T.dim : "#ffffff", "center"); g.restore();
 	// The spell.
 	box(g, X, 548, 72, 72, T, GOLD);
 	g.save(); g.translate(X + 36, 584); glyph(g, "push", 22, skin === "signal" ? "#e9f3ff" : "#ecd28f", T.panel); g.restore();
