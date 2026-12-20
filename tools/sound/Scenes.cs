@@ -186,6 +186,28 @@ static class Scenes
 			}
 			s.At(14.5, e => e.Cue("warn", 1));
 		}, SkipIntro: false),
+		new("11-victory.wav", 12, s =>
+		{
+			// The last enemy falls, the victory stamp, then the gains fly to the gold.
+			var t = s.Cast(2, 4, [1, 2], turn: 2, who: "brute", kill: true);
+			s.Play(t + 0.1, "victory");
+			for (var i = 0; i < 5; i++)
+				s.Play(t + 0.8 + 0.05 * i, "gain", i);
+			s.Play(t + 0.8 + 0.05 * 4 + 0.26, "gold");
+			s.Set(t + 2.5, c => c.Room = Room.Choice);
+			s.Play(t + 2.5, "panel_in");
+		}),
+		new("12-tableau.wav", 12, s =>
+		{
+			// Twice: the board covers, the next one reveals, the figurines drop on their bases, the hero last.
+			foreach (var t in new[] { 2.0, 7.0 })
+			{
+				s.Play(t, "cover", 6);
+				s.Play(t + 0.3, "reveal", 6);
+				for (var i = 0; i < 4; i++)
+					s.Play(t + 0.62 + 0.06 * i, "figure_drop", i == 3 ? 1 : 0);
+			}
+		}),
 	];
 
 	public static void Render(Scene scene, string path)

@@ -97,7 +97,7 @@ sealed class SoundEngine
 		var rm = room.Step(target.Room, dt, 0.5);
 		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.45 * breath) * (1 - stamp) * (1 - 0.5 * curtain) * (1 + 0.15 * lift)
 			* level.Step(MusicOn ? 1 : 0, dt, 0.8);
-		var speed = 1 - 0.055 * (breathDepth >= 1 ? breath : 0);
+		var speed = (1 - 0.055 * (breathDepth >= 1 ? breath : 0)) * (1 - 0.03 * curtain);
 		if (tapeStopAt >= 0)
 		{
 			var u = t - tapeStopAt;
@@ -576,16 +576,18 @@ sealed class SoundEngine
 				break;
 			case "tiles_out":
 			case "cover":
-				// Leaving a tableau: a curtain drawn across; the music dips under it.
-				// The tiles turn in a wave over 280 ms: the swish rises across it.
-				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.2, d: 0.1, v: 0.12);
+				// Leaving a tableau: the tiles turn dark in a wave over 280 ms, a stone clack per row climbing with the
+				// wave, over a rising swish; the music sags and darkens under it like a tape slowing. n: rows (6).
+				TileWave(n > 0 ? n : 6, 0.28, true);
+				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.22, d: 0.1, v: 0.1);
 				curtainAt = Now + 0.06;
 				break;
 			case "tiles_in":
 			case "reveal":
-				// The next tableau opens: the curtain swept back and a low strum of the chord.
-				// The tiles turn back in a wave from the door to the hero over 320 ms: the strum rolls with it.
-				Noise(sfx, ft: "lowpass", f: 3000, f2: 400, a: 0.01, d: 0.3, v: 0.08);
+				// The next tableau opens: the tiles turn back in a wave from the door to the hero over 320 ms, the clacks
+				// falling, the strum rolling with the wave; the music comes back up to speed under it.
+				TileWave(n > 0 ? n : 6, 0.32, false);
+				Noise(sfx, ft: "lowpass", f: 3000, f2: 400, a: 0.01, d: 0.3, v: 0.07);
 				Strum(5, 0.04, 0.2, 0.06);
 				break;
 			case "select":
@@ -603,8 +605,36 @@ sealed class SoundEngine
 				Noise(sfx, 0.045, f: 2600, f2: 1500, q: 1.4, a: 0.003, d: 0.03, v: 0.045);
 				break;
 			case "figure_drop":
-				// A figurine set on the board as a tableau opens: its wooden knock, a little apart each time.
-				Knock("hero", 0.1 * Rnd(0.85, 1.1), 0, 0.2);
+				// A figurine drops onto its base as a tableau opens (60 ms apart): its own knock, settling with a smaller
+				// one. n = 1: the hero, last, lands heavier and the band answers with a downbeat: the fight is on.
+				var hero = n == 1;
+				Knock(hero ? "hero" : null, (hero ? 0.22 : 0.11) * Rnd(0.85, 1.1), 0, hero ? 0.8 : 0.2);
+				Knock(hero ? "hero" : null, (hero ? 0.08 : 0.04) * Rnd(0.85, 1.1), 0.05);
+				if (hero)
+				{
+					Tone(sfx, 0.01, type: "triangle", f: 98, f2: 50, d: 0.3, v: 0.35);
+					Lute(sfx, St(D2 * 2, 0), sfx.Now + 0.02, 0.22, false);
+					Lute(sfx, St(D2 * 2, 7), sfx.Now + 0.04, 0.14, false);
+				}
+				break;
+			case "victory":
+				Victory();
+				break;
+			case "gain":
+				// A token of the victory flies to the gold (50 ms apart): a coin flicked, one step up a bright D major
+				// arpeggio per token.
+				int[] major = [0, 4, 7, 12, 16, 19, 24, 28];
+				var g = St(D4 * 2, major[Math.Clamp(n, 0, major.Length - 1)]);
+				Knock("bomb", 0.05, 0, 0.3);
+				MusicBoxTone(g, 0.05, 0.005);
+				Noise(sfx, ft: "highpass", f: 5000, a: 0.002, d: 0.03, v: 0.03);
+				break;
+			case "gold":
+				// The tokens land in the purse: a pouch of coins settling and a last bell.
+				for (var k = 0; k < 5; k++)
+					Knock("bomb", 0.06 * (1 - k * 0.15), k * 0.025 * Rnd(0.8, 1.2), 0.2);
+				Noise(sfx, ft: "lowpass", f: 900, d: 0.08, v: 0.15);
+				Glock(St(D4 * 2, 12), 0.06, 0.06, 0.9);
 				break;
 			case "door":
 				// A door taken: a heavy wooden knock and the latch.
@@ -631,6 +661,45 @@ sealed class SoundEngine
 				}
 				break;
 		}
+	}
+
+	/// <summary>A wave of tiles turning: a dry stone clack per row across <paramref name="span"/> seconds, rising or falling.</summary>
+	void TileWave(int rows, double span, bool rising)
+	{
+		for (var r = 0; r < rows; r++)
+		{
+			var at = span * r / Math.Max(1, rows - 1) * 0.85;
+			var k = rising ? r : rows - 1 - r;
+			var f = 1400 * Math.Pow(2, k / 10.0) * Rnd(0.95, 1.05);
+			Tone(sfx, at, f: f, a: 0.001, d: 0.035, v: 0.05);
+			Tone(sfx, at, f: f * 1.58, a: 0.001, d: 0.02, v: 0.025);
+			Noise(sfx, at, f: 2600, q: 2, a: 0.001, d: 0.01, v: 0.06);
+		}
+	}
+
+	/// <summary>
+	/// A fight won: the music stops on a held breath, a big strum in D major (the theme's minor turned bright), the
+	/// theme's opening on bells with the flute's answer, and the music lifted wide open. About 1.2 s, rings under
+	/// the gains; a click only skips the picture, the sound needs no cut.
+	/// </summary>
+	void Victory()
+	{
+		(int[] Voicing, int Root) major = ([4, 7, 12, 16], 0);
+		Tone(sfx, type: "triangle", f: 90, f2: 45, d: 0.35, v: 0.7);
+		Tone(sfx, f: 52, f2: 40, d: 0.6, v: 0.5);
+		Noise(sfx, ft: "highpass", f: 4000, f2: 9000, a: 0.25, d: 0.5, v: 0.05);
+		Strum(6, 0.02, 0.34, 0.03, major);
+		int[] motif = [7, 12, 14, 16];
+		double[] when = [0.3, 0.45, 0.6, 0.78];
+		for (var i = 0; i < motif.Length; i++)
+			Glock(St(D4 * 2, motif[i]), 0.08, when[i], 0.9);
+		Strum(6, 0.78, 0.26, 0.04, major);
+		breathAt = Now;
+		breathDepth = 0.6;
+		stampAt = Now;
+		stampDepth = 0.6;
+		liftAt = Now + 0.5;
+		liftDepth = 1;
 	}
 
 	/// <summary>A music box's tine as an effect: a pure note with a faint upper partial.</summary>
