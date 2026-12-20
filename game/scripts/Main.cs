@@ -12,13 +12,16 @@ namespace Arena.Game;
 /// runs scripted input through the real input path (steps listed on <see cref="FightScreen.RunScript"/>);
 /// <c>--screen loot|shop|doors</c> plays the first fight out and goes to that screen (before any <c>--play</c>); <c>--trace</c>
 /// prints the fight's state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly
-/// after start) and quits. F11 toggles full screen.
+/// after start) and quits; <c>--window 1920x1200</c> sets the window's size (to check a layout at another ratio;
+/// <c>--window full</c>: full screen).
+/// F11 toggles full screen. How the canvas fills the window: <see cref="Shell.Display"/>.
 /// </summary>
 public partial class Main : Node
 {
 	public override void _Ready()
 	{
 		GD.Print($"{CoreInfo.Name} {CoreInfo.Version}");
+		AddChild(new Shell.Display());
 		var content = GameContent.Load(new GodotContent());
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
@@ -36,14 +39,24 @@ public partial class Main : Node
 			return;
 		}
 
+		// A dev option (a capture, a script, a chosen fight) plays in a 1280×720 window, or the one --window gives.
+		if (Arg(args, "--window") == "full")
+			Shell.Display.FullScreen = true;
+		else if (args.Any(DevOptions.Contains))
+			Shell.Display.Windowed(Arg(args, "--window") is { } w && w.Split('x') is [var ww, var hh] ? new Vector2I(int.Parse(ww), int.Parse(hh)) : new Vector2I(1280, 720));
 		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1 : 0;
 		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
 		screen.Setup(content, tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? []);
 		AddChild(screen);
+		Shell.Display.Changed += () => screen.Position = Shell.Display.Safe.Position;
+		screen.Position = Shell.Display.Safe.Position;
 		var play = string.Join(";", new[] { ScreenScript(Arg(args, "--screen")), Arg(args, "--play") }.Where(s => !string.IsNullOrEmpty(s)));
 		_ = Run(screen, play == "" ? null : play, Arg(args, "--shot"));
 	}
+
+	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
+	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--kit", "--trace", "--window"];
 
 	/// <summary>The steps that reach a screen after the run's first fight: <c>loot</c>, <c>shop</c> or <c>doors</c>.</summary>
 	static string? ScreenScript(string? name)
@@ -69,8 +82,9 @@ public partial class Main : Node
 		}
 		if (shot is null)
 			return;
-		await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout);
+		await ToSignal(GetTree().CreateTimer(0.6), SceneTreeTimer.SignalName.Timeout);
 		await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+		GD.Print($"display: window {DisplayServer.WindowGetSize()} canvas {Shell.Display.Size} scale {Shell.Display.Scale} safe {Shell.Display.Safe}");
 		GetViewport().GetTexture().GetImage().SavePng(shot);
 		GD.Print($"shot: {shot}");
 		GetTree().Quit();
@@ -79,10 +93,7 @@ public partial class Main : Node
 	public override void _UnhandledInput(InputEvent e)
 	{
 		if (e is InputEventKey { Pressed: true, Keycode: Key.F11 })
-		{
-			var full = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen;
-			DisplayServer.WindowSetMode(full ? DisplayServer.WindowMode.Windowed : DisplayServer.WindowMode.Fullscreen);
-		}
+			Shell.Display.FullScreen = !Shell.Display.FullScreen;
 	}
 
 	static string? Arg(string[] args, string name)
