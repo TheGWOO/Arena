@@ -16,10 +16,23 @@ namespace Arena.Game;
 /// Mouse: click a blue cell to walk; click a spell (or press 1–5) then a gold cell to cast; right click drops the
 /// spell. Space ends the turn, Z undoes a step, R restarts the fight, Tab opens the run panel. During a resolution, a
 /// click skips to its end. Between fights, 1–5 take a card, R rerolls the shop, Space skips or goes on.
+/// One screen plays one run: the shell makes a new one for each run and frees it after (<see cref="Ended"/>).
 /// </summary>
 public sealed partial class FightScreen : Node2D
 {
 	internal const int HeroId = 0;
+
+	/// <summary>How a run ended: won or lost, how far it went, its best turn.</summary>
+	public sealed record RunOutcome(bool Won, int FightsWon, int Fights, long BestTurn, int Gold, ulong Seed);
+
+	/// <summary>
+	/// The run is over and the player goes on (Space or a click after the last fight's end). Without a listener, a new
+	/// run starts in place.
+	/// </summary>
+	public event Action<RunOutcome>? Ended;
+
+	/// <summary>Escape with nothing left to cancel (no spell, no pending pick, no run panel): the shell's pause.</summary>
+	public event Action? PauseAsked;
 
 	/// <summary>The turn's meter: one total that swells through the turn's casts and resets when the next turn starts.</summary>
 	internal sealed class MeterState
@@ -57,6 +70,7 @@ public sealed partial class FightScreen : Node2D
 	Fight? dangerFight;
 	UnitView hero = null!;
 	Audio audio = null!;
+	Audio? givenAudio;
 	Control stageView = null!;
 	ShaderMaterial swirl = null!;
 	ShaderMaterial post = null!;
@@ -186,8 +200,11 @@ public sealed partial class FightScreen : Node2D
 	Vector2? pointer;
 
 	/// <summary>Sets what the screen plays; call before adding it to the tree.</summary>
-	public void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit)
+	/// <paramref name="sharedAudio"/>: the shell's audio, which outlives the run (the music plays from the menu on);
+	/// without it, the screen makes its own.
+	internal void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit, Audio? sharedAudio = null)
 	{
+		givenAudio = sharedAudio;
 		content = gameContent;
 		kit = startKit;
 		startAt = Math.Clamp(fightIndex, 0, gameContent.Run.Steps.Count - 1);
@@ -209,7 +226,12 @@ public sealed partial class FightScreen : Node2D
 		hud.GetNode<HudFx>("%Fx").Screen = this;
 		overlay = GetNode<Overlay>("Overlay");
 		overlay.Screen = this;
-		audio = GetNode<Audio>("Audio");
+		if (givenAudio is null)
+		{
+			givenAudio = new Audio { Name = "Audio" };
+			AddChild(givenAudio);
+		}
+		audio = givenAudio;
 		// The smoke behind the stage stirs for the flow's moments (a victory, the turn back to the next fight).
 		var backdrop = new Backdrop { Smoke = swirl };
 		AddChild(backdrop);
@@ -502,6 +524,10 @@ public sealed partial class FightScreen : Node2D
 			case RunStatus.Reward or RunStatus.Shop:
 				RewardOpen = true;
 				Refresh();
+				break;
+			case RunStatus.Won or RunStatus.Lost when Ended is { } ended:
+				ended(new RunOutcome(run.Status == RunStatus.Won, run.Status == RunStatus.Won ? run.FightCount : run.FightIndex,
+					run.FightCount, run.BestTurn, run.Gold, run.Seed));
 				break;
 			case RunStatus.Won or RunStatus.Lost:
 				_ = Flow.Cut(overlay.Wipe, () => NewRun(0));
@@ -998,8 +1024,10 @@ public sealed partial class FightScreen : Node2D
 					RunOpen = false;
 				else if (Pending is not null)
 					CancelReplace();
-				else
+				else if (Selected is not null)
 					Select(null);
+				else
+					PauseAsked?.Invoke();
 				break;
 			case Key.Z or Key.Backspace:
 				Undo();
@@ -1684,7 +1712,8 @@ public sealed partial class FightScreen : Node2D
 	/// Runs scripted steps through the same input path as the player, each step after the previous one's playback:
 	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
-	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end) and <c>shot:file.png</c>.
+	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>pack</c> (open
+	/// the shop's pack) and <c>shot:file.png</c>.
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -1726,6 +1755,12 @@ public sealed partial class FightScreen : Node2D
 					break;
 				case "auto":
 					await AutoFight();
+					break;
+				case "pack":
+					if (run.CanOpenPack)
+						Choose(run.Cards.Count);
+					else
+						GD.PrintErr("pack: no pack to open here");
 					break;
 				case "idle":
 					await Frames(3);

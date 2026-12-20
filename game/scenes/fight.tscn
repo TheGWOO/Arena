@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/FightScreen.cs" id="1_fight"]
 [ext_resource type="Shader" path="res://shaders/swirl.gdshader" id="2_swirl"]
@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="7_hud"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="8_post"]
 [ext_resource type="PackedScene" path="res://scenes/ui/overlay.tscn" id="9_overlay"]
-[ext_resource type="Script" path="res://scripts/View/Audio.cs" id="10_audio"]
 
 [sub_resource type="ShaderMaterial" id="swirl"]
 shader = ExtResource("2_swirl")
@@ -70,6 +69,3 @@ offset_bottom = 360.0
 mouse_filter = 2
 
 [node name="Overlay" parent="." instance=ExtResource("9_overlay")]
-
-[node name="Audio" type="Node" parent="."]
-script = ExtResource("10_audio")
