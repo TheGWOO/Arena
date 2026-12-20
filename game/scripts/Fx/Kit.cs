@@ -221,10 +221,10 @@ public static class Kit
 
 	/// <summary>
 	/// The victory's word: it falls from big and lands squashed at <see cref="VictoryLandMs"/> (the cue), settles, a foil
-	/// glint sweeps it when the music opens (<paramref name="openMs"/>, by default <see cref="VictoryFoilMs"/>), and it lies down at <paramref name="endMs"/>. A Label, or a control
+	/// glint sweeps it at <paramref name="openMs"/> if given (else call <see cref="Foil"/> once the music's opening is known), and it lies down at <paramref name="endMs"/>. A Label, or a control
 	/// holding one: the foil goes on the first.
 	/// </summary>
-	public static void Victory(Tween t, Control word, int endMs, int openMs = VictoryFoilMs)
+	public static void Victory(Tween t, Control word, int endMs, int? openMs = null)
 	{
 		word.PivotOffset = word.Size / 2;
 		var rest = word.Modulate;
@@ -234,19 +234,28 @@ public static class Kit
 		t.TweenProperty(word, "scale", new Vector2(0.94f, 1.06f), land).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
 		t.TweenProperty(word, "modulate", rest, land * 0.6);
 		t.TweenProperty(word, "scale", Vector2.One, 0.13).SetDelay(land).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-		var label = word as Label ?? word.FindChildren("*", nameof(Label), true, false).OfType<Label>().FirstOrDefault();
-		if (label != null)
-		{
-			var foil = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/foil.gdshader") };
-			foil.SetShaderParameter("width", label.Size.X);
-			foil.SetShaderParameter("sweep", -0.3f);
-			label.Material = foil;
-			t.TweenMethod(Callable.From((float k) => foil.SetShaderParameter("sweep", k)), -0.3f, 1.3f, 0.38)
-				.SetDelay(openMs / 1000.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-		}
+		if (openMs is { } open)
+			Foil(t, word, open);
 		var end = endMs / 1000.0;
 		t.TweenProperty(word, "scale", new Vector2(1.06f, 0.04f), LeaveTime).SetDelay(end).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
 		t.TweenProperty(word, "modulate:a", 0f, LeaveTime).SetDelay(end);
+	}
+
+	/// <summary>
+	/// The foil glint sweeps the victory's word, <paramref name="delayMs"/> after this call: call it when the music's
+	/// opening is known (with <see cref="Bob"/>). A Label, or a control holding one.
+	/// </summary>
+	public static void Foil(Tween t, Control word, int delayMs = 0)
+	{
+		var label = word as Label ?? word.FindChildren("*", nameof(Label), true, false).OfType<Label>().FirstOrDefault();
+		if (label == null)
+			return;
+		var foil = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/foil.gdshader") };
+		foil.SetShaderParameter("width", label.Size.X);
+		foil.SetShaderParameter("sweep", -0.3f);
+		label.Material = foil;
+		t.TweenMethod(Callable.From((float k) => foil.SetShaderParameter("sweep", k)), -0.3f, 1.3f, 0.38)
+			.SetDelay(delayMs / 1000.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
 	}
 
 	/// <summary>When the victory's word lies down, given how many gains fly: once the last has reached the purse.</summary>
