@@ -47,11 +47,26 @@ damage); *Pas de l'ombre* (teleport onto the last defeated target's cell); *Cur�
 The arena shrinks every turn; the target teleports when hit; the boss steals a spell from the hand each turn; only hits
 from behind count.
 
+## Classes lean, they do not split the game (the owner's view, 2026-12-20)
+
+Not yet a formal vision decision, but the direction the owner wants. In Isaac, Balatro or Slay the Spire the starting
+characters are not distinct archetypes that change everything: they may have a few unique elements, but the core is
+modifiers open to all, and a character's nature favours some play styles. « On joue dans le même jeu avec chaque
+personnage »; some things are only more interesting or easier. Example: Isaac's Magdalene, more health and slow, makes a
+perfect tank, so a red-hearts run tempts more, without being closed to the others. Starting characters also help expose
+the game's features and possible styles. The risk he sees in very distinct classes: each one becomes a different game
+and breeds confusion.
+
+What it implies, for later proposals: one shared pool of spells, relics and mechanics; a class is a starting deck, a
+few stats (AP, MP, hearts) and one passive that tilts toward a style; mechanics like glyphs, summons or delayed spells
+are modifiers anyone can find, not a class's private game.
+
 ## Class identities (2026-12-20)
 
-Bretteur: pushes and impacts. Archer: lines, damage growing with distance. Géomancien: glyphs laid on cells that
-trigger later (when a target steps on them, at turn end). Invocateur: allied pawns that strike with you (watch the pace:
-more units, longer turns). Horloger: replays or delays spells (a spell cast « next turn » for a bonus).
+Superseded in spirit by the owner's view above: read these as leanings, not separate games. Bretteur: pushes and
+impacts. Archer: lines, damage growing with distance. Géomancien: glyphs laid on cells that trigger later (when a target
+steps on them, at turn end). Invocateur: allied pawns that strike with you (watch the pace: more units, longer turns).
+Horloger: replays or delays spells (a spell cast « next turn » for a bonus).
 
 ## A seeded daily run (2026-12-20)
 
