@@ -22,6 +22,7 @@ sealed partial class OfferCard : Button
 	Label priceValue = null!;
 	Panel back = null!;
 	SpellPlate plate = null!;
+	RelicPlate medal = null!;
 	StyleBox rest = null!, lit = null!;
 
 	/// <summary>Its place among what is on screen, as the screen's choices count it (key 1 is 0).</summary>
@@ -53,6 +54,8 @@ sealed partial class OfferCard : Button
 		MoveChild(back, 0);
 		plate = new SpellPlate { Visible = false };
 		AddChild(plate);
+		medal = new RelicPlate { Visible = false, MouseFilter = MouseFilterEnum.Ignore };
+		AddChild(medal);
 		MouseEntered += () => back.AddThemeStyleboxOverride("panel", Disabled ? rest : lit);
 		MouseExited += () => back.AddThemeStyleboxOverride("panel", rest);
 		price = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
@@ -68,15 +71,12 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"offer{index}");
 		Key(index, offer.Price, affordable);
-		var zone = Ui.ZoneColour(offer.Zones.FirstOrDefault() ?? "");
 		if (offer.Spell is { } spell)
 		{
 			Plate(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus);
 			return;
 		}
-		// A relic's sentence is in its tooltip only.
-		Look(Ui.RelicIcon(offer.Relic!), offer.Relic!.Rare ? Ui.Gold : Ui.Violet, zone);
-		Line("");
+		Medal().Setup(offer.Relic!);
 	}
 
 	/// <summary>The shop's pack: a few offers of one kind or one archetype, to pick one from.</summary>
@@ -84,8 +84,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", "pack");
 		Key(index, pack.Price, affordable);
-		Look(pack.Kind == "relic" ? "gem" : "sword", Ui.Gold, pack.Zone != "" ? Ui.ZoneColour(pack.Zone) : Ui.Gold);
-		Line($"1 parmi {pack.Size}");
+		Medal().SetupPack(pack);
 	}
 
 	/// <summary>The shop's pact: a sacrifice for a gain, never forced.</summary>
@@ -93,10 +92,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", "pact");
 		Key(index, 0, possible);
-		Look("drop", Ui.Red, Ui.Red);
-		var paid = pact.Hp > 0 ? $"-{pact.Hp} PV" : pact.MaxHp > 0 ? $"-{pact.MaxHp} PV max" : $"+{pact.EnemyHp} % PV ennemis";
-		var gain = pact.Gain switch { "relic" => "relique", "upgrade" => "amélioration", _ => $"+{pact.Gold} or" };
-		Line($"{paid} → {gain}");
+		Medal().SetupPact(pact);
 	}
 
 	/// <summary>A spell of the bar, offered to be replaced by the pending pick.</summary>
@@ -105,6 +101,15 @@ sealed partial class OfferCard : Button
 		SetMeta("tip", $"spell{index}");
 		Key(index, 0, true);
 		Plate(spell, null, rangeBonus);
+	}
+
+	/// <summary>The card is a relic's plate (or the pact's, or the pack's): its medallion and its code.</summary>
+	RelicPlate Medal()
+	{
+		foreach (var part in new Control[] { back, stripe, iconBox, baseBox, cost, extra, text })
+			part.Visible = false;
+		medal.Visible = true;
+		return medal;
 	}
 
 	/// <summary>The card is a spell's sheet.</summary>
@@ -121,8 +126,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"relic{index}");
 		Key(index, 0, true);
-		Look(Ui.RelicIcon(relic), Ui.Red, Ui.Red);
-		Line("");
+		Medal().Setup(relic);
 	}
 
 	/// <summary>A door to the next fight: who waits behind it, what winning gives (its icon), extra enemy HP in red.</summary>
