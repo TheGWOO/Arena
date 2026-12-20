@@ -2,8 +2,9 @@
 
 > Status: **draft** (2026-12-20). The owner chose the concept and its pillars; everything else here is a proposal.
 > Each section says which. Mechanics not yet agreed belong in [ideas.md](ideas.md) or in a design doc's open questions.
-> **Under review:** [design/foundations.md](design/foundations.md) proposes new foundations after the first playtest
-> (finite fights, no score threshold, characters instead of classes). Until the owner decides, this page is unchanged.
+> **Superseded in part:** after the first playtest, [design/foundations.md](design/foundations.md) holds the working
+> basis for the next prototypes (finite fights, no score threshold, a minimal core with modifier layers, characters
+> instead of classes). This page will be rewritten from it once the prototypes have confirmed it.
 
 ## Decided by the owner (2026-12-20)
 
