@@ -291,12 +291,23 @@ public static class Kit
 	public static void Hover(Tween t, Control card, bool on)
 	{
 		if (!card.HasMeta("fx_rest"))
+		{
 			card.SetMeta("fx_rest", card.Position);
+			card.SetMeta("fx_tint", card.Modulate);
+		}
 		var rest = card.GetMeta("fx_rest").AsVector2();
+		var tint = card.GetMeta("fx_tint").AsColor();
 		t.TweenProperty(card, "position", rest + new Vector2(0, on ? -Lift : 0), HoverTime).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-		t.TweenProperty(card, "self_modulate", on ? new Color(1.12f, 1.1f, 1.05f) : Colors.White, HoverTime);
+		// modulate, so the plate drawn as the card's child brightens too; over the card's own tint (a dimmed card stays dim)
+		t.TweenProperty(card, "modulate", on ? tint * new Color(1.12f, 1.1f, 1.05f) : tint, HoverTime);
 		if (!on)
-			t.Chain().TweenCallback(Callable.From(() => card.RemoveMeta("fx_rest")));
+		{
+			t.Chain().TweenCallback(Callable.From(() =>
+			{
+				card.RemoveMeta("fx_rest");
+				card.RemoveMeta("fx_tint");
+			}));
+		}
 	}
 
 	/// <summary>
