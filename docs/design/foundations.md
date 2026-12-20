@@ -1,6 +1,6 @@
 # Foundations (proposal)
 
-> Status: **proposal, under discussion** (2026-12-20; revised the same day after the owner's first answers). Claude's synthesis of the eight reference studies in [research/](../research/),
+> Status: **proposal, under discussion** (2026-12-20; revised twice the same day after the owner's answers). Claude's synthesis of the eight reference studies in [research/](../research/),
 > derived from the owner's core intentions. **Nothing here is decided until the owner agrees.** Each recommendation is
 > labelled *proposed*; agreed points move to the [decision log](#decision-log) at the end and are marked **decided**
 > where they appear. The current [vision](../vision.md), [round design](arena-round.md) and first prototype were read as
@@ -121,7 +121,7 @@ From the current [vision](../vision.md), [round design](arena-round.md) and firs
 | Five classes (Bretteur, Archer, Géomancien, Invocateur, Horloger) | **Change** to *characters* with leanings | Owner's intention 4. Glyphs, summons and delayed spells become shared modifiers, not a character's private game. |
 | Dummies (*Mannequins*) | **Keep as puzzle pieces** | Inert anvils and line-fillers next to real threats. |
 | Brute (steps, strikes adjacent) | **Keep** as the first ordinary enemy | One quirk, readable. |
-| Relics: 5 ordered slots, sell, triggers on events | **Keep** | Balatro §3. |
+| Relics: 5 ordered slots, sell, triggers on events | **Keep, without the order** | Balatro §3 for the slots and selling; the order becomes canonical ([3.4](#34-how-modifiers-insert-stack-and-combine)). |
 | Stages of 2 fights + a boss; bosses that change one rule | **Keep**, with a choice of the second fight | Balatro §1, Dofus §4, StS §1. |
 | Shop after every round | **Keep, short** | Balatro's rhythm; must stay a 20–40 second stop. |
 | Score tally screen | **Change** to a one-line toast (turns vs par, gold) | Less to read between fights. |
@@ -214,7 +214,107 @@ are open to every character; a character only leans toward one or two ([5.5](#55
 Seven archetypes are enough for the first full version. The first prototype needs two (Bowling and Backstab, the
 Bretteur's natural ones) to check that the layers combine.
 
-### 3.4 The hook
+### 3.4 How modifiers insert, stack and combine
+
+*Proposed.* The owner's question (2026-12-20): where each modifier plugs in, how modifiers stack and how they combine,
+so that the levers are ranked by type and by layer. The answer is one fixed **resolution order** for a cast, a few
+**stacking rules**, and a short list of **modifier types** that say how a modifier is held.
+
+#### The resolution order of a cast
+
+Every cast resolves through the same steps. Each layer plugs into one step, so a modifier's text says where it acts and
+the player can predict it.
+
+| Step | What happens | Layers that act here |
+|------|--------------|----------------------|
+| 0. State | What the hero has and what the board counts, before anything is cast. | L7 body (AP, MP, HP, slots); L5 board rules (what counts as a wall, a line, a cell's effect) |
+| 1. Shape | The spell's pattern, range and push decide the cells and the enemies hit. | L3 spells (range, pattern, push, variants) |
+| 2. Figures | For each enemy hit, in order from the hero outward, the game recognises the figures the hit forms. Several can hold at once (from behind *and* in a line). | L2 figures (their definitions, relaxed or extended; their levels); L5 (a unit counted as a wall makes *into a wall* possible) |
+| 3. Numbers | Base, then Mult, then ×Mult (see the canonical order below). Damage is dealt. | Core figures; L2 levels; L1 numbers |
+| 4. Push | The push resolves after the damage; a push stopped by something makes an **impact hit**, which goes through steps 2 and 3 itself. | L3 (push values); L5 (what stops a push) |
+| 5. Path | What the hit does after landing: pierce, carry overkill, explode, chain an impact. Each creates **echo hits**, which go through steps 2 to 4. | L4 the hit's path |
+| 6. Events | Once the whole cast has resolved: kills, pushes, damage taken, in that order. | L6 events and tempo |
+| 7. Economy | At the end of the fight: gold, par, kills that pay. | L8 economy |
+
+The preview before a cast shows the result of all these steps, echo hits included; the animation on screen follows the
+same order and can be fast-forwarded.
+
+#### Stacking rules
+
+1. **The canonical order inside a hit:** all +Base, then all +Mult, then all ×Mult. Additions sum; multipliers
+   multiply. The order of the relics therefore never matters, and the player never has to arrange them. *Alternative:*
+   Balatro's left-to-right relic row, where ordering is a skill (+Mult before ×Mult). It adds depth for experts and
+   fiddling for everyone; it is also the most Balatro-specific mechanic, and the owner does not want a copy.
+2. **Same numbers add up:** two "+2 Mult from behind" give +4. A figure's levels add linearly.
+3. **A figure counts once per hit,** however many rules make it true ("the side counts as the back" and "the front
+   counts as the back" never give the bonus twice).
+4. **One generation of echoes:** an echo hit (created by L4) goes through figures, numbers and pushes, but **never
+   triggers an L4 modifier again**. Impacts made by the core's push are not echoes. This keeps every cast finite and
+   readable, however many path modifiers a build stacks.
+5. **Events do not feed themselves:** an L6 effect can give AP, MP or a hit, but an event never re-fires the same event
+   in the same cast (no infinite loops; a refunded AP is spent on the *next* cast).
+6. **Who wins a conflict:** the core's default, then the player's modifiers over it, then **the boss sentence over
+   everything**. "From behind does not count" beats "the side counts as the back".
+7. **No caps on numbers** (the explosion is the fun, Balatro §2); the caps are on counts: slots, one generation of
+   echoes, one boss sentence.
+
+#### Modifier types: how a modifier is held
+
+The layers say *where* a modifier acts; the types say *how the player holds it*, and so how many can coexist.
+
+| Type | What it is | Layers it may touch | Limit | Lasts |
+|------|------------|---------------------|-------|-------|
+| **Relic** | A passive rule, one line of text | L1, L2 (rules), L4, L5, L6, L7, L8 | 5 slots | The run |
+| **Figure level** | +1 level to one figure | L2 (numbers) | None; bought | The run |
+| **Spell or variant** | A spell in the bar, or one of two variants of one | L3 | 5 bar slots | The run |
+| **Character trait** | The character's leaning | Any one layer | One | The run |
+| **Boss sentence** | The boss's rule, against the player | Any one layer | One per boss | The fight |
+| **Consumable** (later) | A one-shot effect | Any layer | 2 slots | One fight or one turn |
+
+A modifier's lifetime is shown on it: **run**, **fight** or **turn** ("this turn, your pushes go 1 further").
+
+#### How layers combine into a build
+
+A build is strong when its layers **feed each other along the resolution order**: L5 and L2 create more figures, L3
+delivers them, L2 levels and L1 make each figure worth more, L4 spreads the hit, L6 refunds the AP to do it again.
+Content rule (*proposed*): each archetype gets modifiers in **at least three steps**, and unconditional modifiers
+("+2 Mult", no condition) stay rare and weak: they are glue, not a direction.
+
+A worked example (Bowling; numbers are illustrations). A push spell (Base 2, push 2) strikes a brute standing one cell
+from a mannequin:
+
+| Step | Modifier | Result |
+|------|----------|--------|
+| 1 | L3 variant "push 3" | The brute is stopped after 1 cell: 2 cells not travelled. |
+| 3 | (the spell's own hit) | 2 × 1 = **2** to the brute. |
+| 4 | Core impact: Base 4 per cell not travelled | Impact Base 8, to the brute *and* the mannequin. |
+| 3 | L2 "into a wall" level 2 (+2 Mult); L1 relic "+4 Base on impacts"; L1 relic "×2 on impacts" | (8 + 4) × ((1 + 2) × 2) = **72** to each. |
+| 5 | L4 relic "impacts chain: the unit hit moves 1 further" | The mannequin, against a wall, cannot move: an echo impact, (4 + 4) × 6 = **48**. It does not chain again. |
+| 6 | L6 relic "+1 AP when an impact kills" | The brute dies: +1 AP for the next cast. |
+
+One cast, three modifiers that each read in a line, and the board did the multiplying.
+
+#### What keeps it from being a Balatro clone
+
+- The multiplier comes from **space**, not from the rank of a hand; the same build reads differently on every tableau.
+- **Order is canonical**, not a row to arrange (rule 1).
+- **Echo hits travel across the board** (L4) and the **board's own rules change** (L5): Balatro has no space for them.
+- A fight lasts **several turns**: modifiers can live for a turn or a fight, and tempo across turns is a lever (L6).
+- The hero has **health at stake**: risk and trade-off modifiers (L7) have a real price.
+
+#### Other levers to explore
+
+Candidate layers or types not in the list yet, to try once the eight are playing (*ideas, not proposals*):
+
+- **Enemies as a layer:** states the hero puts on enemies ("marked: the next hit on it gets +3 Mult"; "exposed: all its
+  sides count as its back"). It would make enemies the place where combos are stored.
+- **Time:** effects that wait or charge ("a spell not cast this turn gains +2 Base next turn"; a strike that lands at
+  the start of the next turn). The old *Horloger*'s idea as a layer.
+- **Allies:** a pawn or totem that strikes or serves as a wall. Pace risk: more units, longer turns.
+- **Curses with an upside:** negative modifiers taken for power or gold, as a risk dial.
+- **The route:** modifiers on the run itself (see the boss earlier, a third door, a free reroll).
+
+### 3.5 The hook
 
 What Arena has that none of its references has, now stated at the right level.
 
@@ -351,7 +451,7 @@ report HP lost per tableau as well as turns.
 - **Base** comes from the spell or from the impact rule (Base per cell not travelled).
 - **Mult** starts at 1; the core's figures add to it: **from behind**, **in a line** (per other unit hit by the same
   cast); **into a wall** makes its own impact hit. Modifiers then act on the layers of [3.2](#32-the-modifier-layers),
-  in the order of the relic row (Balatro §2).
+  in the canonical order of [3.4](#34-how-modifiers-insert-stack-and-combine): +Base, then +Mult, then ×Mult.
 - **The breakdown pops on every hit** and shows which relic added what, in order. The preview before a cast shows the
   result (D7).
 - **Enemy HP is a big number that grows by stage** like Balatro's ante table, while the hero's numbers grow faster
@@ -457,7 +557,7 @@ modifiers; summons are deferred (more units, longer turns).
 **Recommended.**
 
 - The modifiers are organised by **layer** ([3.2](#32-the-modifier-layers)); what follows is how the player gets them.
-- **Relics** are the engine: **5 ordered slots**, sell at half price (Balatro §3). A relic acts on one layer (L1, L2,
+- **Relics** are the engine: **5 slots** (their order does not matter, [3.4](#34-how-modifiers-insert-stack-and-combine)), sell at half price (Balatro §3). A relic acts on one layer (L1, L2,
   L4, L5, L6, L7 or L8). Trade-off relics (Wakfu §1, DD §3) carry a flaw with an upside (Mewgenics §3).
 - **Figure levels** (L2) are bought like Balatro's planets: one figure gains +1 Mult per level for the run. The
   cheapest lever to make, and the clearest way to commit to an archetype.
@@ -519,29 +619,26 @@ What in this proposal threatens "plays at once, stays fast", from most to least 
 
 ## 7. Open questions for the owner, ranked
 
-Ranked by how much they block the next prototype. Each has Claude's recommendation. Settled: **Q1, no drawn hand**
-(owner, 2026-12-20).
+Ranked by how much they block the next prototype. Each has Claude's recommendation. Settled on 2026-12-20: no drawn
+hand; the core of [3.1](#31-the-core) and the layers of [3.2](#32-the-modifier-layers) as the working basis for the
+first prototypes, which also makes Base × Mult the damage, with no separate score (see the [decision log](#decision-log)).
 
-1. **Q2. The core: "move, then strike; Base × Mult, with Mult from three placement figures (from behind, into a wall,
-   in a line); clear the board"?** *Recommendation: yes, the figures as Arena's poker hands; the prototype checks
-   whether two figures are enough.* Blocks: everything.
-2. **Q3. The pressure: carried health (~10 HP), escalation from turn 4, par paid in gold?** *Recommendation: all three,
+1. **Q1. The stacking rules of [3.4](#34-how-modifiers-insert-stack-and-combine):** the canonical order (+Base, +Mult,
+   ×Mult, so the relics' order never matters), one generation of echo hits, the boss sentence over everything?
+   *Recommendation: yes; Balatro's arranged row stays an alternative if the build feels too flat.* Blocks: how the
+   first modifiers are coded.
+2. **Q2. The pressure: carried health (~10 HP), escalation from turn 4, par paid in gold?** *Recommendation: all three,
    with the turn-8 backstop only if needed.* Blocks: whether fights stay short without a limit.
-3. **Q4. The layers and archetypes of [3.2](#32-the-modifier-layers) and [3.3](#33-the-archetypes-the-layers-open):
-   the right split?** *Recommendation: adopt the eight layers as the content vocabulary; start with Bowling and
-   Backstab.* Blocks: the first modifiers.
-4. **Q5. Base × Mult as damage, with no separate score?** *Recommendation: yes; overkill gets a use only through a
-   layer.* Blocks: the enemy HP scale.
-5. **Q6. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
+3. **Q3. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
    bar feels flat.* Blocks: the kit.
-6. **Q7. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
+4. **Q4. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
    *Recommendation: yes to all three.* Blocks: the enemy vocabulary.
-7. **Q8. The run: stages of three tableaux with a choice of door for the second, a shop after each fight, three
+5. **Q5. The run: stages of three tableaux with a choice of door for the second, a shop after each fight, three
    stages?** *Recommendation: yes; length to measure in play.* Blocks: the run prototype, not the fight one.
-8. **Q9. Characters: stat shape, starting kit with a signature spell, one trait on a layer, weighted offers; classes
+6. **Q6. Characters: stat shape, starting kit with a signature spell, one trait on a layer, weighted offers; classes
    renamed characters?** *Recommendation: yes; one character in the next prototype.* Blocks little for now.
-9. **Later, not blocking:** optional challenges from the first stage or later; health as a price; unlocks as
-   onboarding; interest; one undo per fight beyond move undo; the final name.
+7. **Later, not blocking:** the other levers of 3.4 (enemies as a layer, time, allies, curses, the route); three
+   figures or two; optional challenges; health as a price; unlocks as onboarding; interest; the final name.
 
 Once the owner decides, the agreed points go to the [decision log](#decision-log), the vision's pillars are rewritten
 from section 4, and [arena-round.md](arena-round.md) is superseded by a fight design doc.
@@ -590,4 +687,5 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 | Date | Decision | Section |
 |------|----------|---------|
 | 2026-12-20 | **No drawn hand:** the hero's spells are a fixed kit. | [5.4](#54-the-heros-kit-spells), D2 |
-| 2026-12-20 | **The core stays minimal and the depth lives in modifier layers**, as in Balatro and Isaac. Penetration, rewritten geometry and similar levers are layers, not the core. (The owner's framing; the exact core and layers in section 3 remain proposals.) | [3](#3-the-core-and-the-layers) |
+| 2026-12-20 | **The core stays minimal and the depth lives in modifier layers**, as in Balatro and Isaac. Penetration, rewritten geometry and similar levers are layers, not the core. | [3](#3-the-core-and-the-layers) |
+| 2026-12-20 | **The core of 3.1 and the eight layers of 3.2 are the working basis for the first prototypes** ("pour les premiers prototypes, on peut partir là-dessus"). Base × Mult is the damage, with no separate score. Two caveats from the owner: Arena must not become a copy of Balatro's workings, and other levers may come. The archetypes, the hook and 3.4 remain proposals. | [3.1](#31-the-core), [3.2](#32-the-modifier-layers) |
