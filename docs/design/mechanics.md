@@ -92,6 +92,13 @@ in range to hit means being in range to be hit.
 | **Melee** (brute) | 2 steps | adjacent | Distance, rocks in the way, pushing it away, killing it. |
 | **Slinger** | 1 step | range 2–4, needs line of sight | Break the line of sight, or stand **adjacent** (inside its min range). |
 | **Guard** | 1 step | adjacent | Hits from its front deal nothing: get behind it, or use collisions and explosions. |
+| **Dog** | 3 steps | adjacent | Fast and frail: kill it first, or wall it off. |
+| **Crossbowman** | 1 step | range 3–5, needs line of sight | Close in: its minimum range is long. |
+| **Powder-carrier** | 2 steps | adjacent | Explodes when it dies: kill it among its friends, never next to you. |
+
+*Prototype default, after the first run's playtest.* An enemy that can't strike walks the real path around rocks and
+objects toward a cell it could strike from (it used to stall behind them), and it stays out of a bomb's blast when it
+can. Objects (barrels, bombs) no longer block line of sight; rocks and units still do.
 
 ## 4. Modifiers
 
@@ -204,15 +211,24 @@ and do Choc, Ombre and Terrain feel different by the boss?**
 - **The Bretteur:** 60 PV, 6 PA, 3 PM. **Frappe** (2 PA, twice a turn, Base 12, melee) and **Javelot** (3 PA, range
   2–4, line of sight, Base 14).
 - **A run:** 6 fights, then the boss. Enemies get tougher at each fight; PV carry over, +10 after each fight won.
-- **After each fight:** pick 1 of 3 (spells after fights 1, 3 and 5; relics after 2, 4 and 6), or **rest** (+20 PV).
+- **Doors:** from the second fight on, you pick the next fight between two doors. Each door shows its enemies and its
+  reward: a spell, a relic or an upgrade.
+- **After each fight:** pick 1 of 3 of the door's kind, **reroll** them for 4 PV, or **rest** (+20 PV). An **upgrade**
+  improves a spell you hold: +Base, −1 PA, one more use a turn, +1 range or +1 push.
+- **Bombs** have a fuse: left alone, a bomb explodes at the end of the enemy phase, so there's no stacking them over
+  several turns. The blast's 3×3 shows when aiming a bomb or hovering an explosive.
 - **The boss, *le Colosse*:** a big guard with a slinger escort. Its front is immune: get behind it (Ombre), or hurt it
   with collisions or explosions (Choc, Terrain).
 - **Win:** the boss falls. **Loss:** 0 PV; the next run starts with a new seed.
 - **How it reads:** red cells are where ending the turn costs PV (only the cells you can reach), with the number on
   your cell and the hovered one; hovering an enemy shows its reach; the queue's damage turns red for the enemies that
   would hit you where you stand. Spells and relics show as icons; names and text live in tooltips and on the offers.
-- **The bot** (`TableauTests`, 3 seeds per direction) reaches the boss in most runs and wins about one in six: a floor,
-  since it plays pushes and setups poorly.
+  Hovering a spell shows its targets and its PA cost on the pips; hovering a cell in reach shows the walk and its PM.
+  A bar under the cast's total holds the enemies' remaining PV: the total drains it, and an empty bar wins the fight.
+- **Keywords:** every tooltip ends with the keywords it uses (*Dos*, *Chaîne*, *Collision*, *Explosion*, *Mèche*,
+  *Vue*, *Garde*…), each with its one-line rule. The word "figure" is gone from the screen.
+- **The bot** (`TableauTests`, 3 seeds per direction) reaches the boss in every run and wins about two in five: a
+  floor, since it plays pushes and setups poorly.
 
 ## 8. Open questions (the owner's)
 

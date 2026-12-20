@@ -34,5 +34,9 @@ prototype default and may change with it.
 | Object *(proposed)* | objet | A unit that doesn't act and doesn't count for victory: the barrel, the bomb. |
 | Rune *(proposed)* | rune | A mark on a cell that strikes the first enemy entering it, then vanishes. |
 | Zone *(proposed)* | zone | A direction of build (Force, Choc, Ombre, Terrain, Sang): a tag on spells and relics, not a box. |
-| Offer *(proposed)* | récompense | After a fight won: 1 of 3 spells or relics, or rest. |
+| Offer *(proposed)* | récompense | After a fight won: 1 of 3 spells, relics or upgrades, a reroll for PV, or rest. |
+| Door *(proposed)* | porte | One of the fights offered for the next step of a run, with its enemies and its reward. |
+| Upgrade *(proposed)* | amélioration | A reward that improves a spell held: +Base, −1 PA, +1 use, +1 range or +1 push. |
+| Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the enemy phase. |
+| Keyword *(proposed)* | mot-clé | A word naming a rule, explained under any tooltip that uses it. |
 | Class | classe | The run's hero type: starting deck and passive (Bretteur, Archer, Géomancien, Invocateur, Horloger). |
