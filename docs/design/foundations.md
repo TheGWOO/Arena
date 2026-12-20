@@ -1,11 +1,11 @@
-# Foundations (proposal)
+# Foundations
 
-> Status: **proposal, under discussion** (2026-12-20; revised twice the same day after the owner's answers). Claude's synthesis of the eight reference studies in [research/](../research/),
-> derived from the owner's core intentions. **Nothing here is decided until the owner agrees.** Each recommendation is
-> labelled *proposed*; agreed points move to the [decision log](#decision-log) at the end and are marked **decided**
-> where they appear. The current [vision](../vision.md), [round design](arena-round.md) and first prototype were read as
-> context, not as constraints: [section 2](#2-what-to-keep-change-or-drop) says what this proposal keeps from them and
-> what it drops.
+> Status: **working basis for the first prototypes** (2026-12-20). Claude's synthesis of the eight reference studies in
+> [research/](../research/), derived from the owner's core intentions, then revised with the owner the same day. The
+> owner validated its direction as the basis for the first prototypes and delegated the details to Claude: the
+> [decision log](#decision-log) says which points the owner decided and which were delegated. Every number remains a
+> **prototype default**, to change with play. The vision, [round design](arena-round.md) and first prototype were read
+> as context, not constraints: [section 2](#2-what-to-keep-change-or-drop) says what is kept and what is dropped.
 
 ## How to read this
 
@@ -15,7 +15,8 @@
 4. [The core and the layers](#3-the-core-and-the-layers): the minimal game, the modifier layers, the archetypes they
    open, and the hook. Then [the pillars](#4-the-pillars).
 5. [The systems](#5-the-systems): for each, a recommended direction, alternatives, trade-offs and speed risks.
-6. [Open questions](#7-open-questions-for-the-owner-ranked) and [the next prototype](#8-the-next-prototype).
+6. [The coherence check and what is still open](#7-coherence-check-and-what-remains-open), then [the candidate
+   prototypes](#8-candidate-prototypes).
 
 Study files are cited by name: [Balatro](../research/balatro.md), [Dofus](../research/dofus.md),
 [Wakfu](../research/wakfu.md), [Isaac](../research/isaac.md), [Into the Breach](../research/into-the-breach.md) (ItB),
@@ -388,6 +389,11 @@ threatens **speed**. Numbers are *prototype defaults*.
 - **Enemies are ammunition:** pushes deal impact by cells not travelled to the pushed unit and to what it hits;
   enemy attacks hurt whatever stands in their cells, enemies included; a pushed enemy keeps its intent's shape but
   from its new cell (ItB §2), so redirecting an attack is a plan, not luck.
+- **Crossfire bridges the two scales** (Claude's call, [7.1](#71-coherence-check)): an enemy caught in another enemy's
+  attack or in a blast takes a **crossfire hit** whose Base is **a quarter of its own max HP** (a tenth for a boss),
+  Mult 1, then the layers. Enemy attacks are printed on the hero's scale (tens), enemy HP on the offence's scale
+  (hundreds and up); a share of the victim's HP keeps redirection worth it against titans. The hero always takes the
+  printed number.
 - **Enemy vocabulary** (closed, *prototype defaults*, names are working names): each type has one attack shape and at
   most one quirk.
 
@@ -422,14 +428,14 @@ follows is Claude's call, as **prototype defaults** to be judged in play. **Thre
 1. **Carried health** (C2). The hero has about **60 HP** for the run; enemy hits deal 5 to 15 in the first stage,
    printed in the intent ([the number scale](#the-number-scale)). Healing is never free: it is bought in the shop,
    competing with power, or comes as a known amount after a boss. A fight that dragged has cost HP the next fights need.
-2. **Visible escalation** (C3). From **turn 4**, every enemy hit is multiplied: **×1.5 on turn 4, ×2 on turn 5**, and so
-   on (+50% per turn beyond the third), shown as one multiplier on the turn tracker and reflected in each intent. One
-   counter for the whole board, in the game's own ×Mult grammar.
-3. **Par pays** (C3). Each tableau shows a **par**, in turns (for example *par 3*), measured by the bot. Finishing at
-   or under par pays bonus gold, more per turn under par. Over par costs nothing more than the escalation already does.
-   Golf's word teaches itself.
+2. **Par** (C3). Each tableau shows a **par**, in turns (for example *par 3*), set by the bot. Finishing at or under
+   par pays bonus gold, more per turn under par. Golf's word teaches itself.
+3. **Escalation past par** (C3). From the turn after par, every enemy hit is multiplied: **×1.5, then ×2, then ×2.5**
+   (+50% per turn past par), shown as one multiplier on the turn tracker and reflected in each intent. One number, par,
+   drives both the reward and the clock (Claude's simplification, [7.1](#71-coherence-check); it replaces a fixed
+   start on turn 4).
 4. **Backstop.** Kiting is limited by the small grid and by threats that reach (lines, pulls). If the bot or playtests
-   still find stalling worth it, the escalation doubles every turn from turn 8. It should almost never be seen.
+   still find stalling worth it, the escalation doubles every turn from par + 4. It should almost never be seen.
 
 Turn limits survive as a **boss rule** ("win within 4 turns", with weaker enemies in exchange, Balatro §5) and as an
 **optional challenge** ([5.6](#56-the-run)).
@@ -715,70 +721,140 @@ What in this proposal threatens "plays at once, stays fast", from most to least 
 
 ---
 
-## 7. Open questions for the owner, ranked
+## 7. Coherence check and what remains open
 
-Ranked by how much they block the next prototype. Each has Claude's recommendation. Settled on 2026-12-20: no drawn
-hand; the core of [3.1](#31-the-core) and the layers of [3.2](#32-the-modifier-layers) as the working basis for the
-first prototypes, which also makes Base × Mult the damage, with no separate score; the canonical order of modifiers;
-the number scale, the difficulty ladder and the titans as the working direction (see the [decision log](#decision-log)).
+On 2026-12-20 the owner validated the remaining recommendations as the working basis ("suis tes recommandations") and
+asked Claude to challenge the foundations again and to bring prototype candidates. Every blocking question is now
+settled for the first prototypes; see the [decision log](#decision-log).
 
-1. **Q1. The other stacking rules of [3.4](#34-how-modifiers-insert-stack-and-combine):** one generation of echo
-   hits, a figure counted once per hit, events that do not feed themselves, the boss sentence over everything?
-   *Recommendation: yes.* Blocks: how the first modifiers are coded. (The canonical order is decided.)
-3. **Q3. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
-   bar feels flat.* Blocks: the kit.
-4. **Q4. Enemies: intent with number, cells and order; facing follows the intent; enemies hurt each other?**
-   *Recommendation: yes to all three.* Blocks: the enemy vocabulary.
-5. **Q5. The run: stages of three tableaux with a choice of door for the second, a shop after each fight, three
-   stages?** *Recommendation: yes; length to measure in play.* Blocks: the run prototype, not the fight one.
-6. **Q6. Characters: stat shape, starting kit with a signature spell, one trait on a layer, weighted offers; classes
-   renamed characters?** *Recommendation: yes; one character in the next prototype.* Blocks little for now.
-7. **Later, not blocking:** the other levers of 3.4 (enemies as a layer, time, allies, curses, the route); three
-   figures or two; optional challenges; health as a price; unlocks as onboarding; interest; the final name.
+### 7.1 Coherence check
 
-Once the owner decides, the agreed points go to the [decision log](#decision-log), the vision's pillars are rewritten
-from section 4, and [arena-round.md](arena-round.md) is superseded by a fight design doc.
+Read end to end, the foundations had a few gaps. Claude's calls, under the owner's delegation, as prototype defaults:
+
+1. **Two damage scales broke "enemies are ammunition".** Enemy attacks are printed on the hero's scale (a brute hits
+   for 10) while enemies have hundreds of HP: an attack redirected onto another enemy would have done nothing. Fix:
+   the **crossfire hit** ([5.1](#51-the-fight-loop)), a quarter of the victim's max HP (a tenth for a boss). It stays
+   worth it against titans, and it cannot be farmed: one crossfire per enemy per enemy phase, and it does not use the
+   hero's figures unless a layer says so (it is a puzzle reward, not an engine).
+2. **Two clocks where one suffices.** Par and the escalation's start (turn 4) were two numbers for the same thing. Fix:
+   the escalation starts the turn after par ([5.2](#52-pressure-without-a-turn-limit)).
+3. **Enemy damage per fight was unbounded by design.** With 2 to 4 enemies hitting 5 to 15 against 60 HP, a fight could
+   cost half the hero's HP. Fix, as a tuning target for the bot: **a well-played fight costs 10 to 20% of max HP, a
+   poor one 30 to 50%**; in stage 1, at most two enemies with attacks per fight, the others being inert or support.
+4. **The impact does not scale by stage on its own** (Base 20 per cell). Intended: it is the first ceiling of the
+   ladder; the Bowling archetype must scale it through layers L1 and L2.
+5. **The spell bar's tension holds:** five spells cost about 10 AP for 6 AP a turn, so each turn is a choice of three or
+   so, each once.
+6. **Large bodies** (2×2, 3×3) need rules for pushes, lines and figures before stage 2 is built; out of the first
+   prototype's scope.
+
+### 7.2 Still open, later
+
+Not blocking the first prototype: the other levers of [3.4](#other-levers-to-explore) (enemies as a layer, time,
+allies, curses, the route, new enemies per level); three figures or two (a toggle in the prototype); optional
+challenges; health as a price; spell variants; unlocks as onboarding; interest; the endless mode; the final name. Once
+the prototypes have spoken, the vision's pillars are rewritten from section 4 and [arena-round.md](arena-round.md) is
+superseded by a fight design doc.
 
 ---
 
-## 8. The next prototype
+## 8. Candidate prototypes
 
-**The question it must answer:** *are chained finite fights, with carried health and no turn limit, short, tense and
-fun, and does placement stay the heart of them?*
+Three candidates, built so that each extends the previous one. *Recommendation: P1, built in two milestones, then P2.*
+All numbers are prototype defaults in `game/content/`, for the bot and the owner's play to correct.
 
-**Scope, proposed:**
+### P1. "The first stage" (recommended next)
 
-- **A chain of 3 tableaux and one boss** (one stage), with the hero's HP carried, no turn limit, escalation and par.
-- **4 to 5 enemy types** from 5.1 (brute, lancer, shield-bearer, powder keg, mannequin; the hook if time allows),
-  intents with number, cells and order; facing follows the intent; enemies hurt each other.
-- **One boss** in the key-and-window shape.
-- **The core of [3.1](#31-the-core) and nothing more in the fight rules**; one character (the Bretteur, pushes and
-  impacts) with a **fixed bar** of 5 spells.
-- **A minimal shop** between fights: 3 offers from **8 to 10 modifiers** spread over a few layers (numbers, figure
-  levels, the hit's path, the board, the body), enough to push a run toward **Bowling** or **Backstab**; heal; no spell
-  variants yet.
-- **The bot** rewritten to clear tableaux: per composition, turns to clear, HP lost, and whether waiting ever beats
-  acting. It sets each tableau's par.
-- Not in scope: doors, challenges, characters beyond one, meta-progression, art.
+**Question:** *is the core fun, do chained finite fights stay short and tense without a turn limit, and do the layers
+start to combine into a direction?*
 
-**What to watch, with targets:**
+**Milestone 1, the fight alone** (a quick check of the core before any run): five hand-made tableaux played one by
+one, no shop, a fixed choice of three modifiers per tableau. If the core is not fun here, nothing above will save it.
+
+**Milestone 2, the stage:** the five tableaux become one stage: fight 1, a choice of two doors (normal or hard with a
+relic), the boss; a short shop after each fight; the hero's HP carried; par and escalation. The run's opening screen
+shows the three bosses of a full run, the last two with their titan numbers, though only stage 1 is playable (the
+"I could never beat that" moment, at almost no cost).
+
+**Content (stage 1):**
+
+- **The hero, the Bretteur:** 60 HP, 6 AP, 3 MP. Trait: *impacts +10 Base* (leans to Bowling).
+- **The bar** (each spell once per turn): *Frappe* 1 AP, melee, Base 15 · *Poussée* 2 AP, melee, Base 10, push 2 ·
+  *Percée* 3 AP, line 3, Base 20 · *Ruée* 2 AP, charge 3, Base 20 · *Bond* 2 AP, leap 2, Base 0.
+- **The figures:** from behind +1 Mult; in a line +1 Mult per other enemy hit; into a wall: an impact hit of Base 20
+  per cell not travelled. A toggle plays with two figures only (no line) to answer "three or two".
+- **Enemies, tier 1** (HP · intent · quirk): *Brute* 150 · steps, then hits an adjacent cell for 10 · — /
+  *Lancer* 100 · hits its whole line for 8 · — / *Shield-bearer* 200 · hits adjacent for 10 · no damage from the
+  front / *Powder keg* 60 · none · explodes when it takes an impact: crossfire to its neighbours, 10 to the hero /
+  *Mannequin* 250 · none · turns to face the hero / *Hook* (if time allows) 120 · pulls the hero 2 cells and hits
+  for 5 · —.
+- **Tableaux:** fight 1 about 600 total HP, fight 2 about 900 (hard door 1,200), boss about 1,200, each with at most
+  two attacking enemies; compositions authored on a seeded layout, par set by the bot.
+- **The boss** (working name *the Bastion*): 900 HP with a 300-HP guard; **invulnerable until slammed into something**
+  (a wall, an obstacle or a unit), then vulnerable until the end of the next turn; hits a cross around it for 15.
+  Key and window.
+- **Twelve modifiers** over seven layers, enough for a Bowling run or a Backstab run (working names, from the concept
+  where they exist):
+
+  | Layer | Modifier | Text |
+  |-------|----------|------|
+  | L1 | *Mur porteur* | ×2 on impact hits. |
+  | L1 | *Lame dans le dos* | +3 Mult on hits from behind. |
+  | L2 | *Level: from behind* | +1 Mult to the figure "from behind" (repeatable). |
+  | L2 | *Level: into a wall* | +1 Mult on impact hits (repeatable). |
+  | L3 | *Élan* | Poussée pushes 3. |
+  | L4 | *Ricochet* | An impact moves the unit hit 1 further (an echo). |
+  | L4 | *Percée dorsale* | A hit from behind pierces to the next enemy in line (an echo). |
+  | L5 | *Enclume* | A defeated enemy leaves a rock. |
+  | L6 | *Curée* | +1 AP after your first kill each turn. |
+  | L6 | *Pas de l'ombre* | +2 MP after a kill from behind. |
+  | L7 | *Colosse* | +20 max HP, −1 MP. |
+  | L8 | *Prime* | +5 gold per turn under par. |
+
+- **Economy:** 10 gold per fight, +5 per turn under par; relics 6 to 10, a figure level 5, heal 15 HP for 5, reroll
+  2 then +1. Three offers per shop.
+- **The bot,** rewritten to clear tableaux: turns, HP lost, and whether waiting ever beats acting; it sets the pars and
+  checks the first ceiling (the starting kit clears stage 1 at par).
+
+**Out of scope:** stages 2 and 3 (only shown), large bodies, a second character, spell variants, challenges, art.
+
+**Success criteria:**
 
 | Measure | Target |
 |---------|--------|
 | Turns per ordinary fight | 3 to 5 (bot median and play) |
-| Minutes per fight | 1 to 2 |
-| Seconds of thought per turn | a few; the owner's feel decides |
+| Minutes per fight | 1 to 2; the stage in about 10 |
+| HP lost | 10–20% of max per well-played fight |
 | Does stalling ever pay? | never, per the bot |
-| HP lost per stage | most, not all; a clean stage should be possible |
 | The core | understood in the first fight with no text beyond the breakdown |
-| Archetypes | two runs that went Bowling and Backstab feel different |
-| The "got it" moment | an enemy pushed into another's attack, a boss window opened, a one-shot |
+| Archetypes | a Bowling run and a Backstab run feel different |
+| The "got it" moment | an enemy pushed into another's attack, the boss slammed open, a one-shot |
+| Three figures or two | the owner's feel with the toggle |
+
+### P2. "The climb" (after P1)
+
+**Question:** *does the run's escalation work: notches that are felt, titans that look unbeatable and are beaten, a
+build that grows to 10⁴–10⁵?*
+
+- **Three stages** on the ladder of [5.6](#the-difficulty-ladder): enemy HP ×5 and hits ×2 per stage, tiers of the same
+  enemies (bigger figure, tier mark), **2×2 bodies from stage 2**, two more bosses (3×3 for the last), +30 max HP per
+  boss.
+- **About 25 modifiers** covering four or five archetypes; spell variants in the shop.
+- **The bot** checks the three ceilings (starting kit, coherent build, three-step build) and the run's length (target
+  20 to 30 minutes).
+- Optional: the endless mode after the last boss, to see the numbers run to the absurd.
+
+### P0. "Puzzle tableaux" (the cheapest alternative)
+
+If P1 looks too big to start, its milestone 1 stands alone: a dozen hand-built tableaux, each with a fixed set of
+modifiers, no run, no shop, Into the Breach-style. It tests the core and enemies as ammunition in a few days, but says
+nothing about pressure, scale or the build. Recommended only as P1's first step, which it already is.
 
 ---
 
 ## Decision log
 
-Points the owner has agreed to, with the date. Empty until the owner decides.
+Points the owner has agreed to or delegated to Claude, with the date.
 
 | Date | Decision | Section |
 |------|----------|---------|
@@ -790,4 +866,5 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 | 2026-12-20 | **Enemies must escalate into titans:** a later enemy shown early must look unbeatable, as Balatro's later requirements do. Starting damage may be lower than proposed. How (5.6) is Claude's proposal. | [5.6](#enemies-that-become-titans) |
 | 2026-12-20 | **The number scale (5.3), the difficulty ladder and the titans (5.6) are validated as the working direction** for the first prototypes ("on peut valider ça dans un premier temps"). The numbers will change with prototyping; what matters is the overall direction. | [5.3](#the-number-scale), [5.6](#the-difficulty-ladder) |
 | 2026-12-20 | **The pressure without a turn limit is left to Claude** ("je te laisse établir ça toi-même"): carried HP, escalation, par and backstop of 5.2 are Claude's prototype defaults, judged in play. | [5.2](#52-pressure-without-a-turn-limit) |
+| 2026-12-20 | **The remaining recommendations are the working basis** ("suis tes recommandations"): the other stacking rules (3.4), the spell bar of 5 once per turn (5.4), intents with number, cells and order, facing that follows the intent, enemies that hurt each other (5.1), stages of three tableaux with doors and a shop after each fight (5.6), characters as leanings (5.5). The owner asked Claude to challenge the foundations and bring prototype candidates: the coherence fixes of 7.1 and the candidates of 8 are Claude's calls under that delegation. | [7](#7-coherence-check-and-what-remains-open), [8](#8-candidate-prototypes) |
 | 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
