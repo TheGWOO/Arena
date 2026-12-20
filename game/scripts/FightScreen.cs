@@ -191,6 +191,18 @@ public sealed partial class FightScreen : Node2D
 	internal bool RunOpen { get; private set; }
 	internal Vector2 ShakeNow { get; private set; }
 
+	/// <summary>
+	/// The arena's world (board, figurines, effects, the numbers on the board): a stand-in node whose position the
+	/// flow moves (the arena leaving for the antechamber, the next one arriving), in canvas pixels. The smoke behind
+	/// stays; the frame (columns, bar) never moves.
+	/// </summary>
+	internal Node2D World { get; private set; } = null!;
+
+	/// <summary>Where the world stands this frame, in canvas pixels, snapped to whole stage pixels.</summary>
+	internal Vector2 WorldShift { get; private set; }
+
+	Node2D[] worldNodes = [];
+
 	SpellDef? castSpell;
 
 	/// <summary>The enemies' beat is playing (the music growls).</summary>
@@ -218,6 +230,9 @@ public sealed partial class FightScreen : Node2D
 		post = (ShaderMaterial)GetNode<CanvasItem>("Post").Material;
 		GetNode<Stage>("StageView/Viewport/Stage").Screen = this;
 		figurines = GetNode<Figurines>("StageView/Viewport/Figurines");
+		World = new Node2D { Name = "World", Visible = false };
+		AddChild(World);
+		worldNodes = [GetNode<Node2D>("StageView/Viewport/Stage"), figurines, GetNode<Node2D>("StageView/Viewport/StageFx")];
 		figurines.Screen = this;
 		GetNode<StageFx>("StageView/Viewport/StageFx").Screen = this;
 		GetNode<Glow>("Glow").Screen = this;
@@ -761,6 +776,10 @@ public sealed partial class FightScreen : Node2D
 
 		ShakeNow = Fx.ShakeOffset(Clock.Real);
 		stageView.Position = ShakeNow;
+		var stagePx = (World.Position / Ui.PX).Round();
+		WorldShift = stagePx * Ui.PX;
+		foreach (var node in worldNodes)
+			node.Position = stagePx;
 		var burn = MeterOn > 0.5f ? Heat * 1.1f + (Meter.Done ? 0.4f : 0) : 0;
 		if (!Clock.Frozen)
 		{
@@ -1611,7 +1630,7 @@ public sealed partial class FightScreen : Node2D
 		if (Hovered is { } rune && Fight.IsRune(rune) && Fight.UnitAt(rune) is null)
 			return ["Rune", $"{{teal:{Fight.Loadout.Effects.Where(e => e.Kind == EffectKind.Runes).Sum(e => e.Amount)} Base}} à l'ennemi qui y entre."];
 		if (Hovered is { } danger && HoverUi is null && Selected is null && DangerMap.GetValueOrDefault(danger) is > 0 and var hurt)
-			return [$"Finir ici : {{red:-{hurt} PV}}"];
+			return ["Finir ici", $"{{red:-{hurt} PV}}"];
 		switch (HoverUi)
 		{
 			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Bar.Count:
