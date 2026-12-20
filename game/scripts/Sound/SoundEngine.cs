@@ -34,8 +34,6 @@ sealed class SoundEngine
 	(double F, double End)? lastLead;
 	double breathAt = -9, breathDepth, stampAt = -9, stampDepth, tapeStopAt = -1, liftAt = -9, liftDepth, curtainAt = -9;
 
-	/// <summary>The highest significance band the current cast has reached: a milestone sounds once per band.</summary>
-	int castBand;
 
 	public SoundEngine(int rate = 44100, int seed = 0)
 	{
@@ -325,7 +323,7 @@ sealed class SoundEngine
 				Tone(sfx, type: "triangle", f: 1900 * Rnd(0.97, 1.03), d: 0.016, v: 0.035);
 				break;
 			case "hit":
-				Hit(n > 0 ? n : big ? 3 : 1, false, who);
+				Hit(n > 0 ? n - 1 : big ? 2 : 0, false, who);
 				break;
 			case "slide":
 				Noise(sfx, ft: "lowpass", f: 1200 * Rnd(0.9, 1.1), f2: 500, a: 0.02, d: Math.Max(0.06, n / 1000.0), v: 0.25);
@@ -361,10 +359,10 @@ sealed class SoundEngine
 				Glock(LadderF(11), 0.07, 0.08, 0.5);
 				break;
 			case "stamp":
-				Stamp(Math.Clamp(n, 1, 4), false);
+				StampAt(Math.Clamp(n, 1, 4), false);
 				break;
 			case "record":
-				Stamp(Math.Clamp(n, 1, 4), true);
+				StampAt(Math.Clamp(n, 1, 4), true);
 				break;
 			case "hurt":
 				Knock("hero", 0.3, hard: 1);
@@ -402,41 +400,31 @@ sealed class SoundEngine
 	}
 
 	/// <summary>
-	/// How much a cast's total weighs, 0 to 1 (sound design, Significance): against the fight's goal when known,
-	/// else by its size (10, 100, 1,000, 10,000 at about 0.25, 0.5, 0.75, 1). Prototype defaults.
+	/// A hit lands in a cast (sound design, Significance): <paramref name="tier"/> is the core's hit tier, 0 to 3
+	/// (Quiet ×1, Low ×2–3, High ×4–6, Peak ×7 and more). A quiet hit has no tone, only the count-up; a low one a
+	/// soft wooden mallet; a high one brings in the glockenspiel; the peak rings the full bell with its sparkle. The
+	/// note is one step up the current chord.
 	/// </summary>
-	public double Weigh(long total)
-	{
-		if (total <= 0)
-			return 0;
-		if (Context.Goal > 0)
-			return Math.Clamp(0.75 + 0.32 * Math.Log2((double)total / Context.Goal), 0, 1);
-		return Math.Clamp(Math.Log10(total) / 4, 0, 1);
-	}
-
-	/// <summary>The bands a milestone sounds at: a quarter, a half, three quarters of the scale, and its top.</summary>
-	static int Band(double sig) => sig >= 0.98 ? 4 : sig >= 0.75 ? 3 : sig >= 0.5 ? 2 : sig >= 0.25 ? 1 : 0;
-
-	/// <summary>
-	/// A hit lands in a cast: its note is one step up the current chord. An ordinary hit is a soft wooden mallet; the
-	/// bell of the glockenspiel comes in as the chain grows and the total weighs, and the octave sparkle and shimmer
-	/// are kept for a total that crosses into a new band (from three quarters of the scale up).
-	/// </summary>
-	public void Chain(int step, long total, bool figure)
+	public void Chain(int step, int tier, bool figure)
 	{
 		if (Quiet)
 			return;
-		var weight = Weigh(total);
-		var band = Band(weight);
-		if (step <= 1)
-			castBand = Math.Min(band, 2);
-		var sig = Math.Clamp(0.75 * weight + 0.25 * Math.Min(1, (step - 1) / 10.0), 0, 1);
-		var milestone = band > castBand && band >= 3;
-		castBand = Math.Max(castBand, band);
-		Note(step, sig, figure, milestone);
+		tier = Math.Clamp(tier, 0, 3);
+		if (tier == 0)
+		{
+			Ticks(2, 0);
+			return;
+		}
+		Note(step, tier switch { 1 => 0.2, 2 => 0.6, _ => 1 }, figure, tier == 3);
 	}
 
-	void Note(int n, double sig, bool accent, bool milestone = false)
+	void Ticks(int count, double sig)
+	{
+		for (var k = 0; k < count; k++)
+			Noise(sfx, 0.035 * (k + 1), f: 3200 + k * 250, q: 6, a: 0.001, d: 0.008, v: (0.022 + 0.025 * sig) * (1 - k * 0.12));
+	}
+
+	void Note(int n, double sig, bool accent, bool peak = false)
 	{
 		var ladder = Ladder();
 		var top = ladder.Count - 1;
@@ -452,39 +440,38 @@ sealed class SoundEngine
 			var over = Math.Min(4, n - top);
 			Glock(f * 2, 0.025 * over * sig, 0.02, sig);
 		}
-		if (milestone)
+		if (peak)
 		{
 			Glock(St(D4, ladder[Math.Clamp(n + 2, 0, top)]), 0.08, 0.03, 1);
 			Glock(f * 2, 0.05, 0.06, 1);
 			Noise(sfx, ft: "highpass", f: 7000, d: 0.45, v: 0.05);
-			Breath(3);
 		}
-		var ticks = 2 + (int)Math.Round(4 * sig);
-		for (var k = 0; k < ticks; k++)
-			Noise(sfx, 0.035 * (k + 1), f: 3200 + k * 250, q: 6, a: 0.001, d: 0.008, v: (0.025 + 0.025 * sig) * (1 - k * 0.12));
+		Ticks(2 + (int)Math.Round(4 * sig), sig);
 	}
 
 	/// <summary>
-	/// A hit lands: a whoosh and the target's knock, weighted by the damage's tier (1: under 10 … 4: 1,000 and more).
-	/// A lethal hit knocks harder but takes no bigger tier: the topple says it.
+	/// A hit lands: a whoosh and the target's knock, weighted by the core's hit tier (0 to 3). Only the peak adds the
+	/// sub and makes the music catch its breath. A lethal hit is an accent (a harder knock and a crack), never a tier.
 	/// </summary>
 	public void Hit(int tier, bool lethal, string? who)
 	{
 		if (Quiet)
 			return;
-		tier = Math.Clamp(tier, 1, 4);
-		Noise(sfx, f: 900 * Rnd(0.9, 1.1), f2: 2600, q: 2, a: 0.004, d: 0.05, v: 0.18 + 0.05 * tier);
-		Knock(who, 0.2 + 0.07 * tier, hard: tier >= 3 || lethal ? 1 : 0.3);
-		Tone(sfx, type: "triangle", f: tier >= 3 ? 150 : 200, f2: tier >= 3 ? 70 : 90, d: 0.12, v: 0.2 + 0.07 * tier);
-		if (tier >= 4)
-			Tone(sfx, f: 55, f2: 38, d: 0.3, v: 0.45);
-		if (tier >= 3)
-			Breath(tier);
+		var w = Math.Clamp(tier, 0, 3) + 1;
+		Noise(sfx, f: 900 * Rnd(0.9, 1.1), f2: 2600, q: 2, a: 0.004, d: 0.05, v: 0.18 + 0.05 * w);
+		Knock(who, 0.2 + 0.07 * w, hard: w >= 3 || lethal ? 1 : 0.3);
+		Tone(sfx, type: "triangle", f: w >= 3 ? 150 : 200, f2: w >= 3 ? 70 : 90, d: 0.12, v: 0.2 + 0.07 * w);
+		if (lethal)
+			Noise(sfx, 0.01, f: 2200, q: 1.5, a: 0.001, d: 0.03, v: 0.2);
+		if (w < 4)
+			return;
+		Tone(sfx, f: 55, f2: 38, d: 0.3, v: 0.45);
+		Breath(4);
 	}
 
 	/// <summary>
-	/// The Mult climbs: a ratchet clicks a notch per step and a lute pluck locks it in on the chord; only a big Mult
-	/// adds a bell.
+	/// A figure raises the Mult: this is where the chain's tone belongs (significance design). A ratchet clicks a notch
+	/// per step and a lute fifth locks it in, one step up the chord per Mult; from ×7 (the peak) a bell joins.
 	/// </summary>
 	public void Mult(long mult)
 	{
@@ -497,51 +484,51 @@ sealed class SoundEngine
 		var at = notches * 0.03;
 		Lute(sfx, LadderF(step) / 2, sfx.Now + at, 0.22, false);
 		Lute(sfx, LadderF(step + 2) / 2, sfx.Now + at + 0.02, 0.14, false);
-		if (mult >= 5)
-			Glock(LadderF(step), 0.06, at, 0.7);
+		if (mult >= 4)
+			Mallet(LadderF(step), 0.07, at);
+		if (mult >= 7)
+			Glock(LadderF(step), 0.07, at, 0.8);
 	}
 
 	/// <summary>
-	/// The total is stamped: a strum of the music's chord, as rich, deep and long as the total is big. The glockenspiel
-	/// run is kept for tiers 3 and 4. A record adds the theme's opening on the bells and lifts the music for a bar.
+	/// The turn's total is stamped: <paramref name="tier"/> is the core's turn tier, 0 to 3 (under 25 %, to 50 %, to
+	/// 100 % of the fight's enemy HP, and more). A quiet turn is a thump and a small strum; the bells come at tier 2.
+	/// A record (the core's: ×1.5 the run's best) adds the theme's opening and lifts the music for a bar.
 	/// </summary>
-	void Stamp(int tier, bool record)
+	public void Stamp(int tier, bool record)
 	{
-		Tone(sfx, type: "triangle", f: 90, f2: 45, d: 0.3, v: 0.45 + 0.1 * tier);
+		if (Quiet)
+			return;
+		StampAt(Math.Clamp(tier, 0, 3) + 1, record);
+	}
+
+	/// <summary>The stamp at a weight of 1 to 4: the strum's richness, the sub, the bell run and the duck.</summary>
+	void StampAt(int w, bool record)
+	{
+		Tone(sfx, type: "triangle", f: 90, f2: 45, d: 0.3, v: 0.45 + 0.1 * w);
 		Noise(sfx, ft: "lowpass", f: 400, d: 0.15, v: 0.35);
-		if (tier >= 3)
+		if (w >= 3)
 			Tone(sfx, f: 52, f2: 40, d: 0.5, v: 0.45);
-		Strum(2 + tier, 0.03, 0.22 + 0.04 * tier);
+		Strum(2 + w, 0.03, 0.2 + 0.045 * w);
 		var ladder = Ladder();
-		if (tier >= 3)
+		if (w >= 3)
 		{
-			for (var i = 0; i < 2 * tier - 3; i++)
+			for (var i = 0; i < 2 * w - 3; i++)
 				Glock(St(D4, ladder[Math.Min(ladder.Count - 1, 3 + i)]), 0.055, 0.12 + i * 0.05, 0.4 + 0.12 * i);
 		}
-		if (tier >= 4)
+		if (w >= 4)
 			Knock("shield", 0.25, 0.02, 1);
 		stampAt = Now;
-		stampDepth = 0.2 + 0.1 * tier;
+		stampDepth = 0.15 + 0.1 * w;
 		if (!record)
 			return;
 		// The theme's first three notes (A, D, E), an octave up, after the strum: the record is the theme's own.
 		int[] motif = [7, 12, 14];
-		var v = 0.05 + 0.015 * tier;
+		var v = 0.06 + 0.012 * w;
 		for (var i = 0; i < motif.Length; i++)
-			Glock(St(D4 * 2, motif[i]), v, 0.42 + i * 0.13, 0.5 + 0.12 * tier);
+			Glock(St(D4 * 2, motif[i]), v, 0.42 + i * 0.13, 0.6 + 0.1 * w);
 		liftAt = Now + 0.4;
-		liftDepth = 0.3 + 0.15 * tier;
-	}
-
-	/// <summary>The total is stamped (sound design, Stamp by size); a record of the run adds its motif and lift.</summary>
-	public void Stamp(long total, bool record)
-	{
-		if (Quiet)
-			return;
-		var tier = total < 10 ? 1 : total < 100 ? 2 : total < 1000 ? 3 : 4;
-		if (Context.Goal > 0)
-			tier = Math.Clamp(1 + (int)(Weigh(total) * 4), 1, 4);
-		Stamp(tier, record);
+		liftDepth = 0.35 + 0.12 * w;
 	}
 
 	// ---- Cues: appearances and transitions, called by the game's flow (View/Flow.cs) as each moment starts ----
@@ -556,6 +543,7 @@ sealed class SoundEngine
 			return;
 		switch (name)
 		{
+			case "piece_up":
 			case "deal":
 				// A card (a door, a shop card) flicked onto the table: a papery swish and a light tap, a little higher
 				// each rank, and the next tone of the chord on the music box, so a row of cards plays a soft arpeggio.
@@ -570,6 +558,7 @@ sealed class SoundEngine
 				Lute(sfx, LadderF(0), sfx.Now + 0.02, 0.2, false);
 				Lute(sfx, LadderF(2), sfx.Now + 0.045, 0.15, false);
 				break;
+			case "piece_down":
 			case "leave":
 				// What was not taken slides away, once for all.
 				Noise(sfx, ft: "lowpass", f: 2400, f2: 600, a: 0.01, d: 0.14, v: 0.07);
@@ -582,11 +571,13 @@ sealed class SoundEngine
 			case "panel_out":
 				Noise(sfx, f: 2000, f2: 600, q: 0.9, a: 0.02, d: 0.1, v: 0.055);
 				break;
+			case "tiles_out":
 			case "cover":
 				// Leaving a tableau: a curtain drawn across; the music dips under it.
 				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.15, d: 0.1, v: 0.12);
 				curtainAt = Now;
 				break;
+			case "tiles_in":
 			case "reveal":
 				// The next tableau opens: the curtain swept back and a low strum of the chord.
 				Noise(sfx, ft: "lowpass", f: 3000, f2: 400, a: 0.01, d: 0.25, v: 0.08);
@@ -600,6 +591,15 @@ sealed class SoundEngine
 				break;
 			case "deselect":
 				Tone(sfx, type: "triangle", f: 700, f2: 480, d: 0.06, v: 0.06);
+				break;
+			case "flip":
+				// A card turned over (a reroll): a quick double flick, lower than a deal.
+				Noise(sfx, f: 1400 * Rnd(0.9, 1.1), f2: 2600, q: 1.4, a: 0.004, d: 0.035, v: 0.06);
+				Noise(sfx, 0.045, f: 2600, f2: 1500, q: 1.4, a: 0.003, d: 0.03, v: 0.045);
+				break;
+			case "figure_drop":
+				// A figurine set on the board as a tableau opens: its wooden knock, a little apart each time.
+				Knock("hero", 0.1 * Rnd(0.85, 1.1), 0, 0.2);
 				break;
 			case "door":
 				// A door taken: a heavy wooden knock and the latch.

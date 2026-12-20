@@ -53,31 +53,24 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 
 - **Harmony:** the hit ladder climbs the tones of the current chord (2–3 octaves from D4). The stamp strums the
   current chord, not a fixed D minor.
-- **Significance** (prototype default, to set on the design's scale): a cast's total weighs 0 to 1, against the
-  fight's goal when known (the goal itself at 0.75, twice it at about 1), else by size (10, 100, 1,000, 10,000 at
-  0.25, 0.5, 0.75, 1). A hit's weight is ¾ the total's and ¼ the chain's length (full at 11 hits).
-  - The note: a wooden mallet that fades as the weight grows, a glockenspiel bar that comes in above 0.15 and rings
-    longer and brighter with it; high notes are softened. Past the ladder's top, an octave only from 0.6.
-  - A **milestone** (sparkle, shimmer, the music's breath) sounds once, when the total enters the band at 0.75 or 1.
-  - A figure (back, collision) adds a soft second mallet note, not a sparkle.
-- **Mult:** a ratchet, a notch per step, and a lute fifth on the chord; a bell from ×5.
-- **Hit weight** follows the damage's tier only; a lethal hit knocks harder, its topple and two falling lute notes say
-  the rest.
-- **Materials:** knocks are modal synthesis (a few decaying partials and a click). Hero, dog, crossbowman: wood.
-  Brute, lancer: resin. Guard, bomb: metal. Colosse, rocks, walls: stone. Powderer, keg: clay. Dummy: straw.
-  Size lowers the pitch (the Colosse is big).
-- **Hits:** a whoosh, then the target's knock; tier sets weight. **Impacts:** both materials, hard. **Kills:** a
-  topple: two or three quick knocks of the figurine settling, and the falling notes.
-- **Count-up:** a few soft ticks under each note while the total rolls.
-- **Stamp by size:** the total's tier (or its weight against the goal) sets the strum's richness, the sub thump and
-  the duck; the bell run is kept for tiers 3 and 4.
-- **Record:** the stamp, then the theme's first three notes on bells and the music's lift. Not the victory fanfare.
+- **Significance:** the core's tiers ([significance.md](significance.md)), so sound and picture agree.
+  - **Hit** (by its Mult): ×1 has **no tone**, only the foley and the count-up; ×2–3 a soft wooden mallet; ×4–6 the
+    glockenspiel joins; ×7 and more (the peak, 3 %) the full bell, its sparkle, the sub and the music's breath.
+  - **Mult raised:** where the chain's tone lives: a ratchet, a notch per step, and a lute fifth one chord step up per
+    Mult; a mallet from ×4, a bell from ×7.
+  - A figure adds a soft second mallet note; a kill is an accent (a harder knock, a crack, the topple), never a tier.
+- **Stamp by the turn's tier** (its total over the fight's enemy HP): the strum's richness, the sub thump and the duck;
+  the bell run from tier 2 (50 %).
+- **Record** (the core's: ×1.5 the run's best, 2–3 a run): the stamp, then the theme's first three notes on bells and
+  the music's lift. Not the victory fanfare.
 - **Variation:** every effect varies a little in pitch and level, so repeats never sound mechanical.
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
 - **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,
   a door, a shop card, by rank: a swish and the next chord tone on the music box, so a row plays an arpeggio),
-  `take`, `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `select` (pitch by
-  slot) / `deselect`, `door`, `shop` (a door bell). Ready if the design wants them: `crit`, `warn` (danger).
+  `take`, `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `flip` (a reroll),
+  `figure_drop`, `select` (pitch by
+  slot) / `deselect`, `door`, `shop` (a door bell). The visual kit's names `piece_up`, `piece_down`, `tiles_out`,
+  `tiles_in` play `deal`, `leave`, `cover`, `reveal`. Ready if the design wants them: `crit`, `warn` (danger).
 
 ## Data
 
@@ -86,7 +79,7 @@ reads it). The moods' numbers live in `game/scripts/Sound/Moods.cs`.
 
 ## Interactions
 
-`FightScreen` tells `Audio` the context every frame (heat, HP ratio, enemy beat, boss, the room, the fight's goal)
+`FightScreen` tells `Audio` the context every frame (heat, HP ratio, enemy beat, boss, the room)
 and calls `Hit`, `Chain`, `Mult`, `Stamp`, `Cue` or `Play`, naming the figurine. All sound code under `game/scripts/Sound/` is engine-free; `View/Audio.cs` only feeds
 it to Godot.
 

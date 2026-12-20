@@ -64,18 +64,17 @@ sealed partial class Audio : Node
 	public void Play(string name, int n = 0, bool big = false, string? who = null, string? other = null) =>
 		engine.Play(name, n, big, who, other);
 
-	/// <summary>A hit lands: <paramref name="damage"/> sets its weight; a lethal one knocks harder (the kill's topple says the rest).</summary>
-	public void Hit(long damage, bool lethal, string? who) =>
-		engine.Hit(damage < 10 ? 1 : damage < 100 ? 2 : damage < 1000 ? 3 : 4, lethal, who);
+	/// <inheritdoc cref="SoundEngine.Hit"/>
+	public void Hit(int tier, bool lethal, string? who) => engine.Hit(tier, lethal, who);
 
 	/// <inheritdoc cref="SoundEngine.Chain"/>
-	public void Chain(int step, long total, bool figure) => engine.Chain(step, total, figure);
+	public void Chain(int step, int tier, bool figure) => engine.Chain(step, tier, figure);
 
 	/// <inheritdoc cref="SoundEngine.Mult"/>
 	public void Mult(long mult) => engine.Mult(mult);
 
-	/// <inheritdoc cref="SoundEngine.Stamp(long, bool)"/>
-	public void Stamp(long total, bool record = false) => engine.Stamp(total, record);
+	/// <inheritdoc cref="SoundEngine.Stamp"/>
+	public void Stamp(int tier, bool record = false) => engine.Stamp(tier, record);
 
 	/// <summary>
 	/// Plays a cue (<see cref="SoundEngine.Cue"/>) now, or <paramref name="delayMs"/> later: the visual's transition
