@@ -133,7 +133,7 @@
       ]
     },
     {
-      "id": "boss", "hp_percent": 350, "boss": true, "par": 6,
+      "id": "boss", "hp_percent": 280, "boss": true, "par": 6,
       "layout": [
         "L.....L",
         ".......",
