@@ -23,8 +23,8 @@ battle; no tutorial screens or long expositions. When a proposal makes rounds lo
 | `docs/` | Vision, system designs, decisions, roadmap. Start at `docs/README.md`. |
 | `src/Arena.Core/` | Engine-free game logic. No Godot. `Rounds/` the round's rules (`Round`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
 | `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard, and `GreedyBot` (a simulated player used to place thresholds). |
-| `game/` | The Godot project (`project.godot`, `Arena.csproj`): scenes, input, UI, audio. `scripts/Main.cs` is the entry point and lists the launch options. Content is JSON in `game/content/`. |
-| `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play). |
+| `game/` | The Godot project (`project.godot`, `Arena.csproj`): `scenes/` (the fight and its `ui/`), `scripts/`, `ui/theme.tres`, `shaders/`, `art/` (font, sprites, icons). `scripts/Main.cs` is the entry point and lists the launch options. Content is JSON in `game/content/`. |
+| `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play). `art/make_art.py` rebuilds `game/art/` from its pixel grids (needs `fonttools`). |
 
 ## The dependency rule
 

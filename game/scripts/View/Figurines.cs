@@ -1,0 +1,66 @@
+using Godot;
+
+namespace Arena.Game.View;
+
+/// <summary>
+/// The figurines on the stage: one <see cref="Sprite2D"/> per unit (art/sprites), drawn back to front, standing on
+/// the bases the <see cref="Stage"/> draws. Each has its own copy of shaders/figurine.gdshader for its flash, wobble
+/// and dissolve. They follow the screen's <see cref="UnitView"/>s; the core's units stay the truth.
+/// </summary>
+sealed partial class Figurines : Node2D
+{
+	static readonly Shader Effect = GD.Load<Shader>("res://shaders/figurine.gdshader");
+
+	readonly Dictionary<UnitView, Sprite2D> sprites = [];
+
+	public FightScreen Screen { get; set; } = null!;
+
+	public override void _Ready() => YSortEnabled = true;
+
+	public override void _Process(double delta)
+	{
+		var s = Screen;
+		var views = s.AllViews().ToHashSet();
+		foreach (var gone in sprites.Keys.Where(v => !views.Contains(v)).ToList())
+		{
+			sprites[gone].QueueFree();
+			sprites.Remove(gone);
+		}
+		foreach (var u in views)
+		{
+			if (!sprites.TryGetValue(u, out var sprite))
+			{
+				sprite = new Sprite2D
+				{
+					Texture = Ui.Sprite(u.Kind),
+					Centered = false,
+					Material = new ShaderMaterial { Shader = Effect },
+				};
+				sprites[u] = sprite;
+				AddChild(sprite);
+			}
+			Show(sprite, u, s);
+		}
+	}
+
+	static void Show(Sprite2D sprite, UnitView u, FightScreen s)
+	{
+		sprite.Visible = !u.Gone;
+		if (!sprite.Visible)
+			return;
+		var foot = Stage.Foot(u);
+		var hovered = s.HoveredUnit == u.Id && !u.Dead;
+		var lift = (u.Lift > 0 ? 2 : 0) + (hovered ? 1 : 0);
+		var squash = u.Sq > 0.4f ? 1 : 0;
+		var bob = u.Dead ? 0 : (int)Math.Floor((s.Clock.Now / 650 + u.Phase) % 2);
+		var width = sprite.Texture.GetWidth();
+		sprite.Position = new Vector2(foot.X - width / 2, foot.Y - 14 - lift + squash - bob);
+		sprite.FlipH = u.LookLeft;
+		var m = (ShaderMaterial)sprite.Material;
+		m.SetShaderParameter("flash", s.Clock.Now < u.FlashUntil ? 1f : 0f);
+		m.SetShaderParameter("wobble", u.Wob);
+		m.SetShaderParameter("dissolve", u.Dis);
+		m.SetShaderParameter("seed", (float)u.Seed);
+		m.SetShaderParameter("time", (float)(s.Clock.Now / 1000));
+	}
+}

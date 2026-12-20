@@ -5,10 +5,10 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// The pixel stage, 320×180, scaled ×4 (the mock-up's <c>drawStage</c>): the arena's floor and stone rim, the reading
-/// layer (reach, spell targets, the cast's preview, intents), rocks, braziers, the figurines on their bases, particles
-/// and embers. The smoke behind it is a shader (<see cref="Shaders.Swirl"/>). It draws the screen's state; it decides
-/// nothing.
+/// The pixel stage's ground, 320×180 shown ×2: the arena's floor and stone rim, the reading layer (reach, spell
+/// targets, the cast's preview, intents), rocks, braziers and the figurines' bases. The figurines stand above it
+/// (<see cref="Figurines"/>), particles above them (<see cref="StageFx"/>), the smoke below (shaders/swirl.gdshader).
+/// It draws the screen's state; it decides nothing.
 /// </summary>
 sealed partial class Stage : Node2D
 {
@@ -30,17 +30,16 @@ sealed partial class Stage : Node2D
 
 	public override void _Draw()
 	{
-		Ui.Alpha = 1;
 		Floor();
 		Reading();
 		Rocks();
 		BrazierFires();
-		Figurines();
-		Particles();
-		Embers();
+		Bases();
 	}
 
-	void R(float x, float y, float w, float h, Color c) => Ui.R(this, x, y, w, h, c);
+	float alpha = 1;
+
+	void R(float x, float y, float w, float h, Color c) => Ui.R(this, x, y, w, h, alpha >= 1 ? c : Ui.A(c, alpha));
 
 	void Floor()
 	{
@@ -114,7 +113,7 @@ sealed partial class Stage : Node2D
 			{
 				if (unit.Intent is null)
 					continue;
-				Ui.Alpha = S.IntentAlpha(unit.Id);
+				alpha = S.IntentAlpha(unit.Id);
 				var (path, strike) = S.Fight.IntentCells(unit);
 				foreach (var cell in strike)
 				{
@@ -123,7 +122,7 @@ sealed partial class Stage : Node2D
 				}
 				if (path.Count > 0)
 					Dotted(unit.Cell, path[^1], Ui.Red, ring: true);
-				Ui.Alpha = 1;
+				alpha = 1;
 			}
 		}
 
@@ -201,17 +200,9 @@ sealed partial class Stage : Node2D
 
 	void Rocks()
 	{
-		foreach (var rock in S.Fight.Rocks)
-		{
-			var px = Ui.LBX + rock.X * Ui.CS;
-			var py = Ui.LBY + rock.Y * Ui.CS;
-			R(px + 3, py + 5, 13, 12, new Color("0e0a14"));
-			R(px + 3, py + 4, 13, 11, new Color("6e6874"));
-			R(px + 3, py + 4, 13, 3, new Color("918a96"));
-			R(px + 5, py + 3, 8, 1, new Color("918a96"));
-			R(px + 3, py + 13, 13, 2, new Color("55505c"));
-			R(px + 9, py + 7, 1, 4, new Color("55505c"));
-		}
+		var rock = Ui.Sprite("rock");
+		foreach (var cell in S.Fight.Rocks)
+			DrawTexture(rock, new Vector2(Ui.LBX + cell.X * Ui.CS, Ui.LBY + cell.Y * Ui.CS));
 	}
 
 	/// <summary>Braziers at the four corners: their flames flicker by noise and throw embers.</summary>
@@ -238,22 +229,18 @@ sealed partial class Stage : Node2D
 		}
 	}
 
-	// ---- Figurines, back to front: base (rim, golden back, facing notch), then the sprite ----
+	// ---- The figurines' bases: a rim in the unit's colour, its golden back, a notch where it faces ----
 
-	void Figurines()
+	/// <summary>Where a figurine's base sits on the stage, following its moves and nudges.</summary>
+	public static Vector2 Foot(UnitView u) =>
+		new(MathF.Round(Ui.LBX + (u.X + 0.5f) * Ui.CS + u.Ox / Ui.PX), MathF.Round(Ui.LBY + u.Y * Ui.CS + 15 + u.Oy / Ui.PX));
+
+	void Bases()
 	{
-		foreach (var u in S.AllViews().Where(v => !v.Gone).OrderBy(v => v.Y))
+		foreach (var u in S.AllViews().Where(v => !v.Gone && v.Dis < 0.5f).OrderBy(v => v.Y))
 		{
-			var cx = MathF.Round(Ui.LBX + (u.X + 0.5f) * Ui.CS + u.Ox / Ui.PX);
-			var cy = MathF.Round(Ui.LBY + u.Y * Ui.CS + 15 + u.Oy / Ui.PX);
-			var hov = S.HoveredUnit == u.Id && !u.Dead;
-			if (u.Dis < 0.5f)
-				Base(u, cx, cy, hov);
-			var lift = (u.Lift > 0 ? 2 : 0) + (hov ? 1 : 0);
-			var squash = u.Sq > 0.4f ? 1 : 0;
-			var bob = u.Dead ? 0 : (int)Math.Floor((S.Clock.Now / 650 + u.Phase) % 2);
-			Sprites.Draw(this, u.Kind, cx - 6, cy - 14 - lift + squash - bob, u.LookLeft,
-				white: S.Clock.Now < u.FlashUntil, wob: u.Wob, dis: u.Dis, seed: u.Seed, clipY: cy + 1);
+			var foot = Foot(u);
+			Base(u, foot.X, foot.Y, S.HoveredUnit == u.Id && !u.Dead);
 		}
 	}
 
@@ -300,49 +287,6 @@ sealed partial class Stage : Node2D
 		{
 			var w = (int)Math.Floor(rx * Math.Sqrt(Math.Max(0, 1 - (double)(dy * dy) / (ry * ry))));
 			R(cx - w, cy + dy, 2 * w + 1, 1, col);
-		}
-	}
-
-	void Particles()
-	{
-		var now = S.Clock.Now;
-		foreach (var p in S.Fx.Parts)
-		{
-			var age = (float)(now - p.T0);
-			if (age < 0 || age > p.Life)
-				continue;
-			var k = age / (float)p.Life;
-			if (p.Type == "ring")
-			{
-				var r = MathF.Round((10 + 130 * (1 - MathF.Pow(1 - k, 3))) / Ui.PX);
-				for (var i = 0; i < 28; i++)
-				{
-					var a = i / 28f * Mathf.Tau;
-					R(MathF.Round(p.X / Ui.PX + MathF.Cos(a) * r), MathF.Round(p.Y / Ui.PX + MathF.Sin(a) * r), 1, 1, p.Col);
-				}
-				continue;
-			}
-			var x = (p.X + p.Vx * age) / Ui.PX;
-			var y = (p.Y + p.Vy * age + 0.5f * p.G * age * age) / Ui.PX;
-			var col = p.Type == "dust" ? (k < 0.5f ? p.Col : new Color("8f86a3")) : p.Col;
-			var size = k < 0.4f ? 2 : 1;
-			R(MathF.Round(x), MathF.Round(y), size, size, col);
-		}
-	}
-
-	void Embers()
-	{
-		var now = S.Clock.Now;
-		foreach (var e in S.Fx.Embers)
-		{
-			var age = (float)(now - e.T0);
-			var k = age / (float)e.Life;
-			if (k is < 0 or > 1)
-				continue;
-			var x = e.X + e.Vx * age + MathF.Sin(age * 0.004f + e.Ph) * 1.5f;
-			var y = e.Y + e.Vy * age;
-			var col = k < 0.3f ? new Color("fff2b0") : k < 0.6f ? Ui.Gold : k < 0.85f ? Ui.Ember : new Color("8a2b33");
-			R(MathF.Round(x), MathF.Round(y), 1, 1, col);
 		}
 	}
 }

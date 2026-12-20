@@ -1,0 +1,132 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/View/Overlay.cs" id="1_overlay"]
+
+[sub_resource type="Gradient" id="rim_gradient"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="rim"]
+gradient = SubResource("rim_gradient")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1.1, 0.5)
+
+[node name="Overlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_overlay")
+
+[node name="Edge" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("rim")
+expand_mode = 1
+
+[node name="Toast" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 241.0
+offset_top = 177.0
+offset_right = 401.0
+offset_bottom = 237.0
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Toast"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="ToastTitle" type="Label" parent="Toast/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PixelBig"
+theme_override_font_sizes/font_size = 30
+text = "Victoire"
+horizontal_alignment = 1
+
+[node name="ToastHint" type="Label" parent="Toast/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "Espace · combat suivant"
+horizontal_alignment = 1
+
+[node name="Dim" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.031, 0.024, 0.039, 0.75)
+
+[node name="RunPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 110.0
+offset_top = 30.0
+offset_right = 530.0
+offset_bottom = 330.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="RunPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="RunBody" type="VBoxContainer" parent="RunPanel/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Tooltip" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_type_variation = &"Tooltip"
+
+[node name="Column" type="VBoxContainer" parent="Tooltip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TipTitle" type="Label" parent="Tooltip/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Pixel"
+
+[node name="TipBody" type="RichTextLabel" parent="Tooltip/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0

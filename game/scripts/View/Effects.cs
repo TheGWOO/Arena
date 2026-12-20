@@ -4,11 +4,12 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// The mock-up's effects: pop-ups, particles (dust, chips, rings), embers, the total's flames, the trauma shake and
-/// the edge flash. Positions are on the 1280×720 canvas, except embers, which live on the 320×180 stage.
+/// the edge flash. Positions are on the 640×360 canvas, except embers, which live on the 320×180 stage.
 /// </summary>
 sealed class Effects
 {
-	public sealed record Pop(string Text, Color Color, float X, float Y, double T0, double Life, float K, float Size, float Rise);
+	/// <summary>A label that rises and fades; Size is a size of the pixel font (10, 20, 30).</summary>
+	public sealed record Pop(string Text, Color Color, float X, float Y, double T0, double Life, int Size, float Rise);
 
 	public sealed record Part(string Type, float X, float Y, float Vx, float Vy, float G, double T0, double Life, Color Col);
 
@@ -35,20 +36,20 @@ sealed class Effects
 	public Vector2 ShakeOffset(double now)
 	{
 		var tr = Trauma * Trauma;
-		var sx = 14 * tr * (MathF.Sin((float)(now * 0.071)) + MathF.Sin((float)(now * 0.113)) * 0.6f) / 1.6f;
-		var sy = 14 * tr * (MathF.Sin((float)(now * 0.089) + 1) + MathF.Sin((float)(now * 0.131)) * 0.6f) / 1.6f;
+		var sx = 7 * tr * (MathF.Sin((float)(now * 0.071)) + MathF.Sin((float)(now * 0.113)) * 0.6f) / 1.6f;
+		var sy = 7 * tr * (MathF.Sin((float)(now * 0.089) + 1) + MathF.Sin((float)(now * 0.131)) * 0.6f) / 1.6f;
 		return new Vector2(MathF.Round(sx / Ui.PX) * Ui.PX, MathF.Round(sy / Ui.PX) * Ui.PX);
 	}
 
-	public void PopAt(float x, float y, string text, Color color, double now, float k = 0, float size = 20, float rise = 20, double life = 700) =>
-		Pops.Add(new Pop(text, color, x, y, now, life, k, size, rise));
+	public void PopAt(float x, float y, string text, Color color, double now, int size = 10, float rise = 10, double life = 700) =>
+		Pops.Add(new Pop(text, color, x, y, now, life, size, rise));
 
 	public void Dust(float x, float y, int n, Color col, double now)
 	{
 		for (var i = 0; i < n; i++)
 		{
 			var a = Rnd(0, Mathf.Tau);
-			var s = Rnd(0.03f, 0.14f);
+			var s = Rnd(0.015f, 0.07f);
 			Parts.Add(new Part("dust", x, y, MathF.Cos(a) * s, MathF.Sin(a) * s, 0, now, Rnd(300, 650), col));
 		}
 	}
@@ -58,8 +59,8 @@ sealed class Effects
 		for (var i = 0; i < n; i++)
 		{
 			var a = Rnd(0, Mathf.Tau);
-			var s = Rnd(0.15f, 0.4f);
-			Parts.Add(new Part("chip", x, y, MathF.Cos(a) * s, MathF.Sin(a) * s - 0.15f, 0.0009f, now, Rnd(350, 700), col));
+			var s = Rnd(0.075f, 0.2f);
+			Parts.Add(new Part("chip", x, y, MathF.Cos(a) * s, MathF.Sin(a) * s - 0.075f, 0.00045f, now, Rnd(350, 700), col));
 		}
 	}
 
@@ -81,7 +82,7 @@ sealed class Effects
 		while (n > 0)
 		{
 			if (Random.Shared.NextSingle() < n)
-				Flames.Add(new Flame(Rnd(x + 12, x + w - 12), y + 6, -Rnd(0.04f, 0.1f) * (1 + heat), now, Rnd(250, 550)));
+				Flames.Add(new Flame(Rnd(x + 6, x + w - 6), y + 3, -Rnd(0.02f, 0.05f) * (1 + heat), now, Rnd(250, 550)));
 			n -= 1;
 		}
 	}

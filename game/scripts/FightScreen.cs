@@ -7,8 +7,9 @@ using Godot;
 namespace Arena.Game;
 
 /// <summary>
-/// The fight's screen, built on the mock-up (docs/art/mockup.html): it forwards the player's input to the core's
-/// <see cref="Fight"/> and plays back the events the core returns, beat by beat. It holds no rule.
+/// The fight's screen (scenes/fight.tscn): it forwards the player's input to the core's <see cref="Fight"/> and plays
+/// back the events the core returns, beat by beat. It holds no rule. The stage, the interface and the overlay are its
+/// child scenes; they read its state.
 /// Mouse: click a blue cell to walk; click a spell (or press 1–5) then a gold cell to cast; right click drops the
 /// spell. Space ends the turn, Z undoes a step, R restarts, Tab opens the run panel. During a resolution, a click
 /// skips to its end.
@@ -27,15 +28,22 @@ public sealed partial class FightScreen : Node2D
 		public double Fx { get; set; } = -1e9;
 		public bool Done { get; set; }
 		public int Chain { get; set; }
+
+		/// <summary>The last hit's Base and Mult, and when the Mult last climbed.</summary>
+		public long Base { get; set; }
+		public long Mult { get; set; } = 1;
+		public double Mt { get; set; } = -1e9;
 	}
 
 	readonly Dictionary<int, UnitView> units = [];
 	GameContent content = null!;
 	UnitView hero = null!;
 	Audio audio = null!;
-	TextureRect stageView = null!;
+	Control stageView = null!;
 	ShaderMaterial swirl = null!;
 	ShaderMaterial post = null!;
+	Hud hud = null!;
+	Overlay overlay = null!;
 	bool skipping;
 	float heatTarget;
 	float swirlT;
@@ -65,15 +73,13 @@ public sealed partial class FightScreen : Node2D
 	internal float Heat { get; private set; }
 	internal float HeroHpShown { get; private set; }
 	internal int IncomingDamage { get; private set; }
-	internal double ApFlash { get; private set; } = -1e9;
-	internal string? Pressed { get; private set; }
-	internal double PressedAt { get; private set; } = -1e9;
 	internal bool RunOpen { get; private set; }
 	internal Vector2 ShakeNow { get; private set; }
 
-	/// <summary>A pointer position set by a script (<c>--play</c>), which wins over the real mouse.</summary>
-	Vector2? scriptedMouse;
 	SpellDef? castSpell;
+
+	/// <summary>The pointer on the canvas, from the last mouse event (the window's, or a script's).</summary>
+	Vector2? pointer;
 
 	/// <summary>Sets what the screen plays; call before adding it to the tree.</summary>
 	public void Setup(GameContent gameContent, int tableauIndex)
@@ -84,35 +90,19 @@ public sealed partial class FightScreen : Node2D
 
 	public override void _Ready()
 	{
-		var viewport = new SubViewport
-		{
-			Size = new Vector2I(Ui.W / Ui.PX, Ui.H / Ui.PX),
-			CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
-			RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
-		};
-		AddChild(viewport);
-		swirl = new ShaderMaterial { Shader = new Shader { Code = Shaders.Swirl } };
-		viewport.AddChild(new ColorRect { Size = new Vector2(Ui.W / Ui.PX, Ui.H / Ui.PX), Material = swirl, MouseFilter = Control.MouseFilterEnum.Ignore });
-		viewport.AddChild(new Stage { Screen = this });
-
-		AddChild(new ColorRect { Size = new Vector2(Ui.W, Ui.H), Color = new Color("0b0810"), MouseFilter = Control.MouseFilterEnum.Ignore });
-		stageView = new TextureRect
-		{
-			Texture = viewport.GetTexture(),
-			Size = new Vector2(Ui.W, Ui.H),
-			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-			StretchMode = TextureRect.StretchModeEnum.Scale,
-			TextureFilter = TextureFilterEnum.Nearest,
-			MouseFilter = Control.MouseFilterEnum.Ignore,
-		};
-		AddChild(stageView);
-		AddChild(new Glow { Screen = this });
-		AddChild(new Hud { Screen = this });
-		post = new ShaderMaterial { Shader = new Shader { Code = Shaders.Post } };
-		AddChild(new ColorRect { Size = new Vector2(Ui.W, Ui.H), Material = post, MouseFilter = Control.MouseFilterEnum.Ignore });
-		AddChild(new Overlay { Screen = this });
-		audio = new Audio();
-		AddChild(audio);
+		stageView = GetNode<Control>("StageView");
+		swirl = (ShaderMaterial)GetNode<CanvasItem>("StageView/Viewport/Smoke").Material;
+		post = (ShaderMaterial)GetNode<CanvasItem>("Post").Material;
+		GetNode<Stage>("StageView/Viewport/Stage").Screen = this;
+		GetNode<Figurines>("StageView/Viewport/Figurines").Screen = this;
+		GetNode<StageFx>("StageView/Viewport/StageFx").Screen = this;
+		GetNode<Glow>("Glow").Screen = this;
+		hud = GetNode<Hud>("Hud");
+		hud.Screen = this;
+		hud.GetNode<HudFx>("%Fx").Screen = this;
+		overlay = GetNode<Overlay>("Overlay");
+		overlay.Screen = this;
+		audio = GetNode<Audio>("Audio");
 		Start(TableauIndex);
 	}
 
@@ -125,7 +115,7 @@ public sealed partial class FightScreen : Node2D
 		units.Clear();
 		foreach (var u in Fight.Units)
 		{
-			units[u.Id] = new UnitView(u.Id, Sprites.Has(u.Def.Id) ? u.Def.Id : "dummy", hero: false)
+			units[u.Id] = new UnitView(u.Id, Ui.HasSprite(u.Def.Id) ? u.Def.Id : "dummy", hero: false)
 			{
 				Inert = u.Def.Behaviour == Behaviour.Inert,
 				Order = u.Order,
@@ -143,7 +133,10 @@ public sealed partial class FightScreen : Node2D
 		skipping = false;
 		RunOpen = false;
 		heatTarget = 0;
+		IncomingDamage = 0;
 		Fx.Clear();
+		hud.Setup(Fight.Bar);
+		overlay.Invalidate();
 		SyncViews();
 		Refresh();
 	}
@@ -194,6 +187,7 @@ public sealed partial class FightScreen : Node2D
 		Targets = playing && Selected is { } slot ? Fight.CastTargets(slot) : [];
 		Preview = playing && Selected is { } sel && Hovered is { } cell && Targets.Contains(cell) ? Fight.Preview(sel, cell) : null;
 		PreviewFigure = Figure(Preview);
+		IncomingDamage = 0;
 		if (playing)
 		{
 			var trial = Fight.Clone();
@@ -296,23 +290,29 @@ public sealed partial class FightScreen : Node2D
 			return;
 		Selected = null;
 		Sleep();
-		Press("end");
 		var events = Fight.EndTurn();
 		await PlayEnemyPhase(events);
 	}
 
+	/// <summary>The gold button: ends the turn, or once the fight is over, goes on (next fight, or again).</summary>
+	public void OnEndButton()
+	{
+		if (Fight.Status == FightStatus.Playing)
+			_ = EndTurn();
+		else
+			Continue();
+	}
+
+	public void ToggleRunPanel() => RunOpen = !RunOpen;
+
 	void Continue()
 	{
+		if (Busy)
+			return;
 		if (Fight.Status == FightStatus.Won)
 			Start((TableauIndex + 1) % content.Tableaux.Count);
 		else if (Fight.Status == FightStatus.Lost)
 			Start(TableauIndex);
-	}
-
-	void Press(string id)
-	{
-		Pressed = id;
-		PressedAt = Clock.Real;
 	}
 
 	// ---- Input ----
@@ -323,7 +323,6 @@ public sealed partial class FightScreen : Node2D
 		var before = Clock.Now;
 		Clock.Update(delta);
 		var dg = Clock.Now - before;
-		Ui.Time = Clock.Now;
 		Fx.Decay(delta * 1000);
 		Fx.Prune(Clock.Now);
 		StrikeFlashes.RemoveAll(f => Clock.Now - f.Start > 300);
@@ -342,14 +341,21 @@ public sealed partial class FightScreen : Node2D
 		stageView.Position = ShakeNow;
 		var burn = MeterOn > 0.5f ? Heat * 1.1f + (Meter.Done ? 0.4f : 0) : 0;
 		if (!Clock.Frozen)
-			Fx.Burn(burn, Hud.Total.Position.X, Hud.Total.Position.Y, Hud.Total.Size.X, Heat, Clock.Now);
+		{
+			var box = hud.TotalRect;
+			Fx.Burn(burn, box.Position.X, box.Position.Y, box.Size.X, Heat, Clock.Now);
+		}
 
-		Point(scriptedMouse ?? GetGlobalMousePosition());
+		Point(pointer);
 	}
 
-	/// <summary>What the pointer is over: a cell and its unit, a queue row, a spell, a button or a panel.</summary>
-	void Point(Vector2 at)
+	/// <summary>
+	/// What the pointer is over: a control of the interface (its <c>tip</c> or <c>unit</c> metadata says what it
+	/// shows), or else a cell of the board and its unit.
+	/// </summary>
+	void Point(Vector2? where)
 	{
+		var at = where ?? new Vector2(-1, -1);
 		var inside = at.X >= 0 && at.Y >= 0 && at.X < Ui.W && at.Y < Ui.H;
 		Mouse = inside ? at : null;
 		Cell? cell = null;
@@ -357,37 +363,25 @@ public sealed partial class FightScreen : Node2D
 		string? ui = null;
 		if (inside && !RunOpen)
 		{
+			for (var control = GetViewport().GuiGetHoveredControl(); control is not null; control = control.GetParentControl())
+			{
+				if (control.HasMeta("unit"))
+				{
+					unit = control.GetMeta("unit").AsInt32();
+					break;
+				}
+				if (control.HasMeta("tip"))
+				{
+					ui = control.GetMeta("tip").AsString();
+					break;
+				}
+			}
 			var c = new Cell((int)Math.Floor((at.X - Ui.BX) / Ui.C), (int)Math.Floor((at.Y - Ui.BY) / Ui.C));
-			if (Fight.InBounds(c))
+			if (ui is null && unit is null && Fight.InBounds(c))
 			{
 				cell = c;
 				unit = c == Fight.Hero ? HeroId : Fight.UnitAt(c)?.Id;
 			}
-			var foes = QueueViews();
-			for (var i = 0; i < foes.Count; i++)
-			{
-				if (!foes[i].View.Dead && Ui.In(at, Hud.Queue.Position.X, Hud.QueueRow(i, foes.Count) - 18, Hud.Queue.Size.X, 36))
-					unit = foes[i].View.Id;
-			}
-			for (var i = 0; i < 5; i++)
-			{
-				var p = Hud.RelicPos(i);
-				if (Ui.In(at, p.X, p.Y, 64, 64))
-					ui = "relic";
-			}
-			for (var i = 0; i < Fight.Bar.Count; i++)
-			{
-				var r = Hud.SpellRect(i);
-				if (Ui.In(at, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y))
-					ui = "spell" + i;
-			}
-			ui = Hit(at, Hud.Chip) && PreviewFigure is not null ? "chip" : ui;
-			ui = Hit(at, Hud.Total) ? "total" : ui;
-			ui = Ui.In(at, 108, Hud.PvY - 14, 172, 36) ? "pv" : ui;
-			ui = Hit(at, Hud.Turn) ? "turn" : ui;
-			ui = Hit(at, Hud.RunButton) ? "run" : ui;
-			ui = Hit(at, Hud.EndButton) ? "end" : ui;
-			ui = Hit(at, Hud.UndoButton) ? "undo" : ui;
 		}
 		HoverUi = ui;
 		HoveredUnit = unit;
@@ -397,27 +391,42 @@ public sealed partial class FightScreen : Node2D
 			if (!Busy)
 				Refresh();
 		}
-		var pointer = ui is "run" or "end" or "undo" || (ui?.StartsWith("spell") ?? false) || cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
+		var pointer = Planning && cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
 		Input.SetDefaultCursorShape(pointer ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
 	}
 
-	static bool Hit(Vector2 at, Rect2 r) => Ui.In(at, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y);
+	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
+	public override void _Input(InputEvent e)
+	{
+		if (e is InputEventMouse mouse)
+			pointer = mouse.Position;
+		if (e is not InputEventMouseButton { Pressed: true } click)
+			return;
+		if (RunOpen)
+		{
+			if (click.ButtonIndex == MouseButton.Left && HoverUi == "run")
+				return;
+			RunOpen = false;
+			GetViewport().SetInputAsHandled();
+		}
+		else if (Busy)
+		{
+			skipping = true;
+			GetViewport().SetInputAsHandled();
+		}
+	}
 
+	/// <summary>Clicks on the board (the interface's buttons take their own) and keys.</summary>
 	public override void _UnhandledInput(InputEvent e)
 	{
 		switch (e)
 		{
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
-				Point(scriptedMouse ?? GetGlobalMousePosition());
-				_ = Click();
+				Point(pointer);
+				_ = ClickBoard();
 				break;
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
-				if (RunOpen)
-					RunOpen = false;
-				else if (Busy)
-					skipping = true;
-				else if (Selected is not null)
-					Select(null);
+				Select(null);
 				break;
 			case InputEventKey { Pressed: true, Echo: false } key:
 				OnKey(key);
@@ -428,42 +437,13 @@ public sealed partial class FightScreen : Node2D
 		GetViewport().SetInputAsHandled();
 	}
 
-	async Task Click()
+	async Task ClickBoard()
 	{
-		if (RunOpen)
-		{
-			RunOpen = false;
-			return;
-		}
 		if (Busy)
-		{
-			skipping = true;
 			return;
-		}
-		if (HoverUi == "run")
-		{
-			RunOpen = true;
-			return;
-		}
 		if (Fight.Status != FightStatus.Playing)
 		{
 			Continue();
-			return;
-		}
-		if (HoverUi is { } ui && ui.StartsWith("spell"))
-		{
-			Select(int.Parse(ui[5..]));
-			return;
-		}
-		if (HoverUi == "end")
-		{
-			await EndTurn();
-			return;
-		}
-		if (HoverUi == "undo")
-		{
-			Press("undo");
-			Undo();
 			return;
 		}
 		if (Hovered is not { } cell)
@@ -496,13 +476,11 @@ public sealed partial class FightScreen : Node2D
 					RunOpen = false;
 				else if (Busy)
 					skipping = true;
-				else if (Fight.Status != FightStatus.Playing)
-					Continue();
 				else
-					_ = EndTurn();
+					OnEndButton();
 				break;
 			case Key.Tab:
-				RunOpen = !RunOpen;
+				ToggleRunPanel();
 				break;
 			case Key.Escape:
 				if (RunOpen)
@@ -511,7 +489,6 @@ public sealed partial class FightScreen : Node2D
 					Select(null);
 				break;
 			case Key.Z or Key.Backspace:
-				Press("undo");
 				Undo();
 				break;
 			case Key.R when !Busy:
@@ -548,11 +525,10 @@ public sealed partial class FightScreen : Node2D
 	{
 		Busy = true;
 		Refresh();
-		Meter = new MeterState();
+		Meter = new MeterState { Base = castSpell?.Base ?? 0 };
 		ladder = 0;
 		Clock.Animate(t => MeterOn = t, 0, 1, 180);
 		heatTarget = Math.Max(heatTarget, 0.15f);
-		ApFlash = Clock.Now;
 		await Clock.Wait(140);
 		var gap = 300.0;
 		async Task Beat()
@@ -569,9 +545,9 @@ public sealed partial class FightScreen : Node2D
 					if (d.X != 0)
 						hero.LookLeft = d.X < 0;
 					audio.Play("tap");
-					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 14 * t, d.Y * 14 * t), 0, 1, 80);
+					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
 					await Clock.Wait(85);
-					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 14 * t, d.Y * 14 * t), 1, 0, 160);
+					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 1, 0, 160);
 					break;
 				case HeroMoved moved:
 					if (moved.Leap)
@@ -710,14 +686,18 @@ public sealed partial class FightScreen : Node2D
 			: hit.Figures.Contains(Arena.Core.Fights.Figure.Mur) ? "Collision" : hit.Kind == HitKind.Explosion ? "Explosion"
 			: hit.Kind == HitKind.Crossfire ? "Tir ami" : null;
 		if (label is not null)
-			Fx.PopAt(p.X, p.Y - 58, label, hit.Blocked ? Ui.Dim : Ui.Gold, Clock.Now, size: 20, rise: 16);
-		Fx.PopAt(p.X, p.Y - 22, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, k: new[] { 0, 3, 4, 5, 6 }[tier], rise: 22);
+			Fx.PopAt(p.X, p.Y - 30, label, hit.Blocked ? Ui.Dim : Ui.Gold, Clock.Now, size: 10, rise: 8);
+		Fx.PopAt(p.X, p.Y - 12, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, size: new[] { 10, 10, 20, 20, 30 }[tier], rise: 11);
 		if (!inCast)
 			return;
 		ladder++;
 		Meter.Chain++;
 		var before = Meter.Cast;
 		Meter.Cast = hit.CastTotal;
+		Meter.Base = hit.Base;
+		if (hit.Mult > Meter.Mult)
+			Meter.Mt = Clock.Now;
+		Meter.Mult = hit.Mult;
 		Meter.Ft = Clock.Now;
 		if (before < 100 && Meter.Cast >= 100)
 			Meter.Fx = Clock.Now;
@@ -740,10 +720,10 @@ public sealed partial class FightScreen : Node2D
 		audio.Play("impact");
 		Fx.Dust(ix, iy, 16, new Color("d8d0e8"), Clock.Now);
 		Fx.Chips(ix, iy, 6, new Color("e9d9c0"), Clock.Now);
-		(u.Ox, u.Oy) = (-d.X * 10, -d.Y * 10);
-		Clock.Animate(t => (u.Ox, u.Oy) = (-d.X * 10 * t, -d.Y * 10 * t), 1, 0, 200, Clock.OutBack);
+		(u.Ox, u.Oy) = (-d.X * 5, -d.Y * 5);
+		Clock.Animate(t => (u.Ox, u.Oy) = (-d.X * 5 * t, -d.Y * 5 * t), 1, 0, 200, Clock.OutBack);
 		if (impact.OtherId is { } other && units.TryGetValue(other, out var o))
-			Clock.Animate(t => (o.Ox, o.Oy) = (d.X * 6 * t, d.Y * 6 * t), 1, 0, 200, Clock.OutBack);
+			Clock.Animate(t => (o.Ox, o.Oy) = (d.X * 3 * t, d.Y * 3 * t), 1, 0, 200, Clock.OutBack);
 	}
 
 	void Kill(UnitView u)
@@ -785,7 +765,7 @@ public sealed partial class FightScreen : Node2D
 		Clock.HitStop(90);
 		audio.Play("hurt");
 		var p = Pos(hero);
-		Fx.PopAt(p.X, p.Y - 22, $"-{hurt.Amount}", Ui.Red, Clock.Now, k: 4, rise: 22);
+		Fx.PopAt(p.X, p.Y - 12, $"-{hurt.Amount}", Ui.Red, Clock.Now, size: 20, rise: 11);
 	}
 
 	async Task Strike(EnemyStruck strike)
@@ -795,13 +775,13 @@ public sealed partial class FightScreen : Node2D
 		var d = new Vector2(Math.Sign(target.X - u.X), Math.Sign(target.Y - u.Y));
 		if (d.X != 0)
 			u.LookLeft = d.X < 0;
-		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 12 * t, d.Y * 12 * t), 0, 1, 70);
+		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 6 * t, d.Y * 6 * t), 0, 1, 70);
 		await Clock.Wait(75);
 		foreach (var cell in strike.Cells)
 			StrikeFlashes.Add((cell, Clock.Now));
 		audio.Play("drum");
 		Fx.Shake(0.1f);
-		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 12 * t, d.Y * 12 * t), 1, 0, 150);
+		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 6 * t, d.Y * 6 * t), 1, 0, 150);
 		await Clock.Wait(110);
 	}
 
@@ -873,32 +853,25 @@ public sealed partial class FightScreen : Node2D
 		}
 		if (Hovered is { } cell && Fight.IsRock(cell))
 			return ["Rocher", "Une poussée qui s'y arrête fait une {gold:collision}."];
-		var plus = Fight.Rules.FigureMult;
 		switch (HoverUi)
 		{
 			case { } s when s.StartsWith("spell"):
 				var sp = Fight.Bar[int.Parse(s[5..])];
 				return [$"{sp.Name} · {sp.Cost} PA", Overlay.SpellLine(sp)];
-			case "chip" when PreviewFigure is { } f:
-				return f.StartsWith("De dos")
-					? ["Figure : De dos", "Frapper une cible par son {gold:dos doré}.", $"{{gold:+{plus} Mult}} pour tout le reste du sort."]
-					: f.StartsWith("Collision")
-						? ["Figure : Collision", "Une poussée arrêtée par un mur, un rocher ou une unité.", $"{{gold:+{plus} Mult}} pour tout le reste du sort."]
-						: ["De face", "Le bouclier bloque les coups de face."];
+			case "hero":
+				return [Fight.HeroDef.Name, "{gold:PA} pour les sorts, {blue:PM} pour marcher.", "Ils reviennent à chaque tour."];
 			case "total":
-				return ["Le total du sort", "Il se découvre pendant la résolution :", "chaque coup de la chaîne le fait {gold:gonfler}."];
-			case "pv":
-				return ["Points de vie", $"{{red:{Fight.Hp} sur {Fight.MaxHp}}}."];
+				return ["Le sort", "Chaque coup : {teal:Base} × {gold:Mult}.", "Une figure fait monter le {gold:Mult} jusqu'à la fin du sort."];
 			case "turn":
-				return [$"Tour {Fight.Turn}", "Le combat est gagné quand tous les ennemis tombent."];
+				return [$"Tour {Fight.Turn}", "Gagné quand tous les ennemis tombent."];
 			case "end":
-				return ["Fin du tour", "Les ennemis agissent dans l'ordre de la file {red:Ensuite}."];
+				return Fight.Status == FightStatus.Playing
+					? ["Fin du tour · Espace", "Les ennemis agissent dans l'ordre de la file."]
+					: [Fight.Status == FightStatus.Won ? "Combat suivant · Espace" : "Rejouer · Espace"];
 			case "undo":
-				return ["Annuler", "Reviens sur ton dernier pas (avant tout sort)."];
+				return ["Annuler · Z", "Reviens sur ton dernier pas, avant tout sort."];
 			case "run":
-				return ["La partie", "Figures, sorts et commandes."];
-			case "relic":
-				return ["Reliques", "Elles arrivent au prochain jalon."];
+				return ["La partie · Tab", "Figures, sorts et commandes."];
 		}
 		return null;
 	}
@@ -928,10 +901,10 @@ public sealed partial class FightScreen : Node2D
 	// ---- Scripted play (--play), through the same input path as the player ----
 
 	/// <summary>
-	/// Runs scripted steps, each waiting for the previous one's playback: <c>key:1</c> (a physical key, as on an AZERTY
-	/// keyboard), <c>keyname:Space</c>, <c>click:x,y</c> and <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a
-	/// board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>, <c>wait:seconds</c>, <c>idle</c> (wait for the playback) and
-	/// <c>shot:file.png</c>.
+	/// Runs scripted steps through the same input path as the player, each step after the previous one's playback:
+	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
+	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
+	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback) and <c>shot:file.png</c>.
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -941,6 +914,8 @@ public sealed partial class FightScreen : Node2D
 			var colon = step.IndexOf(':');
 			var name = colon < 0 ? step : step[..colon];
 			var arg = colon < 0 ? "" : step[(colon + 1)..];
+			if (OS.IsDebugBuild() && OS.GetCmdlineUserArgs().Contains("--trace"))
+				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, HP {Fight.Hp}, busy {Busy}");
 			switch (name)
 			{
 				case "key":
@@ -948,25 +923,23 @@ public sealed partial class FightScreen : Node2D
 					Inject(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key0 + digit, Keycode = AzertyDigits[digit] });
 					break;
 				case "keyname":
-					Inject(new InputEventKey { Pressed = true, Keycode = Enum.Parse<Key>(arg), PhysicalKeycode = Enum.Parse<Key>(arg) });
+					var key = Enum.Parse<Key>(arg);
+					Inject(new InputEventKey { Pressed = true, Keycode = key, PhysicalKeycode = key });
+					Inject(new InputEventKey { Pressed = false, Keycode = key, PhysicalKeycode = key });
 					break;
 				case "click" or "rclick":
-					scriptedMouse = ParseVector(arg);
-					await Frames(2);
-					Inject(new InputEventMouseButton { Pressed = true, ButtonIndex = name == "click" ? MouseButton.Left : MouseButton.Right, Position = scriptedMouse.Value });
+					await Click(ParseVector(arg), name == "click" ? MouseButton.Left : MouseButton.Right);
 					break;
 				case "cell":
 					var c = ParseVector(arg);
-					scriptedMouse = new Vector2(Ui.BX + (c.X + 0.5f) * Ui.C, Ui.BY + (c.Y + 0.5f) * Ui.C);
-					await Frames(2);
-					Inject(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = scriptedMouse.Value });
+					await Click(Ui.CellCentre(c.X, c.Y), MouseButton.Left);
 					break;
 				case "hover":
-					scriptedMouse = ParseVector(arg);
+					MoveMouse(ParseVector(arg));
 					break;
 				case "hovercell":
 					var h = ParseVector(arg);
-					scriptedMouse = new Vector2(Ui.BX + (h.X + 0.5f) * Ui.C, Ui.BY + (h.Y + 0.5f) * Ui.C);
+					MoveMouse(Ui.CellCentre(h.X, h.Y));
 					break;
 				case "wait":
 					await ToSignal(GetTree().CreateTimer(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)), SceneTreeTimer.SignalName.Timeout);
@@ -988,6 +961,26 @@ public sealed partial class FightScreen : Node2D
 			}
 			await Frames(1);
 		}
+	}
+
+	/// <summary>A canvas point in the window's pixels, where real mouse events happen.</summary>
+	Vector2 ToWindow(Vector2 canvas) => GetViewport().GetScreenTransform() * canvas;
+
+	void MoveMouse(Vector2 canvas)
+	{
+		var at = ToWindow(canvas);
+		Inject(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+	}
+
+	async Task Click(Vector2 canvas, MouseButton button)
+	{
+		MoveMouse(canvas);
+		await Frames(2);
+		var at = ToWindow(canvas);
+		var mask = button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right;
+		Inject(new InputEventMouseButton { Pressed = true, ButtonIndex = button, ButtonMask = mask, Position = at, GlobalPosition = at });
+		await Frames(1);
+		Inject(new InputEventMouseButton { Pressed = false, ButtonIndex = button, Position = at, GlobalPosition = at });
 	}
 
 	/// <summary>What the top row's digit keys send on an AZERTY keyboard, unshifted.</summary>

@@ -1,0 +1,75 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/FightScreen.cs" id="1_fight"]
+[ext_resource type="Shader" path="res://shaders/swirl.gdshader" id="2_swirl"]
+[ext_resource type="Script" path="res://scripts/View/Stage.cs" id="3_stage"]
+[ext_resource type="Script" path="res://scripts/View/Figurines.cs" id="4_figurines"]
+[ext_resource type="Script" path="res://scripts/View/StageFx.cs" id="5_stagefx"]
+[ext_resource type="Script" path="res://scripts/View/Glow.cs" id="6_glow"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="7_hud"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="8_post"]
+[ext_resource type="PackedScene" path="res://scenes/ui/overlay.tscn" id="9_overlay"]
+[ext_resource type="Script" path="res://scripts/View/Audio.cs" id="10_audio"]
+
+[sub_resource type="ShaderMaterial" id="swirl"]
+shader = ExtResource("2_swirl")
+
+[sub_resource type="CanvasItemMaterial" id="additive"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="post"]
+shader = ExtResource("8_post")
+
+[node name="Fight" type="Node2D"]
+script = ExtResource("1_fight")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.043, 0.031, 0.063, 1)
+
+[node name="StageView" type="SubViewportContainer" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="Viewport" type="SubViewport" parent="StageView"]
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(320, 180)
+render_target_update_mode = 4
+
+[node name="Smoke" type="ColorRect" parent="StageView/Viewport"]
+material = SubResource("swirl")
+offset_right = 320.0
+offset_bottom = 180.0
+mouse_filter = 2
+
+[node name="Stage" type="Node2D" parent="StageView/Viewport"]
+script = ExtResource("3_stage")
+
+[node name="Figurines" type="Node2D" parent="StageView/Viewport"]
+script = ExtResource("4_figurines")
+
+[node name="StageFx" type="Node2D" parent="StageView/Viewport"]
+script = ExtResource("5_stagefx")
+
+[node name="Glow" type="Node2D" parent="."]
+material = SubResource("additive")
+script = ExtResource("6_glow")
+
+[node name="Hud" parent="." instance=ExtResource("7_hud")]
+
+[node name="Post" type="ColorRect" parent="."]
+material = SubResource("post")
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Overlay" parent="." instance=ExtResource("9_overlay")]
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("10_audio")
