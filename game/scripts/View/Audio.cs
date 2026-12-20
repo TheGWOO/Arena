@@ -10,6 +10,7 @@ namespace Arena.Game.View;
 sealed partial class Audio : Node
 {
 	const int Rate = 44100;
+	const float Latency = 0.06f;
 	readonly SoundEngine engine = new(Rate, (int)(Time.GetTicksUsec() & 0x7fffffff));
 	AudioStreamGeneratorPlayback? output;
 	float[] left = [], right = [];
@@ -32,7 +33,7 @@ sealed partial class Audio : Node
 		var master = AudioServer.GetBusIndex("Master");
 		if (AudioServer.GetBusEffectCount(master) == 0)
 			AudioServer.AddBusEffect(master, new AudioEffectCompressor { Threshold = -14, Ratio = 4 });
-		var player = new AudioStreamPlayer { Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = 0.06f }, Bus = "Master" };
+		var player = new AudioStreamPlayer { Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = Latency }, Bus = "Master" };
 		AddChild(player);
 		player.Play();
 		output = player.GetStreamPlayback() as AudioStreamGeneratorPlayback;
@@ -75,6 +76,12 @@ sealed partial class Audio : Node
 
 	/// <inheritdoc cref="SoundEngine.Stamp"/>
 	public void Stamp(int tier, bool record = false) => engine.Stamp(tier, record);
+
+	/// <summary>
+	/// After <c>Cue("victory")</c>: in how many milliseconds the music opens with its phrase (on the theme's pulse, so
+	/// it varies, about 330 to 600 ms), output latency included. The picture's light lands on it.
+	/// </summary>
+	public int OpensInMs => engine.OpensInMs + (int)(Latency * 1000);
 
 	/// <summary>
 	/// Plays a cue (<see cref="SoundEngine.Cue"/>) now, or <paramref name="delayMs"/> later: the visual's transition

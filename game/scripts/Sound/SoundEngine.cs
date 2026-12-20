@@ -46,6 +46,9 @@ sealed class SoundEngine
 
 	double victoryAt = -9;
 
+	/// <summary>How long after the last victory cue its phrase starts and the music opens, in milliseconds.</summary>
+	public int OpensInMs { get; private set; }
+
 	/// <summary>The theme's lead notes still sounding or scheduled, so a phrase can take the lead cleanly.</summary>
 	readonly List<(double End, Param Gain)> leads = [];
 	Layers layers = Moods.LayersOf(new SoundContext());
@@ -785,6 +788,7 @@ sealed class SoundEngine
 		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.25);
 		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.12);
 		var start = Phrase([1, 1, 4], 0.085, true);
+		OpensInMs = (int)Math.Round(start * 1000);
 		stampAt = Now;
 		stampDepth = 0.1;
 		liftAt = Now + start;
