@@ -135,8 +135,18 @@ sealed partial class Audio : Node
 		owner.later.Add((Time.GetTicksMsec() + (ulong)delayMs, name, n));
 	}
 
+	/// <summary>Drops the cues waiting to play and fades out what rings (a run abandoned). The music goes on.</summary>
+	public void Silence()
+	{
+		(Instance ?? this).later.Clear();
+		engine.Silence();
+	}
+
 	void Due()
 	{
+		// Paused: delayed cues wait and play on resume.
+		if (engine.Context.Room == Room.Pause)
+			return;
 		var now = Time.GetTicksMsec();
 		for (var i = 0; i < later.Count; i++)
 		{

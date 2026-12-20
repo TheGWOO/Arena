@@ -96,6 +96,15 @@ sealed class SoundEngine
 	/// <summary>The room the sequencer last played in: a change of room can turn the theme to another section.</summary>
 	Room sectionRoom = Room.Fight;
 
+	/// <summary>When effects were silenced: they fade out in 80 ms, then their voices are dropped.</summary>
+	double silencedAt = -9;
+
+	/// <summary>
+	/// Silences the effects (a run abandoned, a screen left mid-cast): what rings fades out in 80 ms and nothing
+	/// scheduled plays. The music goes on.
+	/// </summary>
+	public void Silence() => silencedAt = Now;
+
 	static double Curve(double v) => Math.Clamp(v, 0, 1) * Math.Clamp(v, 0, 1);
 
 	/// <summary>Silences effects while a resolution is skipped.</summary>
@@ -147,6 +156,15 @@ sealed class SoundEngine
 		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - stamp) * (1 - 0.4 * curtain) * (1 + 0.1 * lift) * Math.Max(0.6, side)
 			* level.Step(MusicOn && t >= hushUntil ? 1 : 0, dt, 0.8) * musicVol.Step(Curve(MusicVolume), dt, 0.05);
 		var fxVol = effectsVol.Step(Curve(EffectsVolume), dt, 0.05);
+		var sinceSilence = t - silencedAt;
+		if (sinceSilence >= 0 && sinceSilence < 0.08)
+			fxVol *= 1 - sinceSilence / 0.08;
+		else if (sinceSilence >= 0.08 && silencedAt > -9)
+		{
+			sfx.Clear();
+			tones.Clear();
+			silencedAt = -9;
+		}
 		var mainVol = masterVol.Step(Curve(MasterVolume), dt, 0.05);
 		// The tape never sags under an effect: a bent music under in-tune notes sounds out of tune. Only a defeat stops it.
 		var speed = 1.0;
