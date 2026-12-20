@@ -247,7 +247,7 @@ feel different by the boss?**
   the turn's Mult, before enemies move.
 - **Par and fury:** each fight has a par (4 turns, the boss 6). Past it, each turn adds a fury: enemies take +1 step
   and deal +50 %. Stalling never pays.
-- **Escalation:** enemy HP ×1, ×1.3, ×1.7, ×2.3, ×3, ×4 over the six fights, ×3.5 for the boss. The best turn of the
+- **Escalation:** enemy HP ×1, ×1.3, ×1.7, ×2.3, ×3, ×4 over the six fights, ×2.8 for the boss (was ×3.5: the bot took 9 turns, over its par of 6). The best turn of the
   run is kept as the **record**; beating it flashes.
 - **After a win:** gold (+5, +3 more without damage), then the **loot**: 1 of 3 of the door's kind, free, or skip at
   no cost. Then the **shop**:
@@ -265,8 +265,8 @@ feel different by the boss?**
   - **what it echoes:** the slots and relics sharing an archetype light up in that archetype's colour (`Run.Echo`).
 - **A full bar** (6 spells, the six slots of the bar; 5 relics): a new pick asks which one it replaces, or cancel.
 - **The bots:** `CleanBot` finds a damage-free win of fight 1 with the start kit (2 turns), and of fights 2–3 and
-  4b; later fights cost PV. `RunBot` plays 3 seeds per archetype and wins 12 of 21; its best turns reach 240–840. The
-  boss still takes it 5–12 turns: too long.
+  4b; later fights cost PV. `RunBot` plays 3 seeds per archetype and wins 17 of 21; its best turns reach 120–650.
+  The boss takes it 3–11 turns, 7 at the median (2026-12-20).
 
 ## 8. Open questions (the owner's)
 
