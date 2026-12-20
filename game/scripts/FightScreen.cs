@@ -2,6 +2,7 @@ using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
+using Arena.Game.Sound;
 using Arena.Game.View;
 using Godot;
 
@@ -69,6 +70,9 @@ public sealed partial class FightScreen : Node2D
 	internal Fight Fight => run.Fight;
 	internal Clock Clock { get; } = new();
 	internal Effects Fx { get; } = new();
+
+	/// <summary>The flow's moments (cards, panels, the cut between fights), hurried by a click.</summary>
+	internal Flow Flow { get; private set; } = null!;
 	internal MeterState Meter { get; private set; } = new();
 	internal float MeterOn { get; private set; }
 
@@ -134,7 +138,17 @@ public sealed partial class FightScreen : Node2D
 	internal IReadOnlyList<Cell> HoverTargets { get; private set; } = [];
 
 	/// <summary>The spell slot under the pointer on the bar, if any.</summary>
-	internal int? HoverSlot => HoverUi is { } ui && ui.StartsWith("spell") && int.Parse(ui[5..]) is var i && i < Fight.Bar.Count ? i : null;
+	internal int? HoverSlot => HoverUi is { } ui && ui.StartsWith("spell") && int.Parse(ui[5..]) is var i && i < Bar.Count ? i : null;
+
+	/// <summary>Between two fights: the fight is over and the run's own state (bar, HP, AP, MP) is what counts.</summary>
+	internal bool Between => run.Status != RunStatus.Fighting;
+
+	/// <summary>The spells as the run holds them: the fight's in a fight, the run's between fights, so a pick shows at once.</summary>
+	internal IReadOnlyList<SpellDef> Bar => Between ? run.Bar : Fight.Bar;
+
+	/// <summary>The hero's AP and MP: what is left in a fight, the full amounts between fights.</summary>
+	internal int ActionPoints => Between ? run.Loadout.ActionPoints : Fight.ActionPoints;
+	internal int MovementPoints => Between ? run.Loadout.MovementPoints : Fight.MovementPoints;
 
 	/// <summary>The walk to the hovered cell, when it is in reach and no spell is in hand.</summary>
 	internal IReadOnlyList<Cell> HoverPath { get; private set; } = [];
@@ -192,7 +206,9 @@ public sealed partial class FightScreen : Node2D
 		overlay = GetNode<Overlay>("Overlay");
 		overlay.Screen = this;
 		audio = GetNode<Audio>("Audio");
+		Flow = new Flow(audio);
 		NewRun(startAt);
+		Flow.Reveal(overlay.Wipe);
 	}
 
 	// ---- The run and its fights ----
@@ -407,13 +423,25 @@ public sealed partial class FightScreen : Node2D
 			audio.Play("nope");
 			return;
 		}
+		var before = Selected;
 		Selected = slot == Selected ? null : slot;
-		if (Selected is not null)
+		if (Selected is { } now)
 		{
 			Sleep();
-			audio.Play("pick");
+			audio.Cue("select", now);
 		}
+		else if (before is not null)
+			audio.Cue("deselect");
 		Refresh();
+	}
+
+	/// <summary>A bar slot pressed: in a fight it takes the spell in hand; with a spell waiting for a slot, it is replaced.</summary>
+	public void OnSlot(int slot)
+	{
+		if (Pending is { } p && !(p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index]).IsRelic)
+			Replace(slot);
+		else
+			Select(slot);
 	}
 
 	public async Task Cast(int slot, Cell target)
@@ -458,11 +486,10 @@ public sealed partial class FightScreen : Node2D
 		{
 			case RunStatus.Reward or RunStatus.Shop:
 				RewardOpen = true;
-				audio.Play("pick");
 				Refresh();
 				break;
 			case RunStatus.Won or RunStatus.Lost:
-				NewRun(0);
+				_ = Flow.Cut(overlay.Wipe, () => NewRun(0));
 				break;
 		}
 	}
@@ -488,8 +515,8 @@ public sealed partial class FightScreen : Node2D
 			audio.Play("pick");
 			return;
 		}
+		overlay.Take(index, Destination(run.Offers[index]));
 		run.Choose(index);
-		audio.Play("coin");
 		AfterReward();
 	}
 
@@ -502,8 +529,9 @@ public sealed partial class FightScreen : Node2D
 				audio.Play("nope");
 				return;
 			}
-			run.OpenPack();
+			overlay.Take(index, null);
 			audio.Play("coin");
+			run.OpenPack();
 			AfterReward();
 			return;
 		}
@@ -514,8 +542,9 @@ public sealed partial class FightScreen : Node2D
 				audio.Play("nope");
 				return;
 			}
-			run.TakePact();
+			overlay.Take(index, null);
 			audio.Play("hurt");
+			run.TakePact();
 			AfterReward();
 			return;
 		}
@@ -530,8 +559,9 @@ public sealed partial class FightScreen : Node2D
 			audio.Play("pick");
 			return;
 		}
-		run.Buy(index);
+		overlay.Take(index, Destination(run.Cards[index]!));
 		audio.Play("coin");
+		run.Buy(index);
 		AfterReward();
 	}
 
@@ -541,11 +571,14 @@ public sealed partial class FightScreen : Node2D
 		if (Pending is not { } p)
 			return;
 		Pending = null;
+		var offer = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
+		overlay.Take(slot, offer.IsRelic ? hud.RelicCentre(slot) : hud.SlotCentre(slot));
+		if (p.Shop)
+			audio.Play("coin");
 		if (p.Shop)
 			run.Buy(p.Index, slot);
 		else
 			run.Choose(p.Index, slot);
-		audio.Play("coin");
 		AfterReward();
 	}
 
@@ -578,7 +611,6 @@ public sealed partial class FightScreen : Node2D
 			run.Leave();
 		else
 			run.Skip();
-		audio.Play("pick");
 		AfterReward();
 	}
 
@@ -594,11 +626,25 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>Picks the next fight among the doors.</summary>
 	public void ChooseDoor(int index)
 	{
-		if (!PathOpen || index < 0 || index >= run.Doors.Count)
+		if (!PathOpen || Flow.Covering || index < 0 || index >= run.Doors.Count)
 			return;
-		run.ChooseDoor(index);
-		audio.Play("pick");
-		ShowFight();
+		overlay.Take(index, null);
+		audio.Cue("door");
+		_ = Flow.Cut(overlay.Wipe, () =>
+		{
+			run.ChooseDoor(index);
+			ShowFight();
+		});
+	}
+
+	/// <summary>Where a taken offer goes on screen: its bar slot (new or upgraded), or its relic tile.</summary>
+	Vector2? Destination(Offer offer)
+	{
+		if (offer.IsRelic)
+			return hud.RelicCentre(run.Relics.Count);
+		if (offer.Upgrade is { } up)
+			return hud.SlotCentre(up.Slot);
+		return offer.IsSpell ? hud.SlotCentre(run.Bar.Count) : null;
 	}
 
 	/// <summary>Makes the bar's slot a new spell would fill pulse (-1: none).</summary>
@@ -615,7 +661,7 @@ public sealed partial class FightScreen : Node2D
 		if (PathOpen)
 			Refresh();
 		else
-			ShowFight();
+			_ = Flow.Cut(overlay.Wipe, ShowFight);
 	}
 
 	/// <summary>Pays gold to heal, in the shop.</summary>
@@ -636,8 +682,11 @@ public sealed partial class FightScreen : Node2D
 	{
 		if (Busy || run.Status != RunStatus.Fighting)
 			return;
-		run.RetryFight();
-		ShowFight();
+		_ = Flow.Cut(overlay.Wipe, () =>
+		{
+			run.RetryFight();
+			ShowFight();
+		});
 	}
 
 	// ---- Input ----
@@ -684,6 +733,18 @@ public sealed partial class FightScreen : Node2D
 		sound.Boss = Fight.Tableau.Boss;
 		sound.BackRoom = run.Status is RunStatus.Reward or RunStatus.Path or RunStatus.Lost;
 		sound.Won = run.Status == RunStatus.Won;
+		var room = run.Status switch
+		{
+			RunStatus.Reward or RunStatus.Pack => Room.Choice,
+			RunStatus.Shop => Room.Shop,
+			RunStatus.Path or RunStatus.Lost => Room.Doors,
+			_ => Room.Fight,
+		};
+		if (room == Room.Shop && sound.Room != Room.Shop)
+			audio.Cue("shop");
+		sound.Room = room;
+		// No score threshold in P1: a total is weighed against the enemies' HP to clear.
+		sound.Goal = Fight.Units.Where(u => !u.IsObject).Sum(u => (long)u.MaxHp);
 	}
 
 	/// <summary>
@@ -700,7 +761,8 @@ public sealed partial class FightScreen : Node2D
 		string? ui = null;
 		if (inside && !RunOpen)
 		{
-			for (var control = GetViewport().GuiGetHoveredControl(); control is not null; control = control.GetParentControl())
+			var hovered = GetViewport().GuiGetHoveredControl();
+			for (var control = hovered; control is not null; control = control.GetParentControl())
 			{
 				if (control.HasMeta("unit"))
 				{
@@ -713,8 +775,12 @@ public sealed partial class FightScreen : Node2D
 					break;
 				}
 			}
+			// A menu on screen: only the build (bar, relics, stats) and the menu itself answer; the board and the
+			// fight's own panels sleep under it.
+			if (Modal && (unit is not null || ui is not null && !BuildTip(ui)))
+				(unit, ui) = (null, null);
 			var c = new Cell((int)Math.Floor((at.X - Ui.BX) / Ui.C), (int)Math.Floor((at.Y - Ui.BY) / Ui.C));
-			if (ui is null && unit is null && Fight.InBounds(c))
+			if (hovered is null && !Modal && Fight.InBounds(c))
 			{
 				cell = c;
 				unit = c == Fight.Hero ? HeroId : Fight.UnitAt(c)?.Id;
@@ -735,11 +801,21 @@ public sealed partial class FightScreen : Node2D
 		Input.SetDefaultCursorShape(pointer ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
 	}
 
+	/// <summary>A menu covers the board: the offers, the doors, or the run panel.</summary>
+	internal bool Modal => RunOpen || RewardOpen || PathOpen;
+
+	/// <summary>The tips that stay alive under a menu: the build, and the menu's own cards.</summary>
+	static bool BuildTip(string tip) =>
+		tip.StartsWith("spell") || tip.StartsWith("relic") || tip.StartsWith("offer") || tip.StartsWith("door")
+		|| tip is "hp" or "ap" or "mp" or "gold" or "pack" or "pact";
+
 	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
 	public override void _Input(InputEvent e)
 	{
 		if (e is InputEventMouse mouse)
 			pointer = mouse.Position;
+		if (e is InputEventMouseButton { Pressed: true } or InputEventKey { Pressed: true, Echo: false })
+			Flow.Hurry();
 		if (e is not InputEventMouseButton { Pressed: true } click)
 			return;
 		if (RunOpen)
@@ -782,7 +858,7 @@ public sealed partial class FightScreen : Node2D
 
 	async Task ClickBoard()
 	{
-		if (Busy || RewardOpen || PathOpen)
+		if (Busy || RewardOpen || PathOpen || Flow.Covering)
 			return;
 		if (Fight.Status != FightStatus.Playing)
 		{
@@ -807,6 +883,8 @@ public sealed partial class FightScreen : Node2D
 	/// </summary>
 	void OnKey(InputEventKey key)
 	{
+		if (Flow.Covering)
+			return;
 		if (SlotOf(key) is { } slot)
 		{
 			if (PathOpen)
@@ -962,7 +1040,7 @@ public sealed partial class FightScreen : Node2D
 			}
 		}
 		await Clock.Wait(150);
-		audio.Play("stamp", TierOf(Meter.Cast));
+		audio.Stamp(Meter.Cast);
 		Fx.Shake(0.25f);
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
 		await Clock.Wait(250);
@@ -1084,7 +1162,7 @@ public sealed partial class FightScreen : Node2D
 		Fx.Shake(tier switch { 1 => 0.05f, 2 => 0.15f, 3 => 0.3f, _ => 0.5f } * (inCast ? 1 : 0.7f));
 		if (tier == 4)
 			Fx.Flash(Ui.White, 140, Clock.Real);
-		audio.Play("hit", tier, who: u.Kind);
+		audio.Hit(hit.Damage, hit.HpLeft <= 0, u.Kind);
 
 		var p = Pos(u);
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
@@ -1119,7 +1197,7 @@ public sealed partial class FightScreen : Node2D
 		var shown = Meter.Shown;
 		Clock.Animate(t => Meter.Shown = shown + (Meter.Cast - shown) * t, 0, 1, 240);
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
-		audio.Play("note", ladder, hit.Figures.Count > 0 || Meter.Fx == Clock.Now);
+		audio.Chain(ladder, hit.Total, hit.Figures.Count > 0);
 	}
 
 	/// <summary>A Mult raised and not stamped yet: it stamps "×N" on the next hit's target.</summary>
@@ -1139,7 +1217,7 @@ public sealed partial class FightScreen : Node2D
 			_ => $"Relique +{raised.By}",
 		};
 		heatTarget = Math.Min(1, heatTarget + 0.12f);
-		audio.Play("note", Math.Min(12, (int)raised.Mult + 2), true);
+		audio.Mult(raised.Mult);
 	}
 
 	/// <summary>The total flies into the enemies' HP bar, then leaves the board.</summary>
@@ -1164,14 +1242,14 @@ public sealed partial class FightScreen : Node2D
 		Meter.Shown = ended.Total;
 		Meter.Fc = Clock.Now;
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
-		audio.Play("stamp", TierOf(ended.Total));
+		var record = ended.Total > recordBefore;
+		audio.Stamp(ended.Total, record);
 		Fx.Shake(0.3f);
-		if (ended.Total > recordBefore)
+		if (record)
 		{
 			recordBefore = ended.Total;
 			Meter.Label = "Record !";
 			Fx.Flash(Ui.Gold, 200, Clock.Real);
-			audio.Play("win");
 		}
 		await Clock.Wait(450);
 		await FlyTotal();
@@ -1411,7 +1489,7 @@ public sealed partial class FightScreen : Node2D
 		if (HoveredUnit is { } id && (Selected is null || HoverUi is not null || Hovered is null))
 		{
 			if (id == HeroId)
-				return [Fight.Loadout.Hero.Name, $"{{red:{Fight.Hp} PV}} · {{gold:{Fight.ActionPoints} PA}} · {{blue:{Fight.MovementPoints} PM}}"];
+				return [Fight.Loadout.Hero.Name, $"{{red:{Fight.Hp} PV}} · {{gold:{ActionPoints} PA}} · {{blue:{MovementPoints} PM}}"];
 			if (Fight.UnitById(id) is { } u)
 				return UnitInfo(u);
 		}
@@ -1421,8 +1499,8 @@ public sealed partial class FightScreen : Node2D
 			return [$"Finir ici : {{red:-{hurt} PV}}"];
 		switch (HoverUi)
 		{
-			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Fight.Bar.Count:
-				var sp = Fight.Bar[int.Parse(s[5..])];
+			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Bar.Count:
+				var sp = Bar[int.Parse(s[5..])];
 				return [$"{sp.Name}", $"{{gold:{sp.Cost} PA}} · {Ui.Reach(sp)}", sp.Text];
 			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
 				var relic = run.Relics[int.Parse(r[5..])];
@@ -1439,9 +1517,9 @@ public sealed partial class FightScreen : Node2D
 				return [run.Doors[door].Reward switch { "spell" => "Un sort", "relic" => "Une relique", _ => "Une amélioration" },
 					run.Doors[door].HpPercent > 100 ? $"{{red:PV ennemis +{run.Doors[door].HpPercent - 100} %}}" : "Ennemis de base"];
 			case "ap":
-				return [$"{{gold:{Fight.ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];
+				return [$"{{gold:{ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];
 			case "mp":
-				return [$"{{blue:{Fight.MovementPoints} PM}}", "Tes pas. Rendus chaque tour."];
+				return [$"{{blue:{MovementPoints} PM}}", "Tes pas. Rendus chaque tour."];
 			case "pool":
 				return ["PV des ennemis", "Vide la barre pour gagner."];
 			case "incoming":
@@ -1508,7 +1586,7 @@ public sealed partial class FightScreen : Node2D
 	/// Runs scripted steps through the same input path as the player, each step after the previous one's playback:
 	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
-	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback) and <c>shot:file.png</c>.
+	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end) and <c>shot:file.png</c>.
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -1548,9 +1626,12 @@ public sealed partial class FightScreen : Node2D
 				case "wait":
 					await ToSignal(GetTree().CreateTimer(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)), SceneTreeTimer.SignalName.Timeout);
 					break;
+				case "auto":
+					await AutoFight();
+					break;
 				case "idle":
 					await Frames(3);
-					while (Busy)
+					while (Busy || Flow.Covering)
 						await Frames(1);
 					break;
 				case "shot":
@@ -1565,6 +1646,62 @@ public sealed partial class FightScreen : Node2D
 			}
 			await Frames(1);
 		}
+	}
+
+	/// <summary>
+	/// Plays the current fight to its end, greedily and skipping the playback: the cast that takes the most enemy HP,
+	/// else a step toward the nearest enemy, else the turn's end. A playtest step to reach the screens after a fight.
+	/// </summary>
+	async Task AutoFight()
+	{
+		for (var guard = 0; guard < 300 && run.Status == RunStatus.Fighting && Fight.Status == FightStatus.Playing; guard++)
+		{
+			skipping = true;
+			if (BestCast() is { } best)
+				await Cast(best.Slot, best.Target);
+			else if (Approach() is { } to)
+				await Move(to);
+			else
+				await EndTurn();
+			await Frames(1);
+		}
+		skipping = false;
+	}
+
+	static long FoeHp(Fight f) => f.Units.Where(u => !u.IsObject).Sum(u => (long)u.Hp);
+
+	(int Slot, Cell Target)? BestCast()
+	{
+		(int, Cell)? best = null;
+		var most = 0L;
+		for (var slot = 0; slot < Fight.Bar.Count; slot++)
+		{
+			if (!Fight.CanCast(slot))
+				continue;
+			foreach (var target in Fight.CastTargets(slot))
+			{
+				var trial = Fight.Clone();
+				trial.Cast(slot, target);
+				var taken = FoeHp(Fight) - FoeHp(trial);
+				if (taken > most)
+					(most, best) = (taken, (slot, target));
+			}
+		}
+		return best;
+	}
+
+	Cell? Approach()
+	{
+		var foes = Fight.Units.Where(u => !u.IsObject).Select(u => u.Cell).ToList();
+		if (foes.Count == 0)
+			return null;
+		int Gap(Cell c) => foes.Min(f => f.Manhattan(c));
+		var here = Gap(Fight.Hero);
+		var cells = Fight.ReachableCells().Keys.ToList();
+		if (cells.Count == 0)
+			return null;
+		var to = cells.MinBy(Gap);
+		return Gap(to) < here ? to : null;
 	}
 
 	/// <summary>A canvas point in the window's pixels, where real mouse events happen.</summary>

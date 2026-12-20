@@ -18,6 +18,9 @@ sealed partial class OfferCard : Button
 	Pips cost = null!;
 	HBoxContainer extra = null!;
 
+	/// <summary>Its place among what is on screen, as the screen's choices count it (key 1 is 0).</summary>
+	public int Index { get; private set; }
+
 	public override void _Ready()
 	{
 		icon = GetNode<TextureRect>("%Icon");
@@ -138,6 +141,7 @@ sealed partial class OfferCard : Button
 
 	void Key(int index, int price, bool enabled)
 	{
+		Index = index;
 		key.Text = price > 0 ? $"{index + 1}   {price} or" : (index + 1).ToString();
 		key.Modulate = price > 0 ? (enabled ? Ui.Gold : Ui.Red) : Colors.White;
 		Disabled = !enabled;
