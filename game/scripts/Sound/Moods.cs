@@ -9,9 +9,6 @@ sealed class SoundContext
 	/// <summary>The screen over the board: the fight, a choice (reward, pack), the shop, the doors.</summary>
 	public Room Room { get; set; }
 
-	/// <summary>The fight's score threshold, if known: a total is weighed against it (0: by its size alone).</summary>
-	public long Goal { get; set; }
-
 	/// <summary>The chain's heat, 0 to 1.</summary>
 	public float Heat { get; set; }
 
