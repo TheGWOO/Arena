@@ -142,6 +142,7 @@ sealed class SoundEngine
 		duck += (fxLevel - duck) * Math.Min(1, dt / (fxLevel > duck ? 0.01 : 0.3));
 		var side = 1 / (1 + 2.2 * duck);
 
+		Lamp(t, dt);
 		var target = Moods.Target(Context);
 		var breath = breathDepth * Envelope(t - breathAt, 0.015, 0.35);
 		var stamp = stampDepth * Envelope(t - stampAt, 0.01, 0.4);
@@ -202,6 +203,23 @@ sealed class SoundEngine
 			right[i] = (float)(or * mainVol);
 		}
 	}
+
+	/// <summary>
+	/// The antechamber's lamp: a faint oil crackle, a few soft ticks a second and now and then a deeper pop, while the
+	/// room is up (and once lit). Under everything; it is the room's air, not an event.
+	/// </summary>
+	void Lamp(double t, double dt)
+	{
+		if (Context.Heard is not (Room.Choice or Room.Shop or Room.Doors) || t < lampFrom || Quiet)
+			return;
+		if (rnd.NextDouble() < 7 * dt)
+			Noise(sfx, Rnd(0, dt), f: Rnd(2500, 5500), q: 3, a: 0.001, d: Rnd(0.003, 0.008), v: Rnd(0.006, 0.02));
+		if (rnd.NextDouble() < 0.6 * dt)
+			Noise(sfx, Rnd(0, dt), f: Rnd(500, 900), q: 2, a: 0.001, d: 0.02, v: Rnd(0.015, 0.03));
+	}
+
+	/// <summary>From when the lamp crackles (it lights as the arena slides away).</summary>
+	double lampFrom;
 
 	/// <summary>A quick rise to 1 and an exponential fall; 0 before it starts.</summary>
 	static double Envelope(double u, double attack, double decay) =>
@@ -782,6 +800,23 @@ sealed class SoundEngine
 					Lute(tones, St(D2 * 2, 7), tones.Now + 0.04, 0.14, false);
 				}
 				break;
+			case "away":
+				// The arena slides out to the left (320 ms, easing in): a long, low scrape of the whole table, then the
+				// lamp lights 120 ms on (a soft whump of flame) and the room's crackle begins.
+				Noise(sfx, ft: "lowpass", f: 250, f2: 1100, a: 0.26, d: 0.12, v: 0.16);
+				Noise(sfx, 0.05, f: 900, f2: 1800, q: 1.2, a: 0.22, d: 0.08, v: 0.04);
+				Noise(sfx, 0.12, ft: "lowpass", f: 300, f2: 900, a: 0.03, d: 0.25, v: 0.12);
+				Noise(sfx, 0.13, f: 3000, f2: 1800, q: 1.5, a: 0.01, d: 0.12, v: 0.03);
+				lampFrom = Now + 0.15;
+				break;
+			case "arrive":
+				// The next arena slides in from the right (350 ms, easing out, 2 px past and back): the scrape falling,
+				// a settle as it lands at 310 ms, and the smoke's vortex.
+				Noise(sfx, ft: "lowpass", f: 1200, f2: 250, a: 0.02, d: 0.3, v: 0.14);
+				Knock("colosse", 0.12, 0.31, 0.4);
+				Knock("rock", 0.05, 0.35);
+				Whirl(0.22, 0.8, 0.04);
+				break;
 			case "spin":
 				// The fight is won: the spiral backdrop spins fast for half a second (120 ms before `victory`).
 				Whirl(0.38, 0.5, 0.035);
@@ -1027,7 +1062,7 @@ sealed class SoundEngine
 				b += 32;
 			return b * 6;
 		}
-		if (room is Room.Choice or Room.Shop && was is Room.Fight)
+		if (room is Room.Choice or Room.Shop or Room.Doors && was is Room.Fight)
 			return Next(16);
 		if (room == Room.Fight && was != Room.Fight)
 			return Next(8);
