@@ -75,7 +75,7 @@ The strongest signals are the ones several unrelated games reach independently.
 | D4 | **Score or health.** Balatro's goal is a score; every other reference's goal is the enemies' health. | Base × Mult becomes **damage**: the goal is the enemies' HP; the breakdown stays the lesson (see [5.3](#53-damage-what-base--mult-becomes)). |
 | D5 | **Who is threatened.** ItB found a hero-only threat trivial ("step out of the way"); StS and Dofus have only the hero to protect. | On a grid the hero can dodge, so Arena needs threats that movement alone does not solve: ranged lines, areas, enemies that move the hero (DD §1), and above all the fact that **the hero must engage to win** (clearing is the goal), with a soft clock that punishes kiting. |
 | D6 | **Coarse or fine health.** Isaac counts in hearts (3–12); StS in ~75 HP; ItB in a grid of 5–7. | A pool in the tens, as StS: about **60 HP**, enemy hits of 5 to 15 at first (see [the number scale](#the-number-scale)). Hearts and 1–3 damage hits lack juice (owner, 2026-12-20). |
-| D7 | **Show the outcome or hide it.** Balatro hides the score preview on purpose; ItB and StS show everything. | Show it: aiming on a board needs the preview (Balatro §2). Keep the *flourish* of the resolution, not the surprise. |
+| D7 | **Show the outcome or hide it.** Balatro hides the score preview on purpose; ItB and StS show everything. | **Decided by the owner (2026-12-20): hide the number, as Balatro does.** Before a cast the player sees where the spell lands and what it moves, never how much it will deal; the number is discovered in the resolution ([what is shown before a cast](#what-is-shown-before-a-cast)). |
 | D8 | **Where modifiers come from.** Balatro sells them; StS and Isaac drop them from fights and bosses, by source. | Both: the shop sells, the hard fight and the boss *give* (a 1-of-3 pick), as distinct sources. |
 | D9 | **Class pools.** StS locks a pool per class; Isaac shares everything; Mewgenics weights a shared pool. | Mewgenics' middle: one shared pool, with each character's offers **weighted** toward its leaning. |
 | D10 | **Undo.** ItB offers a turn reset; Mewgenics has none. | Free undo of moves until a spell is cast; a cast is final. Cheap with a deterministic core, removes misclick frustration, keeps casts weighty. |
@@ -126,7 +126,7 @@ From the current [vision](../vision.md), [round design](arena-round.md) and firs
 | Stages of 2 fights + a boss; bosses that change one rule | **Keep**, with a choice of the second fight | Balatro §1, Dofus §4, StS §1. |
 | Shop after every round | **Keep, short** | Balatro's rhythm; must stay a 20–40 second stop. |
 | Score tally screen | **Change** to a one-line toast (turns vs par, gold) | Less to read between fights. |
-| "No hidden information" non-goal | **Keep and extend** to fight choices (show the enemies behind each door) | C14. |
+| "No hidden information" non-goal | **Keep for the board and the threat, extend** to fight choices (show the enemies behind each door); **not** for the player's own damage, which is discovered (owner, 2026-12-20) | C14, D7. |
 | Daily seed, simulation CLI | **Keep as later ideas** | Cheap given the deterministic core. |
 
 ---
@@ -237,8 +237,9 @@ the player can predict it.
 | 6. Events | Once the whole cast has resolved: kills, pushes, damage taken, in that order. | L6 events and tempo |
 | 7. Economy | At the end of the fight: gold, par, kills that pay. | L8 economy |
 
-The preview before a cast shows the result of all these steps, echo hits included; the animation on screen follows the
-same order and can be fast-forwarded.
+Before a cast the player sees the geometry of these steps (reach, targets, pushes, the figures that will form), never
+the numbers ([what is shown before a cast](#what-is-shown-before-a-cast)); the resolution on screen follows the same
+order, each step popping its number, and can be fast-forwarded.
 
 #### Stacking rules
 
@@ -464,12 +465,36 @@ report HP lost per tableau as well as turns.
 - **Mult** starts at 1; the core's figures add to it: **from behind**, **in a line** (per other unit hit by the same
   cast); **into a wall** makes its own impact hit. Modifiers then act on the layers of [3.2](#32-the-modifier-layers),
   in the canonical order of [3.4](#34-how-modifiers-insert-stack-and-combine): +Base, then +Mult, then ×Mult.
-- **The breakdown pops on every hit** and shows which relic added what, in order. The preview before a cast shows the
-  result (D7).
+- **The breakdown pops on every hit, after the cast,** and shows which figure and which relic added what, in order.
+  No number is shown before the cast (D7, decided).
 - **Enemy HP is a big number that grows by stage** like Balatro's ante table, while the hero's numbers grow faster
   with a good build; the target feeling is the one-shot: "this enemy has 1,800 HP, and I just did 2,400".
 - **Overkill** shows and does nothing in the core; giving it a use is a layer (L4 "overkill carries to the next enemy
   in line", L8 "overkill pays 1 gold per 50").
+
+#### What is shown before a cast
+
+**Decided by the owner (2026-12-20):** the player never sees in advance exactly what a hit will deal. As in Balatro and
+Isaac, the fun is in **discovering the numbers and their orders of magnitude**, and in learning what a build can reach.
+Like Mewgenics, the game may look at first as if it asks for arithmetic; with experience the player overshoots the
+orders of magnitude so widely that counting is never needed. **If you have to count, you are in trouble.**
+
+How it is applied (*proposed*):
+
+| Before a cast: shown | Before a cast: hidden | After the cast |
+|----------------------|-----------------------|----------------|
+| The spell's reach and the cells it hits; the enemies it will hit; where pushes will send them, where echoes will go; the **figures** that will form, as icons (from behind, into a wall, in a line), without numbers | The damage, the Base, the Mult, the relics' contributions | The resolution, step by step, each figure and relic popping its number; the total; the kill |
+
+- **The threat stays fully shown.** The enemies' intents keep their numbers, cells and order, and the enemies' HP stays
+  written on them (C4, C14): the player must know what *they* risk and how big the wall is, not what their own hit
+  will do. The asymmetry is the point: the danger is a puzzle, the damage is a discovery.
+- **The figure icons are the lesson,** not the number: they teach that a placement is good, and the breakdown after the
+  cast teaches how good.
+- **The balance supports it:** the ladder's ceilings ([5.6](#the-difficulty-ladder)) are tuned so that a player with a
+  build that fits the stage **overshoots** the bar by a wide margin; the exact numbers matter only when the build is
+  behind.
+- *Alternative:* hide the figure icons too (only reach and targets). More mystery, but the figures are the core's
+  vocabulary and would then be learned only afterwards; to try with a toggle in P1.
 
 #### The number scale
 
@@ -610,6 +635,9 @@ needs the same ladder, readable at a glance. *Proposed; the numbers are prototyp
   | Boss | 1,200 | 6,000 | 30,000 | |
   | Damage per turn needed to clear at par (~4) | ~150 | ~750 | ~4,000 | |
 
+- **Overshoot, not precision:** since damage is never previewed, a build that fits the stage should clear its bar with
+  a wide margin (twice the needed damage per turn or more); only a build that is behind brings the player near the
+  numbers, where counting starts.
 - **Ceilings, measured by the bot** (the balance targets):
   1. **The starting kit with perfect placement** clears stage 1 at par, reaches stage 2 well over par (so it loses HP
      to the escalation), and cannot clear stage 3. Skill alone breaks the first ceiling, not the later ones.
@@ -678,8 +706,8 @@ does this with its requirements (300 at first, 50,000 at the last ante); Arena d
 - **B. Modifiers on each spell** (gems or runes socketed into spells): deep, but a second layer on each spell buries
   readability (Balatro's "what not to copy").
 
-**Speed risks:** cascades of triggers on every hit; board and hit-path modifiers (L4, L5) that make the preview harder
-to read (the preview must always reflect them).
+**Speed risks:** cascades of triggers on every hit; board and hit-path modifiers (L4, L5) whose geometry must still be
+shown before the cast (where an echo will go, where a rock will appear).
 
 ### 5.8 Economy and shop
 
@@ -783,6 +811,7 @@ shows the three bosses of a full run, the last two with their titan numbers, tho
   *Percée* 3 AP, line 3, Base 20 · *Ruée* 2 AP, charge 3, Base 20 · *Bond* 2 AP, leap 2, Base 0.
 - **The figures:** from behind +1 Mult; in a line +1 Mult per other enemy hit; into a wall: an impact hit of Base 20
   per cell not travelled. A toggle plays with two figures only (no line) to answer "three or two".
+- **Before a cast:** reach, targets, pushes and figure icons, never the damage ([5.3](#what-is-shown-before-a-cast)).
 - **Enemies, tier 1** (HP · intent · quirk): *Brute* 150 · steps, then hits an adjacent cell for 10 · — /
   *Lancer* 100 · hits its whole line for 8 · — / *Shield-bearer* 200 · hits adjacent for 10 · no damage from the
   front / *Powder keg* 60 · none · explodes when it takes an impact: crossfire to its neighbours, 10 to the hero /
@@ -830,6 +859,7 @@ shows the three bosses of a full run, the last two with their titan numbers, tho
 | Archetypes | a Bowling run and a Backstab run feel different |
 | The "got it" moment | an enemy pushed into another's attack, the boss slammed open, a one-shot |
 | Three figures or two | the owner's feel with the toggle |
+| Discovery | the owner never needs to count; numbers surprise upward; figure icons on or off (a toggle) |
 
 ### P2. "The climb" (after P1)
 
@@ -867,4 +897,5 @@ Points the owner has agreed to or delegated to Claude, with the date.
 | 2026-12-20 | **The number scale (5.3), the difficulty ladder and the titans (5.6) are validated as the working direction** for the first prototypes ("on peut valider ça dans un premier temps"). The numbers will change with prototyping; what matters is the overall direction. | [5.3](#the-number-scale), [5.6](#the-difficulty-ladder) |
 | 2026-12-20 | **The pressure without a turn limit is left to Claude** ("je te laisse établir ça toi-même"): carried HP, escalation, par and backstop of 5.2 are Claude's prototype defaults, judged in play. | [5.2](#52-pressure-without-a-turn-limit) |
 | 2026-12-20 | **The remaining recommendations are the working basis** ("suis tes recommandations"): the other stacking rules (3.4), the spell bar of 5 once per turn (5.4), intents with number, cells and order, facing that follows the intent, enemies that hurt each other (5.1), stages of three tableaux with doors and a shop after each fight (5.6), characters as leanings (5.5). The owner asked Claude to challenge the foundations and bring prototype candidates: the coherence fixes of 7.1 and the candidates of 8 are Claude's calls under that delegation. | [7](#7-coherence-check-and-what-remains-open), [8](#8-candidate-prototypes) |
+| 2026-12-20 | **No explicit damage preview:** the player does not see in advance what a hit will deal; numbers and orders of magnitude are discovered, as in Balatro, Isaac and Mewgenics ("si tu en viens à compter, c'est que tu es en difficulté"). Reverses Claude's D7. What stays shown before a cast (geometry, figure icons) is Claude's proposal. | [5.3](#what-is-shown-before-a-cast) |
 | 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
