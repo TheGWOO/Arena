@@ -2,85 +2,104 @@ using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>A number or a glyph that pops on the full-resolution layer, rises a little and fades.</summary>
-sealed record Pop(string? Text, string? Glyph, Color Color, Vector2 At, double Start, double Life, float Size, float Rise);
-
-/// <summary>A pixel of dust, a chip or a ring on the stage, in stage pixels.</summary>
-sealed record Particle(string Kind, Vector2 At, Vector2 Velocity, float Gravity, double Start, double Life, Color Color);
-
-/// <summary>An ember rising from a brazier or a defeat.</summary>
-sealed record Ember(Vector2 At, Vector2 Velocity, double Start, double Life, float Phase);
-
+/// <summary>
+/// The mock-up's effects: pop-ups, particles (dust, chips, rings), embers, the total's flames, the trauma shake and
+/// the edge flash. Positions are on the 1280×720 canvas, except embers, which live on the 320×180 stage.
+/// </summary>
 sealed class Effects
 {
-	readonly RandomNumberGenerator rng = new();
+	public sealed record Pop(string Text, Color Color, float X, float Y, double T0, double Life, float K, float Size, float Rise);
+
+	public sealed record Part(string Type, float X, float Y, float Vx, float Vy, float G, double T0, double Life, Color Col);
+
+	public sealed record EmberP(float X, float Y, float Vx, float Vy, double T0, double Life, float Ph);
+
+	public sealed record Flame(float X, float Y, float Vy, double T0, double Life);
+
+	public sealed record EdgeFlash(Color Col, double T0, double Life);
 
 	public List<Pop> Pops { get; } = [];
-	public List<Particle> Particles { get; } = [];
-	public List<Ember> Embers { get; } = [];
-
-	/// <summary>Trauma for the board's shake: rises with impacts, decays about 2 per second.</summary>
+	public List<Part> Parts { get; } = [];
+	public List<EmberP> Embers { get; } = [];
+	public List<Flame> Flames { get; } = [];
+	public EdgeFlash? Edge { get; set; }
 	public float Trauma { get; private set; }
 
-	public (Color Color, double Start, double Life)? Edge { get; private set; }
+	static float Rnd(float a, float b) => a + Random.Shared.NextSingle() * (b - a);
 
-	public float R(float a, float b) => rng.RandfRange(a, b);
+	public void Shake(float t) => Trauma = Math.Min(1, Trauma + t);
 
-	public void Shake(float amount) => Trauma = Math.Min(1, Trauma + amount);
+	public void Decay(double ms) => Trauma = Math.Max(0, Trauma - (float)(ms / 1000 * 2));
 
-	public void FlashEdge(Color color, double now, double life) => Edge = (color, now, life);
-
-	public void Decay(double seconds) => Trauma = Math.Max(0, Trauma - (float)seconds * 2);
-
-	/// <summary>The board's offset this frame, in whole stage pixels so the pixel grid never swims.</summary>
-	public Vector2 ShakeOffset()
+	/// <summary>The shake offset in canvas pixels, snapped to whole stage pixels so the pixel grid never swims.</summary>
+	public Vector2 ShakeOffset(double now)
 	{
-		var m = Trauma * Trauma * 14 / Layout.Scale;
-		return new Vector2(MathF.Round(R(-1, 1) * m), MathF.Round(R(-1, 1) * m));
+		var tr = Trauma * Trauma;
+		var sx = 14 * tr * (MathF.Sin((float)(now * 0.071)) + MathF.Sin((float)(now * 0.113)) * 0.6f) / 1.6f;
+		var sy = 14 * tr * (MathF.Sin((float)(now * 0.089) + 1) + MathF.Sin((float)(now * 0.131)) * 0.6f) / 1.6f;
+		return new Vector2(MathF.Round(sx / Ui.PX) * Ui.PX, MathF.Round(sy / Ui.PX) * Ui.PX);
 	}
 
-	public void Number(Vector2 at, string text, Color color, double now, float size, double life = 700, float rise = 22) =>
-		Pops.Add(new Pop(text, null, color, at, now, life, size, rise));
+	public void PopAt(float x, float y, string text, Color color, double now, float k = 0, float size = 20, float rise = 20, double life = 700) =>
+		Pops.Add(new Pop(text, color, x, y, now, life, k, size, rise));
 
-	public void Glyph(Vector2 at, string glyph, Color color, double now, float size = 5) =>
-		Pops.Add(new Pop(null, glyph, color, at, now, 800, size, 18));
-
-	public void Dust(Vector2 at, int n, Color color, double now)
+	public void Dust(float x, float y, int n, Color col, double now)
 	{
 		for (var i = 0; i < n; i++)
 		{
-			var a = R(0, Mathf.Tau);
-			var s = R(0.008f, 0.035f);
-			Particles.Add(new Particle("dust", at, new Vector2(MathF.Cos(a), MathF.Sin(a)) * s, 0, now, R(300, 650), color));
+			var a = Rnd(0, Mathf.Tau);
+			var s = Rnd(0.03f, 0.14f);
+			Parts.Add(new Part("dust", x, y, MathF.Cos(a) * s, MathF.Sin(a) * s, 0, now, Rnd(300, 650), col));
 		}
 	}
 
-	public void Chips(Vector2 at, int n, Color color, double now)
+	public void Chips(float x, float y, int n, Color col, double now)
 	{
 		for (var i = 0; i < n; i++)
 		{
-			var a = R(0, Mathf.Tau);
-			var s = R(0.04f, 0.1f);
-			Particles.Add(new Particle("chip", at, new Vector2(MathF.Cos(a) * s, MathF.Sin(a) * s - 0.04f), 0.00022f, now, R(350, 700), color));
+			var a = Rnd(0, Mathf.Tau);
+			var s = Rnd(0.15f, 0.4f);
+			Parts.Add(new Part("chip", x, y, MathF.Cos(a) * s, MathF.Sin(a) * s - 0.15f, 0.0009f, now, Rnd(350, 700), col));
 		}
 	}
 
-	public void Ring(Vector2 at, Color color, double now) =>
-		Particles.Add(new Particle("ring", at, Vector2.Zero, 0, now, 380, color));
+	public void Ring(float x, float y, Color col, double now) => Parts.Add(new Part("ring", x, y, 0, 0, 0, now, 380, col));
 
-	public void EmbersAt(Vector2 at, int n, float spread, double now)
+	/// <summary>Embers rise from a point of the stage (320×180 pixels).</summary>
+	public void EmberAt(float x, float y, int n, float spread, double now)
 	{
 		for (var i = 0; i < n; i++)
+			Embers.Add(new EmberP(x + Rnd(-spread, spread), y + Rnd(-2, 2), Rnd(-0.004f, 0.004f), -Rnd(0.006f, 0.02f), now, Rnd(900, 2200), Rnd(0, 6)));
+	}
+
+	public void Flash(Color col, double life, double now) => Edge = new EdgeFlash(col, now, life);
+
+	/// <summary>The total burns: chunky flame pixels rise from its box, more and hotter as the chain heats.</summary>
+	public void Burn(float rate, float x, float y, float w, float heat, double now)
+	{
+		var n = rate;
+		while (n > 0)
 		{
-			Embers.Add(new Ember(at + new Vector2(R(-spread, spread), R(-2, 2)),
-				new Vector2(R(-0.004f, 0.004f), -R(0.006f, 0.02f)), now, R(900, 2200), R(0, 6)));
+			if (Random.Shared.NextSingle() < n)
+				Flames.Add(new Flame(Rnd(x + 12, x + w - 12), y + 6, -Rnd(0.04f, 0.1f) * (1 + heat), now, Rnd(250, 550)));
+			n -= 1;
 		}
 	}
 
-	public void Prune(double now, double real)
+	public void Prune(double now)
 	{
-		Pops.RemoveAll(p => now - p.Start > p.Life);
-		Particles.RemoveAll(p => now - p.Start > p.Life);
-		Embers.RemoveAll(e => real - e.Start > e.Life);
+		Pops.RemoveAll(p => now - p.T0 > p.Life);
+		Parts.RemoveAll(p => now - p.T0 > p.Life);
+		Embers.RemoveAll(e => now - e.T0 > e.Life);
+		Flames.RemoveAll(f => now - f.T0 > f.Life || now < f.T0);
+	}
+
+	public void Clear()
+	{
+		Pops.Clear();
+		Parts.Clear();
+		Flames.Clear();
+		Trauma = 0;
+		Edge = null;
 	}
 }

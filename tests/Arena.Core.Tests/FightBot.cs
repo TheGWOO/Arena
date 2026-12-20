@@ -12,7 +12,8 @@ static class FightBot
 {
 	public sealed record Result(FightStatus Status, int Turns, int HpLost, long BestCast);
 
-	public static Result Play(Fight fight, int maxTurns = 20)
+	/// <param name="script">Receives the bot's play as steps of the game's <c>--play</c> option, to watch it on screen.</param>
+	public static Result Play(Fight fight, int maxTurns = 20, List<string>? script = null)
 	{
 		var startHp = fight.Hp;
 		long best = 0;
@@ -21,7 +22,11 @@ static class FightBot
 			while (BestOption(fight, lookahead: true) is { Score: > 0 } option)
 			{
 				if (option.Move is { } cell)
+				{
 					fight.Move(cell);
+					script?.Add($"cell:{cell.X},{cell.Y};idle");
+				}
+				script?.Add($"key:{option.Slot + 1};cell:{option.Target.X},{option.Target.Y};idle");
 				var events = fight.Cast(option.Slot, option.Target);
 				best = Math.Max(best, events.OfType<Hit>().LastOrDefault()?.CastTotal ?? 0);
 				if (fight.Status != FightStatus.Playing)
@@ -30,8 +35,12 @@ static class FightBot
 			if (fight.Status != FightStatus.Playing)
 				break;
 			if (SafestCell(fight) is { } safe)
+			{
 				fight.Move(safe);
+				script?.Add($"cell:{safe.X},{safe.Y};idle");
+			}
 			fight.EndTurn();
+			script?.Add("keyname:Space;idle");
 		}
 		return new Result(fight.Status, fight.Turn, startHp - fight.Hp, best);
 	}

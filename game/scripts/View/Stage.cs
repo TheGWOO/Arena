@@ -5,401 +5,344 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// The pixel stage (480×270): the pit, its floor, the reading layer (reach, intents, the cast's preview) and the
-/// figurines on their bases. Drawn every frame from the screen's state; it decides nothing.
+/// The pixel stage, 320×180, scaled ×4 (the mock-up's <c>drawStage</c>): the arena's floor and stone rim, the reading
+/// layer (reach, spell targets, the cast's preview, intents), rocks, braziers, the figurines on their bases, particles
+/// and embers. The smoke behind it is a shader (<see cref="Shaders.Swirl"/>). It draws the screen's state; it decides
+/// nothing.
 /// </summary>
 sealed partial class Stage : Node2D
 {
-	static readonly float[] Bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-	static readonly Color[] Smoke = [new("100d13"), new("1a151e"), new("261e29"), new("352936")];
-
-	ImageTexture background = null!;
+	static readonly (int X, int Y)[] Braziers =
+	[
+		(Ui.LBX - 6, Ui.LBY - 2), (Ui.LBX + Ui.N * Ui.CS + 1, Ui.LBY - 2),
+		(Ui.LBX - 6, Ui.LBY + Ui.N * Ui.CS - 9), (Ui.LBX + Ui.N * Ui.CS + 1, Ui.LBY + Ui.N * Ui.CS - 9),
+	];
 
 	public FightScreen Screen { get; set; } = null!;
 
-	FightScreen screen => Screen;
+	FightScreen S => Screen;
 
-	public override void _Ready()
-	{
-		TextureFilter = TextureFilterEnum.Nearest;
-		background = MakeBackground();
-	}
+	public static float Flick(int i, double t) => 0.5f + 0.25f * MathF.Sin((float)(t * 0.011) + i * 2.1f) + 0.25f * MathF.Sin((float)(t * 0.027) + i * 5.3f);
+
+	public static IEnumerable<(int X, int Y)> BrazierSpots => Braziers;
 
 	public override void _Process(double delta) => QueueRedraw();
 
 	public override void _Draw()
 	{
-		DrawTexture(background, Vector2.Zero);
-		var shake = screen.ShakeNow;
-		DrawSetTransform(shake);
-		Braziers();
+		Ui.Alpha = 1;
 		Floor();
-		Overlays();
+		Reading();
 		Rocks();
+		BrazierFires();
 		Figurines();
 		Particles();
-		DrawSetTransform(Vector2.Zero);
 		Embers();
 	}
 
-	// ---- The pit ----
-
-	static ImageTexture MakeBackground()
-	{
-		var image = Image.CreateEmpty(Layout.StageW, Layout.StageH, false, Image.Format.Rgba8);
-		var centre = new Vector2(Layout.StageW / 2f, Layout.StageH / 2f);
-		for (var y = 0; y < Layout.StageH; y++)
-		{
-			for (var x = 0; x < Layout.StageW; x++)
-			{
-				var d = (new Vector2(x, y) - centre) / new Vector2(Layout.StageW * 0.62f, Layout.StageH * 0.62f);
-				var v = 1 - Math.Clamp(d.Length(), 0, 1);
-				var idx = (int)Math.Clamp(Math.Floor(v * 3.6 + (Bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16 - 0.6), 0, 3);
-				image.SetPixel(x, y, Smoke[idx]);
-			}
-		}
-		return ImageTexture.CreateFromImage(image);
-	}
-
-	void Braziers()
-	{
-		var span = Layout.Cell * Layout.Cells;
-		Vector2[] at =
-		[
-			new(Layout.BoardX - 10, Layout.BoardY - 2), new(Layout.BoardX + span + 5, Layout.BoardY - 2),
-			new(Layout.BoardX - 10, Layout.BoardY + span - 10), new(Layout.BoardX + span + 5, Layout.BoardY + span - 10),
-		];
-		var t = screen.Clock.Real;
-		for (var i = 0; i < at.Length; i++)
-		{
-			var p = at[i];
-			Rect(p.X, p.Y + 3, 5, 9, Palette.Void);
-			Rect(p.X + 1, p.Y + 4, 3, 8, Palette.RimLight);
-			Rect(p.X + 1, p.Y + 4, 1, 8, new Color("6c6378"));
-			Rect(p.X - 1, p.Y + 2, 7, 2, new Color("7a5c2b"));
-			Rect(p.X - 1, p.Y + 2, 7, 1, Palette.HeroBase);
-			var flick = 0.5 + 0.25 * Math.Sin(t * 0.011 + i * 2.1) + 0.25 * Math.Sin(t * 0.027 + i * 5.3);
-			var height = 2 + (int)Math.Round(flick * 3 + screen.Heat * 2);
-			for (var k = 0; k < height; k++)
-			{
-				var w = k == 0 ? 5 : k < height - 1 ? 3 : 1;
-				var xo = (int)Math.Round(Math.Sin(t * 0.02 + k + i) * 0.6);
-				Rect(p.X + (5 - w) / 2 + xo, p.Y + 1 - k, w, 1, k == 0 ? Palette.Ember : k < 2 ? Palette.Gold : new Color("fff2b0"));
-			}
-			if (screen.Fx.R(0, 1) < 0.02f + screen.Heat * 0.15f)
-				screen.Fx.EmbersAt(p + new Vector2(2.5f, -height), 1, 1, screen.Clock.Real);
-		}
-	}
+	void R(float x, float y, float w, float h, Color c) => Ui.R(this, x, y, w, h, c);
 
 	void Floor()
 	{
-		var bx = Layout.BoardX;
-		var by = Layout.BoardY;
-		var cs = Layout.Cell;
-		var span = cs * Layout.Cells;
-		Rect(bx - 4, by - 3, span + 7, span + 7, Palette.Void);
-		Rect(bx - 3, by - 3, span + 5, span + 5, Palette.Rim);
-		Rect(bx - 3, by - 3, span + 5, 1, Palette.RimLight);
-		Rect(bx - 1, by - 1, span + 1, span + 1, new Color("120c1a"));
-		for (var y = 0; y < Layout.Cells; y++)
+		const int cs = Ui.CS, bx = Ui.LBX, by = Ui.LBY, n = Ui.N;
+		R(bx - 4, by - 3, cs * n + 7, cs * n + 7, new Color("0b0710"));
+		R(bx - 3, by - 3, cs * n + 5, cs * n + 5, new Color("29232f"));
+		R(bx - 3, by - 3, cs * n + 5, 1, new Color("4d4558"));
+		R(bx - 1, by - 1, cs * n + 1, cs * n + 1, new Color("120c1a"));
+		for (var y = 0; y < n; y++)
 		{
-			for (var x = 0; x < Layout.Cells; x++)
+			for (var x = 0; x < n; x++)
 			{
 				var odd = (x + y) % 2 == 1;
-				Rect(bx + x * cs, by + y * cs, cs - 1, cs - 1, odd ? Palette.FloorB : Palette.FloorA);
-				Rect(bx + x * cs, by + y * cs, cs - 1, 1, odd ? Palette.FloorEdgeB : Palette.FloorEdgeA);
-				if (Hash(x, y, 7) < 0.35f)
-					Rect(bx + x * cs + 3 + (int)(Hash(x, y, 1) * 18), by + y * cs + 4 + (int)(Hash(x, y, 2) * 16), 2, 1, new Color("2d2934"));
+				R(bx + x * cs, by + y * cs, cs - 1, cs - 1, odd ? new Color("38333f") : new Color("332e3a"));
+				R(bx + x * cs, by + y * cs, cs - 1, 1, odd ? new Color("46404f") : new Color("413b4a"));
+				if (Ui.Hash(x, y, 7) < 0.35f)
+					R(bx + x * cs + 3 + MathF.Floor(Ui.Hash(x, y, 1) * 12), by + y * cs + 4 + MathF.Floor(Ui.Hash(x, y, 2) * 10), 2, 1, new Color("2d2934"));
 			}
 		}
 	}
 
-	// ---- The reading layer ----
+	// ---- The reading layer: marching dither for reach and danger, solid outlines for the cast ----
 
-	void Overlays()
+	int Crawl => (int)Math.Floor(S.Clock.Now / 140);
+
+	void Dither(Cell cell, Color col, int step)
 	{
-		var crawl = (int)(screen.Clock.Real / 140);
-		var fight = screen.Fight;
-
-		if (!screen.Busy && screen.Selected is null)
+		var crawl = Crawl;
+		var x0 = Ui.LBX + cell.X * Ui.CS;
+		var y0 = Ui.LBY + cell.Y * Ui.CS;
+		for (var j = 1; j < Ui.CS - 2; j++)
 		{
-			foreach (var cell in screen.Reach.Keys)
-				Dither(cell, Palette.Alpha(Palette.Blue, 0.45f), 6, crawl);
+			for (var i = 1; i < Ui.CS - 2; i++)
+			{
+				if ((i + j + crawl) % step == 0)
+					R(x0 + i, y0 + j, 1, 1, col);
+			}
 		}
-		if (!screen.Busy && screen.Selected is not null)
+	}
+
+	void Frame(Cell cell, Color col)
+	{
+		var x = Ui.LBX + cell.X * Ui.CS;
+		var y = Ui.LBY + cell.Y * Ui.CS;
+		const int cs = Ui.CS;
+		R(x, y, cs - 1, 1, col);
+		R(x, y + cs - 2, cs - 1, 1, col);
+		R(x, y, 1, cs - 1, col);
+		R(x + cs - 2, y, 1, cs - 1, col);
+	}
+
+	static Vector2 Centre(Cell c) => new(Ui.LBX + c.X * Ui.CS + Ui.CS / 2 - 1, Ui.LBY + c.Y * Ui.CS + Ui.CS / 2 - 1);
+
+	void Reading()
+	{
+		var planning = S.Planning;
+		if (planning && S.Selected is null)
 		{
-			foreach (var cell in screen.Targets)
-				Dither(cell, Palette.Alpha(Palette.Gold, 0.55f), 5, crawl);
+			foreach (var cell in S.Reach.Keys)
+				Dither(cell, Ui.A(Ui.Blue, 0.38f), 5);
+		}
+		if (planning && S.Selected is not null)
+		{
+			foreach (var cell in S.Targets)
+				Dither(cell, Ui.A(Ui.Gold, 0.30f), 5);
 		}
 
-		if (!screen.Busy && fight.Status == FightStatus.Playing)
+		if (S.ShowIntents)
 		{
-			foreach (var unit in fight.Units)
+			foreach (var unit in S.Fight.Units)
 			{
 				if (unit.Intent is null)
 					continue;
-				var alpha = screen.HoveredEnemy is { } h && h != unit.Id ? 0.25f : 1f;
-				var (path, strike) = fight.IntentCells(unit);
-				foreach (var cell in path)
-				{
-					var c = Layout.CellOrigin(Layout.V(cell)) + new Vector2(Layout.Cell / 2 - 1, Layout.Cell / 2 - 1);
-					Rect(c.X, c.Y, 2, 2, Palette.Alpha(Palette.Red, 0.8f * alpha));
-				}
+				Ui.Alpha = S.IntentAlpha(unit.Id);
+				var (path, strike) = S.Fight.IntentCells(unit);
 				foreach (var cell in strike)
 				{
-					Dither(cell, Palette.Alpha(Palette.Red, alpha), 3, crawl);
-					Frame(cell, Palette.Alpha(Palette.Red, alpha));
+					Dither(cell, Ui.Red, 3);
+					Frame(cell, Ui.Red);
 				}
+				if (path.Count > 0)
+					Dotted(unit.Cell, path[^1], Ui.Red, ring: true);
+				Ui.Alpha = 1;
 			}
 		}
 
-		foreach (var (cell, start) in screen.StrikeFlashes)
+		foreach (var (cell, start) in S.StrikeFlashes)
 		{
-			var age = screen.Clock.Now - start;
+			var age = S.Clock.Now - start;
 			if (age is < 0 or > 260)
 				continue;
-			var o = Layout.CellOrigin(Layout.V(cell));
-			Rect(o.X, o.Y, Layout.Cell - 1, Layout.Cell - 1, Palette.Alpha(Palette.Red, 0.55f * (float)(1 - age / 260)));
+			R(Ui.LBX + cell.X * Ui.CS, Ui.LBY + cell.Y * Ui.CS, Ui.CS - 1, Ui.CS - 1, Ui.A(Ui.Red, 0.6f * (float)(1 - age / 260)));
 		}
 
-		if (!screen.Busy && screen.Preview is { } preview)
-			Preview(preview, crawl);
-		if (!screen.Busy && screen.Hovered is { } hovered && fight.InBounds(hovered))
-			Frame(hovered, Palette.Alpha(Palette.Text, 0.35f));
-	}
-
-	void Preview(CastPreview preview, int crawl)
-	{
-		var pulse = Math.Sin(screen.Clock.Real * 0.008) > 0 ? Palette.Gold : new Color("c98a10");
-		foreach (var hit in preview.Hits)
-			Frame(hit.Cell, pulse);
-		if (preview.HeroTo is { } to)
-			Frame(to, Palette.Gold);
-		foreach (var push in preview.Pushes)
-			DottedLine(push.From, push.To, crawl);
-		foreach (var impact in preview.Impacts)
+		if (planning && S.Preview is { } preview)
 		{
-			var a = Layout.CellOrigin(Layout.V(impact.Cell)) + new Vector2(Layout.Cell / 2, Layout.Cell / 2);
-			var b = Layout.CellOrigin(Layout.V(impact.Against)) + new Vector2(Layout.Cell / 2, Layout.Cell / 2);
-			Star((a + b) / 2, Palette.Gold);
+			var pulse = Math.Sin(S.Clock.Now * 0.006) > 0 ? Ui.Gold : new Color("c98a10");
+			foreach (var hit in preview.Hits)
+				Frame(hit.Cell, pulse);
+			if (preview.HeroTo is { } to)
+			{
+				Frame(to, Ui.Gold);
+				Dotted(S.Fight.Hero, to, Ui.Gold, arrow: true);
+			}
+			foreach (var push in preview.Pushes)
+				Dotted(push.From, push.To, Ui.Gold, arrow: true);
+			foreach (var impact in preview.Impacts)
+				Star((Centre(impact.Cell) + Centre(impact.Against)) / 2);
 		}
+
+		if (planning && S.Hovered is { } h && S.Fight.InBounds(h))
+			Frame(h, Ui.A(Ui.Text, 0.35f));
 	}
 
-	void DottedLine(Cell from, Cell to, int crawl)
+	/// <summary>A marching dotted line between two cells' centres, with an arrowhead or a ring at its end.</summary>
+	void Dotted(Cell from, Cell to, Color col, bool arrow = false, bool ring = false)
 	{
-		var a = Layout.CellOrigin(Layout.V(from)) + new Vector2(Layout.Cell / 2, Layout.Cell / 2);
-		var b = Layout.CellOrigin(Layout.V(to)) + new Vector2(Layout.Cell / 2, Layout.Cell / 2);
-		var length = (int)a.DistanceTo(b);
+		var a = Centre(from);
+		var b = Centre(to);
 		var dir = (b - a).Normalized();
-		for (var i = crawl % 4; i < length; i += 4)
+		var length = a.DistanceTo(b);
+		for (float i = 6 + Crawl % 4; i < length - 5; i += 4)
 		{
 			var p = (a + dir * i).Round();
-			Rect(p.X, p.Y, 2, 2, Palette.Gold);
+			R(p.X, p.Y, 2, 2, col);
 		}
-	}
-
-	void Star(Vector2 c, Color color)
-	{
-		c = c.Round();
-		Rect(c.X - 1, c.Y - 4, 2, 8, color);
-		Rect(c.X - 4, c.Y - 1, 8, 2, color);
-		Rect(c.X - 3, c.Y - 3, 1, 1, color);
-		Rect(c.X + 2, c.Y - 3, 1, 1, color);
-		Rect(c.X - 3, c.Y + 2, 1, 1, color);
-		Rect(c.X + 2, c.Y + 2, 1, 1, color);
-	}
-
-	void Dither(Cell cell, Color color, int step, int crawl)
-	{
-		var o = Layout.CellOrigin(Layout.V(cell));
-		for (var j = 1; j < Layout.Cell - 2; j++)
+		var end = (b - dir * 3).Round();
+		if (arrow)
 		{
-			for (var i = 1; i < Layout.Cell - 2; i++)
+			var side = new Vector2(-dir.Y, dir.X);
+			for (var k = 0; k < 4; k++)
 			{
-				if ((i + j + crawl) % step == 0)
-					Rect(o.X + i, o.Y + j, 1, 1, color);
+				var p = (end - dir * k + side * k).Round();
+				var q = (end - dir * k - side * k).Round();
+				R(p.X, p.Y, 2, 2, col);
+				R(q.X, q.Y, 2, 2, col);
 			}
 		}
+		if (ring)
+		{
+			R(b.X - 2, b.Y - 1, 1, 3, col);
+			R(b.X + 2, b.Y - 1, 1, 3, col);
+			R(b.X - 1, b.Y - 2, 3, 1, col);
+			R(b.X - 1, b.Y + 2, 3, 1, col);
+		}
 	}
 
-	void Frame(Cell cell, Color color)
+	void Star(Vector2 c)
 	{
-		var o = Layout.CellOrigin(Layout.V(cell));
-		var s = Layout.Cell;
-		Rect(o.X, o.Y, s - 1, 1, color);
-		Rect(o.X, o.Y + s - 2, s - 1, 1, color);
-		Rect(o.X, o.Y, 1, s - 1, color);
-		Rect(o.X + s - 2, o.Y, 1, s - 1, color);
+		c = c.Round();
+		R(c.X, c.Y - 3, 1, 7, Ui.Gold);
+		R(c.X - 3, c.Y, 7, 1, Ui.Gold);
+		R(c.X - 2, c.Y - 2, 1, 1, Ui.Gold);
+		R(c.X + 2, c.Y - 2, 1, 1, Ui.Gold);
+		R(c.X - 2, c.Y + 2, 1, 1, Ui.Gold);
+		R(c.X + 2, c.Y + 2, 1, 1, Ui.Gold);
 	}
 
 	void Rocks()
 	{
-		foreach (var rock in screen.Fight.Rocks)
+		foreach (var rock in S.Fight.Rocks)
 		{
-			var o = Layout.CellOrigin(Layout.V(rock));
-			Rect(o.X + 5, o.Y + 8, 18, 16, new Color("0e0a14"));
-			Rect(o.X + 5, o.Y + 6, 18, 15, Palette.Rock);
-			Rect(o.X + 5, o.Y + 6, 18, 4, Palette.RockTop);
-			Rect(o.X + 8, o.Y + 5, 11, 1, Palette.RockTop);
-			Rect(o.X + 5, o.Y + 18, 18, 3, Palette.RockShade);
-			Rect(o.X + 13, o.Y + 11, 1, 5, Palette.RockShade);
+			var px = Ui.LBX + rock.X * Ui.CS;
+			var py = Ui.LBY + rock.Y * Ui.CS;
+			R(px + 3, py + 5, 13, 12, new Color("0e0a14"));
+			R(px + 3, py + 4, 13, 11, new Color("6e6874"));
+			R(px + 3, py + 4, 13, 3, new Color("918a96"));
+			R(px + 5, py + 3, 8, 1, new Color("918a96"));
+			R(px + 3, py + 13, 13, 2, new Color("55505c"));
+			R(px + 9, py + 7, 1, 4, new Color("55505c"));
 		}
 	}
 
-	// ---- The figurines ----
+	/// <summary>Braziers at the four corners: their flames flicker by noise and throw embers.</summary>
+	void BrazierFires()
+	{
+		var t = S.Clock.Now;
+		for (var i = 0; i < Braziers.Length; i++)
+		{
+			var (x, y) = Braziers[i];
+			R(x, y + 3, 5, 9, new Color("0b0710"));
+			R(x + 1, y + 4, 3, 8, new Color("4d4558"));
+			R(x + 1, y + 4, 1, 8, new Color("6c6378"));
+			R(x - 1, y + 2, 7, 2, new Color("7a5c2b"));
+			R(x - 1, y + 2, 7, 1, new Color("c9a45c"));
+			var hgt = 2 + (int)MathF.Round(Flick(i, t) * 3 + S.Heat * 2);
+			for (var k = 0; k < hgt; k++)
+			{
+				var wdt = k == 0 ? 5 : k < hgt - 1 ? 3 : 1;
+				var xo = MathF.Round(MathF.Sin((float)(t * 0.02) + k + i) * 0.6f);
+				R(x + (5 - wdt) / 2 + xo, y + 1 - k, wdt, 1, k == 0 ? Ui.Ember : k < 2 ? Ui.Gold : new Color("fff2b0"));
+			}
+			if (!S.Clock.Frozen && Random.Shared.NextSingle() < 0.02f + S.Heat * 0.15f)
+				S.Fx.EmberAt(x + 2.5f, y - hgt, 1, 1, t);
+		}
+	}
+
+	// ---- Figurines, back to front: base (rim, golden back, facing notch), then the sprite ----
 
 	void Figurines()
 	{
-		var views = screen.AllViews().Where(v => !v.Gone).OrderBy(v => v.Pos.Y).ToList();
-		foreach (var v in views)
+		foreach (var u in S.AllViews().Where(v => !v.Gone).OrderBy(v => v.Y))
 		{
-			var c = (Layout.BaseCentre(v.Pos) + v.Nudge).Round();
-			if (v.Dissolve < 0.5f)
-				Base(v, c);
-			var hovered = screen.HoveredEnemy == v.Id && !v.IsHero;
-			var lift = (v.Lift > 0 ? 2 : 0) + (hovered ? 1 : 0);
-			var bob = v.Dead ? 0 : (int)((screen.Clock.Real / 650 + v.Phase) % 2);
-			var squash = v.Squash > 0.4f ? 1 : 0;
-			var at = new Vector2(c.X - Sprites.Width / 2, c.Y - Sprites.Height + 2 - lift + squash - bob);
-			Sprite(v, at);
+			var cx = MathF.Round(Ui.LBX + (u.X + 0.5f) * Ui.CS + u.Ox / Ui.PX);
+			var cy = MathF.Round(Ui.LBY + u.Y * Ui.CS + 15 + u.Oy / Ui.PX);
+			var hov = S.HoveredUnit == u.Id && !u.Dead;
+			if (u.Dis < 0.5f)
+				Base(u, cx, cy, hov);
+			var lift = (u.Lift > 0 ? 2 : 0) + (hov ? 1 : 0);
+			var squash = u.Sq > 0.4f ? 1 : 0;
+			var bob = u.Dead ? 0 : (int)Math.Floor((S.Clock.Now / 650 + u.Phase) % 2);
+			Sprites.Draw(this, u.Kind, cx - 6, cy - 14 - lift + squash - bob, u.LookLeft,
+				white: S.Clock.Now < u.FlashUntil, wob: u.Wob, dis: u.Dis, seed: u.Seed, clipY: cy + 1);
 		}
 	}
 
-	void Base(UnitView v, Vector2 c)
+	void Base(UnitView u, float cx, float cy, bool hov)
 	{
-		var rim = v.IsHero ? Palette.HeroBase : v.Inert ? Palette.InertBase : Palette.EnemyBase;
-		if (screen.HoveredEnemy == v.Id)
-			rim = new Color("f3eadb");
-		Ellipse(c + new Vector2(0, 1), 9, 3, Palette.Void);
-		Ellipse(c, 9, 3, rim);
-		Ellipse(c, 8, 2, Palette.Rim);
-		if (v.IsHero || v.Dead)
+		var rim = u.IsHero ? new Color("c9a45c") : u.Inert ? new Color("7a5c3b") : new Color("8a2b33");
+		Ellipse(cx, cy + 1, 7, 2, new Color("0b0710"));
+		Ellipse(cx, cy, 7, 2, hov ? new Color("f3eadb") : rim);
+		Ellipse(cx, cy, 6, 1, new Color("29232f"));
+		if (u.IsHero || u.Dead)
 			return;
-		var unit = screen.Fight.UnitById(v.Id);
-		var lit = unit is not null && !screen.Busy && screen.Fight.IsBehind(unit) && Math.Sin(screen.Clock.Real * 0.008) > -0.3;
-		var back = lit ? Palette.Gold : Palette.GoldDim;
-		var notch = v.Inert ? Palette.Text : Palette.Red;
-		switch (v.Facing)
+		var unit = S.Fight.UnitById(u.Id);
+		var lit = unit is not null && S.Planning && S.Fight.IsBehind(unit) && Math.Sin(S.Clock.Now * 0.008) > -0.3;
+		var back = lit ? Ui.Gold : new Color("8a6a20");
+		var notch = u.Inert ? new Color("e9d9c0") : Ui.Red;
+		switch (u.Face)
 		{
-			case Direction.Right:
-			case Direction.Left:
-				var s = v.Facing == Direction.Right ? 1 : -1;
-				Rect(c.X - s * 9 - (s > 0 ? 0 : 1), c.Y - 1, 2, 3, back);
-				Rect(c.X - s * 8 - (s > 0 ? 0 : 1), c.Y - 2, 2, 5, back);
-				Rect(c.X + s * 10 - (s > 0 ? 1 : 0), c.Y - 1, 2, 2, notch);
+			case Direction.Right or Direction.Left:
+				var b = u.Face == Direction.Right ? -1 : 1;
+				for (var dy = -1; dy <= 1; dy++)
+				{
+					R(cx + b * 7, cy + dy, 1, 1, back);
+					R(cx + b * 6, cy + dy, 1, 1, back);
+				}
+				R(cx - b * 8 - (b > 0 ? 1 : 0), cy - 1, 2, 2, notch);
 				break;
 			case Direction.Down:
-				Rect(c.X - 5, c.Y - 3, 11, 1, back);
-				Rect(c.X - 7, c.Y - 2, 2, 1, back);
-				Rect(c.X + 6, c.Y - 2, 2, 1, back);
-				Rect(c.X - 1, c.Y + 3, 3, 2, notch);
+				R(cx - 5, cy - 1, 11, 1, back);
+				R(cx, cy - 2, 1, 1, back);
+				R(cx - 1, cy + 2, 2, 2, notch);
 				break;
 			case Direction.Up:
-				Rect(c.X - 5, c.Y + 3, 11, 1, back);
-				Rect(c.X - 7, c.Y + 2, 2, 1, back);
-				Rect(c.X + 6, c.Y + 2, 2, 1, back);
-				Rect(c.X - 1, c.Y - 5, 3, 2, notch);
+				R(cx - 5, cy + 1, 11, 1, back);
+				R(cx, cy + 2, 1, 1, back);
+				R(cx - 7, cy - 2, 2, 1, notch);
+				R(cx + 6, cy - 2, 2, 1, notch);
 				break;
 		}
 	}
 
-	void Sprite(UnitView v, Vector2 at)
+	void Ellipse(float cx, float cy, int rx, int ry, Color col)
 	{
-		var white = screen.Clock.Now < v.FlashUntil;
-		var flip = v.LookLeft;
-		if (v.Dissolve > 0)
+		for (var dy = -ry; dy <= ry; dy++)
 		{
-			var rows = Sprites.Rows(v.Kind);
-			for (var r = 0; r < rows.Length; r++)
-			{
-				for (var c = 0; c < Sprites.Width; c++)
-				{
-					var ch = rows[r][flip ? Sprites.Width - 1 - c : c];
-					if (ch == '.')
-						continue;
-					var n = Hash(r, c, v.Seed);
-					if (n < v.Dissolve - 0.2f)
-						continue;
-					var color = n < v.Dissolve - 0.1f ? new Color("fff2b0") : n < v.Dissolve ? Palette.Ember : Sprites.ColorOf(ch);
-					Rect(at.X + c, at.Y + r, 1, 1, color);
-				}
-			}
-			return;
-		}
-		var texture = Sprites.Figurine(v.Kind, white);
-		var wobble = v.Wobble > 0.02f;
-		if (!wobble)
-		{
-			DrawTextureRect(texture, new Rect2(at.X, at.Y, flip ? -Sprites.Width : Sprites.Width, Sprites.Height), false);
-			return;
-		}
-		for (var r = 0; r < Sprites.Height; r++)
-		{
-			var off = MathF.Round(MathF.Sin(r * 0.9f + (float)screen.Clock.Now * 0.045f) * 1.6f * v.Wobble);
-			var dst = new Rect2(at.X + off, at.Y + r, flip ? -Sprites.Width : Sprites.Width, 1);
-			DrawTextureRectRegion(texture, dst, new Rect2(0, r, Sprites.Width, 1));
+			var w = (int)Math.Floor(rx * Math.Sqrt(Math.Max(0, 1 - (double)(dy * dy) / (ry * ry))));
+			R(cx - w, cy + dy, 2 * w + 1, 1, col);
 		}
 	}
 
 	void Particles()
 	{
-		var now = screen.Clock.Now;
-		foreach (var p in screen.Fx.Particles)
+		var now = S.Clock.Now;
+		foreach (var p in S.Fx.Parts)
 		{
-			var age = (float)(now - p.Start);
+			var age = (float)(now - p.T0);
 			if (age < 0 || age > p.Life)
 				continue;
 			var k = age / (float)p.Life;
-			if (p.Kind == "ring")
+			if (p.Type == "ring")
 			{
-				var radius = MathF.Round((3 + 32 * Clock.Out(k)));
+				var r = MathF.Round((10 + 130 * (1 - MathF.Pow(1 - k, 3))) / Ui.PX);
 				for (var i = 0; i < 28; i++)
 				{
 					var a = i / 28f * Mathf.Tau;
-					Rect(MathF.Round(p.At.X + MathF.Cos(a) * radius), MathF.Round(p.At.Y + MathF.Sin(a) * radius), 1, 1, p.Color);
+					R(MathF.Round(p.X / Ui.PX + MathF.Cos(a) * r), MathF.Round(p.Y / Ui.PX + MathF.Sin(a) * r), 1, 1, p.Col);
 				}
 				continue;
 			}
-			var pos = p.At + p.Velocity * age + new Vector2(0, 0.5f * p.Gravity * age * age);
+			var x = (p.X + p.Vx * age) / Ui.PX;
+			var y = (p.Y + p.Vy * age + 0.5f * p.G * age * age) / Ui.PX;
+			var col = p.Type == "dust" ? (k < 0.5f ? p.Col : new Color("8f86a3")) : p.Col;
 			var size = k < 0.4f ? 2 : 1;
-			var color = p.Kind == "dust" && k >= 0.5f ? new Color("8f86a3") : p.Color;
-			Rect(MathF.Round(pos.X), MathF.Round(pos.Y), size, size, color);
+			R(MathF.Round(x), MathF.Round(y), size, size, col);
 		}
 	}
 
 	void Embers()
 	{
-		var real = screen.Clock.Real;
-		foreach (var e in screen.Fx.Embers)
+		var now = S.Clock.Now;
+		foreach (var e in S.Fx.Embers)
 		{
-			var age = (float)(real - e.Start);
+			var age = (float)(now - e.T0);
 			var k = age / (float)e.Life;
 			if (k is < 0 or > 1)
 				continue;
-			var x = e.At.X + e.Velocity.X * age + MathF.Sin(age * 0.004f + e.Phase) * 1.5f;
-			var y = e.At.Y + e.Velocity.Y * age;
-			var color = k < 0.3f ? new Color("fff2b0") : k < 0.6f ? Palette.Gold : k < 0.85f ? Palette.Ember : Palette.EnemyBase;
-			Rect(MathF.Round(x), MathF.Round(y), 1, 1, color);
+			var x = e.X + e.Vx * age + MathF.Sin(age * 0.004f + e.Ph) * 1.5f;
+			var y = e.Y + e.Vy * age;
+			var col = k < 0.3f ? new Color("fff2b0") : k < 0.6f ? Ui.Gold : k < 0.85f ? Ui.Ember : new Color("8a2b33");
+			R(MathF.Round(x), MathF.Round(y), 1, 1, col);
 		}
-	}
-
-	// ---- Pixel helpers ----
-
-	void Rect(float x, float y, float w, float h, Color color) => DrawRect(new Rect2(x, y, w, h), color);
-
-	void Ellipse(Vector2 c, int rx, int ry, Color color)
-	{
-		for (var dy = -ry; dy <= ry; dy++)
-		{
-			var w = (int)Math.Floor(rx * Math.Sqrt(Math.Max(0, 1 - (double)(dy * dy) / (ry * ry))));
-			Rect(c.X - w, c.Y + dy, 2 * w + 1, 1, color);
-		}
-	}
-
-	static float Hash(int a, int b, int c)
-	{
-		var h = unchecked(a * 374761393 + b * 668265263 + c * 1103515245);
-		h = unchecked((h ^ (int)((uint)h >> 13)) * 1274126177);
-		return (uint)(h ^ (int)((uint)h >> 16)) / 4294967296f;
 	}
 }

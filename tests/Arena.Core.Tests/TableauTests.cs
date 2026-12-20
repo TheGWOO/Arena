@@ -19,9 +19,11 @@ public class TableauTests(ITestOutputHelper output)
 		var fight = Fight.Start(Shipped, tableau);
 		var bar = fight.StartTotalHp;
 
-		var result = FightBot.Play(fight);
+		var script = new List<string>();
+		var result = FightBot.Play(fight, script: script);
 
 		output.WriteLine($"{id}: {result.Status}, {result.Turns} turns, {result.HpLost} HP lost, bar {bar}, best cast {result.BestCast}");
+		output.WriteLine($"--play \"{string.Join(";", script)}\"");
 		Assert.Equal(FightStatus.Won, result.Status);
 		Assert.InRange(result.Turns, 1, 8);
 	}

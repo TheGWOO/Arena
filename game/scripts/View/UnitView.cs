@@ -1,38 +1,46 @@
 using Arena.Core.Grid;
-using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>How one figurine looks right now: where it stands (in cells, fractional while it moves) and its effects.</summary>
+/// <summary>
+/// How one figurine is shown right now, as the mock-up's units: its cell position (fractional while it moves), a
+/// nudge in screen pixels, and the state of its little shaders. The core's <c>Unit</c> stays the truth.
+/// </summary>
 sealed class UnitView(int id, string kind, bool hero)
 {
 	public int Id { get; } = id;
 	public string Kind { get; } = kind;
 	public bool IsHero { get; } = hero;
-	public bool Inert { get; set; }
-	public int Order { get; set; }
+	public bool Inert { get; init; }
+	public int Order { get; init; }
+	public string Name { get; init; } = "";
 
-	public Vector2 Pos { get; set; }
+	/// <summary>The cell it stands on, fractional while it moves.</summary>
+	public float X { get; set; }
+	public float Y { get; set; }
 
-	/// <summary>A small offset in stage pixels: the lean before a strike, the bounce after an impact.</summary>
-	public Vector2 Nudge { get; set; }
+	/// <summary>A nudge in screen pixels (lean, bounce, hop).</summary>
+	public float Ox { get; set; }
+	public float Oy { get; set; }
 
 	public float Lift { get; set; }
-	public Direction Facing { get; set; } = Direction.Down;
-	public bool LookLeft { get; set; }
+	public float Sq { get; set; }
+	public float Wob { get; set; }
+	public float Dis { get; set; }
 	public double FlashUntil { get; set; } = -1;
-	public float Squash { get; set; }
-	public float Wobble { get; set; }
-
-	/// <summary>The burning dissolve, from 0 to 1.25 when gone.</summary>
-	public float Dissolve { get; set; }
-
 	public bool Dead { get; set; }
-	public long Hp { get; set; }
-	public long MaxHp { get; set; }
-	public float HpShown { get; set; }
-	public float Phase { get; } = (id * 0.37f) % 2;
-	public int Seed { get; } = id * 131 + 7;
+	public Direction Face { get; set; } = Direction.Down;
+	public bool LookLeft { get; set; }
+	public float Hpd { get; set; }
+	public long Max { get; set; }
+	public float Phase { get; } = Random.Shared.NextSingle() * 2;
+	public int Seed { get; } = Random.Shared.Next(1000);
 
-	public bool Gone => Dead && Dissolve >= 1.25f;
+	public bool Gone => Dis >= 1.25f;
+
+	public void Put(Cell cell)
+	{
+		X = cell.X;
+		Y = cell.Y;
+	}
 }
