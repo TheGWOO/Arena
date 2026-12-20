@@ -7,7 +7,7 @@ change the rules) onto a tactical grid.
 
 *Arène* is a code name; the final name is open.
 
-**Status (2026-12-20):** setup done; the first prototype (one playable round) is being planned. See
+**Status (2026-12-20):** the first prototype, one playable round with the Bretteur, is built and waits for a playtest. See
 [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Run
@@ -16,7 +16,7 @@ Requirements: .NET SDK 10, Godot 4.7 (.NET edition).
 
 ```powershell
 pwsh tools/check.ps1      # build, tests, Godot import, headless boot
-pwsh tools/play.ps1       # build and play
+pwsh tools/play.ps1       # build and play (--seed N for a given layout)
 pwsh tools/godot.ps1      # open the Godot editor
 ```
 

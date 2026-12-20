@@ -1,6 +1,6 @@
 # The round (tableau)
 
-> Status: **draft** (2026-12-20). The pillars are decided ([vision](../vision.md#decided-by-the-owner-2026-12-20));
+> Status: **draft; the first prototype's part implemented** (2026-12-20). The pillars are decided ([vision](../vision.md#decided-by-the-owner-2026-12-20));
 > every rule and number below is a **prototype default** unless marked *decided*. The open questions at the end are
 > the owner's to settle, most of them through play.
 

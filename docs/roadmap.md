@@ -1,13 +1,13 @@
 # Roadmap
 
-> Updated 2026-12-20 (setup done; the first prototype's scope agreed and being built).
+> Updated 2026-12-20 (setup done; the first prototype built).
 
 ## Phases
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core library, tests, docs and agent policy. | **Done** (2026-12-20) |
-| 1. Prototype: one round | The smallest playable round that tests whether placement × AP is fun. | **In progress:** scope agreed by the owner (2026-12-20) |
+| 1. Prototype: one round | The smallest playable round that tests whether placement × AP is fun. | **Built** (2026-12-20), waiting for the owner's playtest |
 | 2. The run's loop | Rounds in a row, score screen, shop, the first relics, a boss. | Not started |
 | 3. Classes and content | More classes, spells, relics, bosses; balance by simulation. | Not started |
 | 4. Look and production | The final name, visual style and assets. | Not started |
@@ -23,6 +23,19 @@ from AP, a drawn hand rather than a fixed spell bar):
   the impact; the Base × Mult breakdown on every hit.
 - Placeholder visuals (flat shapes and text), mouse controls, a « replay » key with a new seed.
 - No shop, relics, run or menus yet. The core first, with tests; then the Godot screen.
+
+### How to play it
+
+`pwsh tools/play.ps1`. Click a blue cell to walk (MP); pick a spell (click or 1-5), then an orange cell to cast it; hover
+a cell first to preview the hits. Space ends the turn, R replays with a new seed, right click or Escape drops the spell.
+The red edge of a target is its back.
+
+### What to look at in the playtest
+
+- Do placement and AP make a turn interesting: several good options, a « got it » moment when a combo lands?
+- Is the threshold (80) right: won with thought, lost without?
+- Is the Base × Mult breakdown enough to learn the multipliers without reading?
+- Does the brute add useful pressure or only noise? Is a turn quick to play?
 
 ## Open decisions (the owner's)
 

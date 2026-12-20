@@ -10,7 +10,7 @@ small tactical grid. The hero spends action points (AP) on spells; where they st
 round is a score attack against a threshold, followed by a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase: setup done, first prototype being planned (2026-12-20).** Read `docs/README.md` first, then
+**Current phase: the first prototype, one playable round, built and waiting for the owner's playtest (2026-12-20).** Read `docs/README.md` first, then
 `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
 
 **The guardrail:** the game must play at once and stay fast. A round is a short score attack, never a slow tactical
@@ -21,8 +21,8 @@ battle; no tutorial screens or long expositions. When a proposal makes rounds lo
 | Path | What |
 |------|------|
 | `docs/` | Vision, system designs, decisions, roadmap. Start at `docs/README.md`. |
-| `src/Arene.Core/` | Engine-free game logic: rules, state, content loading and validation. No Godot. |
-| `tests/Arene.Core.Tests/` | xUnit tests for the core, including the architecture guard. |
+| `src/Arene.Core/` | Engine-free game logic. No Godot. `Rounds/` the round's rules (`Round`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
+| `tests/Arene.Core.Tests/` | xUnit tests for the core, including the architecture guard, and `GreedyBot` (a simulated player used to place thresholds). |
 | `game/` | The Godot project (`project.godot`, `Arene.csproj`): scenes, input, UI, audio. `scripts/Main.cs` is the entry point and lists the launch options. Content is JSON in `game/content/`. |
 | `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play). |
 

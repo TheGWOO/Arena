@@ -9,8 +9,9 @@ follows them, not the other way around.
   ([concept search](research/concept-search.md), in French). Only the concept and its pillars are decided; the name,
   the numbers, the look and the engine are proposals ([vision](vision.md)).
 - **The round** is drafted in [design/arena-round.md](design/arena-round.md), with its open questions.
-- **The code** is a scaffold: the engine-free core loads and validates `game/content/rules.json`; the Godot project
-  boots on an empty scene. The first prototype waits for the owner's go-ahead ([roadmap](roadmap.md)).
+- **The first prototype** (one round with the Bretteur, scope agreed by the owner) is built and waits for a playtest
+  ([roadmap](roadmap.md#how-to-play-it)): the rules in the core with their tests, a greedy bot that placed the
+  threshold, and one Godot screen with placeholder shapes.
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
