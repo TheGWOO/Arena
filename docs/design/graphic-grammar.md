@@ -113,36 +113,41 @@ A **round chip** means an archetype. It appears only on what makes the build (ca
 board. Enamel hues, away from the six meaning colours; a 7×7 seal inside so it reads in grey. No name on screen: it is
 in the hover. An item shows all its archetypes (up to two chips).
 
-| Archetype | Colour | Seal |
-|-----------|--------|------|
-| Choc | clay `#a8835a` | an arrow into a wall |
-| Ombre | indigo `#7b6cf2` | a crescent |
-| Rafale | chartreuse `#c3cf48` | a bolt |
-| Artificier | fire `#ec6b2d` | a burst |
-| Géomancien | moss `#59a85f` | a rune triangle |
-| Tireur | steel `#4f9cc9` | an arrow |
-| Sang | rose `#d64f7f` | a drop |
+The identities are the design's ([mechanics §5](mechanics.md)); no archetype takes its stat's colour.
+
+| Archetype | Feel | Colour | Seal |
+|-----------|------|--------|------|
+| Choc | stone, weight | stone `#9c8466` | a block |
+| Ombre | ink, night | ink indigo `#5d54c4` | a crescent |
+| Rafale | steel, wind | steel `#b7c1cc` | chevrons |
+| Artificier | flame, powder | flame `#ec6b2d` | a spark |
+| Géomancien | moss, growth | moss `#79a24a` | a rune |
+| Tireur | air, horizon | sky `#8fd0e6` | a crosshair |
+| Sang | wine, flesh | wine `#a3365a` | a drop |
 
 **Kind is shape, not colour:** spell = square plate; relic = round medallion (gold rim if rare); upgrade = plate and a
 gold chevron; pact = red medallion; pack = stacked plates.
 
-**Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes, and pulses the slot
-it would fill.
+**Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes (`Run.Echo`),
+pulses the slot it would fill, and shows the hero's stats before › after (`Run.LoadoutWith`; a gain in gold, a loss
+in red).
 
 ### Spells, à la Dofus
 
-One **plate** everywhere: the bar's hover, a loot card, the shop, the replace prompt. Read in Dofus's order:
+The hierarchy is the design's ([spells §2](spells.md)). One **plate** everywhere: the bar's hover, a loot card, the
+shop, the replace prompt.
 
-1. **Cost and casts:** AP as gold pips; ∞ unlimited, ×N casts per turn; hourglass + N for a cooldown.
-2. **Reach:** corner brackets + "2-5" (the board's aim brackets); a gold dot for "on you"; an eye for line of sight,
-   an arc when it ignores it; a cross of arrows for "in line", an × for diagonals.
-3. **Pattern:** a mini-grid (the hero gold in the centre, castable cells lit) with the area in gold dither on one
-   example target; the area's glyph (cross, circle, line) in the corner.
-4. **Critical:** a star + chance, *if the design adopts it*.
-5. **Payoff last:** the Base in its teal box, then effects as icon + number (push, turn, teleport, bomb).
-
-The name and one sentence show only on hover. In the bar at rest: emblem, AP, casts left; a cooldown darkens the
-emblem and shows the hourglass and turns left.
+- **At a glance, no words:** AP as gold pips; one **targeting glyph**, the area's cells (one, cross, circle, line; gold
+  when an area) with the pattern as arms (in line) or corners (diagonal); the range as numbers "2-5", a glyph alone for
+  contact (two cells) or self (a gold dot); **exceptions only**: an arc when it needs no line of sight, ∞ when
+  unlimited, uses as pips that empty. A mini-grid shows the reach from the hero and the area on one example target.
+- **Then the payoff:** the Base in its teal box, effects as icon + number (push, turn, teleport, bomb), and the
+  **figures it forms** in gold (dos, collision, explosion), the board's own glyphs. No random critical and no cooldown
+  in P1: the figures are the "critical".
+- **On hover:** the name and the readable line, `3 PA · 2–5 · en vue · 2×/tour`; one sentence only where no code
+  exists (the bomb's fuse, Saignée's trade).
+- **An upgrade** shows the changed property before › after, in gold, and a gold chevron on the emblem.
+- **In the bar:** emblem, AP, uses left as pips; greyed when it cannot be cast.
 
 ### Relic effects as a code
 
