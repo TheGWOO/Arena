@@ -34,6 +34,7 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [design/mechanics.md](design/mechanics.md) | Draft after P1's playtest: the core's verbs, events and tags; four families of modifiers; the next slice. |
 | [design/arena-round.md](design/arena-round.md) | Superseded: the first prototype's round. |
 | [design/art-direction.md](design/art-direction.md) | Proposal: art direction, sound and game feel, with a playable [mock-up](art/mockup.html). |
+| [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html). |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
 | [glossary.md](glossary.md) | The project's vocabulary. |
