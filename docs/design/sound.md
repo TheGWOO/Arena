@@ -36,7 +36,7 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 | Stamp (transient) | The end of a cast | The music ducks under the stamp and swells back | — |
 | Growl | The enemy beat | Darker, saturated | — |
 | Danger (overlay, 0–1) | HP at 35 % and below | Darker, deeper tape wow, a little bit-crush | Heartbeat on the pulse, no lead |
-| Boss | The Colosse's fight | Saturated, slightly crushed | Bass an octave lower, drum on every pulse |
+| Boss (**decided**, owner, 2026-12-20: "very cool, keep it") | The Colosse's fight | Saturated, slightly crushed | Bass an octave lower, drum on every pulse |
 | Back room | Rewards, doors | Muffled through a wall, more room | Pad, lute and a music box; no drum or bass |
 | Tape stop | A defeat | Speed and pitch fall to nothing in 1.4 s, then the back room fades in | — |
 | Bright | The run won | Fully open | — |
@@ -73,7 +73,7 @@ Godot, to listen to and compare.
 
 ## Open questions
 
-1. Which moods to keep after listening, and how strong.
+1. Which other moods to keep after listening, and how strong (Boss is kept).
 2. **To try:** the chain plays *the theme's own tune* (each hit the next note of the melody, transposed up as the
    chain grows) instead of an arpeggio: more singular, less obvious as "higher = bigger".
 3. A spell's own sound signature (lance, hook, wind, swap) once spells settle.
