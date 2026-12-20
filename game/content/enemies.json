@@ -1,0 +1,12 @@
+{
+  "enemies": [
+    { "id": "brute", "name": "Brute", "glyph": "B", "hp": 150, "behaviour": "brute", "steps": 2, "damage": 10 },
+    { "id": "lancer", "name": "Lancier", "glyph": "L", "hp": 100, "behaviour": "lancer", "steps": 1, "damage": 8 },
+    {
+      "id": "shield", "name": "Bouclier", "glyph": "S", "hp": 200, "behaviour": "brute", "steps": 1, "damage": 10,
+      "quirks": ["front_guard"]
+    },
+    { "id": "keg", "name": "Tonneau", "glyph": "K", "hp": 60, "behaviour": "inert", "quirks": ["explodes"] },
+    { "id": "dummy", "name": "Mannequin", "glyph": "M", "hp": 120, "behaviour": "inert", "quirks": ["faces_hero"] }
+  ]
+}

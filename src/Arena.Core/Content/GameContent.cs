@@ -10,16 +10,23 @@ public sealed class GameContent
 {
 	public const string RulesFile = "rules.json";
 	public const string SpellsFile = "spells.json";
-	public const string TargetsFile = "targets.json";
-	public const string ClassesFile = "classes.json";
-	public const string RoundsFile = "rounds.json";
+	public const string EnemiesFile = "enemies.json";
+	public const string HeroesFile = "heroes.json";
+	public const string TableauxFile = "tableaux.json";
+
+	public const char Floor = '.';
+	public const char Rock = '#';
+	public const char HeroGlyph = 'H';
 
 	public required Rules Rules { get; init; }
 	public required IReadOnlyDictionary<string, SpellDef> Spells { get; init; }
-	public required IReadOnlyDictionary<string, TargetDef> Targets { get; init; }
-	public required IReadOnlyList<ClassDef> Classes { get; init; }
-	public required IReadOnlyList<RoundDef> Rounds { get; init; }
+	public required IReadOnlyDictionary<string, EnemyDef> Enemies { get; init; }
+	public required IReadOnlyList<HeroDef> Heroes { get; init; }
+	public required IReadOnlyList<TableauDef> Tableaux { get; init; }
 	public IReadOnlyList<ContentError> Problems { get; init; } = [];
+
+	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
+	public EnemyDef? EnemyByGlyph(char glyph) => Enemies.Values.FirstOrDefault(e => e.Glyph == glyph);
 
 	static readonly Dictionary<string, SpellPattern> Patterns = new()
 	{
@@ -29,122 +36,144 @@ public sealed class GameContent
 		["leap"] = SpellPattern.Leap,
 	};
 
-	static readonly Dictionary<string, EffectKind> EffectKinds = new()
-	{
-		["push"] = EffectKind.Push,
-		["turn_away"] = EffectKind.TurnAway,
-	};
-
 	static readonly Dictionary<string, Behaviour> Behaviours = new()
 	{
-		["turn_to_hero"] = Behaviour.TurnToHero,
+		["inert"] = Behaviour.Inert,
 		["brute"] = Behaviour.Brute,
+		["lancer"] = Behaviour.Lancer,
+	};
+
+	static readonly Dictionary<string, Quirk> Quirks = new()
+	{
+		["front_guard"] = Quirk.FrontGuard,
+		["explodes"] = Quirk.Explodes,
+		["faces_hero"] = Quirk.FacesHero,
 	};
 
 	public static GameContent Load(IContentSource source)
 	{
 		var problems = new List<ContentError>();
 
-		var rules = new Rules(0, 0, 0, 0, 0, 0, 0);
+		var rules = new Rules(7, 0, true, 1, 0, 0, 0);
 		if (Root(RulesFile, source, problems) is { } rulesRoot)
 		{
 			var f = new Fields(RulesFile, "rules", rulesRoot, problems);
 			rules = new Rules(
 				GridSize: f.Int("grid_size", 3, 15),
-				ActionPoints: f.Int("action_points", 1, 20),
-				MovementPoints: f.Int("movement_points", 0, 20),
-				HandSize: f.Int("hand_size", 1, 10),
-				TurnsPerRound: f.Int("turns_per_round", 1, 10),
-				Hearts: f.Int("hearts", 1, 20),
-				ImpactBasePerCell: f.Int("impact_base_per_cell", 0, 100));
+				ImpactBasePerCell: f.Int("impact_base_per_cell", 0, 10_000),
+				ChainMult: f.Bool("chain_mult"),
+				FigureMult: f.Int("figure_mult", 0, 100),
+				CrossfirePercent: f.Int("crossfire_percent", 0, 100),
+				ExplosionBase: f.Int("explosion_base", 0, 10_000),
+				ExplosionHeroDamage: f.Int("explosion_hero_damage", 0, 1000));
 			f.RejectUnknown();
 		}
 
 		var spells = Records(SpellsFile, "spells", source, problems, ReadSpell);
-		var targets = Records(TargetsFile, "targets", source, problems, ReadTarget);
-		var classes = Records(ClassesFile, "classes", source, problems, ReadClass);
-		var rounds = Records(RoundsFile, "rounds", source, problems, ReadRound);
+		var enemies = Records(EnemiesFile, "enemies", source, problems, ReadEnemy);
+		var heroes = Records(HeroesFile, "heroes", source, problems, ReadHero);
+		var tableaux = Records(TableauxFile, "tableaux", source, problems, ReadTableau);
 
-		CheckReferences(spells, targets, classes, rounds, problems);
-
-		return new GameContent
+		var content = new GameContent
 		{
 			Rules = rules,
 			Spells = ById(spells, s => s.Id),
-			Targets = ById(targets, t => t.Id),
-			Classes = classes,
-			Rounds = rounds,
+			Enemies = ById(enemies, e => e.Id),
+			Heroes = heroes,
+			Tableaux = tableaux,
 			Problems = problems,
 		};
+		CheckReferences(content, enemies, problems);
+		return content;
 	}
 
 	static SpellDef ReadSpell(Fields f)
 	{
 		var id = f.String("id");
-		var name = f.String("name");
-		var cost = f.Int("cost", 0, 20);
-		var pattern = f.Choice("pattern", Patterns) ?? SpellPattern.Melee;
-		var range = f.Int("range", 1, 15);
-		var damage = f.Int("base", 0, 1000);
-		var effects = new List<Effect>();
-		foreach (var item in f.Array("effects", required: false))
-		{
-			var e = new Fields(SpellsFile, $"{id}.effects", item, f.Problems);
-			if (e.Choice("kind", EffectKinds) is not { } kind)
-				continue;
-			var distance = kind == EffectKind.Push ? e.Int("distance", 1, 15) : 0;
-			e.RejectUnknown();
-			effects.Add(new Effect(kind, distance));
-		}
-		if (pattern == SpellPattern.Melee && range != 1)
+		var spell = new SpellDef(
+			id,
+			f.String("name"),
+			f.Int("cost", 0, 20),
+			f.Choice("pattern", Patterns) ?? SpellPattern.Melee,
+			f.Int("range", 1, 15, fallback: 1),
+			f.Int("base", 0, 1_000_000),
+			f.Int("push", 0, 15, fallback: 0));
+		if (spell.Pattern == SpellPattern.Melee && spell.Range != 1)
 			f.Error("range", "a melee spell has range 1");
-		return new SpellDef(id, name, cost, pattern, range, damage, effects);
+		return spell;
 	}
 
-	static TargetDef ReadTarget(Fields f) =>
-		new(f.String("id"), f.String("name"), f.Int("hp", 1, 10000), f.Choice("behaviour", Behaviours) ?? Behaviour.TurnToHero);
-
-	static ClassDef ReadClass(Fields f) => new(f.String("id"), f.String("name"), f.StringList("deck"));
-
-	static RoundDef ReadRound(Fields f) =>
-		new(f.String("id"), f.Int("threshold", 1, 1_000_000), f.Int("obstacles", 0, 50), f.StringList("targets"));
-
-	static void CheckReferences(
-		IReadOnlyList<SpellDef> spells,
-		IReadOnlyList<TargetDef> targets,
-		IReadOnlyList<ClassDef> classes,
-		IReadOnlyList<RoundDef> rounds,
-		List<ContentError> problems)
+	static EnemyDef ReadEnemy(Fields f)
 	{
-		var spellIds = spells.Select(s => s.Id).ToHashSet();
-		var targetIds = targets.Select(t => t.Id).ToHashSet();
-		foreach (var c in classes)
+		var glyph = f.String("glyph");
+		if (glyph.Length != 1 || glyph[0] is Floor or Rock or HeroGlyph)
+			f.Error("glyph", "must be one character other than '.', '#' and 'H'");
+		var quirks = new HashSet<Quirk>();
+		foreach (var word in f.StringList("quirks", required: false))
 		{
-			if (c.Deck.Count == 0)
-				problems.Add(new ContentError(ClassesFile, c.Id, "deck", "must hold at least one spell"));
-			foreach (var spell in c.Deck.Where(s => !spellIds.Contains(s)))
-				problems.Add(new ContentError(ClassesFile, c.Id, "deck", $"unknown spell '{spell}'"));
+			if (Quirks.TryGetValue(word, out var quirk))
+				quirks.Add(quirk);
+			else
+				f.Error("quirks", $"unknown quirk '{word}' (expected one of: {string.Join(", ", Quirks.Keys)})");
 		}
-		foreach (var r in rounds)
+		return new EnemyDef(
+			f.String("id"),
+			f.String("name"),
+			glyph.Length > 0 ? glyph[0] : '?',
+			f.Int("hp", 1, 1_000_000_000),
+			f.Choice("behaviour", Behaviours) ?? Behaviour.Inert,
+			f.Int("steps", 0, 10, fallback: 0),
+			f.Int("damage", 0, 10_000, fallback: 0),
+			quirks);
+	}
+
+	static HeroDef ReadHero(Fields f) => new(
+		f.String("id"),
+		f.String("name"),
+		f.Int("hp", 1, 10_000),
+		f.Int("action_points", 1, 20),
+		f.Int("movement_points", 0, 20),
+		f.StringList("bar"));
+
+	static TableauDef ReadTableau(Fields f) => new(f.String("id"), f.StringList("layout"));
+
+	static void CheckReferences(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)
+	{
+		foreach (var hero in content.Heroes)
 		{
-			if (r.Targets.Count == 0)
-				problems.Add(new ContentError(RoundsFile, r.Id, "targets", "must hold at least one target"));
-			foreach (var target in r.Targets.Where(t => !targetIds.Contains(t)))
-				problems.Add(new ContentError(RoundsFile, r.Id, "targets", $"unknown target '{target}'"));
+			if (hero.Bar.Count is 0 or > 5)
+				problems.Add(new ContentError(HeroesFile, hero.Id, "bar", "must hold one to five spells"));
+			foreach (var spell in hero.Bar.Where(s => !content.Spells.ContainsKey(s)))
+				problems.Add(new ContentError(HeroesFile, hero.Id, "bar", $"unknown spell '{spell}'"));
 		}
-		if (classes.Count == 0)
-			problems.Add(new ContentError(ClassesFile, "classes", "(list)", "at least one class is needed"));
-		if (rounds.Count == 0)
-			problems.Add(new ContentError(RoundsFile, "rounds", "(list)", "at least one round is needed"));
+		foreach (var dup in enemies.GroupBy(e => e.Glyph).Where(g => g.Count() > 1))
+			problems.Add(new ContentError(EnemiesFile, dup.Last().Id, "glyph", $"'{dup.Key}' is used twice"));
+		foreach (var tableau in content.Tableaux)
+			CheckLayout(content, tableau, problems);
+		if (content.Heroes.Count == 0)
+			problems.Add(new ContentError(HeroesFile, "heroes", "(list)", "at least one hero is needed"));
+		if (content.Tableaux.Count == 0)
+			problems.Add(new ContentError(TableauxFile, "tableaux", "(list)", "at least one tableau is needed"));
+	}
+
+	static void CheckLayout(GameContent content, TableauDef tableau, List<ContentError> problems)
+	{
+		void Error(string reason) => problems.Add(new ContentError(TableauxFile, tableau.Id, "layout", reason));
+
+		var size = content.Rules.GridSize;
+		if (tableau.Layout.Count != size || tableau.Layout.Any(row => row.Length != size))
+			Error($"must be {size} rows of {size} cells");
+		var cells = string.Concat(tableau.Layout);
+		if (cells.Count(c => c == HeroGlyph) != 1)
+			Error("must place the hero 'H' exactly once");
+		if (!cells.Any(c => content.EnemyByGlyph(c) is not null))
+			Error("must place at least one enemy");
+		foreach (var unknown in cells.Distinct().Where(c => c is not (Floor or Rock or HeroGlyph) && content.EnemyByGlyph(c) is null))
+			Error($"unknown cell '{unknown}'");
 	}
 
 	/// <summary>Reads <c>{ "list": [ {...}, ... ] }</c>, one record per item, and reports duplicate ids.</summary>
-	static List<T> Records<T>(
-		string file,
-		string list,
-		IContentSource source,
-		List<ContentError> problems,
-		Func<Fields, T> read)
+	static List<T> Records<T>(string file, string list, IContentSource source, List<ContentError> problems, Func<Fields, T> read)
 	{
 		var result = new List<T>();
 		if (Root(file, source, problems) is not { } root)
@@ -156,10 +185,10 @@ public sealed class GameContent
 		{
 			var id = item.ValueKind == JsonValueKind.Object && item.TryGetProperty("id", out var idValue)
 				&& idValue.ValueKind == JsonValueKind.String ? idValue.GetString()! : $"{list}[{index}]";
+			index++;
 			if (item.ValueKind != JsonValueKind.Object)
 			{
 				problems.Add(new ContentError(file, id, "(record)", "must be an object"));
-				index++;
 				continue;
 			}
 			if (!ids.Add(id))
@@ -167,7 +196,6 @@ public sealed class GameContent
 			var fields = new Fields(file, id, item, problems);
 			result.Add(read(fields));
 			fields.RejectUnknown();
-			index++;
 		}
 		top.RejectUnknown();
 		return result;

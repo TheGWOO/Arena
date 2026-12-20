@@ -1,0 +1,8 @@
+{
+  "heroes": [
+    {
+      "id": "bretteur", "name": "Bretteur", "hp": 60, "action_points": 6, "movement_points": 3,
+      "bar": ["strike", "shove", "pierce", "rush", "leap"]
+    }
+  ]
+}

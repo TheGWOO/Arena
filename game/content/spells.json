@@ -1,16 +1,9 @@
 {
   "spells": [
-    { "id": "strike", "name": "Frappe", "cost": 2, "pattern": "melee", "range": 1, "base": 6 },
-    {
-      "id": "shove", "name": "Poussée", "cost": 2, "pattern": "melee", "range": 1, "base": 2,
-      "effects": [{ "kind": "push", "distance": 2 }]
-    },
-    { "id": "pierce", "name": "Percée", "cost": 3, "pattern": "line", "range": 3, "base": 5 },
-    { "id": "rush", "name": "Ruée", "cost": 2, "pattern": "charge", "range": 3, "base": 5 },
-    {
-      "id": "feint", "name": "Volte", "cost": 1, "pattern": "melee", "range": 1, "base": 0,
-      "effects": [{ "kind": "turn_away" }]
-    },
+    { "id": "strike", "name": "Frappe", "cost": 1, "pattern": "melee", "base": 15 },
+    { "id": "shove", "name": "Poussée", "cost": 2, "pattern": "melee", "base": 10, "push": 2 },
+    { "id": "pierce", "name": "Percée", "cost": 3, "pattern": "line", "range": 3, "base": 20 },
+    { "id": "rush", "name": "Ruée", "cost": 2, "pattern": "charge", "range": 3, "base": 20 },
     { "id": "leap", "name": "Bond", "cost": 2, "pattern": "leap", "range": 2, "base": 0 }
   ]
 }

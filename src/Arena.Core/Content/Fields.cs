@@ -64,10 +64,22 @@ sealed class Fields(string file, string record, JsonElement obj, List<ContentErr
 		return null;
 	}
 
-	public IReadOnlyList<string> StringList(string field)
+	public bool Bool(string field)
+	{
+		if (Get(field, true) is not { } value)
+			return false;
+		if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+		{
+			Error(field, "must be true or false");
+			return false;
+		}
+		return value.GetBoolean();
+	}
+
+	public IReadOnlyList<string> StringList(string field, bool required = true)
 	{
 		var list = new List<string>();
-		foreach (var item in Array(field, required: true))
+		foreach (var item in Array(field, required))
 		{
 			if (item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString()))
 				list.Add(item.GetString()!);

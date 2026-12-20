@@ -1,9 +1,9 @@
 {
   "grid_size": 7,
-  "action_points": 6,
-  "movement_points": 3,
-  "hand_size": 5,
-  "turns_per_round": 3,
-  "hearts": 3,
-  "impact_base_per_cell": 4
+  "impact_base_per_cell": 20,
+  "chain_mult": true,
+  "figure_mult": 1,
+  "crossfire_percent": 25,
+  "explosion_base": 40,
+  "explosion_hero_damage": 10
 }

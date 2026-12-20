@@ -1,5 +1,0 @@
-{
-  "rounds": [
-    { "id": "first", "threshold": 80, "obstacles": 2, "targets": ["dummy", "dummy", "brute"] }
-  ]
-}

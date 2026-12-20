@@ -4,17 +4,24 @@ namespace Arena.Core.Tests;
 
 public class ContentTests
 {
+	const string Row = ".......";
+
 	static readonly Dictionary<string, string> Valid = new()
 	{
 		[GameContent.RulesFile] = """
-			{ "grid_size": 7, "action_points": 6, "movement_points": 3, "hand_size": 5, "turns_per_round": 3,
-			  "hearts": 3, "impact_base_per_cell": 4 }
+			{ "grid_size": 7, "impact_base_per_cell": 20, "chain_mult": true, "figure_mult": 1, "crossfire_percent": 25,
+			  "explosion_base": 40, "explosion_hero_damage": 10 }
 			""",
-		[GameContent.SpellsFile] = """{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 2, "pattern": "melee", "range": 1, "base": 6 } ] }""",
-		[GameContent.TargetsFile] = """{ "targets": [ { "id": "dummy", "name": "Mannequin", "hp": 40, "behaviour": "turn_to_hero" } ] }""",
-		[GameContent.ClassesFile] = """{ "classes": [ { "id": "c", "name": "C", "deck": ["strike"] } ] }""",
-		[GameContent.RoundsFile] = """{ "rounds": [ { "id": "r", "threshold": 50, "obstacles": 0, "targets": ["dummy"] } ] }""",
+		[GameContent.SpellsFile] = """{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "pattern": "melee", "base": 15 } ] }""",
+		[GameContent.EnemiesFile] = """{ "enemies": [ { "id": "dummy", "name": "M", "glyph": "M", "hp": 40, "behaviour": "inert" } ] }""",
+		[GameContent.HeroesFile] = """
+			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["strike"] } ] }
+			""",
+		[GameContent.TableauxFile] = Tableau(["...M...", Row, Row, "...H...", Row, Row, Row]),
 	};
+
+	static string Tableau(string[] rows) =>
+		$$"""{ "tableaux": [ { "id": "t", "layout": [{{string.Join(", ", rows.Select(r => $"\"{r}\""))}}] } ] }""";
 
 	static IReadOnlyList<ContentError> ProblemsWith(string file, string text) =>
 		GameContent.Load(new MemorySource(new Dictionary<string, string>(Valid) { [file] = text })).Problems;
@@ -25,8 +32,8 @@ public class ContentTests
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
 
 		Assert.Empty(content.Problems);
-		Assert.NotEmpty(content.Classes);
-		Assert.NotEmpty(content.Rounds);
+		Assert.NotEmpty(content.Heroes);
+		Assert.NotEmpty(content.Tableaux);
 	}
 
 	[Fact]
@@ -38,34 +45,46 @@ public class ContentTests
 	[Fact]
 	public void Bad_rules_report_every_problem_with_its_field()
 	{
-		var problems = ProblemsWith(GameContent.RulesFile, """{ "grid_size": 99, "action_points": "six", "speed": 1 }""");
+		var problems = ProblemsWith(GameContent.RulesFile, """{ "grid_size": 99, "chain_mult": "yes", "speed": 1 }""");
 
 		var fields = problems.Select(p => p.Field).ToList();
 
 		Assert.Contains("grid_size", fields);
-		Assert.Contains("action_points", fields);
+		Assert.Contains("chain_mult", fields);
 		Assert.Contains("speed", fields);
-		Assert.Contains("hearts", fields);
+		Assert.Contains("impact_base_per_cell", fields);
 	}
 
 	[Fact]
-	public void An_unknown_effect_kind_is_an_error_not_a_no_op()
+	public void An_unknown_quirk_is_an_error_not_a_no_op()
 	{
-		var problems = ProblemsWith(GameContent.SpellsFile, """
-			{ "spells": [ { "id": "strike", "name": "F", "cost": 2, "pattern": "melee", "range": 1, "base": 6,
-			  "effects": [ { "kind": "explode" } ] } ] }
+		var problems = ProblemsWith(GameContent.EnemiesFile, """
+			{ "enemies": [ { "id": "dummy", "name": "M", "glyph": "M", "hp": 40, "behaviour": "inert", "quirks": ["flies"] } ] }
 			""");
 
-		var problem = Assert.Single(problems);
-		Assert.Equal(("strike.effects", "kind"), (problem.Record, problem.Field));
+		Assert.Equal(("dummy", "quirks"), (Assert.Single(problems).Record, problems[0].Field));
 	}
 
 	[Fact]
-	public void A_deck_naming_an_unknown_spell_is_an_error()
+	public void A_bar_naming_an_unknown_spell_is_an_error()
 	{
-		var problems = ProblemsWith(GameContent.ClassesFile, """{ "classes": [ { "id": "c", "name": "C", "deck": ["fireball"] } ] }""");
+		var problems = ProblemsWith(GameContent.HeroesFile, """
+			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["fireball"] } ] }
+			""");
 
-		Assert.Equal("deck", Assert.Single(problems).Field);
+		Assert.Equal("bar", Assert.Single(problems).Field);
+	}
+
+	[Theory]
+	[InlineData("...M.../......./.......")] // too few rows
+	[InlineData("...M.../......./......./...H.../......./......./...H...")] // two heroes
+	[InlineData("...Z.../......./......./...H.../......./......./.......")] // unknown glyph
+	[InlineData("......./......./......./...H.../......./......./.......")] // no enemy
+	public void A_bad_layout_is_an_error(string rows)
+	{
+		var problems = ProblemsWith(GameContent.TableauxFile, Tableau(rows.Split('/')));
+
+		Assert.Contains(problems, p => p.Field == "layout");
 	}
 
 	[Fact]

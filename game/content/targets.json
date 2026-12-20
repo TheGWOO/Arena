@@ -1,6 +1,0 @@
-{
-  "targets": [
-    { "id": "dummy", "name": "Mannequin", "hp": 40, "behaviour": "turn_to_hero" },
-    { "id": "brute", "name": "Brute", "hp": 20, "behaviour": "brute" }
-  ]
-}
