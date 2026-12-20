@@ -48,6 +48,7 @@ public sealed class Fight
 		TurnMult = other.TurnMult;
 		TurnTotal = other.TurnTotal;
 		BestTurn = other.BestTurn;
+		StartEnemyHp = other.StartEnemyHp;
 		CastsThisTurn = other.CastsThisTurn;
 		Hero = other.Hero;
 		Hp = other.Hp;
@@ -83,6 +84,15 @@ public sealed class Fight
 
 	/// <summary>The best turn's total in this fight.</summary>
 	public long BestTurn { get; private set; }
+
+	/// <summary>The enemies' HP when the fight began: what a turn's total is measured against (<see cref="Significance"/>).</summary>
+	public long StartEnemyHp { get; private set; }
+
+	/// <summary>How much a hit of the hero's turn deserves (docs/design/significance.md).</summary>
+	public Tier TierOf(Hit hit) => Significance.OfHit(Rules, hit.Mult);
+
+	/// <summary>How much a turn's total deserves, against this fight's enemy HP.</summary>
+	public Tier TierOfTurn(long total) => Significance.OfTurn(Rules, total, StartEnemyHp);
 
 	public int CastsThisTurn { get; private set; }
 
@@ -127,6 +137,7 @@ public sealed class Fight
 				}
 			}
 		}
+		fight.StartEnemyHp = fight.Enemies.Sum(u => u.Hp);
 		fight.Hp = Math.Clamp(loadout.Hp, 1, loadout.MaxHp);
 		fight.Turn = 1;
 		fight.StartTurn();
