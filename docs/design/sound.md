@@ -61,6 +61,12 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   - A figure adds a soft second mallet note; a kill is an accent (a harder knock, a crack, the topple), never a tier.
 - **Stamp by the turn's tier** (its total over the fight's enemy HP): the strum's richness, the sub thump and the duck;
   the bell run from tier 2 (50 %).
+- **Victory** (`victory`, about 1.3 s, under the picture): a deep thump, a D major strum (the theme's minor turned
+  bright), the theme's first four notes on bells, a second strum, the music held then lifted wide open. Then `gain`
+  per token flying to the gold (a coin and a rising major arpeggio) and `gold` when they land.
+- **Tableau change:** `cover` / `reveal` (n = rows) play a stone clack per row of the tiles' wave, rising then falling,
+  while the music slows and darkens like a tape, then comes back; `figure_drop` per figurine, the hero last (n = 1)
+  with the band's downbeat.
 - **Record** (the core's: ×1.5 the run's best, 2–3 a run): the stamp, then the theme's first three notes on bells and
   the music's lift. Not the victory fanfare.
 - **Variation:** every effect varies a little in pitch and level, so repeats never sound mechanical.
