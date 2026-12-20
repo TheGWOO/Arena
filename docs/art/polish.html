@@ -25,6 +25,11 @@ header button, .ctrl button { font: 10px ArenaPixel; font-size: 10px; color: var
 	border: 1px solid var(--line2); padding: 6px 10px; cursor: pointer; }
 header button.on { border-color: var(--gold); color: var(--gold); }
 header .sp { flex: 1; }
+.arch-pick { display: flex; gap: 0; margin-right: 10px; }
+.arch-pick button { margin-left: -1px; }
+.arch-pick button.on { border-color: var(--gold); color: var(--gold); position: relative; }
+.enamel { position: absolute; pointer-events: none; padding: 2px;
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 main { max-width: 1340px; margin: 0 auto; padding: 16px; }
 section { display: none; }
 section.on { display: block; }
@@ -81,6 +86,7 @@ table.t th { color: var(--dim); font-weight: normal; }
 	<button data-s="flow">Flow</button>
 	<button data-s="temps">Timings</button>
 	<span class="sp"></span>
+	<span class="arch-pick"><button data-arch-style="email">Émail</button><button data-arch-style="dot">Pastille</button><button data-arch-style="seal">Sceau</button></span>
 	<button id="greyBtn">Gris</button>
 </header>
 <main>
@@ -101,8 +107,10 @@ table.t th { color: var(--dim); font-weight: normal; }
 	<p class="cap">Cinq niveaux de luminance, un seul par rôle. Le blanc pur est réservé au total. Ratios calculés en direct (≥ 4,5 texte, ≥ 3 grands chiffres et formes).</p>
 	<div class="row"><table class="t" id="contrast"></table><table class="t" id="sizes"></table></div>
 
-	<h2>Archétypes : couleur d'émail + sceau</h2>
-	<p class="cap">Une pastille ronde = un archétype. Jamais sur le plateau, seulement sur ce qui compose le build (cartes, reliques, emplacements). Teintes d'émail, à l'écart des six couleurs de sens. Le sceau tient en gris (bouton « Gris »). Pas de nom : il est dans le survol.</p>
+	<h2>Archétypes : trois façons de les porter</h2>
+	<p class="cap">Mêmes objets, trois marques. <b>Émail</b> (recommandé) : le cadre de l'objet est l'émail, moitié-moitié pour deux archétypes ; rien ne s'ajoute, la forme du genre reste libre (carré, rond). <b>Pastille</b> : un rond uni, collé au médaillon rond des reliques. <b>Sceau</b> : la pastille et son signe. Le choix d'en-tête s'applique à toute la page.</p>
+	<div class="row" id="archvar"></div>
+	<p class="cap">Teintes d'émail, à l'écart des six couleurs de sens. Le sceau ne sert qu'en gris (bouton « Gris ») ; sans lui, deux teintes proches en gris se distinguent par le survol.</p>
 	<div class="row" id="arche"></div>
 
 	<h2>Genre d'objet : la forme</h2>
@@ -117,11 +125,11 @@ table.t th { color: var(--dim); font-weight: normal; }
 <!-- ============================== SORTS ============================== -->
 <section id="sorts">
 	<h2>Les codes d'un sort</h2>
-	<p class="cap">Coup d'œil sans mots : PA, ciblage (zone + motif), portée, exceptions. Puis la Base, les effets, les figures formées. Pas de critique aléatoire ni de relance dans P1 : les figures tiennent ce rôle.</p>
+	<p class="cap">À la Dofus : la portée en chiffres, puis le motif de dégâts s'il y en a un, rien d'autre. Exceptions (ligne, diagonale, sans vue) en glyphe. Puis la Base, les effets, les figures formées. Pas de critique aléatoire ni de relance dans P1 : les figures tiennent ce rôle.</p>
 	<div class="row" id="legend"></div>
 
 	<h2>La plaque : une seule fiche partout</h2>
-	<p class="cap">La même plaque sert au survol de la barre, à la carte de butin, à l'étal et au remplacement. Le nom n'apparaît qu'au survol. La grille montre la portée (case de lancer), le motif et une zone posée en exemple.</p>
+	<p class="cap">La même plaque sert au survol de la barre, à la carte de butin, à l'étal et au remplacement. Le nom n'apparaît qu'au survol. Pas de grille de portée : un sort à une cible n'a que ses chiffres ; un sort de zone montre sa zone.</p>
 	<div class="row" id="plates"></div>
 
 	<h2>Dans la barre</h2>
@@ -132,14 +140,14 @@ table.t th { color: var(--dim); font-weight: normal; }
 <!-- ============================== FLOW ============================== -->
 <section id="flow">
 	<h2>Le flow entre deux combats</h2>
-	<p class="cap">Les foyers fixes ne bougent jamais : la colonne gauche (run, or, reliques) et la barre du bas (héros, sorts) restent visibles et survolables à chaque choix. L'étal occupe le plateau et la colonne droite, qui n'ont plus rien à dire entre deux combats.</p>
+	<p class="cap">Les foyers fixes ne bougent jamais : la colonne gauche (run, or, reliques) et la barre du bas (héros, sorts) restent visibles et survolables à chaque choix. Entre deux combats, le plateau se retourne : les choix se posent sur son revers sombre, nettement à part du combat, sans écran de plus ni temps de plus (le retournement du tableau suivant a simplement lieu plus tôt).</p>
 	<div class="flow">
 		<div class="st"><b>Combat</b>Le total s'écrase dans la barre de PV ennemie.</div>
-		<div class="st"><b>Victoire</b>La barre éclate ; les gains montent en jetons et filent vers l'or. 0,6 s, puis le butin, sans touche.</div>
-		<div class="st"><b>Butin</b>3 plaques se lèvent sur le plateau. La prise vole vers son foyer.</div>
+		<div class="st"><b>Victoire</b>Le mot tombe sur le cue, la lumière court depuis le dernier kill, les gains filent vers l'or. ~1,3 s.</div>
+		<div class="st"><b>Butin</b>Le plateau se retourne : son revers sombre est la table des choix. Le build reste allumé.</div>
 		<div class="st"><b>Boutique</b>L'étal s'étend à droite. L'or paie en pièces qui volent.</div>
 		<div class="st"><b>Portes</b>2 arches debout ; ennemis sur leurs socles, récompense en icône.</div>
-		<div class="st"><b>Tableau suivant</b>Les dalles se retournent en vague depuis la porte ; les figurines tombent sur leurs socles.</div>
+		<div class="st"><b>Tableau suivant</b>Les dalles se rallument depuis la porte, un clac par rangée. Les ennemis tombent, un temps, puis le héros.</div>
 	</div>
 	<div class="ctrl">
 		<button id="play">▶ Jouer le flow</button>
@@ -233,6 +241,22 @@ const ARCH = {
 	tireur:     { name: "Tireur",     col: "#cfe8c0", seal: "s_tireur", loop: "Air, horizon pâle : un viseur" },
 	sang:       { name: "Sang",       col: "#a3365a", seal: "s_sang",   loop: "Vin, chair (pas le rouge danger) : une goutte" },
 };
+/* Three ways to mark archetypes, picked in the header (owner's feedback: no seal if the object can carry the colour).
+   email: the object's own frame is the enamel, half and half for two archetypes; dot: plain round dots; seal: dot + seal. */
+let ARCH_STYLE = localStorage.getItem("archStyle") || "email";
+const enamelFill = zs => zs.length > 1 ? `linear-gradient(90deg, ${ARCH[zs[0]].col} 50%, ${ARCH[zs[1]].col} 50%)` : ARCH[zs[0]].col;
+/* Marks on a plate (82 x 122 card) or a slot: frame, or dots at the top left. */
+function archMarks(zs, style = ARCH_STYLE, inset = -1, dot = 12) {
+	if (!zs || !zs.length) return "";
+	if (style === "email") return `<span class="enamel" data-arch="${zs.join(" ")}" style="inset:${inset}px;background:${enamelFill(zs)}"></span>`;
+	return zs.map((z, i) => `<span class="chip" style="left:${-4 + i * (dot - 2)}px;top:-5px;width:${dot}px;height:${dot}px;border-radius:${dot / 2}px;background:${ARCH[z].col}" data-arch="${z}">${style === "seal" ? g(ARCH[z].seal, "#1a1420") : ""}</span>`).join("");
+}
+/* A relic's medallion ring: enamel ring, or dots under it. */
+function medalRing(zs, style = ARCH_STYLE, d = 36) {
+	if (!zs || !zs.length) return "";
+	if (style === "email") return `<span class="enamel" data-arch="${zs.join(" ")}" style="inset:-2px;border-radius:${d}px;background:${enamelFill(zs)}"></span>`;
+	return zs.map((z, k) => `<span class="chip" style="left:${-3 + k * 9}px;top:${d - 11}px;width:10px;height:10px;background:${ARCH[z].col}" data-arch="${z}">${style === "seal" ? g(ARCH[z].seal, "#1a1420") : ""}</span>`).join("");
+}
 const chipHtml = (a, size = 12) => `<span class="chip" style="position:relative;display:inline-grid;width:${size}px;height:${size}px;border-radius:${size / 2}px;background:${ARCH[a].col}">${g(ARCH[a].seal, "#1a1420", 1)}</span>`;
 
 /* ---------- Spells (from game/content/spells.json, plus a cooldown and a crit to show the codes) ---------- */
@@ -346,12 +370,36 @@ function targetGlyph(sp, col = C.text) {
 	if (sp.pattern === "diag") r += [[0, 0], [15, 0], [0, 15], [15, 15]].map(([x, y]) => `<rect x="${x}" y="${y}" width="2" height="2" fill="${col}"/>`).join("");
 	return `<svg width="17" height="17" viewBox="0 0 17 17" shape-rendering="crispEdges" style="display:block">${r}</svg>`;
 }
+/* The damage pattern alone, Dofus-like (owner, 2026-12-20): no range drawn, only the cells a cast hits.
+   Cross: target + arms; ring: the 8 cells around you; line: 3 cells away from you. Single-target spells show none. */
+function areaPattern(sp) {
+	if (!sp.area) return "";
+	const cell = 7, pitch = 8;
+	const cells = { cross: ["00000", "00100", "01110", "00100", "00000"], ring: ["00000", "01110", "01h10", "01110", "00000"], line: ["00100", "00100", "00100", "00h00", "00000"] }[sp.area];
+	let r = "";
+	cells.forEach((row, y) => [...row].forEach((ch, x) => {
+		const px = x * pitch, py = y * pitch;
+		r += `<rect x="${px}" y="${py}" width="${cell}" height="${cell}" fill="${ch === "0" ? "#2a2430" : "#4a4054"}"/>`;
+		if (ch === "1") for (let i = 0; i < cell; i++) for (let j = 0; j < cell; j++) if ((i + j) % 2 === 0) r += `<rect x="${px + i}" y="${py + j}" width="1" height="1" fill="${C.gold}"/>`;
+		if (ch === "h") r += `<rect x="${px + 2}" y="${py + 2}" width="3" height="3" fill="${C.text}"/>`;
+	}));
+	return `<svg width="${5 * pitch - 1}" height="${5 * pitch - 1}" viewBox="0 0 ${5 * pitch - 1} ${5 * pitch - 1}" shape-rendering="crispEdges" style="display:block">${r}</svg>`;
+}
+/* How a spell is aimed, only when it is not free: in line, in diagonal. */
+function patternGlyph(sp, col = C.text) {
+	if (sp.pattern !== "line" && sp.pattern !== "diag") return "";
+	const r = sp.pattern === "line"
+		? [[7, 0, 3, 5], [7, 12, 3, 5], [0, 7, 5, 3], [12, 7, 5, 3]]
+		: [[0, 0, 3, 3], [14, 0, 3, 3], [0, 14, 3, 3], [14, 14, 3, 3], [4, 4, 2, 2], [11, 4, 2, 2], [4, 11, 2, 2], [11, 11, 2, 2]];
+	return `<svg width="17" height="17" viewBox="0 0 17 17" shape-rendering="crispEdges" style="display:block">${r.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`).join("")}</svg>`;
+}
 /* Range: numbers; melee and self are a glyph alone; a bonus shows in gold. */
-function rangeCode(sp) {
+function rangeCode(sp, big = false) {
 	if (sp.range[1] === 0) return g("self", C.gold);
 	if (sp.range[1] === 1 && sp.range[0] <= 1) return g("contact", C.text);
 	const up = sp.up && sp.up.range;
 	const t = (r) => r[0] === r[1] ? `${r[1]}` : `${r[0]}-${r[1]}`;
+	if (!up && big) return `<span class="n20 sh">${t(sp.range)}</span>`;
 	return up ? `<span class="n10" style="color:${C.dim}">${t(sp.range)}</span><span class="n10" style="color:${C.dim}">›</span><span class="n10" style="color:${C.gold}">${t(up)}</span>` : `<span class="n10">${t(sp.range)}</span>`;
 }
 function usesPips(n, left = n, col = C.text) {
@@ -362,14 +410,14 @@ const figGlyphs = sp => (sp.figs || []).map(f => g(f, C.gold)).join("");
 function plate(sp, opts = {}) {
 	const uses = sp.uses === 0 ? g("inf", C.text) : sp.uses > 1 ? usesPips(sp.uses) : "";
 	const noSight = sp.range[1] > 1 && !sp.sight ? g("lob", C.text) : "";
-	const chips = sp.zones.map((z, i) => `<span class="chip" style="left:${-4 + i * 10}px;top:-5px;background:${ARCH[z].col}" data-arch="${z}">${g(ARCH[z].seal, "#1a1420")}</span>`).join("");
+	const chips = archMarks(sp.zones, opts.style);
 	return `
 	<div style="position:absolute;left:21px;top:8px;width:38px;height:38px;background:#1d1922;border:1px solid ${sp.up ? C.gold : C.line2};display:grid;place-items:center">${icon(sp.icon, 2)}${sp.up ? `<span style="position:absolute;right:-5px;top:-5px;background:${C.gold};padding:1px">${g("up", "#1a1420")}</span>` : ""}</div>
 	<div style="position:absolute;right:4px;top:6px;display:flex;flex-direction:column;align-items:flex-end;gap:3px">${apPips(sp.cost)}${uses}</div>
 	<div style="position:absolute;left:3px;top:49px;right:4px;display:flex;align-items:center;gap:3px">
-		${!sp.range[1] && !sp.area ? "" : targetGlyph(sp)}${rangeCode(sp)}${noSight}
+		${rangeCode(sp, true)}${patternGlyph(sp)}${noSight}
 	</div>
-	<div style="position:absolute;left:4px;top:69px;display:flex;gap:4px;align-items:flex-end">${opts.grid === false || (!sp.range[1] && !sp.area) ? "" : miniGrid(sp.up ? { ...sp, ...sp.up } : sp, Math.max(sp.range[1], (sp.up && sp.up.range || [0, 0])[1]) > 4 ? 2 : 3)}</div>
+	<div style="position:absolute;left:21px;top:70px">${opts.grid === false ? "" : areaPattern(sp)}</div>
 	<div style="position:absolute;left:4px;bottom:4px;right:4px;display:flex;align-items:center;gap:3px">${effects(sp)}<span style="flex:1"></span>${figGlyphs(sp)}</div>
 	${chips}`;
 }
@@ -384,8 +432,8 @@ function spellLine(sp) {
 	if (sp.uses === 0) parts.push("à volonté"); else if (sp.uses > 1) parts.push(`${sp.uses}×/tour`);
 	return parts.join(" · ");
 }
-function relicPlate(r) {
-	const chips = r.zones.map((z, i) => `<span class="chip" style="left:${-4 + i * 10}px;top:-5px;background:${ARCH[z].col}" data-arch="${z}">${g(ARCH[z].seal, "#1a1420")}</span>`).join("");
+function relicPlate(r, style) {
+	const chips = archMarks(r.zones, style);
 	return `
 	<div style="position:absolute;left:21px;top:10px;width:38px;height:38px;border-radius:19px;background:#1d1922;border:1px solid ${r.rare ? C.gold : C.line2};${r.rare ? "box-shadow:0 0 0 1px #5a4310" : ""};display:grid;place-items:center">${icon(r.icon, 1.5)}</div>
 	<div style="position:absolute;left:4px;right:4px;top:62px;display:flex;justify-content:center">${relicCode(r)}</div>
@@ -437,6 +485,24 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 		<tr><td class="n10">10</td><td>Badges, touches, codes de sort</td></tr>
 		<tr><td style="font-size:11px">sans 9</td><td>Seulement les phrases des survols</td></tr>`;
 })();
+(function archVariants() {
+	const box = document.getElementById("archvar");
+	const relicMedal = (r, style) => `<div style="position:relative;width:36px;height:36px;border-radius:18px;background:#1d1922;border:1px solid ${r.rare ? C.gold : C.line2};display:grid;place-items:center;${r.rare && style === "email" ? `box-shadow:0 0 0 3px ${C.panel}, 0 0 0 4px ${C.gold}` : ""}">${icon(r.icon, 1)}${medalRing(r.zones, style)}</div>`;
+	const slot = (sp, style) => `<div style="position:relative;width:42px;height:42px;background:${C.panel2};border:1px solid ${C.line}"><span class="abs" style="left:9px;top:5px">${icon(sp.icon, 1.5)}</span><span class="abs" style="right:3px;bottom:3px">${apPips(sp.cost)}</span>${archMarks(sp.zones, style, -1, 9)}</div>`;
+	for (const [style, label] of [["email", "ÉMAIL"], ["dot", "PASTILLE"], ["seal", "SCEAU"]]) {
+		const d = document.createElement("div");
+		d.className = "sheet";
+		d.style.cssText = `width:420px;${style === "email" ? `border-color:${C.gold}` : ""}`;
+		d.innerHTML = `<div class="n10" style="color:${style === "email" ? C.gold : C.dim};margin-bottom:12px">${label}</div>
+			<div style="display:flex;gap:10px;align-items:flex-end">
+				<div class="card" style="position:relative">${plate(SPELLS.javelot, { style })}</div>
+				<div class="card" style="position:relative">${plate(SPELLS.mortier, { style })}</div>
+				<div class="card" style="position:relative">${relicPlate(RELICS.execution, style)}</div>
+				<div style="display:flex;flex-direction:column;gap:10px;align-items:center">${slot(SPELLS.entaille, style)}${relicMedal(RELICS.execution, style)}${relicMedal(RELICS.oeil, style)}</div>
+			</div>`;
+		box.appendChild(d);
+	}
+})();
 (function arche() {
 	const box = document.getElementById("arche");
 	for (const [id, a] of Object.entries(ARCH)) {
@@ -478,9 +544,8 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 (function legend() {
 	const items = [
 		[apPips(3), "Coût en PA"],
-		[targetGlyph({}), "Une case"], [targetGlyph({ area: "cross" }), "Zone croix"], [targetGlyph({ area: "ring" }), "Zone cercle"], [targetGlyph({ area: "line" }), "Zone ligne"],
-		[targetGlyph({ pattern: "line" }), "En ligne (bras)"], [targetGlyph({ pattern: "diag" }), "En diagonale (coins)"],
-		[`<span class="n10">2-5</span>`, "Portée"], [g("contact", C.text), "Au contact"], [g("self", C.gold), "Sur toi"],
+		[`<span class="n20">2-5</span>`, "Portée"], [areaPattern({ area: "cross" }), "Zone : croix sur la cible"], [areaPattern({ area: "ring" }), "Zone : autour de toi"], [areaPattern({ area: "line" }), "Zone : ligne devant toi"],
+		[patternGlyph({ pattern: "line" }), "En ligne (exception)"], [patternGlyph({ pattern: "diag" }), "En diagonale (exception)"], [g("contact", C.text), "Au contact"], [g("self", C.gold), "Sur toi"],
 		[`<span style="display:inline-flex;gap:2px;white-space:nowrap" class="n10"><span style="color:${C.dim}">2-5</span><span style="color:${C.dim}">›</span><span style="color:${C.gold}">2-6</span></span>`, "Amélioration : avant › après"],
 		[g("lob", C.text), "Sans ligne de vue (exception)"], [g("inf", C.text), "À volonté"], [usesPips(2, 1), "Lancers restants (se vident)"],
 		[`<span class="tag n10" style="border-color:${C.teal};background:#173634">12</span>`, "Base"], [`<span style="display:inline-flex;align-items:center;gap:1px" class="n10">${g("arrow", C.text)}2</span>`, "Pousse"], [g("turn", C.gold), "Retourne"],
@@ -547,10 +612,12 @@ const FX = {
 	reroll:    { ms: 180, stagger: 40, ease: "ease-in-out", cue: "flip", what: "Relancer : les plaques se retournent" },
 	coin:      { ms: 260, stagger: 50, ease: "cubic-bezier(.5,0,.2,1)", cue: "coin", what: "Une pièce vole (gain, paiement)" },
 	hover:     { ms: 80, stagger: 0, ease: "ease-out", cue: "hover", what: "Survol : la plaque monte de 3 px" },
-	burst:     { ms: 320, stagger: 0, ease: "ease-out", cue: "victory", what: "Victoire : la barre de PV éclate" },
-	waveOut:   { ms: 110, stagger: 35, ease: "cubic-bezier(.5,0,.9,.4)", cue: "tiles_out", what: "Dalles : retour en vague (par rangée)" },
-	waveIn:    { ms: 130, stagger: 35, ease: "cubic-bezier(.3,1.5,.5,1)", cue: "tiles_in", what: "Dalles du tableau suivant" },
-	drop:      { ms: 180, stagger: 60, ease: "cubic-bezier(.6,0,.9,.5)", cue: "figure_drop", what: "Une figurine tombe sur son socle" },
+	burst:     { ms: 320, stagger: 0, ease: "ease-out", cue: "-", what: "Victoire 0 ms : la barre éclate, la lumière court depuis le kill (40 ms par anneau)" },
+	victory:   { ms: 250, stagger: 0, ease: "cubic-bezier(.5,0,.2,1)", cue: "victory à 120 ms", what: "Le mot tombe et se pose à 120 ms ; foil et bord du plateau à 620 ms" },
+	gains:     { ms: 260, stagger: 50, ease: "cubic-bezier(.5,0,.2,1)", cue: "gain n=rang, gold à l'arrivée", what: "Les gains sortent à 820 ms, filent à 1000 ms" },
+	cover:     { ms: 280, stagger: 35, ease: "cubic-bezier(.5,0,.9,.4)", cue: "cover n=7, clac par rangée à r·35+70", what: "Le plateau se retourne (dès 1000 ms) : son revers est la table des choix" },
+	reveal:    { ms: 320, stagger: 40, ease: "cubic-bezier(.2,1.4,.5,1)", cue: "reveal n=7, clac par rangée à r·40+80", what: "Les dalles du tableau suivant se rallument depuis la porte" },
+	drop:      { ms: 180, stagger: 60, ease: "cubic-bezier(.6,0,.9,.5)", cue: "figure_drop (héros n=1, +80 ms de silence)", what: "Ennemis puis héros sur leurs socles, une poussière à l'impact" },
 	tip:       { ms: 0, stagger: 0, ease: "-", cue: "-", what: "Tooltip : instantané, au-dessus de tout" },
 };
 const stage = document.getElementById("stage");
@@ -562,8 +629,57 @@ const anim = (node, frames, key, i = 0, extra = {}) => {
 	running.push(a);
 	return a;
 };
-flowWrap.addEventListener("click", () => { running.forEach(a => { try { a.finish(); } catch (e) {} }); running = []; });
+flowWrap.addEventListener("click", () => {
+	running.forEach(a => { try { a.finish(); } catch (e) {} }); running = [];
+	bgTweens.forEach(tw => { tw.start = Math.min(tw.start, performance.now()); tw.ms = Math.min(tw.ms, 60); });
+});
 const done = () => Promise.all(running.map(a => a.finished.catch(() => {}))).then(() => { running = []; });
+
+/* The backdrop: a dithered pixel-art swirl behind everything (160 x 90, x4). Calm in a fight; the flow's moments
+   stir it (victory spins it up, a new tableau draws it into a vortex). Its tones stay under the panels' L0. */
+const BG = { spin: 0.15, twist: 0.012, glow: 0, t: 0 };
+const BG_CALM = { spin: 0.15, twist: 0.012, glow: 0 }, BG_BETWEEN = { spin: 0.5, twist: 0.03, glow: 0.35 };
+const bgTweens = [];
+const bgCanvas = document.createElement("canvas");
+bgCanvas.width = 160; bgCanvas.height = 90;
+bgCanvas.style.cssText = "position:absolute;left:0;top:0;width:640px;height:360px;image-rendering:pixelated;z-index:-1;pointer-events:none";
+const BG_PAL = [[16, 13, 20], [23, 18, 29], [31, 24, 39], [40, 30, 50], [52, 38, 64]];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function bgTo(target, ms, delay = 0, ease = k => k * k * (3 - 2 * k)) {
+	const start = performance.now() + delay, from = {};
+	bgTweens.push({ start, ms, target, from, ease, began: false });
+}
+let bgLast = performance.now();
+function bgFrame(now) {
+	const dt = Math.min(0.05, (now - bgLast) / 1000); bgLast = now;
+	for (let i = bgTweens.length - 1; i >= 0; i--) {
+		const tw = bgTweens[i];
+		if (now < tw.start) continue;
+		if (!tw.began) { tw.began = true; for (const k in tw.target) tw.from[k] = BG[k]; }
+		const k = Math.min(1, (now - tw.start) / tw.ms), e = tw.ease(k);
+		for (const key in tw.target) BG[key] = tw.from[key] + (tw.target[key] - tw.from[key]) * e;
+		if (k >= 1) bgTweens.splice(i, 1);
+	}
+	BG.t += BG.spin * dt;
+	if (bgCanvas.isConnected) {
+		const ctx = bgCanvas.getContext("2d"), img = ctx.createImageData(160, 90), px = img.data;
+		const cx = 78, cy = 40;
+		for (let y = 0; y < 90; y++) for (let x = 0; x < 160; x++) {
+			const dx = x - cx, dy = (y - cy) * 1.15, r = Math.sqrt(dx * dx + dy * dy);
+			const a = Math.atan2(dy, dx) + BG.twist * r - BG.t;
+			let v = 0.5 + 0.5 * Math.sin(a * 3 + r * 0.11);
+			v = v * (1 - Math.min(1, r / 110) * 0.6) + BG.glow * (1 - Math.min(1, r / 90));
+			const lv = Math.max(0, Math.min(4, Math.floor(v * 2.6 + BAYER[(y & 3) * 4 + (x & 3)] / 16)));
+			const o = (y * 160 + x) * 4, c = BG_PAL[lv];
+			px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
+		}
+		ctx.putImageData(img, 0, 0);
+	}
+	requestAnimationFrame(bgFrame);
+}
+requestAnimationFrame(bgFrame);
+/* A stable pseudo-random 0..1 per index: the tiles' own little delays, so a wave never looks mechanical. */
+const jit = k => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
 const BX = 180, BY = 26, CS = 38;
 const state = { gold: 12, relics: ["dague", "elan", "curee"], bar: ["entaille", "bourrade", "javelot", null, null, null], tab: 1 };
@@ -571,6 +687,7 @@ const L = {};
 
 function hud() {
 	stage.innerHTML = "";
+	stage.appendChild(bgCanvas);
 	// run panel
 	el(stage, "abs", `left:12px;top:8px;display:flex;gap:2px`, Array.from({ length: 7 }, (_, i) => `<span style="width:5px;height:5px;display:block;background:${i < state.tab ? C.gold : "transparent"};border:1px solid ${i < state.tab ? C.gold : C.line2}"></span>`).join(""));
 	const rp = el(stage, "slab", `left:8px;top:26px;width:160px;height:33px`);
@@ -582,7 +699,7 @@ function hud() {
 	drawRelics();
 	// enemies' HP bar
 	L.goal = el(stage, "abs", `left:186px;top:6px;width:254px;height:10px;display:flex;align-items:center;gap:4px`,
-		`${g("skull", C.red)}<span style="flex:1;height:5px;background:${C.red};display:block;box-shadow:0 1px 0 #000"></span><span class="n10 sh">72</span>`);
+		`${g("skull", C.red)}<span class="goalbar" style="flex:1;height:5px;background:${C.red};display:block;box-shadow:0 1px 0 #000"></span><span class="n10 sh">72</span>`);
 	// bottom bar
 	const bb = el(stage, "slab", `left:4px;top:304px;width:632px;height:52px`);
 	el(bb, "abs", `left:6px;top:6px;width:36px;height:38px;background:${C.ink};border:1px solid ${C.line}`, `<img class="spr" src="${sprite("hero")}" style="left:2px;top:3px">`);
@@ -611,6 +728,7 @@ function drawSlot(i) {
 	if (sp.uses === 0) s.innerHTML += `<span class="abs" style="left:3px;bottom:2px">${g("inf", C.dim)}</span>`;
 	if (sp.uses > 1) s.innerHTML += `<span class="abs" style="left:4px;bottom:4px">${usesPips(sp.uses)}</span>`;
 	s.dataset.arch = sp.zones.join(" ");
+	s.innerHTML += archMarks(sp.zones, ARCH_STYLE, -1, 9);
 	if (!s._bound) { s._bound = true; bindTip(s, () => { const sp2 = SPELLS[state.bar[i]]; return sp2 ? `<div style="position:relative;width:82px;height:122px;margin:6px 2px 2px" class="card">${plate(sp2)}</div><div class="name" style="margin-top:3px">${sp2.name.toUpperCase()}</div><div class="say" style="color:${C.text}">${spellLine(sp2)}</div>` : ""; }); }
 }
 function drawRelics() {
@@ -623,7 +741,9 @@ function drawRelics() {
 		L.relicTiles.push(t);
 		if (!id) continue;
 		const r = RELICS[id];
-		t.innerHTML = icon(r.icon, 1) + r.zones.map((z, k) => `<span class="chip" style="left:${-3 + k * 9}px;top:25px;width:10px;height:10px;background:${ARCH[z].col}" data-arch="${z}"></span>`).join("");
+		t.style.position = "absolute";
+		t.innerHTML = icon(r.icon, 1) + medalRing(r.zones);
+		if (r.rare && ARCH_STYLE === "email") t.style.boxShadow = `0 0 0 3px ${C.ink}, 0 0 0 4px ${C.gold}`;
 		t.dataset.arch = r.zones.join(" ");
 		bindTip(t, relicTip(r));
 	}
@@ -638,7 +758,7 @@ function glowArch(zones, on) {
 }
 function board(layout) {
 	const b = el(stage, "abs", `left:${BX - 6}px;top:${BY - 6}px;width:${CS * 7 + 12}px;height:${CS * 7 + 12}px;background:#120f1a;border:1px solid #4d4558`);
-	L.board = b; L.cells = [];
+	L.board = b; L.cells = []; L.turned = false;
 	for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
 		const c = el(b, "cell", `left:${6 + x * CS}px;top:${6 + y * CS}px;background:${(x + y) % 2 ? "#38333f" : "#332e3a"};border-top:1px solid #46404f;box-shadow:inset 0 0 0 1px #2a2531`);
 		c.dataset.row = y;
@@ -670,30 +790,60 @@ function queuePanel() {
 /* ----- screens ----- */
 async function sFight() {
 	hud(); board(fightLayout); queuePanel();
+	bgTo(BG_CALM, 300);
 	L.fin.style.color = C.dim;
 }
+/* Victory, ~1.3 s, timed on the sound's cue (0 = cue "victory" = the word lands). A click finishes it. */
+const VIC = { land: 120, hop: 150, foil: 620, gains: 820, fly: 1000, cover: 1000 };
+const animAt = (node, frames, ms, delay = 0, easing = "cubic-bezier(.3,0,.2,1)", fill = "both") => { const a = node.animate(frames, { duration: ms, delay, easing, fill }); running.push(a); return a; };
 async function sVictory() {
 	if (!L.board) sFight();
+	const kill = [5, 3];
+	// 0: the last foe lies down, the HP bar bursts, a gold ripple runs over the board from the kill
 	L.figs.slice(2).forEach((f, i) => anim(f, [{ transform: "none", opacity: 1 }, { transform: "translateY(6px) scaleY(.2)", opacity: 0 }], "lieDown", i));
-	const bar = L.goal.querySelector("span[style*='flex:1']");
-	// the bar bursts into shards
+	const bar = L.goal.querySelector(".goalbar");
 	for (let i = 0; i < 14; i++) {
-		const s = el(stage, "abs", `left:${200 + i * 16}px;top:9px;width:12px;height:5px;background:${C.red}`);
-		anim(s, [{ transform: "none", opacity: 1 }, { transform: `translate(${(i - 7) * 4}px, ${20 + (i % 4) * 12}px) rotate(${(i - 7) * 20}deg)`, opacity: 0 }], "burst");
+		const sh = el(stage, "abs", `left:${200 + i * 16}px;top:9px;width:12px;height:5px;background:${i % 3 ? C.red : C.gold}`);
+		anim(sh, [{ transform: "none", opacity: 1 }, { transform: `translate(${(i - 7) * 5}px, ${24 + (i % 4) * 14}px) rotate(${(i - 7) * 24}deg)`, opacity: 0 }], "burst");
 	}
 	bar.style.opacity = 0;
 	L.goal.querySelector(".n10").textContent = "0";
-	// gains rise as tokens, then fly to the gold
+	// each tile lifts and settles on its own beat, outward from the kill: the board breathes out
+	L.cells.forEach((c, k) => {
+		const d = Math.max(Math.abs(k % 7 - kill[0]), Math.abs(Math.floor(k / 7) - kill[1]));
+		const up = 2 + Math.round(jit(k) * 3);
+		animAt(c, [{ transform: "none", filter: "none" }, { transform: `translateY(-${up}px)`, filter: `brightness(${d ? 1.3 : 1.8})`, offset: .35 },
+			{ transform: "translateY(1px)", filter: "none", offset: .72 }, { transform: "none", filter: "none" }], 360, d * 45 + jit(k + 50) * 70, "ease-in-out");
+	});
+	bgTo({ spin: 2.6, twist: 0.06, glow: 1 }, 500);
+	bgTo(BG_BETWEEN, 700, 1300);
+	// the build answers at 500 ms, when the music opens: relics, then the bar, a little bob each
+	[...L.relicTiles, ...L.slots, L.gold].forEach((n, i) => animAt(n, [{ transform: "none" }, { transform: "translateY(-3px)", offset: .4 }, { transform: "none" }], 260, 500 + i * 30, "ease-in-out"));
+	// the word drops and lands at 120 ms (the cue), foil sweeps at 620 ms when the music opens
+	const word = el(stage, "abs", `left:${BX}px;top:${BY + 96}px;width:266px;text-align:center;filter:drop-shadow(2px 2px 0 #000) drop-shadow(0 0 6px #ffb81c88)`);
+	const foil = el(word, "n30", `display:inline-block;letter-spacing:2px;color:${C.gold};
+		background:linear-gradient(100deg, ${C.gold} 40%, #fff6d8 50%, ${C.gold} 60%) 100% 0/300% 100% no-repeat;-webkit-background-clip:text;background-clip:text;
+		-webkit-text-fill-color:transparent`, "VICTOIRE");
+	foil.style.filter = "none";
+	animAt(word, [{ transform: "scale(2.4)", opacity: 0 }, { transform: "scale(.94, 1.06)", opacity: 1, offset: .48 }, { transform: "none", opacity: 1 }], 250, 0, "cubic-bezier(.5,0,.2,1)");
+	animAt(foil, [{ backgroundPosition: "100% 0" }, { backgroundPosition: "0% 0" }], 380, VIC.foil, "ease-in-out", "forwards");
+	// the hero hops at 150 ms
+	animAt(L.figs[0], [{ transform: "none" }, { transform: "translateY(-9px) scale(.96,1.04)", offset: .45 }, { transform: "scale(1.08,.92)", offset: .85 }, { transform: "none" }], 260, VIC.hop);
+	// gains pop at 820 ms, fly to the purse from 1000 ms (Gain 260 / 50)
 	const gains = [[g("coin", C.gold, 2), "+5", C.gold], [g("shield", C.teal, 2), "+3", C.teal]];
-	const toks = gains.map(([glyph, v, col], i) => el(stage, "abs n20 sh", `left:${270 + i * 56}px;top:150px;display:flex;align-items:center;gap:4px;color:${col}`, glyph + v));
-	toks.forEach((t, i) => anim(t, [{ transform: "translateY(16px) scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], "standUp", i, { delay: 120 }));
+	const toks = gains.map(([glyph, v, col], i) => el(stage, "abs n20 sh", `left:${262 + i * 56}px;top:${BY + 140}px;display:flex;align-items:center;gap:4px;color:${col}`, glyph + v));
+	toks.forEach((t, i) => {
+		animAt(t, [{ transform: "translateY(10px) scale(.4)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1, offset: .6 }, { transform: "none", opacity: 1 }], 160, VIC.gains + i * 50, "ease-out");
+		animAt(t, [{ transform: "none", opacity: 1 }, { transform: `translate(${(-162 - i * 56) * .5}px, -120px) scale(.7)`, offset: .45 }, { transform: `translate(${-162 - i * 56}px, ${-(BY + 140) + 46}px) scale(.45)`, opacity: .3 }], 260, VIC.fly + i * 50, "cubic-bezier(.5,0,.2,1)", "forwards");
+	});
+	// the board turns over under the flying gains: the table of the choices
+	turnBoard(VIC.cover);
+	const last = VIC.fly + 50 * (toks.length - 1) + 260;
+	animAt(word, [{ transform: "none", opacity: 1 }, { transform: "perspective(200px) rotateX(88deg) translateY(6px)", opacity: 0 }], 140, last - 140, "cubic-bezier(.5,0,.9,.4)", "forwards");
 	await done();
-	await wait(260);
-	toks.forEach((t, i) => anim(t, [{ transform: "none", opacity: 1 }, { transform: `translate(${-160 - i * 56}px, -110px) scale(.5)`, opacity: 0.2 }], "coin", i));
-	await done();
-	toks.forEach(t => t.remove());
+	toks.forEach(t => t.remove()); word.remove();
 	setGold(state.gold + 8);
-	anim(L.gold, [{ transform: "scale(1.6)" }, { transform: "none" }], "stamp");
+	anim(L.gold, [{ transform: "scale(1.6)", filter: "brightness(2)" }, { transform: "none", filter: "none" }], "stamp");
 	await done();
 }
 function offerCard(parent, x, y, item, kind, i, extra = {}) {
@@ -738,16 +888,41 @@ async function takeCard(c, area) {
 	pulseSlot(false); glowArch([], false);
 	await done();
 }
+/* Between fights the board turns over (Cover, row by row from the top, 35 ms a row, one stone clack each):
+   its dark backs become the table of the choices. The build (left column, bottom bar) stays lit and hoverable. */
+const BACK = "#141019";
+const ROW = { cover: 35, coverFlip: 70, reveal: 40, revealFlip: 80 };
+function tileFlip(c, y, toBack, step, flip, d = 0) {
+	const face = c.style.background, half = flip / 2, j = Math.round(jit(L.cells.indexOf(c) + (toBack ? 0 : 99)) * 30);
+	const backFace = { background: BACK, boxShadow: "inset 0 0 0 1px #221b29, inset 0 0 0 9px #141019, inset 0 0 0 10px #241d2b" };
+	const front = { background: face, boxShadow: c.style.boxShadow };
+	const a = toBack ? front : backFace, b = toBack ? backFace : front;
+	animAt(c, [{ transform: "none", ...a, filter: "none" }, { transform: "perspective(140px) rotateX(-90deg)", ...a, filter: "brightness(1.8)" }], half, d + y * step + j, "cubic-bezier(.5,0,.9,.4)", toBack ? "forwards" : "both");
+	animAt(c, [{ transform: "perspective(140px) rotateX(90deg)", ...b, filter: "brightness(1.8)" }, { transform: "none", ...b, filter: "none" }], half, d + y * step + j + half, "cubic-bezier(.2,1.4,.5,1)", "forwards");
+}
+function turnBoard(d = 0) {
+	if (L.turned) return;
+	L.turned = true;
+	if (L.queue) animAt(L.queue, [{ transform: "none", opacity: 1 }, { transform: "translateX(24px) rotate(4deg)", opacity: 0 }], 220, d, "cubic-bezier(.5,0,.9,.4)", "forwards");
+	L.table = el(stage, "abs", `left:${BX - 6}px;top:${BY - 6}px;width:${636 - BX + 6}px;height:${CS * 7 + 12}px;background:${BACK};border:1px solid #2c2433;box-shadow:inset 0 0 24px #000a;z-index:0`);
+	stage.insertBefore(L.table, L.board);
+	animAt(L.table, [{ opacity: 0 }, { opacity: 1 }], 200, d + 80);
+	L.cells.forEach(c => tileFlip(c, +c.dataset.row, true, ROW.cover, ROW.coverFlip, d));
+	L.figs.forEach(f => {
+		const y = Math.round((parseFloat(f.style.top) - 6 + 2) / CS);
+		animAt(f, [{ transform: "none", opacity: 1 }, { transform: "perspective(140px) rotateX(-90deg)", opacity: 0 }], ROW.coverFlip / 2, d + y * ROW.cover, "cubic-bezier(.5,0,.9,.4)", "forwards");
+	});
+	animAt(L.board, [{ borderColor: "#4d4558", background: "#120f1a" }, { borderColor: "#2c2433", background: BACK }], 280, d, "linear", "forwards");
+}
 function betweenFights() {
-	if (L.queue) L.queue.style.opacity = 0;
-	const bar = L.goal.querySelector("span[style*='flex:1']");
+	const bar = L.goal.querySelector(".goalbar");
 	bar.style.opacity = 0; L.goal.querySelector(".n10").textContent = "0";
+	turnBoard();
 }
 async function sLoot() {
 	if (!L.board) sFight();
 	betweenFights();
-	L.figs.slice(1).forEach(f => f.style.opacity = 0);
-	L.cells.forEach(c => c.style.filter = "brightness(.55)");
+	await done();
 	const area = el(stage, "abs", `left:${BX}px;top:${BY}px;width:266px;height:266px`);
 	L.area = area;
 	const items = [SPELLS.onde, SPELLS.carreau, SPELLS.bombe];
@@ -761,16 +936,13 @@ async function sLoot() {
 async function sShop() {
 	if (!L.board) sFight();
 	betweenFights();
-	L.figs.slice(1).forEach(f => f.style.opacity = 0);
-	L.cells.forEach(c => c.style.filter = "brightness(.45)");
-	if (L.queue) L.queue.style.opacity = 0;
 	if (L.area) L.area.remove();
 	const area = el(stage, "abs", `left:${BX}px;top:${BY}px;width:452px;height:270px`);
 	L.area = area;
 	const items = [[SPELLS.percee, "spell", 4], [RELICS.assassin, "relic", 10], [SPELLS.mortier, "spell", 4], [RELICS.fievre, "relic", 6]];
 	const cards = items.map(([it, kind, price], i) => offerCard(area, 8 + i * 90, 30, it, kind, i, { price }));
 	// pack and pact
-	const pack = el(area, "card offer", `left:368px;top:30px`, `<div style="position:absolute;left:24px;top:12px;width:30px;height:34px;background:#1d1922;border:1px solid ${C.line2}"></div><div style="position:absolute;left:20px;top:16px;width:30px;height:34px;background:#1d1922;border:1px solid ${C.line2};display:grid;place-items:center" class="n10">1/3</div><span class="chip" style="left:-4px;top:-5px;background:${ARCH.ombre.col}" data-arch="ombre">${g(ARCH.ombre.seal, "#1a1420")}</span>`);
+	const pack = el(area, "card offer", `left:368px;top:30px`, `<div style="position:absolute;left:24px;top:12px;width:30px;height:34px;background:#1d1922;border:1px solid ${C.line2}"></div><div style="position:absolute;left:20px;top:16px;width:30px;height:34px;background:#1d1922;border:1px solid ${C.line2};display:grid;place-items:center" class="n10">1/3</div>${archMarks(["ombre"])}`);
 	el(pack, "keychip", "left:3px;bottom:-14px", "5");
 	el(pack, "abs n10 sh", `right:2px;bottom:-14px;display:flex;align-items:center;gap:2px;color:${C.gold}`, g("coin", C.gold) + "5");
 	bindTip(pack, () => `<div class="name">PAQUET</div><div class="say">Choisis 1 parmi 3, Ombre.</div>`);
@@ -806,8 +978,6 @@ async function sDoors() {
 	if (!L.board) sFight();
 	if (L.area) { lieDown([...L.area.querySelectorAll(".offer")]); await done(); L.area.remove(); }
 	betweenFights();
-	L.figs.slice(1).forEach(f => f.style.opacity = 0);
-	L.cells.forEach(c => c.style.filter = "brightness(.55)");
 	const area = el(stage, "abs", `left:${BX}px;top:${BY}px;width:266px;height:266px`);
 	L.area = area;
 	const doors = [
@@ -835,8 +1005,6 @@ async function sReplace() {
 	state.bar = ["entaille", "bourrade", "javelot", "mortier", "onde", "carreau"];
 	sFight();
 	betweenFights();
-	L.figs.slice(1).forEach(f => f.style.opacity = 0);
-	L.cells.forEach(c => c.style.filter = "brightness(.45)");
 	const c = el(stage, "card", `left:${BX + 92}px;top:${BY + 60}px`);
 	c.innerHTML = plate(SPELLS.tourbillon);
 	standUp([c]);
@@ -854,25 +1022,43 @@ async function sReplace() {
 	bindTip(esc, () => `<div class="name">ANNULER</div>`);
 	await done();
 }
+/* Next tableau, ~0.9 s: the doors lie down, the tiles flip back from the door's side (40 ms a row, one clack each),
+   the new foes drop on their bases (60 ms apart), a beat of silence, then the hero lands: ready. */
 async function sNext() {
 	if (!L.board) sFight();
-	if (L.area) { lieDown([...L.area.querySelectorAll(".offer")]); await done(); L.area.remove(); L.area = null; }
-	// hero hops out to the door side; tiles flip row by row from the top (the door) down
-	const hero = L.figs[0];
-	anim(hero, [{ transform: "none" }, { transform: "translateY(-10px)", offset: 0.5 }, { transform: "translateY(-4px)", opacity: 0 }], "drop");
-	for (let y = 0; y < 7; y++) L.cells.filter(c => +c.dataset.row === y).forEach(c => anim(c, [{ transform: "none", filter: c.style.filter || "none" }, { transform: "perspective(120px) rotateX(-90deg)", filter: "brightness(.3)" }], "waveOut", y));
-	L.figs.slice(1).forEach(f => f.style.opacity = 0);
-	await done();
+	if (L.area) {
+		const chosen = L.area.querySelector(".offer");
+		if (chosen) animAt(chosen, [{ filter: "none" }, { filter: "brightness(1.8)" }], 60, 0, "ease-out");
+		lieDown([...L.area.querySelectorAll(".offer")]); await done(); L.area.remove(); L.area = null;
+	}
+	if (!L.turned) { betweenFights(); await done(); }
 	state.tab = Math.min(7, state.tab + 1);
 	hud(); board(nextLayout); queuePanel();
-	L.figs.forEach(f => f.style.opacity = 0);
-	for (let y = 0; y < 7; y++) L.cells.filter(c => +c.dataset.row === y).forEach(c => anim(c, [{ transform: "perspective(120px) rotateX(90deg)", filter: "brightness(2)" }, { transform: "none", filter: "none" }], "waveIn", y));
+	L.turned = false;
+	const table = el(stage, "abs", `left:${BX - 6}px;top:${BY - 6}px;width:${636 - BX + 6}px;height:${CS * 7 + 12}px;background:${BACK};border:1px solid #2c2433;box-shadow:inset 0 0 24px #000a`);
+	stage.insertBefore(table, L.board);
+	L.cells.forEach(c => tileFlip(c, +c.dataset.row, false, ROW.reveal, ROW.revealFlip));
+	const revealEnd = 6 * ROW.reveal + ROW.revealFlip;
+	animAt(table, [{ opacity: 1 }, { opacity: 0 }], 160, revealEnd - 120, "ease-in", "forwards");
+	animAt(L.queue, [{ transform: "translateX(24px) rotate(4deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 260, 200, "cubic-bezier(.3,1.4,.5,1)");
+	// the backdrop draws into a vortex while the tiles turn back, then calms for the fight
+	bgTo({ spin: 5, twist: 0.14, glow: 0.8 }, 220);
+	bgTo(BG_CALM, 800, revealEnd);
+	animAt(L.goal.querySelector(".goalbar"), [{ transform: "scaleX(0)", transformOrigin: "0 50%" }, { transform: "none", transformOrigin: "0 50%" }], 300, 120, "ease-out");
+	// the run's pip for this tableau stamps
+	// foes drop from the top row down, then the hero after a beat
+	const foes = L.figs.slice(1).sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+	const drop = (f, delay, heavy) => {
+		animAt(f, [{ transform: "translateY(-34px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1, offset: .7 }, { transform: `scale(${heavy ? 1.2 : 1.12}, ${heavy ? .8 : .88})`, offset: .82 }, { transform: "none", opacity: 1 }], 180 + (heavy ? 40 : 0), delay, "cubic-bezier(.6,0,.9,.5)");
+		const dust = el(f, "abs", `left:-2px;top:28px;width:36px;height:10px;border-radius:50%;border:1px solid ${heavy ? C.gold : "#a197a8"};opacity:0`);
+		animAt(dust, [{ transform: "scale(.5)", opacity: .9 }, { transform: "scale(1.6, 1.3)", opacity: 0 }], 220, delay + 130 + (heavy ? 30 : 0), "ease-out", "forwards");
+	};
+	foes.forEach((f, i) => drop(f, revealEnd + i * 60, false));
+	const heroAt = revealEnd + (foes.length - 1) * 60 + 180 + 80;
+	drop(L.figs[0], heroAt, true);
+	animAt(L.board, [{ transform: "none" }, { transform: "translateY(1px)", offset: .3 }, { transform: "none" }], 120, heroAt + 160, "ease-out");
 	await done();
-	// figurines drop onto their bases, hero last
-	[...L.figs.slice(1), L.figs[0]].forEach((f, i) => { f.style.opacity = 1; anim(f, [{ transform: "translateY(-40px)", opacity: 0 }, { transform: "translateY(1px)", opacity: 1, offset: 0.85 }, { transform: "none", opacity: 1 }], "drop", i); });
-	L.goal.querySelector("span[style*='flex:1']").animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 300, easing: "ease-out", fill: "both" }).ready.then(() => {});
-	L.queue.animate([{ opacity: 0, transform: "translateX(10px)" }, { opacity: 1, transform: "none" }], { duration: 200, delay: 200, fill: "both" });
-	await done();
+	table.remove();
 }
 const SCREENS = { fight: sFight, victory: sVictory, loot: sLoot, shop: sShop, doors: sDoors, replace: sReplace, next: sNext };
 const NAMES = { fight: "Combat", victory: "Victoire", loot: "Butin", shop: "Boutique", doors: "Portes", replace: "Remplacer", next: "Tableau suivant" };
@@ -929,6 +1115,11 @@ document.querySelectorAll("header [data-s]").forEach(b => b.addEventListener("cl
 	document.querySelectorAll("main section").forEach(s => s.classList.toggle("on", s.id === b.dataset.s));
 	fit();
 }));
+document.querySelectorAll("[data-arch-style]").forEach(b => {
+	b.classList.toggle("on", b.dataset.archStyle === ARCH_STYLE);
+	b.addEventListener("click", () => { localStorage.setItem("archStyle", b.dataset.archStyle); localStorage.setItem("tab", document.querySelector("header [data-s].on").dataset.s); location.reload(); });
+});
+{ const t = localStorage.getItem("tab"); if (t) { localStorage.removeItem("tab"); document.querySelector(`header [data-s="${t}"]`).click(); } }
 document.getElementById("greyBtn").addEventListener("click", e => { document.body.classList.toggle("grey"); e.target.classList.toggle("on"); });
 </script>
 </body>
