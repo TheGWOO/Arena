@@ -13,14 +13,27 @@ public partial class PlatePreview : Node2D
 	{
 		var content = GameContent.Load(new GodotContent());
 		RenderingServer.SetDefaultClearColor(new Color("141017"));
-		var spells = content.Spells.Values.ToList();
-		var i = 0;
-		foreach (var s in spells)
-			Add(s, null, 0, i++);
-		var jav = content.Spells["javelot"];
-		Add(jav with { RangeMax = jav.RangeMax + 1, Base = jav.Base + 4 }, jav, 0, i++);
-		Add(jav, null, 2, i++);
 		var args = OS.GetCmdlineUserArgs();
+		var i = 0;
+		if (args.Contains("--relics"))
+		{
+			// 14 a page: --relics N shows page N (relics, then pacts, then packs)
+			var page = int.TryParse(args[Array.IndexOf(args, "--relics") + 1], out var n) ? n : 0;
+			var all = new List<Action<RelicPlate>>();
+			all.AddRange(content.Relics.Values.Select(r => (Action<RelicPlate>)(p => p.Setup(r))));
+			all.AddRange(content.Shop.Pacts.Select(c => (Action<RelicPlate>)(p => p.SetupPact(c))));
+			all.AddRange(content.Shop.Packs.Select(k => (Action<RelicPlate>)(p => p.SetupPack(k))));
+			foreach (var setup in all.Skip(page * 14).Take(14))
+				setup(Place(new RelicPlate(), i++));
+		}
+		else
+		{
+			foreach (var s in content.Spells.Values)
+				Add(s, null, 0, i++);
+			var jav = content.Spells["javelot"];
+			Add(jav with { RangeMax = jav.RangeMax + 1, Base = jav.Base + 4 }, jav, 0, i++);
+			Add(jav, null, 2, i++);
+		}
 		var at = Array.IndexOf(args, "--shot");
 		if (at < 0 || at + 1 >= args.Length)
 			return;
@@ -28,6 +41,13 @@ public partial class PlatePreview : Node2D
 		await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		GetViewport().GetTexture().GetImage().SavePng(args[at + 1]);
 		GetTree().Quit();
+	}
+
+	T Place<T>(T plate, int i) where T : Control
+	{
+		plate.Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132);
+		AddChild(plate);
+		return plate;
 	}
 
 	void Add(SpellDef s, SpellDef? was, int bonus, int i)
