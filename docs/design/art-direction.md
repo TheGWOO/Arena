@@ -25,7 +25,7 @@
 - **Information hierarchy** (the owner's requirement): a clean first glance, details on hover and in a sub-menu,
   fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
 - **Pillars** (decided, 2026-12-20): a pocket arena at night; **two tempos** (cosy at rest, galvanizing in the chain), **tiny
-  toys, big light** (minimal assets, shaders do the work), **everything answers**, **the number is the hero**
+  toys, big light** (minimal assets, shaders do the work), **everything answers**, **the number lives on the board**
   ([Pillars](#pillars)).
 - **The first step** for the next prototype costs no art: a cast sequencer whose total swells hit after hit, a hit
   kit (flash, hit-stop, shake), sliding pushes with impacts, a strict reading layer for intents and facing, about
@@ -71,9 +71,10 @@ looking less like a board game.
 3. **Everything answers.** Every element reacts to the pointer and to the game: figurines rise when hovered and wobble
    when hit, relics jiggle when they fire, spells slide out of the hand, foil passes over what matters. The sounds are
    toy foley (wood, felt, resin) and a glockenspiel for numbers. Nothing on screen is inert.
-4. **The number is the hero.** The cast's total is the largest thing on screen, the only thing that burns, and the
-   music and the light follow it. Everything else stays quieter so it can be loud. It is never shown before
-   the cast (decided).
+4. **The number lives on the board** (was "the number is the hero"; changed 2026-12-20). Each hit pops on its
+   target, a Mult stamps where it lands, and the cast's total swells over the chain, then crashes into the enemies'
+   HP bar, the fight's goal. The total is the loudest thing while it lives; the music and the light follow it. It is
+   never shown before the cast (decided). See [the graphic grammar](graphic-grammar.md).
 
 Under all four, a constraint rather than a pillar: **readability first.** One colour, one meaning; every piece of
 information in a fixed home; no effect may hide an intent, a back or a number.
@@ -83,7 +84,7 @@ information in a fixed home; no effect may hide an intent, a back or a number.
 | Two tempos | Smoke slow and cool, then fast and red; light and embers rise | A soft tune, then the filter opens, the drum doubles, a tambourine enters | The cast box shows "?", then wakes and burns | Calm planning, accelerating hits, then the arena settles |
 | Tiny toys, big light | Minimal sprites carried by the shader kit | Few, simple sounds in one key | Pixel frames, one number font | Effects carry the weight, not animation frames |
 | Everything answers | Hover lift, wobble, jiggle, foil | Toy foley on every touch | A hover state on every item | Squash, hit-stop, shake |
-| The number is the hero | Its size, glow and flames | A rising note per hit in the music's key, a lute strum at the end | The biggest element, always in the same place | Count-up bumps, the final stamp |
+| The number lives on the board | Its size, glow and flames, where the hit lands | A rising note per hit in the music's key, a lute strum at the end | No meter; the enemies' HP bar is the one fixed goal | Count-up bumps, the Mult stamp, the crash into the HP bar |
 
 ---
 
@@ -771,3 +772,4 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **The feel kit goes into the next prototype:** items 1 to 12 of section 4, no paid assets, although the foundations put art out of scope (Q3). | [4](#4-the-first-step-for-the-next-prototype) |
 | 2026-12-20 | **The semantic colours:** gold for the player's opportunities and Mult, red for threats, teal for Base (Q4). | [3.2](#32-resolution-view-and-palette) |
 | 2026-12-20 | **The sound:** toy foley and warm music in one key, as in the mock-up, to tune by ear in the game (Q5). | [3.6](#36-sound-and-music) |
+| 2026-12-20 | **The numbers live on the board (layout B2):** no Base × Mult meter; Base and Mult on the aimed cell, each hit on its target, the Mult as a stamp, the total swelling over the chain into the enemies' HP bar; a bottom bar with fixed spell slots. Pillar 4 renamed. The owner: Balatro shows its score because the score is the goal; Arena's goal is the enemies' HP. | [graphic-grammar.md](graphic-grammar.md) |

@@ -1,6 +1,6 @@
 # Graphic grammar and layouts
 
-> Status: **proposed** (2026-12-20). Compare the three layouts in [art/layouts.html](../art/layouts.html): walk, aim,
+> Status: **B2 retained as the direction** (2026-12-20); the details stay *proposed*. Compare the three layouts in [art/layouts.html](../art/layouts.html): walk, aim,
 > cast, and the prototype as it is. Builds on the decided [art direction](art-direction.md).
 
 ## What the prototype shows today (P1, fight 5)
@@ -40,7 +40,7 @@
 | Spells | 2×3 tiles | A hotbar with room for 5 or more | Six fixed slots; the empty ones show | Cards under the board |
 | Risk | The most familiar, the least new | The total far from the board | Late-run numbers must not hide the figurines | Room for spells and relics runs out fast |
 
-*Recommendation:* **B2.** The owner's point (2026-12-20): Balatro shows its score because the score is the goal;
+**Retained: B2** (2026-12-20). The owner's point (2026-12-20): Balatro shows its score because the score is the goal;
 Arena's goal is the enemies' HP, and its decision is where you strike from. So the payoff belongs where the hit lands:
 Base and Mult on the aimed cell, each hit on its target, the Mult as a stamp, one total swelling over the chain. The
 only fixed home left is the enemies' HP bar. If chosen, the pillar "the number is the hero" becomes "the number lives

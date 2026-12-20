@@ -49,8 +49,8 @@ asked for a clear information hierarchy: a clean first glance, details on hover 
 
 The owner then agreed the frame and four pillars that every part of the game leans on: **a pocket arena at night**, a
 small stone pit lit by braziers; **two tempos**, cosy at rest and galvanizing in the chain; **tiny toys, big light**,
-minimal assets made alive by shader effects; **everything answers** the player; **the number is the hero**, one total
-that swells through a cast. Decided details and the remaining proposals are in
+minimal assets made alive by shader effects; **everything answers** the player; **the number lives on the board**, one total
+that swells over the chain into the enemies' HP bar. Decided details and the remaining proposals are in
 [design/art-direction.md](design/art-direction.md).
 
 ## Proposed, not decided
