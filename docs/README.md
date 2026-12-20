@@ -1,0 +1,37 @@
+# Arène docs
+
+Everything about what the game is and how it is built. These docs are the source of truth for the design: code
+follows them, not the other way around.
+
+## Current state (2026-12-20)
+
+- **The concept** was chosen by the owner on 2026-12-20, after a search across several directions
+  ([concept search](research/concept-search.md), in French). Only the concept and its pillars are decided; the name,
+  the numbers, the look and the engine are proposals ([vision](vision.md)).
+- **The round** is drafted in [design/arena-round.md](design/arena-round.md), with its open questions.
+- **The code** is a scaffold: the engine-free core loads and validates `game/content/rules.json`; the Godot project
+  boots on an empty scene. The first prototype waits for the owner's go-ahead ([roadmap](roadmap.md)).
+
+A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
+
+## Index
+
+| Doc | What it holds |
+|-----|---------------|
+| [vision.md](vision.md) | What the game is, what the owner decided, what is only proposed, non-goals. |
+| [design/](design/) | One doc per game system, from [the template](design/_template.md). |
+| [design/arena-round.md](design/arena-round.md) | A round: board, turn, AP, spells, scoring, phases, the run's loop. |
+| [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
+| [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
+| [glossary.md](glossary.md) | The project's vocabulary. |
+| [ideas.md](ideas.md) | Raw ideas inbox. Nothing here is decided. |
+| [research/concept-search.md](research/concept-search.md) | The concept search of 2026-12-20 (French): the options compared and the owner's feedback. |
+
+## How an idea becomes a feature
+
+1. **Idea:** jot it in `ideas.md`.
+2. **Vision:** if it changes what the game *is*, it goes in `vision.md` once agreed.
+3. **Design:** it gets a section in the matching `design/<system>.md`, or a new design doc, labelled decided or
+   prototype default.
+4. **Decision:** if it locks something in (format, architecture, scope), write a decision record.
+5. **Code:** implemented in the core with tests, then presented in the game, and judged through play.

@@ -1,0 +1,89 @@
+# Vision
+
+> Status: **draft** (2026-12-20). The owner chose the concept and its pillars; everything else here is a proposal.
+> Each section says which. Mechanics not yet agreed belong in [ideas.md](ideas.md) or in a design doc's open questions.
+
+## Decided by the owner (2026-12-20)
+
+### The concept: Arène
+
+The owner picked « Arène » among the concepts of the [concept search](research/concept-search.md) (« ça me convient
+pas trop mal »). Its pillars, as chosen:
+
+- **Action points.** The hero has a budget of AP each turn; every spell in hand costs AP.
+- **Placement multiplies damage.** Where the hero strikes from matters: from behind, into a wall, along a line of
+  aligned targets.
+- **A round is a score attack.** A small grid, a few turns, a damage threshold to reach.
+- **Classes.** Each run embodies a class with its own way of playing.
+- **Relics and a shop** between rounds, with modifiers that bend the rules.
+- **Bosses that change the rules** of a round.
+
+### Balatro's pillars, taken intelligently (the owner's words, summarized)
+
+- Very simple rules and pillars.
+- Short rounds that follow one another.
+- Clear phases: you play, you get a score, then you buy or modify.
+- Bosses are possible; the system is easy to extend.
+- A sufficient foundation very fast, and levers for modifiers very fast.
+- Inspired by existing games without transposing a board game.
+
+### What the owner likes and dislikes
+
+- **Faeria:** cards and board mixed; a high skill ceiling without growing complexity; placement compensates the
+  randomness of the draw.
+- **Dofus:** embodying a class; action points.
+- **The Binding of Isaac and Balatro:** the owner's favourite roguelikes.
+- **Dislikes:** a slow pace and long expositions of mechanics (the owner dropped Blue Prince for that). **The game plays at
+  once:** no tutorial screens, the first round starts within seconds and teaches itself.
+
+### Production constraint
+
+A modest game suited to production with AI tools: few characters, limited visuals (pawns and figures on a grid,
+icons, effects), unlike Emery's animated creatures.
+
+## Proposed, not decided
+
+Everything below is Claude's proposal, to confirm, change or drop.
+
+### In one sentence (draft)
+
+*Spend your action points, choose where you strike from, and turn a few seconds of positioning into an explosion of
+score; then bend the rules in the shop and go again.*
+
+### The name
+
+« Arène » is a **code name**. The final name is open.
+
+### The numbers (prototype defaults)
+
+6 AP per turn, a 7×7 grid, 3 turns per round. They come from the concept and live in `game/content/rules.json`;
+playtests will tune them. The round's other proposals (movement, the draw, scoring, hearts, how a round is lost) are in
+[design/arena-round.md](design/arena-round.md).
+
+### The classes (working names, original)
+
+The *Bretteur* (melee, pushes), the *Archer* (lines, damage growing with distance), the *Géomancien* (lays glyphs that
+trigger later), the *Invocateur* (allied pawns strike with you), the *Horloger* (replays or delays spells). The
+prototype needs one; the first proposed is the Bretteur.
+
+### The look
+
+Open. Top-down 2D on a readable grid is the working assumption; resolution, style (pixel art, flat vector, painted
+figures) and the game's language are the owner's call.
+
+### The engine
+
+Godot 4.7 .NET with an engine-free C# core, as in Emery: the scaffold is built on it
+([0001](decisions/0001-godot-dotnet.md), [0002](decisions/0002-engine-free-core.md)), awaiting the owner's confirmation.
+
+## Non-goals and guardrails (proposed)
+
+- **Not a tactical RPG.** The identified risk is a drift toward slow tactics: survival battles, long enemy turns,
+  complex enemy AI. A round stays a **short score attack**; targets stay simple and their intentions visible; the
+  enemy phase is a beat, not a turn to watch.
+- **No exposition.** No tutorial screens, no long intro, no story to read before playing. Rules show themselves on the
+  board (the score breakdown of each hit is the lesson).
+- **Not a transposed board game.**
+- **No hidden information that the player must deduce;** randomness comes from the draw and the shop, and placement
+  answers it.
+- Solo only.
