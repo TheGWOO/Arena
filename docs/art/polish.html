@@ -117,7 +117,7 @@ table.t th { color: var(--dim); font-weight: normal; }
 <!-- ============================== SORTS ============================== -->
 <section id="sorts">
 	<h2>Les codes d'un sort</h2>
-	<p class="cap">Dans l'ordre de lecture de Dofus : coût, lancers, relance ; portée et ligne de vue ; motif et zone ; critique ; puis seulement la Base et les effets.</p>
+	<p class="cap">Coup d'œil sans mots : PA, ciblage (zone + motif), portée, exceptions. Puis la Base, les effets, les figures formées. Pas de critique aléatoire ni de relance dans P1 : les figures tiennent ce rôle.</p>
 	<div class="row" id="legend"></div>
 
 	<h2>La plaque : une seule fiche partout</h2>
@@ -125,7 +125,7 @@ table.t th { color: var(--dim); font-weight: normal; }
 	<div class="row" id="plates"></div>
 
 	<h2>Dans la barre</h2>
-	<p class="cap">Repos : emblème, PA, lancers restants. Survol : la plaque se lève au-dessus du slot, au-dessus de tout. Relance : sablier et tours restants sur l'emblème assombri.</p>
+	<p class="cap">Repos : emblème, PA, lancers restants. Survol : la plaque se lève au-dessus du slot, au-dessus de tout. Lancers restants en pips qui se vident ; grisé quand il ne peut pas être lancé.</p>
 	<div class="stagewrap" style="height:220px"><div class="stage" id="barStage" style="height:110px"></div></div>
 </section>
 
@@ -166,12 +166,13 @@ table.t th { color: var(--dim); font-weight: normal; }
 
 <script>
 "use strict";
-const IMG = {"icons/bomb.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANElEQVR42mNgIBP8hwIGuhtAkc30c/J/NECS7f/xAIo0EzTgP5FgOBtAcSBSJRrxJSSaAQB4C16w8VtPTgAAAABJRU5ErkJggg==", "icons/chevrons.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR42mNgGF7gPxQQEiNoALIGbGJku4IqhtDHK1QzgCwvUBSIA+v0oQsAFTvHObtfYjcAAAAASUVORK5CYII=", "icons/drop.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR42mNgoCX4DwUDY8B/NEBfA/7jAPQx4D8BMGoAhQFJv3RAtcxEDAAAzfM22BXI9yIAAAAASUVORK5CYII=", "icons/fang.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALUlEQVR42mNgGF7gP5GAIkModgXtDcBnCMWBST8DsBlCcZqgKGFRnDIHd/4BALim/wFK7PFqAAAAAElFTkSuQmCC", "icons/gem.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMklEQVR42mNgGJTgPw5AkWaiDPlPJKBIM1UMoV0YUMUAiqORKgZgM4SiFElxkmYY1AAA5aFGyDQr7m8AAAAASUVORK5CYII=", "icons/hook.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMklEQVR42mNgIAH8hwIGcsGoAfQwgJACvPL/0QD9XUAVA2CKyJHDGhb4xIg2hGTNdAcAJwi3SYtBPZcAAAAASUVORK5CYII=", "icons/lance.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIUlEQVR42mNgGAWDAPwHAlLUYqj/TwGgngEUeWEUDAIAAE/Mj3E8Eu87AAAAAElFTkSuQmCC", "icons/push.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJ0lEQVR42mNgGAVEg/9AQLEBeA35TwKg2ACshtDVANoEIs2jcRgDAJaMzzGYMKZfAAAAAElFTkSuQmCC", "icons/swap.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAN0lEQVR42mNgGDngPxBQbABFhvxHAnglSQEUGUBygJGkGZ8BRAUSXcIAwzVUCUiiA4rmyZYUAADX+lK88pomggAAAABJRU5ErkJggg==", "icons/sword.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHElEQVR42mNgoCX4DwWjBowaQH8D/hMAo4GICQADEY9xLOnc5wAAAABJRU5ErkJggg==", "icons/up.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALUlEQVR42mNgoCX4DwUUaSbLkP84AEWaiTLkP5GAIs1Ee4eiQBw1YNgYQCwAAH6AJug6CAK9AAAAAElFTkSuQmCC", "icons/wall.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVR42mNgGD7gPxogJDYIDaB6GBByCfUNGI3GoQwAHpc+0NpPytoAAAAASUVORK5CYII=", "icons/whirl.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANUlEQVR42mNgGAW0Af/RAEWaSTYEXTEuA7AaSoptWNWSagBpEsRaRMgVRLnyPwFAn+ikGwAAfOunWRCKnscAAAAASUVORK5CYII=", "icons/wind.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALklEQVR42mNgGBLgPxTQ1pD/RACibMCnmWjDyPLKfxIBRQbQJgoptpVqTh6BAADDqQcI8k58ugAAAABJRU5ErkJggg==", "sprites/arbaletrier.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAb0lEQVR42mNgGLRAWkTlPwyTpXnWsm1wTLIhIA0fjswCY7JdANNMlu0gHJNWAcbIhhA0EOZ3mGZ0QzZUuYIxTkNgTsdmAEwjQS8hOx/ZAJgc0eGArpnkgCTbAJhm5NggyRCYJhifLAOQNZCdH4gFANSBh1tYZT5NAAAAAElFTkSuQmCC", "sprites/bomb.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVUlEQVR42mNgoBf4f8nrP/mau7TI1ywtovKfbI3ImGTNMWkVcDxr2TbiDUHXDDPgxbuvxBmCywCiXIFNM0newGcACNPeAHyGkBQL6IaQnRbI0kh3AAAh5JFjaf/p4gAAAABJRU5ErkJggg==", "sprites/brute.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhklEQVR42mNgQAMvbx74z4AD4JMDA2kRlf+EDACpIcoAEBsZE2UAssY5+lYoGNkgggaANDwIi0bBMEOINgBE/7/kBcbIYkQbgA2T5H9QgCFjguGAz2aiXIIceLg04g1MkOCHI7MI2g5Sg9cAQoGI0wCYIbjCA1mOpLSAjU9UVKIrxiVOMQAAWDvyC9YmbIQAAAAASUVORK5CYII=", "sprites/chien.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAU0lEQVR42mNgGAX0BdIiKv9BmGzNG6pcwRirIfhMh2lGphkIKUTHMNtB+P8lr/9EORUbJhgGMAOqvLRQMFGaCbmAJAOQFRMMPKobgE0hRYkIHwAAidl3+23UCxwAAAAASUVORK5CYII=", "sprites/colosse.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiklEQVR42mNgQAP/L3n9x0YTDUAa0DFJBkiLqPzHhonWPGvZtv8v3n1FwSAxogyBGQCiYc5HFkN2IVleANEgF+E0AKY4Jq0CBSMbhNMAZI0gJ8MwsiGw8MFpwIcjszBsJ8kAdJegewGvAdi8gmwAeiwRNAA5QJE1EEwP6JqwGUI7A3ClfZLzBCkAABmF9Qt3ohCRAAAAAElFTkSuQmCC", "sprites/dummy.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZUlEQVR42mNgoCWQFlH5D8Nkad5Q5QrHJBtCsQEkewFZMTKG2Y6OCToZH8ZpADp+efMAHBN0ATYD0Q0gKfBAmh6ERf//f8kLTJNkCMwAmGYQTZYBZLuA4jBAj1qykjGuhET1HAsAhAK99omNH5UAAAAASUVORK5CYII=", "sprites/hero.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhklEQVR42mNgIBG8ePf1P9GKpUVU/sMwyQaANIEUwzDMEKIMgGmetWwbHMMMIdoAkCZkL8D49HEBegAiB+T/S17EucAuf8P/ynUvwBjEhhmAHCN4NaMbADPkw5FZhA0AKYJpQsYEbUf2O9kGIHsD2TCiNcMMiEmrQAk4ZD5tDcCWgfCJUwwAOnPQQYYm6ksAAAAASUVORK5CYII=", "sprites/keg.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWUlEQVR42mNgIAL8v+T1n4Fc8L9Li3zN0iIq/8nWiI5J0ryhyhUDE20ISGFMWgUGJsoAXLYT7QqQgiovLZyYKAModgE2/xMdDgPvBYqjEZ83SE6NZCdlUgEAqWS4R7feRLoAAAAASUVORK5CYII=", "sprites/lancer.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAe0lEQVR42mNggIIX777+Z6AEzFq27T9FhoA0gwxBFpMWUfkPw0QZgqwQxJ6jbwXHRBmCbsCHI7PAmGwXwDSTbABME7LzifYCyFaYxgdh0WBMdDgguwA5AEkORIoNQDeE4nRAViwghz5ZYRCTVgHXAGKTbAC6d4j2BqkAAH4kkdWNXSH/AAAAAElFTkSuQmCC", "sprites/poudrier.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbElEQVR42mNgoDX4f8nrP/mau7TI0ywtovIfHZOkeUOVKwYm2hCYjXP0reCYaFfAND4Ii0bBMEOINgBEg0IfhJHFiNKMD+M1BFfgwTBRBlR5aeHEH47MorELCIUDSekAWQPRsYCehIkRpwoAANfSuHFBIS9FAAAAAElFTkSuQmCC", "sprites/rock.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAYAAAByUDbMAAAAO0lEQVR42mNgGLlgYte0//gwVQwhyeDBa1heRsl/UjHJhoUGxIwaRo8IALmAVEwfw/i4RP6Tikdg0QUAUB5yqaiEbooAAAAASUVORK5CYII=", "sprites/shield.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgElEQVR42mNgoBWQFlH5j4xJ1jxr2bb/L959BWMQmyRDYAbAbCfbAGQMM4BoL2ELAxAN8hJeA2Aa5uhboWCYOF4DkDU+CIuGY5gBsIDFa8CHI7MwbCfJAHSXkGQANq/ANKNHL1EGINPoriRoQExaxX9kmuSkTLYB2BIPWRmKWAAArTrE1idMbWAAAAAASUVORK5CYII="};
+const IMG = {"icons/bomb.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANElEQVR42mNgIBP8hwIGuhtAkc30c/J/NECS7f/xAIo0EzTgP5FgOBtAcSBSJRrxJSSaAQB4C16w8VtPTgAAAABJRU5ErkJggg==", "icons/chevrons.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR42mNgGF7gPxQQEiNoALIGbGJku4IqhtDHK1QzgCwvUBSIA+v0oQsAFTvHObtfYjcAAAAASUVORK5CYII=", "icons/drop.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR42mNgoCX4DwUDY8B/NEBfA/7jAPQx4D8BMGoAhQFJv3RAtcxEDAAAzfM22BXI9yIAAAAASUVORK5CYII=", "icons/fang.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALUlEQVR42mNgGF7gP5GAIkModgXtDcBnCMWBST8DsBlCcZqgKGFRnDIHd/4BALim/wFK7PFqAAAAAElFTkSuQmCC", "icons/gem.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMklEQVR42mNgGJTgPw5AkWaiDPlPJKBIM1UMoV0YUMUAiqORKgZgM4SiFElxkmYY1AAA5aFGyDQr7m8AAAAASUVORK5CYII=", "icons/hook.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMklEQVR42mNgIAH8hwIGcsGoAfQwgJACvPL/0QD9XUAVA2CKyJHDGhb4xIg2hGTNdAcAJwi3SYtBPZcAAAAASUVORK5CYII=", "icons/lance.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIUlEQVR42mNgGAWDAPwHAlLUYqj/TwGgngEUeWEUDAIAAE/Mj3E8Eu87AAAAAElFTkSuQmCC", "icons/push.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJ0lEQVR42mNgGAVEg/9AQLEBeA35TwKg2ACshtDVANoEIs2jcRgDAJaMzzGYMKZfAAAAAElFTkSuQmCC", "icons/swap.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAN0lEQVR42mNgGDngPxBQbABFhvxHAnglSQEUGUBygJGkGZ8BRAUSXcIAwzVUCUiiA4rmyZYUAADX+lK88pomggAAAABJRU5ErkJggg==", "icons/sword.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAHElEQVR42mNgoCX4DwWjBowaQH8D/hMAo4GICQADEY9xLOnc5wAAAABJRU5ErkJggg==", "icons/up.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALUlEQVR42mNgoCX4DwUUaSbLkP84AEWaiTLkP5GAIs1Ee4eiQBw1YNgYQCwAAH6AJug6CAK9AAAAAElFTkSuQmCC", "icons/wall.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVR42mNgGD7gPxogJDYIDaB6GBByCfUNGI3GoQwAHpc+0NpPytoAAAAASUVORK5CYII=", "icons/whirl.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANUlEQVR42mNgGAW0Af/RAEWaSTYEXTEuA7AaSoptWNWSagBpEsRaRMgVRLnyPwFAn+ikGwAAfOunWRCKnscAAAAASUVORK5CYII=", "icons/wind.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALklEQVR42mNgGBLgPxTQ1pD/RACibMCnmWjDyPLKfxIBRQbQJgoptpVqTh6BAADDqQcI8k58ugAAAABJRU5ErkJggg==", "relics/assassin.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAASUlEQVR42mNgGDTgPxBQrPY/FODTiNei/0iAFDmCConWjE0DSZpx2YouzkBMIGEzgOQwINsbZAfifyIByTYT7RJi/EhKkqcPAABvnh7wDoKpSgAAAABJRU5ErkJggg==", "relics/bousculade.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANklEQVR42mNgGJ7gPw5AsmZ8Yng1kyxPilOxqiHFnwRdQZEBpAQyRdFLcfqgKFFRlCoHZ74BAPbrs02S6zcwAAAAAElFTkSuQmCC", "relics/crescendo.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVR42mNgGHLgPxIYNYCAAf/RwHA3gJDCkWAAJQAAE6FKxNmU7KEAAAAASUVORK5CYII=", "relics/curee.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANUlEQVR42mNgAIL/ZAIGGBh4A7AZwoAGCMlT1wAGHIC2BiArIGQAA7kKhogBDAQAMWpGGgAAZ4pesEFUqiQAAAAASUVORK5CYII=", "relics/dague.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAK0lEQVR42mNgGFngPxRQpJksA+irGVkhWTb/xwIGzs8kG4CukWz/j7D8AQDA34d5C3Gz6QAAAABJRU5ErkJggg==", "relics/detonateur.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAKUlEQVR42mNgoDb4TwDQ3gBshlHsnVEDiDTgP4mAdgaQ7a3B4wW6GwAALFeecDo8Vk0AAAAASUVORK5CYII=", "relics/eboulis.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANUlEQVR42mNgGLTgPxqgSDNVDCDJkIE1gGLbqRZ1+NSQHG0EvUTI3wTD5T8eQIz8IDCAEgAAg6uSfNp6ehcAAAAASUVORK5CYII=", "relics/elan.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMUlEQVR42mNgGAVEgf9AgMxG5hNtALohGJLEAgwD/5MBUAyhuwFkBSTeQKRLNA5zAAA86hb4HTjt8AAAAABJRU5ErkJggg==", "relics/execution.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAOklEQVR42mNgoBX4jwbI1kiSQf+JBLQx4D+JAKcB5IhR1wC6hAPRUYlPjKz0QHFqJNkAgiFPMwNIAQCe+p5wfUnRjwAAAABJRU5ErkJggg==", "relics/fievre.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALUlEQVR42mNgwAP+QwEDuYCqBvxHAgPjAqp5YTQQydBMUeCRbcjAG0BxGJACABEH1ykZMmd2AAAAAElFTkSuQmCC", "relics/frenesie.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPklEQVR42mNgoDX4DwQDZ8B/JEAVA0g27D8OQJQmsgz4TySgjQH4FJJtCCFxkuKd5FjA5QKy457iRESz3AoAVzpWuMjMW+oAAAAASUVORK5CYII=", "relics/lame_lourde.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR42mNgwAP+QwEDuQDZgP9ogCQDcIFhYABBQ4ZRGJCduKiaEkcNwA0AOWdCzG5Vf0MAAAAASUVORK5CYII=", "relics/longue_vue.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANElEQVR42mNgIBH8BwIGcsF/JECRZpIN+Y8DDAHN2AwhK7QpdvZICG2K/E12VOEyhIHeAABivh7wLSqy6gAAAABJRU5ErkJggg==", "relics/meche_courte.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAMUlEQVR42mNgoDf4DwQUaYYBig0g2RCqaCbLJqpoJsqA/0SAUQMoDEiyUxxFmYcYAABs8k7At96hTAAAAABJRU5ErkJggg==", "relics/mur_porteur.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANElEQVR42mNgIBH8RwIM5ICRZgA2RSQbgK4QqwH/iQB4DSbFAIq9gE+c6EDEJTeaEsk0AAByxRL8T2TXVQAAAABJRU5ErkJggg==", "relics/oeil_de_faucon.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANElEQVR42mNgGL7gPxogWyNJBuFTSNAQbApw8TEMweZMYsWoYwDFXqBKIFIlGqmSkIYeAAA+mS7gtJtbMwAAAABJRU5ErkJggg==", "relics/pas_leger.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAL0lEQVR42mNgGCjwHwgGzoD/UECRZrIMoapmkgwgSzNM0TDRTFLKolpU0UcjNQAAGfDfIZ5AB6EAAAAASUVORK5CYII=", "relics/poudre_noire.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVR42mNgoCb4TyQYxAbQxf84XTFqABUMGE3K5AMAkiQOD6ifezUAAAAASUVORK5CYII=", "relics/quilles.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAKklEQVR42mNgoBX4jwZGogHIhgxMIFI1Ckl2BUUG/CcAhoABAx+IpBoAAMs9LuBFwyxpAAAAAElFTkSuQmCC", "relics/runes.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAQElEQVR42mNgoCX4DwUUaSbLkP84AEWaiTIEXSE2Nl5D0BUQ4pPkdIJeodgAir1AlUCkOBqpkpCokpSpkpmIBQDEKG6gRD8UzwAAAABJRU5ErkJggg==", "relics/sang_chaud.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAOUlEQVR42mNgGFTgPxIgRQ5DAbpCfHI4FRADhpMB5BhCdEwQrZlYQ0hOUCRrpooB2AyhKG/QNAMCADba3jCzRM10AAAAAElFTkSuQmCC", "relics/sol_vivant.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAANUlEQVR42mNgGAjwHwrI0oQMKDKA+rbjU0CU7dgUkeTc/3gARX4lOcAoju+RbMB/EgHVDAAAh0My3B83LCUAAAAASUVORK5CYII=", "relics/tir_tendu.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAOElEQVR42mNgoBX4jwbIMgDdILIMQHcR2QaQbAhNDMAq/p8CQB0DKPbC0IkFshMSRUmZosxELAAAfawPAOcWmsgAAAAASUVORK5CYII=", "relics/vampire.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAOklEQVR42mNgGAUM/4GAYr3/oYAUjSjq/6MBXApxqcOQIBZQzwB05+LTQHR44bWNlJAm2wByoneIAgDpq/8B3IsAKwAAAABJRU5ErkJggg==", "relics/voile.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR42mNgGJTgPxSQrZEszRQb8B8NjBpAhiEUG4DLEJIM+k8koL1L6AoAAKffIR7UmPkAAAAASUVORK5CYII=", "sprites/arbaletrier.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAb0lEQVR42mNgGLRAWkTlPwyTpXnWsm1wTLIhIA0fjswCY7JdANNMlu0gHJNWAcbIhhA0EOZ3mGZ0QzZUuYIxTkNgTsdmAEwjQS8hOx/ZAJgc0eGArpnkgCTbAJhm5NggyRCYJhifLAOQNZCdH4gFANSBh1tYZT5NAAAAAElFTkSuQmCC", "sprites/bomb.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVUlEQVR42mNgoBf4f8nrP/mau7TI1ywtovKfbI3ImGTNMWkVcDxr2TbiDUHXDDPgxbuvxBmCywCiXIFNM0newGcACNPeAHyGkBQL6IaQnRbI0kh3AAAh5JFjaf/p4gAAAABJRU5ErkJggg==", "sprites/brute.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhklEQVR42mNgQAMvbx74z4AD4JMDA2kRlf+EDACpIcoAEBsZE2UAssY5+lYoGNkgggaANDwIi0bBMEOINgBE/7/kBcbIYkQbgA2T5H9QgCFjguGAz2aiXIIceLg04g1MkOCHI7MI2g5Sg9cAQoGI0wCYIbjCA1mOpLSAjU9UVKIrxiVOMQAAWDvyC9YmbIQAAAAASUVORK5CYII=", "sprites/chien.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAU0lEQVR42mNgGAX0BdIiKv9BmGzNG6pcwRirIfhMh2lGphkIKUTHMNtB+P8lr/9EORUbJhgGMAOqvLRQMFGaCbmAJAOQFRMMPKobgE0hRYkIHwAAidl3+23UCxwAAAAASUVORK5CYII=", "sprites/colosse.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiklEQVR42mNgQAP/L3n9x0YTDUAa0DFJBkiLqPzHhonWPGvZtv8v3n1FwSAxogyBGQCiYc5HFkN2IVleANEgF+E0AKY4Jq0CBSMbhNMAZI0gJ8MwsiGw8MFpwIcjszBsJ8kAdJegewGvAdi8gmwAeiwRNAA5QJE1EEwP6JqwGUI7A3ClfZLzBCkAABmF9Qt3ohCRAAAAAElFTkSuQmCC", "sprites/dummy.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAZUlEQVR42mNgoCWQFlH5D8Nkad5Q5QrHJBtCsQEkewFZMTKG2Y6OCToZH8ZpADp+efMAHBN0ATYD0Q0gKfBAmh6ERf//f8kLTJNkCMwAmGYQTZYBZLuA4jBAj1qykjGuhET1HAsAhAK99omNH5UAAAAASUVORK5CYII=", "sprites/hero.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhklEQVR42mNgIBG8ePf1P9GKpUVU/sMwyQaANIEUwzDMEKIMgGmetWwbHMMMIdoAkCZkL8D49HEBegAiB+T/S17EucAuf8P/ynUvwBjEhhmAHCN4NaMbADPkw5FZhA0AKYJpQsYEbUf2O9kGIHsD2TCiNcMMiEmrQAk4ZD5tDcCWgfCJUwwAOnPQQYYm6ksAAAAASUVORK5CYII=", "sprites/keg.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWUlEQVR42mNgIAL8v+T1n4Fc8L9Li3zN0iIq/8nWiI5J0ryhyhUDE20ISGFMWgUGJsoAXLYT7QqQgiovLZyYKAModgE2/xMdDgPvBYqjEZ83SE6NZCdlUgEAqWS4R7feRLoAAAAASUVORK5CYII=", "sprites/lancer.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAe0lEQVR42mNggIIX777+Z6AEzFq27T9FhoA0gwxBFpMWUfkPw0QZgqwQxJ6jbwXHRBmCbsCHI7PAmGwXwDSTbABME7LzifYCyFaYxgdh0WBMdDgguwA5AEkORIoNQDeE4nRAViwghz5ZYRCTVgHXAGKTbAC6d4j2BqkAAH4kkdWNXSH/AAAAAElFTkSuQmCC", "sprites/poudrier.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbElEQVR42mNgoDX4f8nrP/mau7TI0ywtovIfHZOkeUOVKwYm2hCYjXP0reCYaFfAND4Ii0bBMEOINgBEg0IfhJHFiNKMD+M1BFfgwTBRBlR5aeHEH47MorELCIUDSekAWQPRsYCehIkRpwoAANfSuHFBIS9FAAAAAElFTkSuQmCC", "sprites/rock.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAYAAAByUDbMAAAAO0lEQVR42mNgGLlgYte0//gwVQwhyeDBa1heRsl/UjHJhoUGxIwaRo8IALmAVEwfw/i4RP6Tikdg0QUAUB5yqaiEbooAAAAASUVORK5CYII=", "sprites/shield.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgElEQVR42mNgoBWQFlH5j4xJ1jxr2bb/L959BWMQmyRDYAbAbCfbAGQMM4BoL2ELAxAN8hJeA2Aa5uhboWCYOF4DkDU+CIuGY5gBsIDFa8CHI7MwbCfJAHSXkGQANq/ANKNHL1EGINPoriRoQExaxX9kmuSkTLYB2BIPWRmKWAAArTrE1idMbWAAAAAASUVORK5CYII="};
 const C = { ink:"#141017", panel:"#201b25", panel2:"#29232f", line:"#3b3343", line2:"#5a4e64", text:"#f4ecdf", dim:"#a197a8",
 	gold:"#ffb81c", red:"#ff4a3d", teal:"#3ec7c0", blue:"#79aee8", violet:"#a77bff", heal:"#6fcf6f", floor:"#332e3a", white:"#ffffff" };
 
 /* ---------- Pixel glyphs (7x7 unless said), drawn as SVG on the pixel grid ---------- */
 const G = {
+	contact: [".......",".......","111.111","111.1.1","111.111",".......","......."],
 	self:    [".......","..111..",".11111.",".11.11.",".11111.","..111..","......."],
 	range:   ["11...11","1.....1",".......","...1...",".......","1.....1","11...11"],
 	sight:   [".......","..111..",".1...1.","1..1..1",".1...1.","..111..","......."],
@@ -200,12 +201,12 @@ const G = {
 	up:      ["...1...","..111..",".1.1.1.","1..1..1","...1...","...1...","......."],
 	arrow:   [".......","....1..","....11.","1111111","....11.","....1..","......."],
 	// archetype seals
-	s_choc:  ["......1","..1...1","..11..1","11111.1","..11..1","..1...1","......1"],
+	s_choc:  [".......",".11111.",".1...1.",".1.1.1.",".1...1.",".11111.","......."],
 	s_ombre: ["..111..",".11....","11.....","11.....","11.....",".11....","..111.."],
-	s_rafale:["...11..","..11...",".11....","11111..","...11..","..11...",".11...."],
-	s_arti:  ["1..1..1",".1.1.1.","..111..","1111111","..111..",".1.1.1.","1..1..1"],
-	s_geo:   ["...1...","..1.1..","..1.1..",".1...1.",".1.1.1.","1.....1","1111111"],
-	s_tireur:["...1111",".....11","....1.1","...1..1","..1....",".1.....","1......"],
+	s_rafale:["1..1...",".1..1..","..1..1.","...1..1","..1..1.",".1..1..","1..1..."],
+	s_arti:  ["...1...","...1...","..111..","1111111","..111..","...1...","...1..."],
+	s_geo:   ["...1...","..1.1..",".1.1.1.","1.111.1",".1.1.1.","..1.1..","...1..."],
+	s_tireur:["...1...","..111..",".1...1.","111.111",".1...1.","..111..","...1..."],
 	s_sang:  ["...1...","...1...","..111..",".11111.",".11111.",".11111.","..111.."],
 };
 function svgGlyph(rows, color, px = 1, opts = {}) {
@@ -219,52 +220,56 @@ function svgGlyph(rows, color, px = 1, opts = {}) {
 	return `<svg width="${w * px}" height="${h * px}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" style="display:block" fill="${color}">${r}</svg>`;
 }
 const g = (name, color, px = 1, opts) => svgGlyph(G[name], color, px, opts);
-const icon = (name, px = 1, tint) => `<img class="pix" src="${IMG["icons/" + name + ".png"]}" style="width:${16 * px}px;height:${16 * px}px;display:block;${tint ? `filter:${tint}` : ""}">`;
+const icon = (name, px = 1, tint) => `<img class="pix" src="${IMG[(name.startsWith("relics/") ? name : "icons/" + name) + ".png"]}" style="width:${16 * px}px;height:${16 * px}px;display:block;${tint ? `filter:${tint}` : ""}">`;
 const sprite = name => IMG["sprites/" + name + ".png"];
 
 /* ---------- Archetypes ---------- */
 const ARCH = {
-	choc:       { name: "Choc",       col: "#a8835a", seal: "s_choc",   loop: "Pousser dans les choses" },
-	ombre:      { name: "Ombre",      col: "#7b6cf2", seal: "s_ombre",  loop: "Passer dans le dos" },
-	rafale:     { name: "Rafale",     col: "#c3cf48", seal: "s_rafale", loop: "Beaucoup de petits coups" },
-	artificier: { name: "Artificier", col: "#ec6b2d", seal: "s_arti",   loop: "Bombes et explosions" },
-	geomancien: { name: "Géomancien", col: "#59a85f", seal: "s_geo",    loop: "Zones, rochers, runes" },
-	tireur:     { name: "Tireur",     col: "#4f9cc9", seal: "s_tireur", loop: "Portée et distance" },
-	sang:       { name: "Sang",       col: "#d64f7f", seal: "s_sang",   loop: "Payer en PV" },
+	choc:       { name: "Choc",       col: "#9c8466", seal: "s_choc",   loop: "Pierre, poids : un bloc" },
+	ombre:      { name: "Ombre",      col: "#5d54c4", seal: "s_ombre",  loop: "Encre, nuit : un croissant" },
+	rafale:     { name: "Rafale",     col: "#b7c1cc", seal: "s_rafale", loop: "Acier, vent : des chevrons" },
+	artificier: { name: "Artificier", col: "#ec6b2d", seal: "s_arti",   loop: "Flamme, poudre : une étincelle" },
+	geomancien: { name: "Géomancien", col: "#79a24a", seal: "s_geo",    loop: "Mousse, croissance : une rune" },
+	tireur:     { name: "Tireur",     col: "#cfe8c0", seal: "s_tireur", loop: "Air, horizon pâle : un viseur" },
+	sang:       { name: "Sang",       col: "#a3365a", seal: "s_sang",   loop: "Vin, chair (pas le rouge danger) : une goutte" },
 };
 const chipHtml = (a, size = 12) => `<span class="chip" style="position:relative;display:inline-grid;width:${size}px;height:${size}px;border-radius:${size / 2}px;background:${ARCH[a].col}">${g(ARCH[a].seal, "#1a1420", 1)}</span>`;
 
 /* ---------- Spells (from game/content/spells.json, plus a cooldown and a crit to show the codes) ---------- */
 const SPELLS = {
-	entaille:   { name: "Entaille", icon: "sword", cost: 2, uses: 0, range: [1, 1], base: 8, zones: ["rafale", "ombre"], text: "Frappe une cible." },
-	bourrade:   { name: "Bourrade", icon: "push", cost: 1, range: [1, 1], base: 4, push: 1, turns: true, zones: ["choc", "ombre"], text: "Repousse de 1 et retourne la cible." },
-	javelot:    { name: "Javelot", icon: "lance", cost: 3, uses: 2, range: [2, 5], sight: true, base: 12, zones: ["tireur"], text: "Frappe une cible.", crit: 10 },
-	onde:       { name: "Onde", icon: "push", cost: 3, range: [1, 3], pattern: "line", sight: true, area: "cross", base: 6, push: 1, zones: ["choc", "geomancien"], text: "Repousse de 1 depuis le centre." },
-	carreau:    { name: "Carreau", icon: "lance", cost: 2, uses: 2, range: [1, 4], pattern: "diag", sight: true, base: 9, zones: ["tireur"], text: "Frappe une cible." },
-	mortier:    { name: "Mortier", icon: "bomb", cost: 4, range: [3, 6], area: "cross", base: 10, zones: ["tireur", "artificier"], text: "Frappe la zone, même vide.", cooldown: 2 },
-	percee:     { name: "Percée", icon: "chevrons", cost: 3, range: [1, 3], pattern: "line", area: "line", base: 12, zones: ["tireur", "choc"], text: "Frappe toute une ligne de 3." },
-	tourbillon: { name: "Tourbillon", icon: "whirl", cost: 3, range: [0, 0], area: "ring", base: 9, zones: ["geomancien", "rafale"], text: "Frappe les 8 cases autour de toi." },
+	entaille:   { name: "Entaille", icon: "sword", cost: 2, uses: 0, range: [1, 1], base: 8, figs: ["dos"], zones: ["rafale", "ombre"], text: "Frappe une cible." },
+	bourrade:   { name: "Bourrade", icon: "push", cost: 1, range: [1, 1], base: 4, push: 1, turns: true, figs: ["coll"], zones: ["choc", "ombre"], text: "Repousse de 1 et retourne la cible." },
+	javelot:    { name: "Javelot", icon: "lance", cost: 3, uses: 2, range: [2, 5], sight: true, base: 12, figs: ["dos"], zones: ["tireur"], text: "Frappe une cible." },
+	onde:       { name: "Onde", icon: "push", cost: 3, range: [1, 3], pattern: "line", sight: true, area: "cross", base: 6, push: 1, figs: ["coll"], zones: ["choc", "geomancien"], text: "Repousse de 1 depuis le centre." },
+	carreau:    { name: "Carreau", icon: "lance", cost: 2, uses: 2, range: [1, 4], pattern: "diag", sight: true, base: 9, figs: ["dos"], zones: ["tireur"], text: "Frappe une cible." },
+	mortier:    { name: "Mortier", icon: "bomb", cost: 4, range: [3, 6], area: "cross", base: 10, figs: ["burst"], zones: ["tireur", "artificier"], text: "Frappe la zone, même vide." },
+	percee:     { name: "Percée", icon: "chevrons", cost: 3, range: [1, 3], pattern: "line", area: "line", base: 12, figs: ["dos"], zones: ["tireur", "choc"], text: "Frappe toute une ligne de 3." },
+	tourbillon: { name: "Tourbillon", icon: "whirl", cost: 3, range: [0, 0], area: "ring", base: 9, figs: ["dos"], zones: ["geomancien", "rafale"], text: "Frappe les 8 cases autour de toi." },
 	ombre:      { name: "Pas de l'ombre", icon: "wind", cost: 2, range: [1, 3], effect: "teleport", zones: ["ombre"], text: "Te téléporte." },
-	bombe:      { name: "Bombe", icon: "bomb", cost: 2, range: [1, 3], sight: true, effect: "bomb", zones: ["artificier"], text: "Pose une bombe." },
+	bombe:      { name: "Bombe", icon: "bomb", cost: 2, range: [1, 3], sight: true, effect: "bomb", figs: ["burst"], zones: ["artificier"], text: "Pose une bombe : elle saute si on la frappe, sinon en fin de tour." },
 	saignee:    { name: "Saignée", icon: "drop", cost: 0, range: [0, 0], effect: "bleed", zones: ["sang"], text: "Paie 6 PV, gagne 2 PA." },
 };
 const RELICS = {
-	dague:      { name: "Dague", icon: "sword", zones: ["ombre"], text: "+2 Mult aux coups de dos.", fx: [["dos"], [["mult", "+2"]]] },
-	elan:       { name: "Élan", icon: "push", zones: ["choc"], text: "Poussées et attractions : +1 case.", fx: [["coll"], [["push", "+1"]]] },
-	curee:      { name: "Curée", icon: "fang", zones: ["rafale"], text: "+1 PA par ennemi tué.", fx: [["skull"], [["ap", "+1"]]] },
-	meche:      { name: "Mèche courte", icon: "bomb", zones: ["artificier"], text: "+20 Base aux explosions.", fx: [["burst"], [["base", "+20"]]] },
-	tir_tendu:  { name: "Tir tendu", icon: "lance", zones: ["tireur"], text: "+3 Base par case de distance, à distance.", fx: [["range"], [["base", "+3"], ["per", "range"]]] },
-	execution:  { name: "Exécution", icon: "fang", zones: ["ombre", "rafale"], text: "Un ennemi tué de dos rend 2 PA et 1 PM.", fx: [["skull", "dos"], [["ap", "+2"], ["mp", "+1"]]] },
-	assassin:   { name: "Assassin", icon: "sword", zones: ["ombre"], rare: true, text: "×2 Mult aux coups de dos.", fx: [["dos"], [["times", "×2"]]] },
-	crescendo:  { name: "Crescendo", icon: "up", zones: ["rafale"], rare: true, text: "Chaque sort lancé : +1 Mult pour la suite du tour.", fx: [["cast"], [["mult", "+1"]]] },
+	dague:      { name: "Dague", icon: "relics/dague", zones: ["ombre"], text: "+2 Mult aux coups de dos.", fx: [["dos"], [["mult", "+2"]]] },
+	elan:       { name: "Élan", icon: "relics/elan", zones: ["choc"], text: "Poussées et attractions : +1 case.", fx: [["coll"], [["push", "+1"]]] },
+	curee:      { name: "Curée", icon: "relics/curee", zones: ["rafale"], text: "+1 PA par ennemi tué.", fx: [["skull"], [["ap", "+1"]]] },
+	meche:      { name: "Mèche courte", icon: "relics/meche_courte", zones: ["artificier"], text: "+20 Base aux explosions.", fx: [["burst"], [["base", "+20"]]] },
+	tir_tendu:  { name: "Tir tendu", icon: "relics/tir_tendu", zones: ["tireur"], text: "+3 Base par case de distance, à distance.", fx: [["range"], [["base", "+3"], ["per", "range"]]] },
+	execution:  { name: "Exécution", icon: "relics/execution", zones: ["ombre", "rafale"], text: "Un ennemi tué de dos rend 2 PA et 1 PM.", fx: [["skull", "dos"], [["ap", "+2"], ["mp", "+1"]]] },
+	assassin:   { name: "Assassin", icon: "relics/assassin", zones: ["ombre"], rare: true, text: "×2 Mult aux coups de dos.", fx: [["dos"], [["times", "×2"]]] },
+	sang_chaud: { name: "Sang chaud", icon: "relics/sang_chaud", zones: ["sang"], text: "+1 Mult par tranche de 10 PV perdus.", fx: [[], [["mult", "+1"], ["per", "heart"]]] },
+	oeil:       { name: "Œil de faucon", icon: "relics/oeil_de_faucon", zones: ["tireur"], rare: true, text: "×2 Mult aux coups à 4 cases ou plus.", fx: [["range"], [["times", "×2"]]] },
+	fievre:     { name: "Fièvre", icon: "relics/fievre", zones: ["sang"], text: "+1 PA, −10 PV max.", fx: [[], [["ap", "+1"], ["hp", "-10"]]], stats: { ap: 1, hp: -10 } },
+	crescendo:  { name: "Crescendo", icon: "relics/crescendo", zones: ["rafale"], rare: true, text: "Chaque sort lancé : +1 Mult pour la suite du tour.", fx: [["cast"], [["mult", "+1"]]] },
 };
 
 /* ---------- Building blocks ---------- */
 function valueChip(kind, v) {
 	const k = { base: [C.teal, null], mult: [C.gold, null], times: [C.gold, null], ap: [C.gold, "gem"], mp: [C.blue, "boot"], push: [C.text, "arrow"], hp: [C.red, "heart"] }[kind];
-	if (kind === "per") return `<span style="display:inline-flex;align-items:center;gap:1px;color:${C.dim}" class="n10">/${g(v, C.dim)}</span>`;
+	if (kind === "per") return `<span style="display:inline-flex;align-items:center;gap:1px;color:${C.dim}" class="n10">/${v === "heart" ? `10${g("heart", C.red)}` : g(v, C.dim)}</span>`;
 	const [col, glyph] = k;
-	const fill = kind === "base" ? "#173634" : kind === "mult" || kind === "times" ? "#3a2c0e" : "transparent";
+	if (kind === "times") return `<span class="tag n20" style="height:20px;padding:0 3px;border-color:${C.gold};background:${C.gold};color:#1a1420;box-shadow:0 0 4px ${C.gold}88">${v}</span>`;
+	const fill = kind === "base" ? "#173634" : kind === "mult" ? "#3a2c0e" : "transparent";
 	return `<span class="tag n10" style="border-color:${col};background:${fill};color:${C.text}">${v}${glyph ? g(glyph, col) : ""}</span>`;
 }
 function relicCode(r) {
@@ -332,22 +337,52 @@ function effects(sp) {
 	return out.join("");
 }
 /* The spell plate: 82x122 canvas px. */
+/* Targeting: the area's cells, with the pattern as arms (line) or corners (diagonal). */
+function targetGlyph(sp, col = C.text) {
+	const cells = { cross: ["010", "111", "010"], ring: ["111", "101", "111"], line: ["010", "010", "010"] }[sp.area] || ["000", "010", "000"];
+	let r = "";
+	cells.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "1") r += `<rect x="${3 + x * 4}" y="${3 + y * 4}" width="3" height="3" fill="${sp.area ? C.gold : col}"/>`; }));
+	if (sp.pattern === "line") r += [[7, 0, 3, 2], [7, 15, 3, 2], [0, 7, 2, 3], [15, 7, 2, 3]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`).join("");
+	if (sp.pattern === "diag") r += [[0, 0], [15, 0], [0, 15], [15, 15]].map(([x, y]) => `<rect x="${x}" y="${y}" width="2" height="2" fill="${col}"/>`).join("");
+	return `<svg width="17" height="17" viewBox="0 0 17 17" shape-rendering="crispEdges" style="display:block">${r}</svg>`;
+}
+/* Range: numbers; melee and self are a glyph alone; a bonus shows in gold. */
+function rangeCode(sp) {
+	if (sp.range[1] === 0) return g("self", C.gold);
+	if (sp.range[1] === 1 && sp.range[0] <= 1) return g("contact", C.text);
+	const up = sp.up && sp.up.range;
+	const t = (r) => r[0] === r[1] ? `${r[1]}` : `${r[0]}-${r[1]}`;
+	return up ? `<span class="n10" style="color:${C.dim}">${t(sp.range)}</span><span class="n10" style="color:${C.dim}">›</span><span class="n10" style="color:${C.gold}">${t(up)}</span>` : `<span class="n10">${t(sp.range)}</span>`;
+}
+function usesPips(n, left = n, col = C.text) {
+	return `<span style="display:inline-flex;gap:1px">${Array.from({ length: n }, (_, i) => `<span style="width:3px;height:3px;display:block;${i < left ? `background:${col}` : `border:1px solid ${C.line2};width:3px;height:3px;box-sizing:border-box`}"></span>`).join("")}</span>`;
+}
+const figGlyphs = sp => (sp.figs || []).map(f => g(f, C.gold)).join("");
+/* The spell plate: 82x122 canvas px. At a glance: AP, targeting, range, exceptions; then Base, effects, figures. */
 function plate(sp, opts = {}) {
-	const usesCode = sp.uses === 0 ? g("inf", C.text) : sp.uses > 1 ? `<span class="n10" style="display:inline-flex;align-items:center">${g("uses", C.dim)}${sp.uses}</span>` : "";
-	const cd = sp.cooldown ? `<span class="n10" style="display:inline-flex;align-items:center;gap:1px">${g("glass", C.dim)}${sp.cooldown}</span>` : "";
-	const sightCode = sp.range[1] > 1 ? g(sp.sight ? "sight" : "lob", sp.sight ? C.text : C.dim) : "";
-	const pat = sp.pattern === "line" ? g("line", C.text) : sp.pattern === "diag" ? g("diag", C.text) : "";
-	const crit = sp.crit ? `<span class="n10" style="display:inline-flex;align-items:center;gap:1px;color:${C.text}">${g("crit", C.white)}${sp.crit}%</span>` : "";
+	const uses = sp.uses === 0 ? g("inf", C.text) : sp.uses > 1 ? usesPips(sp.uses) : "";
+	const noSight = sp.range[1] > 1 && !sp.sight ? g("lob", C.text) : "";
 	const chips = sp.zones.map((z, i) => `<span class="chip" style="left:${-4 + i * 10}px;top:-5px;background:${ARCH[z].col}" data-arch="${z}">${g(ARCH[z].seal, "#1a1420")}</span>`).join("");
 	return `
-	<div style="position:absolute;left:21px;top:8px;width:38px;height:38px;background:#1d1922;border:1px solid ${C.line2};display:grid;place-items:center">${icon(sp.icon, 2)}</div>
-	<div style="position:absolute;right:4px;top:6px;display:flex;flex-direction:column;align-items:flex-end;gap:3px">${apPips(sp.cost)}${usesCode}${cd}</div>
-	<div style="position:absolute;left:4px;top:52px;right:4px;display:flex;align-items:center;gap:3px">
-		${sp.range[1] === 0 ? g("self", C.gold) : g("range", C.text) + `<span class="n10">${rangeText(sp)}</span>`}${sightCode}${pat}<span style="flex:1"></span>${sp.area ? areaGlyph(sp.area) : ""}
+	<div style="position:absolute;left:21px;top:8px;width:38px;height:38px;background:#1d1922;border:1px solid ${sp.up ? C.gold : C.line2};display:grid;place-items:center">${icon(sp.icon, 2)}${sp.up ? `<span style="position:absolute;right:-5px;top:-5px;background:${C.gold};padding:1px">${g("up", "#1a1420")}</span>` : ""}</div>
+	<div style="position:absolute;right:4px;top:6px;display:flex;flex-direction:column;align-items:flex-end;gap:3px">${apPips(sp.cost)}${uses}</div>
+	<div style="position:absolute;left:3px;top:49px;right:4px;display:flex;align-items:center;gap:3px">
+		${!sp.range[1] && !sp.area ? "" : targetGlyph(sp)}${rangeCode(sp)}${noSight}
 	</div>
-	<div style="position:absolute;left:4px;top:64px;display:flex;gap:4px;align-items:flex-end">${opts.grid === false || (!sp.range[1] && !sp.area) ? "" : miniGrid(sp, sp.range[1] > 4 ? 2 : 3)}${crit}</div>
-	<div style="position:absolute;left:4px;bottom:4px;right:4px;display:flex;align-items:center;gap:3px">${effects(sp)}</div>
+	<div style="position:absolute;left:4px;top:69px;display:flex;gap:4px;align-items:flex-end">${opts.grid === false || (!sp.range[1] && !sp.area) ? "" : miniGrid(sp.up ? { ...sp, ...sp.up } : sp, Math.max(sp.range[1], (sp.up && sp.up.range || [0, 0])[1]) > 4 ? 2 : 3)}</div>
+	<div style="position:absolute;left:4px;bottom:4px;right:4px;display:flex;align-items:center;gap:3px">${effects(sp)}<span style="flex:1"></span>${figGlyphs(sp)}</div>
 	${chips}`;
+}
+/* The hover line, readable: "2 PA · 2–5 · en ligne · en vue · 2×/tour". */
+function spellLine(sp) {
+	const r = sp.range[1] === 0 ? "sur toi" : sp.range[1] === 1 ? "au contact" : sp.range[0] === sp.range[1] ? `${sp.range[1]}` : `${sp.range[0]}–${sp.range[1]}`;
+	const parts = [`${sp.cost} PA`, r];
+	if (sp.pattern === "line") parts.push("en ligne");
+	if (sp.pattern === "diag") parts.push("diagonale");
+	if (sp.range[1] > 1) parts.push(sp.sight ? "en vue" : "à travers");
+	if (sp.area) parts.push({ cross: "croix", ring: "cercle", line: "ligne" }[sp.area]);
+	if (sp.uses === 0) parts.push("à volonté"); else if (sp.uses > 1) parts.push(`${sp.uses}×/tour`);
+	return parts.join(" · ");
 }
 function relicPlate(r) {
 	const chips = r.zones.map((z, i) => `<span class="chip" style="left:${-4 + i * 10}px;top:-5px;background:${ARCH[z].col}" data-arch="${z}">${g(ARCH[z].seal, "#1a1420")}</span>`).join("");
@@ -370,7 +405,7 @@ function bindTip(el, html) {
 	});
 	el.addEventListener("mouseleave", () => { tip.style.display = "none"; });
 }
-const spellTip = sp => () => `<div class="name">${sp.name.toUpperCase()}</div><div class="say">${sp.text}</div>`;
+const spellTip = sp => () => `<div class="name">${sp.name.toUpperCase()}</div><div class="say" style="color:${C.text}">${spellLine(sp)}</div>${sp.effect === "bomb" || sp.effect === "bleed" ? `<div class="say">${sp.text}</div>` : ""}`;
 const relicTip = r => () => `<div class="name">${r.name.toUpperCase()}</div><div class="say">${r.text}</div><div style="margin-top:3px;display:flex;gap:2px">${r.zones.map(z => chipHtml(z, 10)).join("")}<span class="say" style="margin:0 0 0 2px">${r.zones.map(z => ARCH[z].name).join(" · ")}</span></div>`;
 
 /* ============================== GRAMMAIRE ============================== */
@@ -442,13 +477,14 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 /* ============================== SORTS ============================== */
 (function legend() {
 	const items = [
-		[apPips(3), "Coût en PA (or)"], [g("inf", C.text), "À volonté"], [`<span style="display:inline-flex;align-items:center" class="n10">${g("uses", C.dim)}2</span>`, "Lancers par tour"],
-		[`<span style="display:inline-flex;align-items:center;gap:1px" class="n10">${g("glass", C.dim)}2</span>`, "Relance (tours)"],
-		[`<span style="display:inline-flex;align-items:center;gap:2px" class="n10">${g("range", C.text)}2-5</span>`, "Portée"],
-		[g("self", C.gold), "Sur toi"], [g("sight", C.text), "Ligne de vue"], [g("lob", C.dim), "Sans ligne de vue"], [g("line", C.text), "En ligne"], [g("diag", C.text), "En diagonale"],
-		[areaGlyph("cross"), "Zone croix"], [areaGlyph("ring"), "Zone cercle"], [areaGlyph("line"), "Zone ligne"],
-		[`<span style="display:inline-flex;align-items:center;gap:1px" class="n10">${g("crit", C.white)}10%</span>`, "Critique (si adopté)"],
+		[apPips(3), "Coût en PA"],
+		[targetGlyph({}), "Une case"], [targetGlyph({ area: "cross" }), "Zone croix"], [targetGlyph({ area: "ring" }), "Zone cercle"], [targetGlyph({ area: "line" }), "Zone ligne"],
+		[targetGlyph({ pattern: "line" }), "En ligne (bras)"], [targetGlyph({ pattern: "diag" }), "En diagonale (coins)"],
+		[`<span class="n10">2-5</span>`, "Portée"], [g("contact", C.text), "Au contact"], [g("self", C.gold), "Sur toi"],
+		[`<span style="display:inline-flex;gap:2px;white-space:nowrap" class="n10"><span style="color:${C.dim}">2-5</span><span style="color:${C.dim}">›</span><span style="color:${C.gold}">2-6</span></span>`, "Amélioration : avant › après"],
+		[g("lob", C.text), "Sans ligne de vue (exception)"], [g("inf", C.text), "À volonté"], [usesPips(2, 1), "Lancers restants (se vident)"],
 		[`<span class="tag n10" style="border-color:${C.teal};background:#173634">12</span>`, "Base"], [`<span style="display:inline-flex;align-items:center;gap:1px" class="n10">${g("arrow", C.text)}2</span>`, "Pousse"], [g("turn", C.gold), "Retourne"],
+		[`<span style="display:inline-flex;gap:2px">${g("dos", C.gold)}${g("coll", C.gold)}${g("burst", C.gold)}</span>`, "Figures formées (dos, collision, explosion)"],
 	];
 	const box = document.getElementById("legend");
 	const d = document.createElement("div");
@@ -457,7 +493,8 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 	d.innerHTML = items.map(([glyph, label]) => `<div style="display:flex;align-items:center;gap:8px"><span style="min-width:34px;display:flex;justify-content:center;zoom:2">${glyph}</span><span style="font:12px system-ui;color:${C.dim}">${label}</span></div>`).join("");
 	box.appendChild(d);
 	const plates = document.getElementById("plates");
-	for (const sp of Object.values(SPELLS)) {
+	const gallery = [...Object.values(SPELLS), { ...SPELLS.javelot, name: "Javelot +", up: { range: [2, 6] } }];
+	for (const sp of gallery) {
 		const w = document.createElement("div");
 		w.style.cssText = "width:164px;height:252px;position:relative";
 		w.innerHTML = `<div style="transform:scale(2);transform-origin:0 0;position:absolute;left:0;top:6px;font-family:ArenaPixel"><div class="card" style="left:0;top:0">${plate(sp)}</div></div>`;
@@ -473,12 +510,11 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 		el(s, "abs n10", `left:2px;top:2px;color:${C.dim}`, `${i + 1}`);
 		if (!id) { s.style.borderStyle = "dashed"; return; }
 		const sp = SPELLS[id];
-		const cool = id === "mortier";
-		el(s, "abs", `left:9px;top:5px;opacity:${cool ? 0.3 : 1}`, icon(sp.icon, 1.5));
-		el(s, "abs", "right:3px;bottom:3px", apPips(sp.cost));
+		const off = id === "mortier";
+		el(s, "abs", `left:9px;top:5px;opacity:${off ? 0.3 : 1}`, icon(sp.icon, 1.5));
+		el(s, "abs", `right:3px;bottom:3px;opacity:${off ? 0.4 : 1}`, apPips(sp.cost));
 		if (sp.uses === 0) el(s, "abs", "left:3px;bottom:2px", g("inf", C.dim));
-		if (sp.uses > 1) el(s, "abs n10", `left:3px;bottom:2px;color:${C.text}`, "×2");
-		if (cool) el(s, "abs n10", `left:14px;top:12px;display:flex;align-items:center;gap:1px;color:${C.text}`, g("glass", C.text) + "2");
+		if (sp.uses > 1) el(s, "abs", "left:4px;bottom:4px", usesPips(sp.uses, id === "javelot" ? 1 : sp.uses));
 		s.addEventListener("mouseenter", () => {
 			const p = el(st, "card", `left:${x - 20}px;top:-70px;z-index:5`);
 			p.innerHTML = plate(sp) + `<div class="n10" style="position:absolute;left:0;right:0;top:-13px;text-align:center;color:${C.text}">${sp.name.toUpperCase()}</div>`;
@@ -550,9 +586,12 @@ function hud() {
 	// bottom bar
 	const bb = el(stage, "slab", `left:4px;top:304px;width:632px;height:52px`);
 	el(bb, "abs", `left:6px;top:6px;width:36px;height:38px;background:${C.ink};border:1px solid ${C.line}`, `<img class="spr" src="${sprite("hero")}" style="left:2px;top:3px">`);
-	el(bb, "abs", `left:50px;top:8px;display:flex;align-items:center;gap:4px`, `${g("heart", C.red)}<span style="width:82px;height:5px;background:${C.red};display:block"></span><span class="n10 sh" style="margin-left:14px">60</span>`);
-	el(bb, "abs", `left:50px;top:21px;display:flex;align-items:center;gap:3px`, Array.from({ length: 6 }, () => g("gem", C.gold)).join("") + `<span class="n10 sh" style="margin-left:34px;color:${C.gold}">6</span>`);
-	el(bb, "abs", `left:50px;top:33px;display:flex;align-items:center;gap:3px`, Array.from({ length: 3 }, () => g("boot", C.blue)).join("") + `<span class="n10 sh" style="margin-left:70px;color:${C.blue}">3</span>`);
+	el(bb, "abs", `left:50px;top:8px;display:flex;align-items:center;gap:4px`, `${g("heart", C.red)}<span style="width:66px;height:5px;background:${C.red};display:block"></span>`);
+	L.hp = el(bb, "abs n10 sh", `right:${632 - 172}px;top:8px;color:${C.text}`, "60");
+	el(bb, "abs", `left:50px;top:21px;display:flex;align-items:center;gap:3px`, Array.from({ length: 6 }, () => g("gem", C.gold)).join(""));
+	L.ap = el(bb, "abs n10 sh", `right:${632 - 172}px;top:21px;color:${C.gold}`, "6");
+	el(bb, "abs", `left:50px;top:33px;display:flex;align-items:center;gap:3px`, Array.from({ length: 3 }, () => g("boot", C.blue)).join(""));
+	el(bb, "abs n10 sh", `right:${632 - 172}px;top:33px;color:${C.blue}`, "3");
 	L.slots = [];
 	for (let i = 0; i < 6; i++) {
 		const s = el(bb, "abs", `left:${182 + i * 46}px;top:5px;width:42px;height:42px;background:${C.panel2};border:1px solid ${C.line}`);
@@ -570,9 +609,9 @@ function drawSlot(i) {
 	const sp = SPELLS[id];
 	s.innerHTML += `<span class="abs" style="left:9px;top:5px">${icon(sp.icon, 1.5)}</span><span class="abs" style="right:3px;bottom:3px">${apPips(sp.cost)}</span>`;
 	if (sp.uses === 0) s.innerHTML += `<span class="abs" style="left:3px;bottom:2px">${g("inf", C.dim)}</span>`;
-	if (sp.uses > 1) s.innerHTML += `<span class="abs n10" style="left:3px;bottom:2px">×2</span>`;
+	if (sp.uses > 1) s.innerHTML += `<span class="abs" style="left:4px;bottom:4px">${usesPips(sp.uses)}</span>`;
 	s.dataset.arch = sp.zones.join(" ");
-	if (!s._bound) { s._bound = true; bindTip(s, () => { const sp2 = SPELLS[state.bar[i]]; return sp2 ? `<div style="position:relative;width:82px;height:122px;margin:6px 2px 2px" class="card">${plate(sp2)}</div><div class="name" style="margin-top:3px">${sp2.name.toUpperCase()}</div><div class="say">${sp2.text}</div>` : ""; }); }
+	if (!s._bound) { s._bound = true; bindTip(s, () => { const sp2 = SPELLS[state.bar[i]]; return sp2 ? `<div style="position:relative;width:82px;height:122px;margin:6px 2px 2px" class="card">${plate(sp2)}</div><div class="name" style="margin-top:3px">${sp2.name.toUpperCase()}</div><div class="say" style="color:${C.text}">${spellLine(sp2)}</div>` : ""; }); }
 }
 function drawRelics() {
 	L.relics.innerHTML = "";
@@ -662,11 +701,17 @@ function offerCard(parent, x, y, item, kind, i, extra = {}) {
 	c.innerHTML = kind === "relic" ? relicPlate(item) : plate(item, { grid: extra.grid });
 	el(c, "keychip", "left:3px;bottom:-14px", `${i + 1}`);
 	if (extra.price) el(c, "abs n10 sh", `right:2px;bottom:-14px;display:flex;align-items:center;gap:2px;color:${extra.price > state.gold ? C.red : C.gold}`, g("coin", C.gold) + extra.price);
-	c.addEventListener("mouseenter", () => { c.style.transform = "translateY(-3px)"; c.classList.add("hov"); glowArch(item.zones, true); if (kind === "spell") pulseSlot(true); });
-	c.addEventListener("mouseleave", () => { c.style.transform = ""; c.classList.remove("hov"); glowArch(item.zones, false); pulseSlot(false); });
+	c.addEventListener("mouseenter", () => { c.style.transform = "translateY(-3px)"; c.classList.add("hov"); glowArch(item.zones, true); if (kind === "spell") pulseSlot(true); statsPreview(item.stats); });
+	c.addEventListener("mouseleave", () => { c.style.transform = ""; c.classList.remove("hov"); glowArch(item.zones, false); pulseSlot(false); statsPreview(null); });
 	bindTip(c, kind === "relic" ? relicTip(item) : spellTip(item));
 	c._item = item; c._kind = kind;
 	return c;
+}
+/* Before > after on the hero's stats, in gold (loss in red), while an offer is hovered. */
+function statsPreview(st) {
+	const show = (node, base, d, col) => { node.innerHTML = d ? `<span style="color:${C.dim}">${base}›</span><span style="color:${d > 0 ? C.gold : C.red}">${base + d}</span>` : `${base}`; node.style.color = col; };
+	show(L.hp, 60, st && st.hp, C.text);
+	show(L.ap, 6, st && st.ap, C.gold);
 }
 function pulseSlot(on) {
 	const i = state.bar.indexOf(null);
@@ -722,7 +767,7 @@ async function sShop() {
 	if (L.area) L.area.remove();
 	const area = el(stage, "abs", `left:${BX}px;top:${BY}px;width:452px;height:270px`);
 	L.area = area;
-	const items = [[SPELLS.percee, "spell", 4], [RELICS.assassin, "relic", 10], [SPELLS.mortier, "spell", 4], [RELICS.meche, "relic", 6]];
+	const items = [[SPELLS.percee, "spell", 4], [RELICS.assassin, "relic", 10], [SPELLS.mortier, "spell", 4], [RELICS.fievre, "relic", 6]];
 	const cards = items.map(([it, kind, price], i) => offerCard(area, 8 + i * 90, 30, it, kind, i, { price }));
 	// pack and pact
 	const pack = el(area, "card offer", `left:368px;top:30px`, `<div style="position:absolute;left:24px;top:12px;width:30px;height:34px;background:#1d1922;border:1px solid ${C.line2}"></div><div style="position:absolute;left:20px;top:16px;width:30px;height:34px;background:#1d1922;border:1px solid ${C.line2};display:grid;place-items:center" class="n10">1/3</div><span class="chip" style="left:-4px;top:-5px;background:${ARCH.ombre.col}" data-arch="ombre">${g(ARCH.ombre.seal, "#1a1420")}</span>`);

@@ -113,42 +113,48 @@ A **round chip** means an archetype. It appears only on what makes the build (ca
 board. Enamel hues, away from the six meaning colours; a 7×7 seal inside so it reads in grey. No name on screen: it is
 in the hover. An item shows all its archetypes (up to two chips).
 
-| Archetype | Colour | Seal |
-|-----------|--------|------|
-| Choc | clay `#a8835a` | an arrow into a wall |
-| Ombre | indigo `#7b6cf2` | a crescent |
-| Rafale | chartreuse `#c3cf48` | a bolt |
-| Artificier | fire `#ec6b2d` | a burst |
-| Géomancien | moss `#59a85f` | a rune triangle |
-| Tireur | steel `#4f9cc9` | an arrow |
-| Sang | rose `#d64f7f` | a drop |
+The identities are the design's ([mechanics §5](mechanics.md)); no archetype takes its stat's colour.
+
+| Archetype | Feel | Colour | Seal |
+|-----------|------|--------|------|
+| Choc | stone, weight | stone `#9c8466` | a block |
+| Ombre | ink, night | ink indigo `#5d54c4` | a crescent |
+| Rafale | steel, wind | steel `#b7c1cc` | chevrons |
+| Artificier | flame, powder | flame `#ec6b2d` | a spark |
+| Géomancien | moss, growth | moss `#79a24a` | a rune |
+| Tireur | air, a pale horizon | pale sage `#cfe8c0` | a crosshair |
+| Sang | wine, flesh | wine `#a3365a` | a drop |
 
 **Kind is shape, not colour:** spell = square plate; relic = round medallion (gold rim if rare); upgrade = plate and a
 gold chevron; pact = red medallion; pack = stacked plates.
 
-**Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes, and pulses the slot
-it would fill.
+**Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes (`Run.Echo`),
+pulses the slot it would fill, and shows the hero's stats before › after (`Run.LoadoutWith`; a gain in gold, a loss
+in red).
 
 ### Spells, à la Dofus
 
-One **plate** everywhere: the bar's hover, a loot card, the shop, the replace prompt. Read in Dofus's order:
+The hierarchy is the design's ([spells §2](spells.md)). One **plate** everywhere: the bar's hover, a loot card, the
+shop, the replace prompt.
 
-1. **Cost and casts:** AP as gold pips; ∞ unlimited, ×N casts per turn; hourglass + N for a cooldown.
-2. **Reach:** corner brackets + "2-5" (the board's aim brackets); a gold dot for "on you"; an eye for line of sight,
-   an arc when it ignores it; a cross of arrows for "in line", an × for diagonals.
-3. **Pattern:** a mini-grid (the hero gold in the centre, castable cells lit) with the area in gold dither on one
-   example target; the area's glyph (cross, circle, line) in the corner.
-4. **Critical:** a star + chance, *if the design adopts it*.
-5. **Payoff last:** the Base in its teal box, then effects as icon + number (push, turn, teleport, bomb).
-
-The name and one sentence show only on hover. In the bar at rest: emblem, AP, casts left; a cooldown darkens the
-emblem and shows the hourglass and turns left.
+- **At a glance, no words:** AP as gold pips; one **targeting glyph**, the area's cells (one, cross, circle, line; gold
+  when an area) with the pattern as arms (in line) or corners (diagonal); the range as numbers "2-5", a glyph alone for
+  contact (two cells) or self (a gold dot), in gold when a range bonus applies (`SpellDef.RangeBoostable`); **exceptions only**: an arc when it needs no line of sight, ∞ when
+  unlimited, uses as pips that empty. A mini-grid shows the reach from the hero and the area on one example target.
+- **Then the payoff:** the Base in its teal box, effects as icon + number (push, turn, teleport, bomb), and the
+  **figures it forms** in gold (dos, collision, explosion), the board's own glyphs. No random critical and no cooldown
+  in P1: the figures are the "critical".
+- **On hover:** the name and the readable line, `3 PA · 2–5 · en vue · 2×/tour`; one sentence only where no code
+  exists (the bomb's fuse, Saignée's trade).
+- **An upgrade** shows the changed property before › after, in gold, and a gold chevron on the emblem.
+- **In the bar:** emblem, AP, uses left as pips; greyed when it cannot be cast.
 
 ### Relic effects as a code
 
 Trigger › result, in glyphs and value chips: `dos › [+2]` for Dague, `kill › [+1 AP]` for Curée,
 `range › [+3 Base]/range` for Tir tendu. Triggers: dos (gold back arc), collision, explosion, kill, cast, distance.
-Chips: +Base teal, +Mult and ×Mult gold, +AP gold gem, +MP blue boot. The full sentence stays in the hover. Each relic
+Chips: +Base teal, +Mult gold, +AP gold gem, +MP blue boot; **×Mult**, the rare multiplier where runs take off, is
+bigger and solid gold. "Per" reads `/` + what it counts: `/range` for Tir tendu, `/10 ♥` for Sang chaud. The full sentence stays in the hover. Each relic
 also needs its own emblem (art, to come).
 
 ### Between fights: fixed homes stay
@@ -172,30 +178,34 @@ Espace), cancel (×, Échap).
 
 ### The Fx kit's timings
 
-The kit (`game/scripts/Fx/`) plays these; every call emits a sound cue (name, tier, delay). A click finishes the
-running transition; nothing blocks input. About 1.5 s of transitions between two fights in all.
+*Agreed with the implementation and the sound (2026-12-20).* `game/scripts/View/Flow.cs` (implementation) knows when,
+owns the Tween (a click or key speeds it ×4, never blocks: cards are clickable while they arrive) and fires the sound
+cues; `Arena.Game.Fx.Kit` (visual) says how, adding its tweeners to that Tween and exposing its durations as constants
+so the cues land on them. About 1.5 s of transitions between two fights in all.
 
-| Fx | ms | Stagger | Curve | Cue |
-|----|----|---------|-------|-----|
-| standUp | 220 | 60 | out-back | `piece_up` |
-| lieDown | 140 | 30 | in | `piece_down` |
-| take | 280 | - | in-out | `take` |
-| stamp | 120 | - | out-back, strong | `stamp` |
-| reroll | 180 | 40 | in-out | `flip` |
-| coin | 260 | 50 | in-out | `coin` |
-| hover | 80 | - | out | `hover` |
-| burst | 320 | - | out | `victory` |
-| waveOut | 110 per row | 35 | in | `tiles_out` |
-| waveIn | 130 per row | 35 | out-back | `tiles_in` |
-| drop | 180 | 60 | in, then a 1-pixel bounce | `figure_drop` |
-| tooltip | 0 | - | - | - |
+| Kit call | What | ms | Stagger | Cue |
+|----------|------|----|---------|-----|
+| `Deal` | a plate or door stands up from a flat line at its foot, overshoots, lightens | 180, after a 60 lead | 50 | `deal` |
+| `Pick` | the taken plate is lifted (60), then carried on an arc to its home, tilting and shrinking | 60 + 200 | - | `take` |
+| `Leave` | the others are laid flat and darken | 150 | 30 | `leave` |
+| `PanelIn` / `PanelOut` | the run panel (Tab), the reward panel | 150 / 120 | - | `panel_in` / `panel_out` |
+| `Cover` / `Reveal` | dark tiles flip in a wave on the board's grid, from the door's side and the middle column out (`shaders/tiles.gdshader`) | 280 / 320 | - | `cover` / `reveal` |
+| `Drop` *(to come)* | at Reveal, figurines drop onto their bases, the hero last | 180 | 60 | - |
+| `Gain` *(to come)* | victory's tokens fly to the gold | 260 | 50 | - |
+| `Hover` *(to come)* | a plate rises 3 px | 80 | - | - |
+| `Stamp` | victory, defeat: lands big and bright, squashes, settles | 250 | - | - |
 
-### Escalation (to set with the design's significance scale)
+The deal's lead lets the cards of the screen before lie half flat before the new ones stand: one wave, no overlap.
+A record's visual lift starts 0.4 s after its stamp, with the music's.
 
-| Tier | When | Number | Hit-stop | Shake | Light |
-|------|------|--------|----------|-------|-------|
-| 0 · plain | an ordinary hit | 20, no glow | 40 ms | 0 | - |
-| 1 · clean | a figure (dos, collision) | 20 + the figure's stamp | 70 ms | 0.1 | a brief gold glint |
-| 2 · strong | Mult ≥ 3, or a kill | 30 | 110 ms | 0.25 | braziers up, embers |
-| 3 · flare | total ≥ half the enemies' remaining HP | 30, flames | 140 ms | 0.4 | white edges, bloom |
-| 4 · blast | a run record, or the board cleared in one turn | 30 × 1.5, foil | 180 ms | 0.6 | flash, shockwave, 0.3 s slow-down |
+### Escalation
+
+The tiers are the design's ([significance](significance.md)): **Quiet** shows nothing, and the juice rises with the
+tier, never with the number of hits.
+
+| Tier | Number | Hit-stop | Shake | Light |
+|------|--------|----------|-------|-------|
+| Quiet | 20, no glow | 40 ms | 0 | - |
+| Low | 20 + the figure's stamp | 70 ms | 0.1 | a brief gold glint |
+| High | 30, flames | 120 ms | 0.3 | braziers up, embers, bloom |
+| Peak | 30 × 1.5, foil | 180 ms | 0.6 | white edges, shockwave, 0.3 s slow-down |
