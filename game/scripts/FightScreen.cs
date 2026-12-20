@@ -1571,7 +1571,7 @@ public sealed partial class FightScreen : Node2D
 	}
 
 	/// <summary>A spell's one line of text, only where no icon says it (docs/design/spells.md §2).</summary>
-	static string[] SpellNote(SpellDef sp) => sp.Effect is SpellEffect.PlaceBomb or SpellEffect.Bleed ? [sp.Text] : [];
+	static string[] SpellNote(SpellDef sp) => sp.Effect is SpellEffect.PlaceBomb or SpellEffect.Bleed or SpellEffect.Swap ? [sp.Text] : [];
 
 	/// <summary>The spell whose sheet the pointer asks for: a bar slot, or a spell or an upgrade on offer.</summary>
 	internal (SpellDef Spell, SpellDef? Was, int RangeBonus)? HoverSpell
