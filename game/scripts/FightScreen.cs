@@ -257,6 +257,13 @@ public sealed partial class FightScreen : Node2D
 		Flow.Reveal(overlay.Wipe);
 	}
 
+	/// <summary>The run's screen leaves (back to the menu, a run abandoned): what it still had to say is dropped.</summary>
+	public override void _ExitTree()
+	{
+		if (IsInstanceValid(audio) && audio != GetNodeOrNull<Audio>("Audio"))
+			audio.Silence();
+	}
+
 	// ---- The run and its fights ----
 
 	void NewRun(int at)
