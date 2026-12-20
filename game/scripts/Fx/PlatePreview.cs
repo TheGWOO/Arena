@@ -26,6 +26,11 @@ public partial class PlatePreview : Node2D
 			foreach (var setup in all.Skip(page * 14).Take(14))
 				setup(Place(new RelicPlate(), i++));
 		}
+		else if (args.Contains("--doors"))
+		{
+			foreach (var t in content.Tableaux.Take(14))
+				Place(new DoorPlate(), i++).Setup(t, content);
+		}
 		else
 		{
 			foreach (var s in content.Spells.Values)
