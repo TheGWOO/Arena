@@ -22,6 +22,7 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [vision.md](vision.md) | What the game is, what the owner decided, what is only proposed, non-goals. |
 | [design/](design/) | One doc per game system, from [the template](design/_template.md). |
 | [design/arena-round.md](design/arena-round.md) | A round: board, turn, AP, spells, scoring, phases, the run's loop. |
+| [design/art-direction.md](design/art-direction.md) | Proposal: art direction, sound and game feel, with a playable [mock-up](art/mockup.html). |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
 | [glossary.md](glossary.md) | The project's vocabulary. |
