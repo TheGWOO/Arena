@@ -12,19 +12,30 @@ replaced at the end of the turn) do not satisfy. Look much more to Dofus's dream
 after fight, each with a real end, which is more satisfying to finish, with a puzzle side and boss fights; chained like
 Balatro's blinds (the dreams have no roguelike layer). The owner asks to explore this direction; nothing is decided yet.
 
-Claude's proposal, under discussion:
+The owner's follow-up: no imposed turn limit by default, which feels close to wave combat. A fight is won by defeating
+every enemy and lost when the enemies kill the hero, as in Dofus. A turn limit stays as pressure for specific boss
+fights only.
 
-- **Victory:** all the fight's enemies defeated before the last turn ends (3 turns, kept short); no replacement. A boss
-  fight is won by defeating the boss.
-- **The threshold becomes HP:** the enemies' total HP plays the threshold's role and grows from fight to fight, as
-  blinds do. Base × Mult stays the heart of every hit; a big combo means a faster kill. Unused turns pay gold.
+Claude's proposal, reworked along those lines, under discussion:
+
+- **Victory:** every enemy of the fight defeated; no replacement. **Defeat:** the hero's death (hearts at 0), which
+  ends the run. **No turn limit** by default; « win within N turns » becomes one boss or fight rule among others.
+- **Base × Mult becomes the damage:** the breakdown pops on every hit as now, but the visible goal is the enemies' HP,
+  not a score. The enemies' HP and numbers grow from fight to fight, as blinds do. Overkill shows, but nothing more.
+- **What keeps fights short, instead of a turn limit:** 2 to 4 enemies; HP tuned so that a good turn defeats about one
+  enemy (a fight of 3 to 5 turns, 1 to 2 minutes); every fight holds at least one enemy that hits; enemies advance and
+  their attacks grow each turn (a soft clock); hearts carry over between fights, so a dawdled fight costs the next
+  ones; gold paid by turns used (fewer turns, more gold) as Balatro pays unused hands. The bot measures the turns to
+  clear a fight instead of a score median.
 - **Puzzle:** authored compositions (which enemies, how many) with a seeded layout; enemies with one readable quirk
-  each (a shield in front, explodes when pushed into a wall, protects its neighbour...).
+  each (a shield in front, explodes when pushed into a wall, protects its neighbour...). The dummy stays as a
+  harmless puzzle piece next to threats.
 - **Chaining:** fight, short tally, shop, next fight; stages of two fights and a boss, as already drafted.
 - **Later:** Dofus-style challenges (« défis ») per fight for bonus gold (only hits from behind, no movement, a given
-  enemy first); choosing the next fight among two or three, like the dreams' rooms.
-- **The guardrail's risk:** Dofus fights are long. Keep fights to 2 to 4 enemies, a turn limit, and enemy turns as a
-  beat, never a battle of attrition.
+  enemy first, within N turns); choosing the next fight among two or three, like the dreams' rooms.
+- **The guardrail's risk:** without a turn limit, a fight's length rests on the enemies; the danger is attrition and
+  kiting (staying away until the hand is perfect). The soft clock and the hearts are the answer to test in play.
+- It changes a decided pillar (« a round is a score attack ») and answers the round's open questions 3 and 4.
 
 ## Relics from the concept (2026-12-20)
 
