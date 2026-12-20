@@ -369,7 +369,7 @@ sealed partial class Overlay : Control
 		if (run.Relics.Count > 0)
 			stats.AddChild(new Control { CustomMinimumSize = new Vector2(6, 0) });
 		for (var i = 0; i < run.Relics.Count; i++)
-			Icon("gem", Ui.ZoneColour(run.Relics[i].Zones.FirstOrDefault() ?? ""), $"relic{i}");
+			Icon(Ui.RelicIcon(run.Relics[i]), Ui.ZoneColour(run.Relics[i].Zones.FirstOrDefault() ?? ""), $"relic{i}");
 
 		void Stat(string text, Color colour, string tip)
 		{
@@ -378,9 +378,9 @@ sealed partial class Overlay : Control
 			stats.AddChild(label);
 		}
 
-		void Icon(string name, Color colour, string tip)
+		void Icon(Texture2D texture, Color colour, string tip)
 		{
-			var icon = new TextureRect { Texture = Ui.Icon(name), Modulate = colour, StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Pass };
+			var icon = new TextureRect { Texture = texture, Modulate = colour, StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Pass };
 			icon.SetMeta("tip", tip);
 			stats.AddChild(icon);
 		}

@@ -14,10 +14,12 @@ static class FightBot
 	public sealed record Result(FightStatus Status, int Turns, int HpLost, long BestCast);
 
 	/// <summary>A plan for the turn: the fight after it, the steps to replay on the real fight, and the script.</summary>
-	sealed record Plan(Fight Fight, List<Action<Fight>> Steps, List<string> Script, double Value);
+	sealed record Plan(Fight Fight, List<Func<Fight, IReadOnlyList<FightEvent>>> Steps, List<string> Script, double Value);
 
 	/// <param name="script">Receives the bot's play as steps of the game's <c>--play</c> option, to watch it on screen.</param>
-	public static Result Play(Fight fight, int maxTurns = 15, List<string>? script = null, int width = 14, int depth = 5)
+	/// <param name="log">Receives every event of the real fight, for statistics.</param>
+	public static Result Play(Fight fight, int maxTurns = 15, List<string>? script = null, int width = 14, int depth = 5,
+		List<FightEvent>? log = null)
 	{
 		var startHp = fight.Hp;
 		while (fight.Status == FightStatus.Playing && fight.Turn <= maxTurns)
@@ -25,7 +27,10 @@ static class FightBot
 			var plan = BestTurn(fight, width, depth);
 			script?.AddRange(plan.Script);
 			foreach (var step in plan.Steps)
-				step(fight);
+			{
+				var events = step(fight);
+				log?.AddRange(events);
+			}
 		}
 		return new Result(fight.Status, fight.Turn, startHp - fight.Hp, fight.BestTurn);
 	}
@@ -68,7 +73,7 @@ static class FightBot
 		}
 		var after = f.Clone();
 		var script = new List<string>(p.Script);
-		var steps = new List<Action<Fight>>(p.Steps);
+		var steps = new List<Func<Fight, IReadOnlyList<FightEvent>>>(p.Steps);
 		if (best is { } c)
 		{
 			after.Move(c);
@@ -98,7 +103,7 @@ static class FightBot
 					if (!events.Any(e => e is Hit or UnitMoved or UnitTurned or Placed or HeroMoved or Gained))
 						continue;
 					var script = new List<string>(p.Script);
-					var steps = new List<Action<Fight>>(p.Steps);
+					var steps = new List<Func<Fight, IReadOnlyList<FightEvent>>>(p.Steps);
 					if (move is { } c)
 					{
 						script.Add($"cell:{c.X},{c.Y};idle");

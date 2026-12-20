@@ -9,7 +9,8 @@ namespace Arena.Game;
 /// "--"): <c>--smoke</c> boots, validates all content and quits (non-zero on any problem; used by
 /// <c>tools/check.ps1</c>); <c>--tableau N</c> starts the run on that fight (from 1); <c>--seed N</c> fixes the run's
 /// seed (the offers); <c>--kit bombe,runes</c> gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c>
-/// runs scripted input through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--trace</c>
+/// runs scripted input through the real input path (steps listed on <see cref="FightScreen.RunScript"/>);
+/// <c>--screen loot|shop|doors</c> plays the first fight out and goes to that screen (before any <c>--play</c>); <c>--trace</c>
 /// prints the fight's state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly
 /// after start) and quits. F11 toggles full screen.
 /// </summary>
@@ -40,7 +41,23 @@ public partial class Main : Node
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
 		screen.Setup(content, tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? []);
 		AddChild(screen);
-		_ = Run(screen, Arg(args, "--play"), Arg(args, "--shot"));
+		var play = string.Join(";", new[] { ScreenScript(Arg(args, "--screen")), Arg(args, "--play") }.Where(s => !string.IsNullOrEmpty(s)));
+		_ = Run(screen, play == "" ? null : play, Arg(args, "--shot"));
+	}
+
+	/// <summary>The steps that reach a screen after the run's first fight: <c>loot</c>, <c>shop</c> or <c>doors</c>.</summary>
+	static string? ScreenScript(string? name)
+	{
+		const string loot = "auto;wait:0.8;keyname:Space;wait:0.6";
+		const string shop = loot + ";keyname:Space;wait:0.6";
+		return name switch
+		{
+			null => null,
+			"loot" => loot,
+			"shop" => shop,
+			"doors" => shop + ";keyname:Space;wait:0.6",
+			_ => throw new ArgumentException($"--screen: unknown screen '{name}' (loot, shop, doors)"),
+		};
 	}
 
 	async Task Run(FightScreen screen, string? script, string? shot)

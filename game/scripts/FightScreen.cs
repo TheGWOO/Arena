@@ -743,8 +743,6 @@ public sealed partial class FightScreen : Node2D
 		if (room == Room.Shop && sound.Room != Room.Shop)
 			audio.Cue("shop");
 		sound.Room = room;
-		// No score threshold in P1: a total is weighed against the enemies' HP to clear.
-		sound.Goal = Fight.Units.Where(u => !u.IsObject).Sum(u => (long)u.MaxHp);
 	}
 
 	/// <summary>
@@ -1040,7 +1038,7 @@ public sealed partial class FightScreen : Node2D
 			}
 		}
 		await Clock.Wait(150);
-		audio.Stamp(Meter.Cast);
+		audio.Stamp((int)Fight.TierOfTurn(Meter.Cast));
 		Fx.Shake(0.25f);
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
 		await Clock.Wait(250);
@@ -1162,7 +1160,7 @@ public sealed partial class FightScreen : Node2D
 		Fx.Shake(tier switch { 1 => 0.05f, 2 => 0.15f, 3 => 0.3f, _ => 0.5f } * (inCast ? 1 : 0.7f));
 		if (tier == 4)
 			Fx.Flash(Ui.White, 140, Clock.Real);
-		audio.Hit(hit.Damage, hit.HpLeft <= 0, u.Kind);
+		audio.Hit((int)Fight.TierOf(hit), hit.HpLeft <= 0, u.Kind);
 
 		var p = Pos(u);
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
@@ -1197,7 +1195,7 @@ public sealed partial class FightScreen : Node2D
 		var shown = Meter.Shown;
 		Clock.Animate(t => Meter.Shown = shown + (Meter.Cast - shown) * t, 0, 1, 240);
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
-		audio.Chain(ladder, hit.Total, hit.Figures.Count > 0);
+		audio.Chain(ladder, (int)Fight.TierOf(hit), hit.Figures.Count > 0);
 	}
 
 	/// <summary>A Mult raised and not stamped yet: it stamps "×N" on the next hit's target.</summary>
@@ -1242,12 +1240,13 @@ public sealed partial class FightScreen : Node2D
 		Meter.Shown = ended.Total;
 		Meter.Fc = Clock.Now;
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
-		var record = ended.Total > recordBefore;
-		audio.Stamp(ended.Total, record);
+		var record = Significance.IsRecord(Fight.Rules, ended.Total, recordBefore);
+		audio.Stamp((int)Fight.TierOfTurn(ended.Total), record);
 		Fx.Shake(0.3f);
+		if (ended.Total > recordBefore)
+			recordBefore = ended.Total;
 		if (record)
 		{
-			recordBefore = ended.Total;
 			Meter.Label = "Record !";
 			Fx.Flash(Ui.Gold, 200, Clock.Real);
 		}

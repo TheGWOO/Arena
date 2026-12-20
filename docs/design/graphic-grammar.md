@@ -122,7 +122,7 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 | Rafale | steel, wind | steel `#b7c1cc` | chevrons |
 | Artificier | flame, powder | flame `#ec6b2d` | a spark |
 | Géomancien | moss, growth | moss `#79a24a` | a rune |
-| Tireur | air, dawn | dawn `#e6d27a` | a crosshair |
+| Tireur | air, a pale horizon | pale sage `#cfe8c0` | a crosshair |
 | Sang | wine, flesh | wine `#a3365a` | a drop |
 
 **Kind is shape, not colour:** spell = square plate; relic = round medallion (gold rim if rare); upgrade = plate and a

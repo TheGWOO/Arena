@@ -15,10 +15,14 @@ namespace Arena.Game.Fx;
 /// </summary>
 public static class Kit
 {
-	/// <summary>Durations in seconds, so the flow can time its cues on them.</summary>
-	public const double DealTime = 0.18, DealStagger = 0.05, DealLead = 0.06, PickPunch = 0.06, PickTime = 0.2,
-		LeaveTime = 0.15, LeaveStagger = 0.03, PanelInTime = 0.15, PanelOutTime = 0.12, StampTime = 0.25,
-		CoverTime = 0.28, RevealTime = 0.32;
+	/// <summary>Durations in milliseconds, so the flow can time its cues on them.</summary>
+	public const int DealMs = 180, DealStaggerMs = 50, DealLeadMs = 60, PickPunchMs = 60, PickMs = 200, LeaveMs = 150,
+		LeaveStaggerMs = 30, PanelInMs = 150, PanelOutMs = 120, StampMs = 250, CoverMs = 280, RevealMs = 320;
+
+	const double DealTime = DealMs / 1000.0, DealStagger = DealStaggerMs / 1000.0, DealLead = DealLeadMs / 1000.0,
+		PickPunch = PickPunchMs / 1000.0, PickTime = PickMs / 1000.0, LeaveTime = LeaveMs / 1000.0,
+		LeaveStagger = LeaveStaggerMs / 1000.0, PanelInTime = PanelInMs / 1000.0, PanelOutTime = PanelOutMs / 1000.0,
+		StampTime = StampMs / 1000.0, CoverTime = CoverMs / 1000.0, RevealTime = RevealMs / 1000.0;
 
 	/// <summary>
 	/// When card <paramref name="i"/> of a deal starts. The first waits <see cref="DealLead"/>, so cards leaving a
@@ -115,9 +119,9 @@ public static class Kit
 	}
 
 	/// <summary>The wipe (full screen, over everything) covers the old fight: dark tiles flip in, row after row from the top.</summary>
-	public static void Cover(Tween t, ColorRect wipe)
+	public static void Cover(Tween t, ColorRect wipe, Rect2 board)
 	{
-		var tiles = Tiles(wipe);
+		var tiles = Tiles(wipe, board);
 		wipe.Color = Colors.White;
 		wipe.Modulate = Colors.White;
 		tiles.SetShaderParameter("reveal", 0f);
@@ -126,9 +130,9 @@ public static class Kit
 	}
 
 	/// <summary>The wipe uncovers the next fight: the tiles flip away in the same order. The caller hides it after.</summary>
-	public static void Reveal(Tween t, ColorRect wipe)
+	public static void Reveal(Tween t, ColorRect wipe, Rect2 board)
 	{
-		var tiles = Tiles(wipe);
+		var tiles = Tiles(wipe, board);
 		wipe.Color = Colors.White;
 		wipe.Modulate = Colors.White;
 		tiles.SetShaderParameter("reveal", 1f);
@@ -136,15 +140,17 @@ public static class Kit
 		t.TweenMethod(Callable.From((float k) => tiles.SetShaderParameter("progress", k)), 0f, 1f, RevealTime);
 	}
 
-	static ShaderMaterial Tiles(ColorRect wipe)
+	/// <summary>The wipe's tile shader, laid on the board's grid (<paramref name="board"/>: the 7×7 board, canvas pixels).</summary>
+	static ShaderMaterial Tiles(ColorRect wipe, Rect2 board)
 	{
-		if (wipe.Material is ShaderMaterial m)
-			return m;
-		m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/tiles.gdshader") };
+		if (wipe.Material is not ShaderMaterial m)
+		{
+			m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/tiles.gdshader") };
+			wipe.Material = m;
+		}
 		m.SetShaderParameter("size", wipe.Size);
-		m.SetShaderParameter("origin", new Vector2(View.Ui.BX, View.Ui.BY));
-		m.SetShaderParameter("cell", (float)View.Ui.C);
-		wipe.Material = m;
+		m.SetShaderParameter("origin", board.Position);
+		m.SetShaderParameter("cell", board.Size.X / 7);
 		return m;
 	}
 

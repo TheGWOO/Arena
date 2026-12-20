@@ -230,7 +230,7 @@ const ARCH = {
 	rafale:     { name: "Rafale",     col: "#b7c1cc", seal: "s_rafale", loop: "Acier, vent : des chevrons" },
 	artificier: { name: "Artificier", col: "#ec6b2d", seal: "s_arti",   loop: "Flamme, poudre : une étincelle" },
 	geomancien: { name: "Géomancien", col: "#79a24a", seal: "s_geo",    loop: "Mousse, croissance : une rune" },
-	tireur:     { name: "Tireur",     col: "#e6d27a", seal: "s_tireur", loop: "Air, aube : un viseur" },
+	tireur:     { name: "Tireur",     col: "#cfe8c0", seal: "s_tireur", loop: "Air, horizon pâle : un viseur" },
 	sang:       { name: "Sang",       col: "#a3365a", seal: "s_sang",   loop: "Vin, chair (pas le rouge danger) : une goutte" },
 };
 const chipHtml = (a, size = 12) => `<span class="chip" style="position:relative;display:inline-grid;width:${size}px;height:${size}px;border-radius:${size / 2}px;background:${ARCH[a].col}">${g(ARCH[a].seal, "#1a1420", 1)}</span>`;
