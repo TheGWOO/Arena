@@ -810,11 +810,11 @@ sealed class SoundEngine
 				lampFrom = Now + 0.15;
 				break;
 			case "arrive":
-				// The next arena slides in from the right (350 ms, easing out, 2 px past and back): the scrape falling,
-				// a settle as it lands at 310 ms, and the smoke's vortex.
-				Noise(sfx, ft: "lowpass", f: 1200, f2: 250, a: 0.02, d: 0.3, v: 0.14);
-				Knock("colosse", 0.12, 0.31, 0.4);
-				Knock("rock", 0.05, 0.35);
+				// The next arena lands (called at the kit's ArriveLandMs, 310 ms into its slide): a settle and its small
+				// rebound (2 px past and back), the scrape's tail dying out, and the smoke's vortex.
+				Knock("colosse", 0.12, 0, 0.4);
+				Knock("rock", 0.05, 0.04);
+				Noise(sfx, ft: "lowpass", f: 700, f2: 250, a: 0.005, d: 0.18, v: 0.1);
 				Whirl(0.22, 0.8, 0.04);
 				break;
 			case "spin":
