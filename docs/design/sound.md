@@ -67,8 +67,10 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
 - **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,
   a door, a shop card, by rank: a swish and the next chord tone on the music box, so a row plays an arpeggio),
-  `take`, `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `select` (pitch by
-  slot) / `deselect`, `door`, `shop` (a door bell). Ready if the design wants them: `crit`, `warn` (danger).
+  `take`, `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `flip` (a reroll),
+  `figure_drop`, `select` (pitch by
+  slot) / `deselect`, `door`, `shop` (a door bell). The visual kit's names `piece_up`, `piece_down`, `tiles_out`,
+  `tiles_in` play `deal`, `leave`, `cover`, `reveal`. Ready if the design wants them: `crit`, `warn` (danger).
 
 ## Data
 

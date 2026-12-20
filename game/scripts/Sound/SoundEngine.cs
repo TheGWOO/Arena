@@ -543,6 +543,7 @@ sealed class SoundEngine
 			return;
 		switch (name)
 		{
+			case "piece_up":
 			case "deal":
 				// A card (a door, a shop card) flicked onto the table: a papery swish and a light tap, a little higher
 				// each rank, and the next tone of the chord on the music box, so a row of cards plays a soft arpeggio.
@@ -557,6 +558,7 @@ sealed class SoundEngine
 				Lute(sfx, LadderF(0), sfx.Now + 0.02, 0.2, false);
 				Lute(sfx, LadderF(2), sfx.Now + 0.045, 0.15, false);
 				break;
+			case "piece_down":
 			case "leave":
 				// What was not taken slides away, once for all.
 				Noise(sfx, ft: "lowpass", f: 2400, f2: 600, a: 0.01, d: 0.14, v: 0.07);
@@ -569,11 +571,13 @@ sealed class SoundEngine
 			case "panel_out":
 				Noise(sfx, f: 2000, f2: 600, q: 0.9, a: 0.02, d: 0.1, v: 0.055);
 				break;
+			case "tiles_out":
 			case "cover":
 				// Leaving a tableau: a curtain drawn across; the music dips under it.
 				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.15, d: 0.1, v: 0.12);
 				curtainAt = Now;
 				break;
+			case "tiles_in":
 			case "reveal":
 				// The next tableau opens: the curtain swept back and a low strum of the chord.
 				Noise(sfx, ft: "lowpass", f: 3000, f2: 400, a: 0.01, d: 0.25, v: 0.08);
@@ -587,6 +591,15 @@ sealed class SoundEngine
 				break;
 			case "deselect":
 				Tone(sfx, type: "triangle", f: 700, f2: 480, d: 0.06, v: 0.06);
+				break;
+			case "flip":
+				// A card turned over (a reroll): a quick double flick, lower than a deal.
+				Noise(sfx, f: 1400 * Rnd(0.9, 1.1), f2: 2600, q: 1.4, a: 0.004, d: 0.035, v: 0.06);
+				Noise(sfx, 0.045, f: 2600, f2: 1500, q: 1.4, a: 0.003, d: 0.03, v: 0.045);
+				break;
+			case "figure_drop":
+				// A figurine set on the board as a tableau opens: its wooden knock, a little apart each time.
+				Knock("hero", 0.1 * Rnd(0.85, 1.1), 0, 0.2);
 				break;
 			case "door":
 				// A door taken: a heavy wooden knock and the latch.
