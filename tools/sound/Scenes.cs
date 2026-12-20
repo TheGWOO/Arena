@@ -215,6 +215,62 @@ static class Scenes
 				s.Play(drop + 0.06 * 2 + 0.18 + 0.08, "figure_drop", 1);
 			}
 		}),
+		new("13-flow.wav", 75, s =>
+		{
+			// The whole flow: splash, the title's mood, menu and settings, a run starting (the band comes in on part
+			// A), a won fight, the exit to a choice (part B on the lute), the shop, the doors, a pause, the next fight.
+			s.Set(0, c => c.Room = Room.Title);
+			s.Play(0.2, "splash");
+			s.Play(6, "hover");
+			s.Play(6.6, "hover");
+			s.Play(7, "click");
+			for (var i = 0; i < 6; i++)
+				s.Play(8 + 0.09 * i, "slider", 10 - i);
+			s.Play(8.8, "test");
+			s.Play(10, "toggle", 0);
+			s.Play(11, "back");
+			s.Play(14, "click");
+			s.Play(14.05, "start");
+			s.Set(14.1, c => c.Room = Room.Fight);
+			var t = s.Cast(19, 4, [1, 2], turn: 2, who: "brute", kill: true);
+			s.Play(t, "spin");
+			s.Play(t + 0.12, "victory");
+			for (var i = 0; i < 4; i++)
+				s.Play(t + 0.82 + 0.05 * i, "gain", i);
+			s.Play(t + 1.28, "gold");
+			s.Play(t + 1.0, "cover", 7);
+			s.Set(t + 1.5, c => c.Room = Room.Choice);
+			s.Play(t + 1.5, "panel_in");
+			for (var i = 0; i < 3; i++)
+				s.Play(t + 1.6 + 0.05 * i, "deal", i);
+			s.Play(t + 9, "take");
+			s.Set(t + 9.5, c => c.Room = Room.Shop);
+			s.Play(t + 9.5, "shop");
+			s.Play(t + 15, "coin");
+			s.Set(t + 18, c => c.Room = Room.Pause);
+			s.Play(t + 18, "pause_in");
+			s.Play(t + 22, "pause_out");
+			s.Set(t + 22, c => c.Room = Room.Shop);
+			s.Set(t + 24, c => c.Room = Room.Doors);
+			s.Play(t + 29, "door");
+			s.Set(t + 29.3, c => c.Room = Room.Fight);
+			s.Play(t + 29.3, "reveal", 7);
+		}, SkipIntro: false),
+		new("14-volumes.wav", 16, s =>
+		{
+			// Volumes: the music down to a quarter and back, the effects' test at three levels, the master down.
+			for (var k = 0; k < 3; k++)
+			{
+				var v = 1 - 0.4 * k;
+				s.At(1 + k * 1.2, e => e.EffectsVolume = v);
+				s.Play(1.05 + k * 1.2, "test");
+			}
+			s.At(5, e => e.MusicVolume = 0.5);
+			s.At(7, e => e.MusicVolume = 0.25);
+			s.At(9, e => e.MusicVolume = 1);
+			s.At(11, e => e.MasterVolume = 0.5);
+			s.At(13, e => e.MasterVolume = 1);
+		}),
 	];
 
 	public static void Render(Scene scene, string path)

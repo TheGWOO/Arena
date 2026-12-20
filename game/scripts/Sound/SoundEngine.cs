@@ -81,6 +81,23 @@ sealed class SoundEngine
 
 	public bool MusicOn { get; set; } = true;
 
+	/// <summary>The player's volumes, 0 to 1 as a slider reads them (heard on a curve: half is about −12 dB).</summary>
+	public double MasterVolume { get; set; } = 1;
+
+	public double MusicVolume { get; set; } = 1;
+
+	public double EffectsVolume { get; set; } = 1;
+
+	readonly Glide masterVol = new(1), musicVol = new(1), effectsVol = new(1);
+
+	/// <summary>Until when the music stays silent (the splash's signature plays alone, then the theme fades in).</summary>
+	double hushUntil = -1;
+
+	/// <summary>The room the sequencer last played in: a change of room can turn the theme to another section.</summary>
+	Room sectionRoom = Room.Fight;
+
+	static double Curve(double v) => Math.Clamp(v, 0, 1) * Math.Clamp(v, 0, 1);
+
 	/// <summary>Silences effects while a resolution is skipped.</summary>
 	public bool Quiet { get; set; }
 
@@ -128,7 +145,9 @@ sealed class SoundEngine
 		var w = wow.Step(target.Wow, dt, 0.6);
 		var rm = room.Step(target.Room, dt, 0.5);
 		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - stamp) * (1 - 0.4 * curtain) * (1 + 0.1 * lift) * Math.Max(0.6, side)
-			* level.Step(MusicOn ? 1 : 0, dt, 0.8);
+			* level.Step(MusicOn && t >= hushUntil ? 1 : 0, dt, 0.8) * musicVol.Step(Curve(MusicVolume), dt, 0.05);
+		var fxVol = effectsVol.Step(Curve(EffectsVolume), dt, 0.05);
+		var mainVol = masterVol.Step(Curve(MasterVolume), dt, 0.05);
 		// The tape never sags under an effect: a bent music under in-tune notes sounds out of tune. Only a defeat stops it.
 		var speed = 1.0;
 		if (tapeStopAt >= 0)
@@ -160,7 +179,9 @@ sealed class SoundEngine
 			var (tl, tr) = tonesRoom.Next(tonesL[i], tonesR[i], 0.78, 0.55);
 			var sl = (sfxL[i] + el * 0.2 + tonesL[i] + tl * 0.6) * SfxLevel;
 			var sr = (sfxR[i] + er * 0.2 + tonesR[i] + tr * 0.6) * SfxLevel;
-			(left[i], right[i]) = limiter.Next(ml + sl, mr + sr);
+			var (ol, or) = limiter.Next(ml + sl * fxVol, mr + sr * fxVol);
+			left[i] = (float)(ol * mainVol);
+			right[i] = (float)(or * mainVol);
 		}
 	}
 
@@ -684,6 +705,47 @@ sealed class SoundEngine
 			case "deselect":
 				Tone(sfx, type: "triangle", f: 700, f2: 480, d: 0.06, v: 0.06);
 				break;
+			case "splash":
+				Splash();
+				break;
+			case "click":
+				// A menu button pressed: a small wooden key and a soft mallet on the chord's root.
+				Knock("hero", 0.1, 0, 0.5);
+				Mallet(LadderF(3), 0.06, 0.005);
+				break;
+			case "back":
+				// Back or close: the same key, a step lower.
+				Knock("hero", 0.08, 0, 0.3);
+				Mallet(LadderF(1), 0.05, 0.005);
+				break;
+			case "toggle":
+				// A switch: up (n = 1) or down (0).
+				Knock("bomb", 0.06, 0, 0.3);
+				Mallet(LadderF(n > 0 ? 4 : 2), 0.05, 0.01);
+				break;
+			case "slider":
+				// A slider's step, n = 0 to 10: a tick whose pitch follows the value.
+				Mallet(St(D4, 12 * Math.Clamp(n, 0, 10) / 10.0), 0.05);
+				break;
+			case "test":
+				// The effects' volume heard: a hit's knock and a note, as in a fight.
+				Knock("brute", 0.25, 0, 0.3);
+				Mallet(LadderF(4), 0.09, 0.02);
+				break;
+			case "start":
+				// From the menu into a run: a figurine set down and a strum; the band comes in on the next bar.
+				Knock("hero", 0.18, 0, 0.8);
+				Strum(5, 0.03, 0.18, 0.04);
+				break;
+			case "pause_in":
+				// The game held: a felt tap and the music goes behind a wall.
+				Knock("dummy", 0.12);
+				Tone(sfx, type: "triangle", f: 300, f2: 220, d: 0.08, v: 0.05);
+				break;
+			case "pause_out":
+				Knock("dummy", 0.12);
+				Tone(sfx, type: "triangle", f: 220, f2: 300, d: 0.08, v: 0.05);
+				break;
 			case "flip":
 				// A card turned over (a reroll): a quick double flick, lower than a deal.
 				Noise(sfx, f: 1400 * Rnd(0.9, 1.1), f2: 2600, q: 1.4, a: 0.004, d: 0.035, v: 0.06);
@@ -776,6 +838,23 @@ sealed class SoundEngine
 			Noise(sfx, at, f: f, f2: f * 1.8, q: 2.5, a: rise / 3, d: 0.12, v: v * (0.6 + 0.1 * i));
 		}
 		Noise(sfx, rise, f: 2000, f2: 400, q: 1.2, a: 0.02, d: calm, v: v * 0.7);
+	}
+
+	/// <summary>
+	/// The splash's signature (about 1.2 s): a figurine set on the table, then the theme's first three notes (A, D, E)
+	/// on soft bells over a rolled Dm9, while the music holds its breath; the theme fades in behind as it ends.
+	/// </summary>
+	void Splash()
+	{
+		hushUntil = Now + 1.1;
+		level.Snap(0);
+		Knock("hero", 0.2, 0, 0.6);
+		Knock("hero", 0.06, 0.06);
+		(int[] Voicing, int Root) dm9 = ([3, 7, 10, 14], 0);
+		Strum(6, 0.18, 0.15, 0.06, dm9);
+		int[] motif = [7, 12, 14];
+		for (var i = 0; i < motif.Length; i++)
+			Glock(St(D4 * 2, motif[i]), i == 2 ? 0.06 : 0.05, 0.22 + i * Eighth, i == 2 ? 0.6 : 0.45);
 	}
 
 	/// <summary>
@@ -906,6 +985,37 @@ sealed class SoundEngine
 		return k < 0 ? (o - 1) * 12 + Dorian[k + 7] : o * 12 + Dorian[k];
 	}
 
+	/// <summary>
+	/// On a bar line, a change of room turns the theme (team decision, 2026-12-21): leaving the fight for a choice or
+	/// the shop starts part B (lower, calmer, in twos: the exit is heard at once); coming back to a fight, or starting
+	/// a run from the title, starts part A with the band. Other changes keep the theme's place.
+	/// </summary>
+	int Turn(int at)
+	{
+		var room = Context.Heard;
+		if (room == sectionRoom || room == Room.Pause || sectionRoom == Room.Pause)
+		{
+			if (room != Room.Pause)
+				sectionRoom = room;
+			return at;
+		}
+		var was = sectionRoom;
+		sectionRoom = room;
+		var bar = Math.Max(at / 6, 8);
+		int Next(int first)
+		{
+			var b = first;
+			while (b < bar)
+				b += 32;
+			return b * 6;
+		}
+		if (room is Room.Choice or Room.Shop && was is Room.Fight)
+			return Next(16);
+		if (room == Room.Fight && was != Room.Fight)
+			return Next(8);
+		return at;
+	}
+
 	void Sequence(double now, double length)
 	{
 		if (next < 0)
@@ -915,6 +1025,8 @@ sealed class SoundEngine
 		}
 		while (next < now + length + 0.25)
 		{
+			if (step % 6 == 0)
+				step = Turn(step);
 			PlayStep(step, next);
 			step++;
 			next += Eighth;
@@ -1017,6 +1129,13 @@ sealed class SoundEngine
 			if (sec == "Brk")
 			{
 				Lute(music, f, T, 0.16);
+				continue;
+			}
+			if (layers.LuteTune)
+			{
+				// The band's breather: the tune plucked on the lute, a little held by its echo.
+				Lute(music, f, T, 0.19 * Vel());
+				lastLead = null;
 				continue;
 			}
 			if (layers.MusicBox)
