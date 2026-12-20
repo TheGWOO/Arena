@@ -833,6 +833,9 @@ All numbers are prototype defaults in `game/content/`, for the bot and the owner
 
 ### P1. "The first stage" (recommended next)
 
+> **Agreed and being built (2026-12-20).** The rules as built are in [fight.md](fight.md); where they differ from
+> this section (the chain, two figures, the preview), fight.md is current.
+
 **Question:** *is the core fun, do chained finite fights stay short and tense without a turn limit, and do the layers
 start to combine into a direction?*
 
@@ -955,3 +958,6 @@ changes only with the owner.
 | 2026-12-20 | The pressure: carried HP, par, escalation past par, backstop. | Claude, delegated ("je te laisse établir ça toi-même") | [5.2](#52-pressure-without-a-turn-limit) |
 | 2026-12-20 | The other stacking rules, intents with number, cells and order, facing that follows intent, enemies that hurt each other, stages of three tableaux with doors and shops, characters as leanings. | Claude, delegated ("suis tes recommandations") | [3.4](#34-how-modifiers-insert-stack-and-combine), [5](#5-the-systems) |
 | 2026-12-20 | The coherence fixes (crossfire hit, escalation past par) and the candidate prototypes, P1 first. | Claude, delegated | [7](#7-coherence-check-and-what-remains-open), [8](#8-candidate-prototypes) |
+| 2026-12-20 | P1 as built: three milestones (the fight, the stage, the ambience); the feel kit inside it. | Owner (agreed Claude's plan) | [fight.md](fight.md) |
+| 2026-12-20 | **The chain:** a figure raises the cast's Mult for the rest of the cast, so the total swells for a reason. Two core figures (dos, mur); *in a line* leaves the core (the chain rewards lines already). A toggle compares. | Owner (agreed Claude's recommendation) | [fight.md](fight.md#a-cast) |
+| 2026-12-20 | Before a cast: geometry, figure glyphs and the spell's Base × first Mult; never damage, total or kills (the art direction's later rule wins). | Owner (agreed) | [fight.md](fight.md#a-cast) |

@@ -18,6 +18,9 @@ follows them, not the other way around.
   foundations was revised with the owner: macro intentions (the foundations) and the hypotheses the next prototypes test:
   [design/foundations.md](design/foundations.md).
 
+- **P1, « the first stage »** (agreed 2026-12-20): being built in three milestones (the fight, the stage, the
+  ambience); see [roadmap](roadmap.md).
+
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
 ## Index
@@ -27,7 +30,8 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [vision.md](vision.md) | What the game is, what the owner decided, what is only proposed, non-goals. |
 | [design/](design/) | One doc per game system, from [the template](design/_template.md). |
 | [design/foundations.md](design/foundations.md) | The foundations as macro intentions (genre, references, game feel, pacing), then the working hypotheses drawn from the studies: the core, the modifier layers, the systems, the candidate prototypes. |
-| [design/arena-round.md](design/arena-round.md) | A round: board, turn, AP, spells, scoring, phases, the run's loop. |
+| [design/fight.md](design/fight.md) | P1's fight: board, spells, a cast, the chain, enemies. |
+| [design/arena-round.md](design/arena-round.md) | Superseded: the first prototype's round. |
 | [design/art-direction.md](design/art-direction.md) | Proposal: art direction, sound and game feel, with a playable [mock-up](art/mockup.html). |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |

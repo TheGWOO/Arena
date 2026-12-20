@@ -1,51 +1,27 @@
 # Roadmap
 
-> Updated 2026-12-20 (setup done; the first prototype built).
-
-## Phases
+> Updated 2026-12-20.
 
 | Phase | Goal | Status |
 |-------|------|--------|
-| 0. Setup | Repo, engine, core library, tests, docs and agent policy. | **Done** (2026-12-20) |
-| 1. Prototype: one round | The smallest playable round that tests whether placement × AP is fun. | **Built** (2026-12-20), waiting for the owner's playtest |
-| 2. The run's loop | Rounds in a row, score screen, shop, the first relics, a boss. | Not started |
-| 3. Classes and content | More classes, spells, relics, bosses; balance by simulation. | Not started |
-| 4. Look and production | The final name, visual style and assets. | Not started |
+| 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
+| 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
+| 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | **Building** |
+| 3. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Later |
 
-> **Being redefined (2026-12-20):** after the first playtest, the next prototype follows the foundations in
-> [design/foundations.md](design/foundations.md#8-candidate-prototypes) (candidate P1, « the first stage »). The
-> section below describes the first prototype, as built.
+## P1
 
-## Next milestone: the first prototype
+Three milestones, each playable with `pwsh tools/play.ps1`.
 
-Goal: answer one question through play: **is placing the hero and spending AP for multiplied hits fun, on its own,
-in three turns?** Scope, **agreed by the owner on 2026-12-20** (with the recommendations: movement points separate
-from AP, a drawn hand rather than a fixed spell bar):
+1. **The fight** ([fight.md](design/fight.md)): five tableaux, the chain, enemies with shown intents, the pixel
+   board, the cast sequencer and hit kit. **In progress.**
+2. **The stage:** doors, boss, shop, modifiers, carried HP, par and escalation, the titans' screen.
+3. **The ambience:** the theme and the heat, sounds, the shader kit, tooltips, speed controls.
 
-- One class (the Bretteur) with a fixed deck of six spells ([the prototype's content](design/arena-round.md#the-first-prototypes-content)).
-- One round on the 7×7 grid: two dummies and one brute; a threshold; the three placement multipliers and
-  the impact; the Base × Mult breakdown on every hit.
-- Placeholder visuals (flat shapes and text), mouse controls, a « replay » key with a new seed.
-- No shop, relics, run or menus yet. The core first, with tests; then the Godot screen.
-
-### How to play it
-
-`pwsh tools/play.ps1`. Click a blue cell to walk (MP); pick a spell (click or 1-5), then an orange cell to cast it; hover
-a cell first to preview the hits. Space ends the turn, R replays with a new seed, right click or Escape drops the spell.
-The red edge of a target is its back.
-
-### What to look at in the playtest
-
-- Do placement and AP make a turn interesting: several good options, a « got it » moment when a combo lands?
-- Is the threshold (80) right: won with thought, lost without?
-- Is the Base × Mult breakdown enough to learn the multipliers without reading?
-- Does the brute add useful pressure or only noise? Is a turn quick to play?
+**Success:** 3–5 turns and 1–2 minutes a fight; 10–20 % HP lost when played well; stalling never pays; understood
+without text; numbers that surprise upward; Bowling and Backstab runs that feel different.
 
 ## Open decisions (the owner's)
 
-- After playing the prototype: is placement × AP fun, and what to change before the run's loop?
-- The final name (« Arena » is a code name).
-- Resolution, visual style and the game's language.
+- The final name; the game's language.
 - Confirming the engine ([0001](decisions/0001-godot-dotnet.md), [0002](decisions/0002-engine-free-core.md)).
-- The round's open questions in [design/arena-round.md](design/arena-round.md#open-questions), most of them through
-  play.
