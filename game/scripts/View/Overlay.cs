@@ -257,8 +257,8 @@ sealed partial class Overlay : Control
 		Clear(offers);
 		Stats(run);
 		buttons.Visible = !s.PathOpen;
-		// The table says what it is; only a pack, a replacement and the doors keep a title.
-		rewardTitle.Visible = s.PathOpen || s.Pending is not null || run.Status == RunStatus.Pack;
+		// The table says what it is, and the run's dots where it stands; only a pack and a replacement keep a title.
+		rewardTitle.Visible = !s.PathOpen && (s.Pending is not null || run.Status == RunStatus.Pack);
 		stats.Visible = false;
 		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
 		if (s.Pending is not null)
