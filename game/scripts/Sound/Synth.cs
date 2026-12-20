@@ -26,6 +26,15 @@ sealed class Param(double initial)
 		return this;
 	}
 
+	/// <summary>Drops what was planned from <paramref name="t"/> on and glides to silence from there instead.</summary>
+	public void FadeOut(double t, double tau)
+	{
+		var v = At(t);
+		events.RemoveAll(e => e.T >= t);
+		events.Add((t, v, 0, 0));
+		events.Add((t, 0, 2, tau));
+	}
+
 	public double At(double t)
 	{
 		var v = initial;
