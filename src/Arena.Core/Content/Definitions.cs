@@ -106,6 +106,28 @@ public sealed record SpellDef(
 
 	public bool IsArea => Area != Area.Cell;
 
+	/// <summary>Range bonuses (relics, upgrades) reach it: it reaches 2 cells or more (docs/design/spells.md).</summary>
+	public bool RangeBoostable => RangeMax >= 2;
+
+	/// <summary>
+	/// The figures a cast of it can form, the sources of the turn's Mult: what its sheet shows in place of Dofus's
+	/// critical line (docs/design/spells.md §3).
+	/// </summary>
+	public IReadOnlyList<Fights.Figure> Figures
+	{
+		get
+		{
+			var figures = new List<Fights.Figure>();
+			if (Base > 0)
+				figures.Add(Fights.Figure.Dos);
+			if (Effect is SpellEffect.Push or SpellEffect.Pull)
+				figures.Add(Fights.Figure.Collision);
+			if (Effect == SpellEffect.PlaceBomb)
+				figures.Add(Fights.Figure.Explosion);
+			return figures;
+		}
+	}
+
 	/// <summary>A melee spell strikes next to the hero: range 1, or an area around the hero.</summary>
 	public bool IsMelee => RangeMax <= 1;
 

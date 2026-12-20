@@ -218,6 +218,32 @@ public class RunTests
 		Assert.Equal(Run.Upgraded(before, upgrade), run.Bar[upgrade.Slot]);
 		Assert.NotEqual(before, run.Bar[upgrade.Slot]);
 	}
+
+	[Fact]
+	public void An_offer_echoes_the_spells_and_relics_that_share_an_archetype()
+	{
+		var run = Run.Start(Shipped, 1);
+		run.Grant("execution");
+		run.Grant("tir_tendu");
+
+		var echo = run.Echo(new Offer(null, Shipped.Relics["dague"]));
+
+		// Entaille and Bourrade are Ombre, Javelot is not; Exécution is Ombre, Tir tendu is not.
+		Assert.Equal([0, 1], echo.Slots);
+		Assert.Equal([0], echo.Relics);
+	}
+
+	[Fact]
+	public void A_choice_previews_the_build_with_the_offer_and_changes_nothing()
+	{
+		var run = Run.Start(Shipped, 1);
+
+		var after = run.LoadoutWith(new Offer(null, Shipped.Relics["fievre"]));
+
+		Assert.Equal((7, 50), (after.ActionPoints, after.MaxHp));
+		Assert.Equal((6, 60), (run.Loadout.ActionPoints, run.MaxHp));
+		Assert.Empty(run.Relics);
+	}
 }
 
 static class RunTestExtensions

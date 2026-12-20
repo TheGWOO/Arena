@@ -30,7 +30,7 @@ public sealed class Fight
 		runes = [];
 		uses = [];
 		moves = [];
-		bar = loadout.Bar.Select(s => s.RangeMax >= 2 && loadout.RangeBonus != 0 ? s with { RangeMax = s.RangeMax + loadout.RangeBonus } : s).ToList();
+		bar = loadout.Bar.Select(s => s.RangeBoostable && loadout.RangeBonus != 0 ? s with { RangeMax = s.RangeMax + loadout.RangeBonus } : s).ToList();
 	}
 
 	Fight(Fight other)

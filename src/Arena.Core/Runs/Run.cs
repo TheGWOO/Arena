@@ -47,6 +47,9 @@ public enum UpgradeKind
 /// <summary>An improvement of the spell in one slot of the bar.</summary>
 public sealed record SpellUpgrade(int Slot, UpgradeKind Kind, int Amount);
 
+/// <summary>The bar's slots and the relics (by index) that share an archetype with an offer.</summary>
+public sealed record BuildEcho(IReadOnlyList<int> Slots, IReadOnlyList<int> Relics);
+
 /// <summary>One thing offered: a spell for the bar, a relic, or an upgrade of a spell held; free, or at a price in gold.</summary>
 public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgrade = null, int Price = 0)
 {
@@ -247,6 +250,47 @@ public sealed class Run
 		}
 		else
 			OpenShop();
+	}
+
+	/// <summary>
+	/// The build as it would be with this offer taken (replacing <paramref name="replace"/> when full): what a choice
+	/// previews, stats before → after (docs/design/mechanics.md §7, « The build during a choice »).
+	/// </summary>
+	public Loadout LoadoutWith(Offer offer, int replace = -1)
+	{
+		var newBar = bar.ToList();
+		var newRelics = relics.ToList();
+		if (offer.Upgrade is { } upgrade)
+			newBar[upgrade.Slot] = Upgraded(newBar[upgrade.Slot], upgrade);
+		else if (offer.Spell is { } spell)
+			Preview(newBar, spell, replace, content.Rules.MaxSpells);
+		else
+			Preview(newRelics, offer.Relic!, replace, content.Rules.MaxRelics);
+		var loadout = new Loadout(Hero, newBar, newRelics, Hp, MaxHpLost);
+		return loadout with { Hp = Math.Min(Hp, loadout.MaxHp) };
+	}
+
+	static void Preview<T>(List<T> list, T item, int replace, int max)
+	{
+		if (list.Count < max)
+			list.Add(item);
+		else if (replace >= 0 && replace < list.Count)
+			list[replace] = item;
+	}
+
+	/// <summary>
+	/// What in the build shares an archetype with this offer: the bar's slots and the relics that light up in the
+	/// archetype's colour when the offer is hovered. An upgrade echoes its own slot.
+	/// </summary>
+	public BuildEcho Echo(Offer offer)
+	{
+		var zones = offer.Zones;
+		bool Shares(IReadOnlyList<string> other) => other.Any(zones.Contains);
+		var slots = Enumerable.Range(0, bar.Count)
+			.Where(i => offer.Upgrade?.Slot == i || offer.Upgrade is null && Shares(bar[i].Zones) && bar[i].Id != offer.Id)
+			.ToList();
+		var held = Enumerable.Range(0, relics.Count).Where(i => Shares(relics[i].Zones)).ToList();
+		return new BuildEcho(slots, held);
 	}
 
 	void Take(Offer offer, int replace)
