@@ -933,6 +933,7 @@ changes only with the owner.
 | 2026-12-20 | **Not a copy of Balatro's workings;** other levers may come. | [0](#tastes-and-refusals) |
 | 2026-12-20 | **No drawn hand** in this kind of game. | [0](#tastes-and-refusals) |
 | 2026-12-20 | **Foundations are macro intentions** (genre, game feel, pacing, references), not strict rules; the prototypes need room to break the hypotheses. | [0](#how-far-a-test-may-go) |
+| 2026-12-20 | **Section 0 confirmed by the owner** as the expression of the game's intentions ("That's right"). | [0](#0-the-foundations-intentions) |
 
 ### Hypotheses chosen for the next prototypes
 
