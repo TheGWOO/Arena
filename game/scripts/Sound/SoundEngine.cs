@@ -44,6 +44,8 @@ sealed class SoundEngine
 	/// <summary>Until when (music time) a phrase of the victory or a record has the lead: the theme's tune rests.</summary>
 	double phraseUntil = -1;
 
+	double victoryAt = -9;
+
 	/// <summary>The theme's lead notes still sounding or scheduled, so a phrase can take the lead cleanly.</summary>
 	readonly List<(double End, Param Gain)> leads = [];
 	Layers layers = Moods.LayersOf(new SoundContext());
@@ -655,17 +657,20 @@ sealed class SoundEngine
 			case "cover":
 				// Leaving a tableau: the tiles turn dark in a wave over 280 ms, a stone clack per row climbing with the
 				// wave, over a rising swish; the music sags and darkens under it like a tape slowing. n: rows (6).
-				TileWave(n > 0 ? n : 6, 0.28, true);
-				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.22, d: 0.1, v: 0.1);
-				curtainAt = Now + 0.06;
+				// Right after a victory the board turns under the gains' arpeggio: softer, and the music keeps blooming.
+				var afterWin = Now - victoryAt < 2;
+				TileWave(n > 0 ? n : 7, 0.07, 0.035, true, afterWin ? 0.5 : 1);
+				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.22, d: 0.1, v: afterWin ? 0.05 : 0.1);
+				if (!afterWin)
+					curtainAt = Now + 0.06;
 				break;
 			case "tiles_in":
 			case "reveal":
 				// The next tableau opens: the tiles turn back in a wave from the door to the hero over 320 ms, the clacks
 				// falling, the strum rolling with the wave; the music comes back up to speed under it.
-				TileWave(n > 0 ? n : 6, 0.32, false);
-				Noise(sfx, ft: "lowpass", f: 3000, f2: 400, a: 0.01, d: 0.3, v: 0.07);
-				Strum(5, 0.04, 0.2, 0.06);
+				TileWave(n > 0 ? n : 7, 0.08, 0.04, false);
+				Whirl(0.22, 0.8, 0.05);
+				Strum(5, 0.08, 0.2, 0.06);
 				break;
 			case "select":
 				// A spell taken in hand: a short lift, its pitch by slot so the bar reads left to right.
@@ -738,17 +743,32 @@ sealed class SoundEngine
 	}
 
 	/// <summary>A wave of tiles turning: a dry stone clack per row across <paramref name="span"/> seconds, rising or falling.</summary>
-	void TileWave(int rows, double span, bool rising)
+	void TileWave(int rows, double first, double step, bool rising, double v = 1)
 	{
+		// One clack per row as its tiles land (the kit's CoverRowLandMs / RevealRowLandMs), smeared by a second,
+		// softer clack up to 30 ms later: the row's tiles do not land quite together.
 		for (var r = 0; r < rows; r++)
 		{
-			var at = span * r / Math.Max(1, rows - 1) * 0.85;
+			var at = first + r * step;
 			var k = rising ? r : rows - 1 - r;
 			var f = 1400 * Math.Pow(2, k / 10.0) * Rnd(0.95, 1.05);
-			Tone(sfx, at, f: f, a: 0.001, d: 0.035, v: 0.05);
-			Tone(sfx, at, f: f * 1.58, a: 0.001, d: 0.02, v: 0.025);
-			Noise(sfx, at, f: 2600, q: 2, a: 0.001, d: 0.01, v: 0.06);
+			Tone(sfx, at, f: f, a: 0.001, d: 0.035, v: 0.05 * v);
+			Tone(sfx, at, f: f * 1.58, a: 0.001, d: 0.02, v: 0.025 * v);
+			Noise(sfx, at, f: 2600, q: 2, a: 0.001, d: 0.01, v: 0.06 * v);
+			Noise(sfx, at + Rnd(0.012, 0.03), f: 2300, q: 2, a: 0.001, d: 0.008, v: 0.035 * v);
 		}
+	}
+
+	/// <summary>The spiral backdrop turning: a few overlapping swishes that climb (or fall), like air drawn round.</summary>
+	void Whirl(double rise, double calm, double v)
+	{
+		for (var i = 0; i < 5; i++)
+		{
+			var at = i * rise / 5;
+			var f = 500 * Math.Pow(2, i * 0.45) * Rnd(0.9, 1.1);
+			Noise(sfx, at, f: f, f2: f * 1.8, q: 2.5, a: rise / 3, d: 0.12, v: v * (0.6 + 0.1 * i));
+		}
+		Noise(sfx, rise, f: 2000, f2: 400, q: 1.2, a: 0.02, d: calm, v: v * 0.7);
 	}
 
 	/// <summary>
@@ -759,6 +779,9 @@ sealed class SoundEngine
 	/// </summary>
 	void Victory()
 	{
+		victoryAt = Now;
+		// The spiral backdrop spins fast for half a second.
+		Whirl(0.38, 0.5, 0.035);
 		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.25);
 		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.12);
 		var start = Phrase([1, 1, 4], 0.085, true);
