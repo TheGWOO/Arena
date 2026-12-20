@@ -55,13 +55,18 @@ sealed partial class Stage : Node2D
 			for (var x = 0; x < n; x++)
 			{
 				var odd = (x + y) % 2 == 1;
-				R(bx + x * cs, by + y * cs, cs - 1, cs - 1, odd ? new Color("38333f") : new Color("332e3a"));
-				R(bx + x * cs, by + y * cs, cs - 1, 1, odd ? new Color("46404f") : new Color("413b4a"));
+				// A victory's breath lifts and lights each tile on its beat.
+				var (lift, light) = S.TileBreath(x, y);
+				var ty = by + y * cs - lift;
+				R(bx + x * cs, ty, cs - 1, cs - 1, Lit(odd ? new Color("38333f") : new Color("332e3a"), light));
+				R(bx + x * cs, ty, cs - 1, 1, Lit(odd ? new Color("46404f") : new Color("413b4a"), light));
 				if (Ui.Hash(x, y, 7) < 0.35f)
-					R(bx + x * cs + 3 + MathF.Floor(Ui.Hash(x, y, 1) * 12), by + y * cs + 4 + MathF.Floor(Ui.Hash(x, y, 2) * 10), 2, 1, new Color("2d2934"));
+					R(bx + x * cs + 3 + MathF.Floor(Ui.Hash(x, y, 1) * 12), ty + 4 + MathF.Floor(Ui.Hash(x, y, 2) * 10), 2, 1, new Color("2d2934"));
 			}
 		}
 	}
+
+	static Color Lit(Color c, float light) => light == 1 ? c : Ui.Shade(c, light);
 
 	// ---- The reading layer: marching dither for reach and danger, solid outlines for the cast ----
 
@@ -388,7 +393,7 @@ sealed partial class Stage : Node2D
 
 	/// <summary>Where a figurine's base sits on the stage, following its moves and nudges.</summary>
 	public static Vector2 Foot(UnitView u) =>
-		new(MathF.Round(Ui.LBX + (u.X + 0.5f) * Ui.CS + u.Ox / Ui.PX), MathF.Round(Ui.LBY + u.Y * Ui.CS + 15 + u.Oy / Ui.PX));
+		new(MathF.Round(Ui.LBX + (u.X + 0.5f) * Ui.CS + u.Ox / Ui.PX), MathF.Round(Ui.LBY + u.Y * Ui.CS + 15 + u.Oy / Ui.PX - u.Ride));
 
 	void Bases()
 	{

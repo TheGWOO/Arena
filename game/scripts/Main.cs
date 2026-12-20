@@ -48,7 +48,7 @@ public partial class Main : Node
 	/// <summary>The steps that reach a screen after the run's first fight: <c>loot</c>, <c>shop</c> or <c>doors</c>.</summary>
 	static string? ScreenScript(string? name)
 	{
-		const string loot = "auto;wait:0.8;keyname:Space;wait:0.6";
+		const string loot = "auto;idle;wait:0.5";
 		const string shop = loot + ";keyname:Space;wait:0.6";
 		return name switch
 		{

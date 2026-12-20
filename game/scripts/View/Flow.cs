@@ -106,15 +106,16 @@ sealed class Flow(Audio audio)
 	public void Drop(IReadOnlyList<Node2D> figurines, bool heroLast)
 	{
 		var lead = Kit.RevealMs * 0.4 / 1000;
-		for (var i = 0; i < figurines.Count; i++)
+		var n = figurines.Count;
+		for (var i = 0; i < n; i++)
 		{
 			var t = Start(figurines[i]);
 			t.TweenInterval(lead);
 			t.Chain();
-			Kit.Drop(t, figurines[i], i);
-			var hero = heroLast && i == figurines.Count - 1 ? 1 : 0;
+			Kit.Drop(t, figurines[i], i, n, heroLast);
+			var hero = heroLast && i == n - 1 ? 1 : 0;
 			t.Parallel().TweenCallback(Callable.From(() => audio.Cue("figure_drop", hero)))
-				.SetDelay((Kit.DropStaggerMs * i + Kit.DropMs * 0.7) / 1000);
+				.SetDelay(Kit.DropLandMs(i, n, heroLast) / 1000.0);
 		}
 	}
 
@@ -147,6 +148,40 @@ sealed class Flow(Audio audio)
 		var t = Start(panel);
 		Kit.PanelOut(t, panel);
 		t.Finished += done;
+	}
+
+	/// <summary>
+	/// A fight won (~1.3 s, the kit's timeline): the word lands with the cue, the hero hops, the build bobs, the gains
+	/// pop up then fly to the purse; <paramref name="landed"/> runs as the last one lands, <paramref name="done"/> once
+	/// the word has lain down. A click hurries it all.
+	/// </summary>
+	public void Victory(Control word, Node2D hero, IReadOnlyList<Control> pieces, IReadOnlyList<Control> tokens, Vector2 purse, Action landed, Action done)
+	{
+		var n = tokens.Count;
+		var t = Start(word);
+		Kit.Victory(t, word, Kit.VictoryEndMs(n));
+		t.TweenCallback(Callable.From(() => audio.Cue("victory"))).SetDelay(Kit.VictoryLandMs / 1000.0);
+		t.TweenCallback(Callable.From(() =>
+		{
+			audio.Cue("gold");
+			landed();
+		})).SetDelay(Kit.VictoryEndMs(n) / 1000.0);
+		t.Finished += done;
+		Kit.Hop(Start(hero), hero);
+		for (var i = 0; i < pieces.Count; i++)
+			Kit.Bob(Start(pieces[i]), pieces[i], i);
+		for (var i = 0; i < n; i++)
+		{
+			var token = tokens[i];
+			var rank = i;
+			token.Visible = false;
+			var g = Start(token);
+			g.TweenInterval(Kit.VictoryGainsMs / 1000.0);
+			g.Chain().TweenCallback(Callable.From(() => token.Visible = true));
+			Kit.Gain(g, token, purse, i);
+			g.Parallel().TweenCallback(Callable.From(() => audio.Cue("gain", rank))).SetDelay((Kit.GainStaggerMs * i + Kit.GainMs * 0.35) / 1000);
+			g.Finished += token.QueueFree;
+		}
 	}
 
 	/// <summary>The end of a fight is stamped: Victoire, Défaite.</summary>

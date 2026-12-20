@@ -16,6 +16,17 @@ sealed partial class Figurines : Node2D
 	/// <summary>Stand-ins the transition kit moves as a fight appears; a figurine follows its offset, scale and tint.</summary>
 	readonly Dictionary<UnitView, Node2D> drops = [];
 
+	/// <summary>The stand-in of one figurine (made if it has none), for a moment of the kit (the hero's hop).</summary>
+	public Node2D StandIn(UnitView u)
+	{
+		if (drops.TryGetValue(u, out var stand) && IsInstanceValid(stand))
+			return stand;
+		stand = new Node2D { Visible = false };
+		AddChild(stand);
+		drops[u] = stand;
+		return stand;
+	}
+
 	/// <summary>Fresh stand-ins for these figurines, in this order, for the kit's drop.</summary>
 	public List<Node2D> DropStandIns(IEnumerable<UnitView> order)
 	{

@@ -28,7 +28,6 @@ sealed partial class Hud : Control
 	/// <summary>Between fights, the offer under the pointer: the build it would make, and what in the build it echoes.</summary>
 	Arena.Core.Fights.Loadout? next;
 	Arena.Core.Runs.BuildEcho? echo;
-	string[] echoZones = [];
 
 	public FightScreen Screen { get => s; set => s = value; }
 
@@ -96,6 +95,18 @@ sealed partial class Hud : Control
 		portrait.Texture = Ui.Sprite("hero");
 	}
 
+	/// <summary>The purse's centre on the canvas: where a victory's gains fly.</summary>
+	public Vector2 PurseCentre => gold.GetParent<Control>().GetGlobalRect().GetCenter();
+
+	/// <summary>The build's pieces that answer a victory, in order: relics, spell slots, the purse.</summary>
+	public List<Control> VictoryPieces()
+	{
+		var pieces = relics.GetChildren().OfType<Control>().Where(c => !c.IsQueuedForDeletion()).ToList();
+		pieces.AddRange(cards.Take(s.Bar.Count));
+		pieces.Add(gold.GetParent<Control>());
+		return pieces;
+	}
+
 	/// <summary>The centre of a bar slot on the canvas: where a spell taken flies.</summary>
 	public Vector2 SlotCentre(int slot) => cards[Math.Clamp(slot, 0, SlotCount - 1)].GetGlobalRect().GetCenter();
 
@@ -118,7 +129,6 @@ sealed partial class Hud : Control
 		var hover = s.HoverOffer;
 		next = hover is { } h ? s.Run.LoadoutWith(h.Offer, h.Replace) : null;
 		echo = hover is { } e ? s.Run.Echo(e.Offer) : null;
-		echoZones = hover?.Offer.Zones.ToArray() ?? [];
 		var slot = pulse;
 		if (hover is { Offer: var offer, Replace: var replace })
 		{
@@ -131,10 +141,6 @@ sealed partial class Hud : Control
 			cards[i].Pulse = i == slot;
 	}
 
-	/// <summary>The colour an echoed spell shares with the offer: their first common archetype.</summary>
-	Color? EchoColour(SpellDef spell) =>
-		spell.Zones.FirstOrDefault(echoZones.Contains) is { } zone ? Ui.ZoneColour(zone) : null;
-
 	/// <summary>Whether relic <paramref name="index"/> shares an archetype with the offer under the pointer (null: none hovered).</summary>
 	public bool? RelicEchoed(int index) => echo is { } e ? e.Relics.Contains(index) : null;
 
@@ -143,10 +149,11 @@ sealed partial class Hud : Control
 	{
 		var box = new PanelContainer { ThemeTypeVariation = "Inset", CustomMinimumSize = new Vector2(28, 24) };
 		box.SetMeta("tip", $"relic{index}");
+		box.Draw += () => Arena.Game.Fx.Archetypes.Enamel(box, relic.Zones, new Rect2(Vector2.Zero, box.Size));
 		box.AddChild(new TextureRect
 		{
 			Texture = Ui.RelicIcon(relic),
-			Modulate = Ui.ZoneColour(relic.Zones.FirstOrDefault() ?? ""),
+			Modulate = Ui.Text,
 			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
 			MouseFilter = MouseFilterEnum.Ignore,
 		});
@@ -170,7 +177,7 @@ sealed partial class Hud : Control
 		par.Count = f.Par;
 		par.Full = Math.Min(f.Turn, f.Par);
 		fury.Colour = f.Fury > 0 ? Ui.Red : new Color("5a2a2e");
-		gold.Text = s.Run.Gold.ToString();
+		gold.Text = (s.Run.Gold - s.GoldInFlight).ToString();
 
 		var playing = f.Status == FightStatus.Playing;
 		end.Disabled = s.Busy || s.RewardOpen;
@@ -220,7 +227,7 @@ sealed partial class Hud : Control
 		for (var i = 0; i < bar.Count && i < cards.Count; i++)
 		{
 			var sp = bar[i];
-			cards[i].Echo = echo is { } e && e.Slots.Contains(i) ? EchoColour(sp) ?? Ui.Gold : null;
+			cards[i].Echoed = echo is { } e ? e.Slots.Contains(i) : null;
 			if (s.Between)
 				cards[i].Show(true, false, sp.Uses, sp.Unlimited, true);
 			else
