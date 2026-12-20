@@ -443,7 +443,7 @@ are always on screen, everything looks alike, and the hierarchy is not obvious.
 
 #### Lessons from Balatro's look
 
-*Proposed,* after the owner asked for a graphic pass inspired by Balatro, as was done for the music: learn how it
+**Decided (2026-12-20)** as the mock-up shows it, after the owner asked for a graphic pass inspired by Balatro, as was done for the music: learn how it
 dresses a retro look in modern polish, without copying it, and with fewer colours, since Arena has no casino. Sources:
 the visual analyses by [Yyh on Medium](https://medium.com/@yyh19971004/balatro-design-analysis-visual-packaging-and-interactive-feedback-cc6fa6a65370),
 [Blake Crosley](https://blakecrosley.com/guides/design/balatro) and
@@ -732,7 +732,7 @@ Not now: the boss set-piece (until a boss is built), statuses, the shop's look, 
 ## 5. Open questions for the owner
 
 Ranked by how much they block the next step. Each has Claude's recommendation. Settled on 2026-12-20: the direction
-(Figurines), no paid generation while prototyping, and the theme for the prototype (Q7).
+(Figurines), no paid generation while prototyping, the theme for the prototype (Q7) and the graphic pass (Q8).
 
 1. **Q1. The view:** a flat floor seen from above with standing figurines (as in the mock-up), or a true isometric
    board? *Recommendation: the flat floor; isometric makes every rule harder to draw and to read.*
@@ -749,9 +749,7 @@ Ranked by how much they block the next step. Each has Claude's recommendation. S
    of what makes Balatro work, and they already decide most details above.*
 7. **Q7. The theme:** settled on 2026-12-20: "La fosse" as in the mock-up, for the prototype.
    *Recommendation: yes as a direction; the real music is composed later on the same plan.*
-8. **Q8. The graphic pass after Balatro:** neutral warm charcoals with colour spent on meaning only, floating slabs,
-   one pixel font with drop shadows, big action buttons, a soft bloom ([the lessons](#lessons-from-balatros-look))?
-   *Recommendation: yes; it gives the polish the owner asked for while staying darker and calmer than Balatro.*
+8. **Q8. The graphic pass after Balatro:** settled on 2026-12-20, as in the mock-up ([the lessons](#lessons-from-balatros-look)).
 
 ---
 
@@ -769,3 +767,4 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **One action, one swelling number:** a cast's hits add to one total that swells through the chain and never resets; the per-hit Base × Mult is not played step by step. Whether the rules pool along a chain is a design question for the foundations. | [3.5](#35-screen-feel-vfx-and-timing) |
 | 2026-12-20 | **No synthesized crowd:** the owner found the crowd murmur that started with a cast strange and unpleasant; it is removed. The galvanizing side of the chain comes from the music opening up. | [3.6](#36-sound-and-music) |
 | 2026-12-20 | **The theme for the prototype: "La fosse"** as in the mock-up (a slow 6/8 in D Dorian: pad, lute, bass, frame drum, flute; a layered form of about 50 seconds; its filter and percussion follow the heat). The owner: "much better; enough for the prototype". The shipped music is composed later on the same plan. | [3.6](#36-sound-and-music) |
+| 2026-12-20 | **The graphic pass after Balatro**, as in the mock-up: warm neutral charcoals with saturated colour spent on meaning only (fewer and darker hues than Balatro, no casino), floating slabs, value boxes for Base and Mult, big action buttons, one pixel font with drop shadows, constant gentle motion, a soft bloom with scanlines and no screen curvature. | [3.4](#lessons-from-balatros-look) |
