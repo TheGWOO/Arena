@@ -1,7 +1,9 @@
 # Graphic grammar and layouts
 
 > Status: **B2 retained as the direction** (2026-12-20); the details stay *proposed*. Compare the three layouts in [art/layouts.html](../art/layouts.html): walk, aim,
-> cast, and the prototype as it is. Builds on the decided [art direction](art-direction.md).
+> cast, and the prototype as it is. Builds on the decided [art direction](art-direction.md). The polish phase's
+> extension (contrast, spells, archetypes, the flow between fights, the Fx timings) is mocked up in
+> [art/polish.html](../art/polish.html) and summed up in [the polish pass](#the-polish-pass-2026-12-20) below.
 
 ## What the prototype shows today (P1, fight 5)
 
@@ -84,3 +86,116 @@ on the board".
 [Dorfromantik](https://80.lv/articles/how-dorfromantik-expands-its-cozy-world-through-minimalist-design),
 [Balatro's font](https://fontsinuse.com/uses/65816/balatro-computer-game),
 [Beastieball's visual language](https://gamedeveloper.com/art/deep-dive-developing-a-clear-and-consistent-visual-language-in-the-ui-of-beastieball).
+
+## The polish pass (2026-12-20)
+
+*Proposed; every number a prototype default.* Answers the owner's feedback of 2026-12-20 (points 1 to 5). Mocked up in
+[art/polish.html](../art/polish.html).
+
+### What the audit found
+
+- Every relic shows the same gem: the build cannot be read.
+- Loot, shop and doors cover the relics and the queue; board tooltips show under the menus.
+- Archetype colours reuse the meaning colours (Géomancien = Base teal, Ombre = relic violet, Artificier = threat red,
+  Tireur = MP blue, Rafale = gold). A card shows only its first archetype.
+- Reach and area in words ("au contact", "1–2 · en vue", "3–6 · croix"); relic effects and buttons in sentences.
+
+### Contrast and hierarchy
+
+Five lightness levels, one per role: **L4** white, the total only; **L3** warm white `#f4ecdf`, values; **L2** lilac
+grey `#a197a8`, labels, keys, what is inactive; **L1** rims and panels; **L0** the background. The meaning colours sit
+at L3 strength. Every pair is checked live in the mock-up (at least 4.5 for small text, 3 for big numbers). Three
+number sizes: 30 the total and big hits, 20 values, 10 badges and codes; sans-serif only for hover sentences.
+
+### Archetypes: an enamel colour and a seal
+
+A **round chip** means an archetype. It appears only on what makes the build (cards, relics, slots), never on the
+board. Enamel hues, away from the six meaning colours; a 7×7 seal inside so it reads in grey. No name on screen: it is
+in the hover. An item shows all its archetypes (up to two chips).
+
+| Archetype | Colour | Seal |
+|-----------|--------|------|
+| Choc | clay `#a8835a` | an arrow into a wall |
+| Ombre | indigo `#7b6cf2` | a crescent |
+| Rafale | chartreuse `#c3cf48` | a bolt |
+| Artificier | fire `#ec6b2d` | a burst |
+| Géomancien | moss `#59a85f` | a rune triangle |
+| Tireur | steel `#4f9cc9` | an arrow |
+| Sang | rose `#d64f7f` | a drop |
+
+**Kind is shape, not colour:** spell = square plate; relic = round medallion (gold rim if rare); upgrade = plate and a
+gold chevron; pact = red medallion; pack = stacked plates.
+
+**Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes, and pulses the slot
+it would fill.
+
+### Spells, à la Dofus
+
+One **plate** everywhere: the bar's hover, a loot card, the shop, the replace prompt. Read in Dofus's order:
+
+1. **Cost and casts:** AP as gold pips; ∞ unlimited, ×N casts per turn; hourglass + N for a cooldown.
+2. **Reach:** corner brackets + "2-5" (the board's aim brackets); a gold dot for "on you"; an eye for line of sight,
+   an arc when it ignores it; a cross of arrows for "in line", an × for diagonals.
+3. **Pattern:** a mini-grid (the hero gold in the centre, castable cells lit) with the area in gold dither on one
+   example target; the area's glyph (cross, circle, line) in the corner.
+4. **Critical:** a star + chance, *if the design adopts it*.
+5. **Payoff last:** the Base in its teal box, then effects as icon + number (push, turn, teleport, bomb).
+
+The name and one sentence show only on hover. In the bar at rest: emblem, AP, casts left; a cooldown darkens the
+emblem and shows the hourglass and turns left.
+
+### Relic effects as a code
+
+Trigger › result, in glyphs and value chips: `dos › [+2]` for Dague, `kill › [+1 AP]` for Curée,
+`range › [+3 Base]/range` for Tir tendu. Triggers: dos (gold back arc), collision, explosion, kill, cast, distance.
+Chips: +Base teal, +Mult and ×Mult gold, +AP gold gem, +MP blue boot. The full sentence stays in the hover. Each relic
+also needs its own emblem (art, to come).
+
+### Between fights: fixed homes stay
+
+The left column (run, gold, relics) and the bottom bar (hero, spells) never leave the screen and stay hoverable during
+every choice. Choices stand on the board and, in the shop, on the right column, which has nothing to say between
+fights. Tooltips live on one layer above everything, and the board stops answering the pointer while a choice is open.
+Buttons are icons and key chips: rest (heart +15, coin 3), reroll (die, coin 1, R), leave (door, Espace), skip (arrow,
+Espace), cancel (×, Échap).
+
+### The flow
+
+| Step | What shows | Fx |
+|------|------------|----|
+| Fight | the total crashes into the enemies' HP bar | (cast kit) |
+| Victory | the bar bursts; gains rise as tokens (coin +5, teal shield +3 if unhurt) and fly to the gold; no word, no key: loot follows after about 0.6 s | `burst`, `coin`, `stamp` |
+| Loot | three plates stand up on the board; the taken one flies to its slot or relic home, which stamps; the others lie down | `standUp`, `take`, `stamp`, `lieDown` |
+| Shop | the stall spreads over the board and the right column; coins fly from the purse when buying; reroll flips the plates | `coin`, `take`, `reroll` |
+| Doors | two arches stand up: reward icon (its kind's shape), enemies on their bases, extra HP in red | `standUp` |
+| Next fight | tiles flip back in a wave from the door's side; the new tiles flip in; figurines drop onto their bases, the hero last; the HP bar fills | `waveOut`, `waveIn`, `drop` |
+
+### The Fx kit's timings
+
+The kit (`game/scripts/Fx/`) plays these; every call emits a sound cue (name, tier, delay). A click finishes the
+running transition; nothing blocks input. About 1.5 s of transitions between two fights in all.
+
+| Fx | ms | Stagger | Curve | Cue |
+|----|----|---------|-------|-----|
+| standUp | 220 | 60 | out-back | `piece_up` |
+| lieDown | 140 | 30 | in | `piece_down` |
+| take | 280 | - | in-out | `take` |
+| stamp | 120 | - | out-back, strong | `stamp` |
+| reroll | 180 | 40 | in-out | `flip` |
+| coin | 260 | 50 | in-out | `coin` |
+| hover | 80 | - | out | `hover` |
+| burst | 320 | - | out | `victory` |
+| waveOut | 110 per row | 35 | in | `tiles_out` |
+| waveIn | 130 per row | 35 | out-back | `tiles_in` |
+| drop | 180 | 60 | in, then a 1-pixel bounce | `figure_drop` |
+| tooltip | 0 | - | - | - |
+
+### Escalation (to set with the design's significance scale)
+
+| Tier | When | Number | Hit-stop | Shake | Light |
+|------|------|--------|----------|-------|-------|
+| 0 · plain | an ordinary hit | 20, no glow | 40 ms | 0 | - |
+| 1 · clean | a figure (dos, collision) | 20 + the figure's stamp | 70 ms | 0.1 | a brief gold glint |
+| 2 · strong | Mult ≥ 3, or a kill | 30 | 110 ms | 0.25 | braziers up, embers |
+| 3 · flare | total ≥ half the enemies' remaining HP | 30, flames | 140 ms | 0.4 | white edges, bloom |
+| 4 · blast | a run record, or the board cleared in one turn | 30 × 1.5, foil | 180 ms | 0.6 | flash, shockwave, 0.3 s slow-down |
