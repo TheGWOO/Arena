@@ -70,7 +70,7 @@ The strongest signals are the ones several unrelated games reach independently.
 |---|--------------|---------------------------|
 | D1 | **Turn limit.** ItB fixes 5 turns per mission; everyone else has none. | ItB's count works only because it is paired with endless spawns and a protected objective (ItB §6), the two things that made the first prototype feel like waves. Keep ItB's *lesson* (a run-wide stake a slow fight damages; threats the hero cannot just walk away from), not its counter. Turn limits become a boss rule or an optional challenge. |
 | D2 | **Drawn hand or fixed kit.** Balatro and StS draw; Dofus, Wakfu and DD use a chosen loadout; ItB's weapons are fixed. | **Decided by the owner (2026-12-20): no drawn hand** ("j'aime pas du tout la main piochée dans ce genre de jeu"). The hero's kit is a fixed spell bar ([5.4](#54-the-heros-kit-spells)); ItB confirms puzzles need known tools. |
-| D3 | **Big numbers or low numbers.** Balatro thrives on exploding numbers; ItB's designers say "keep it all low". | **Big numbers** (owner, 2026-12-20: small numbers lack juice): the hero's hits and the enemies' HP explode across the run, Balatro-style; the threat grows slowly. **Low counts** for what the player must track (enemies, turns, slots). See [the number scale](#the-number-scale). |
+| D3 | **Big numbers or low numbers.** Balatro thrives on exploding numbers; ItB's designers say "keep it all low". | **Big numbers** (owner, 2026-12-20: small numbers lack juice): the hero's hits and the enemies' HP explode across the run, Balatro-style; the threat grows too, more slowly, so enemies become titans. **Low counts** for what the player must track (enemies, turns, slots). See [the number scale](#the-number-scale). |
 | D4 | **Score or health.** Balatro's goal is a score; every other reference's goal is the enemies' health. | Base × Mult becomes **damage**: the goal is the enemies' HP; the breakdown stays the lesson (see [5.3](#53-damage-what-base--mult-becomes)). |
 | D5 | **Who is threatened.** ItB found a hero-only threat trivial ("step out of the way"); StS and Dofus have only the hero to protect. | On a grid the hero can dodge, so Arena needs threats that movement alone does not solve: ranged lines, areas, enemies that move the hero (DD §1), and above all the fact that **the hero must engage to win** (clearing is the goal), with a soft clock that punishes kiting. |
 | D6 | **Coarse or fine health.** Isaac counts in hearts (3–12); StS in ~75 HP; ItB in a grid of 5–7. | A pool in the tens, as StS: about **60 HP**, enemy hits of 5 to 15 at first (see [the number scale](#the-number-scale)). Hearts and 1–3 damage hits lack juice (owner, 2026-12-20). |
@@ -473,22 +473,25 @@ report HP lost per tableau as well as turns.
 - **The offence explodes.** The player's hits and the enemies' HP grow by orders of magnitude across the run. This is
   Balatro's growth: the build compounds (×Mult relics, figure levels, echo hits, several figures per hit), and the
   enemies' HP climbs to demand it.
-- **The threat grows slowly.** The hero's HP and the enemies' hits stay in the tens. Balatro has no defence to scale;
-  if enemy damage exploded too, survival would become a stat check (Dofus's stat layer, which Arena drops). A slowly
-  growing threat against an exploding offence keeps the run's question simple: **kill before you are worn down**. A
-  weak engine means longer fights, so more escalation, so more HP lost: that is how a missing engine costs the run,
-  as a missed blind does in Balatro.
+- **The threat grows too, but more slowly.** Enemy hits double per stage (×2) while the offence grows ×5; the hero's
+  HP grows with the run (a container after each boss, the body layer). Enemies must feel like titans
+  ([5.6](#enemies-that-become-titans)), but if their damage grew as fast as the offence, survival would become a stat
+  check (Dofus's stat layer, which Arena drops). The gap between ×5 and ×2 is where the build lives, and it keeps the
+  run's question simple: **kill before you are worn down**. A weak engine means longer fights, so more escalation, so
+  more HP lost: that is how a missing engine costs the run, as a missed blind does in Balatro.
 
 | | Stage 1 | Stage 2 | Stage 3 | Endless (after the last boss) |
 |---|---|---|---|---|
 | A good hit by the hero | 50–300 | 300–3,000 | 1,500–30,000+ | millions, then billions, then trillions |
 | An ordinary enemy's HP | 100–300 | 500–1,500 | 2,500–7,500 | ×5 per stage |
 | A boss's HP (the whole tableau) | ~1,200 | ~6,000 | ~30,000 | ×5 per stage |
-| An enemy hit on the hero | 5–15 | 8–22 | 12–35 | slow growth (+50% per stage) |
-| The hero's max HP | 60 (+ the body layer, L7) | | | |
+| An enemy hit on the hero | 5–15 | 10–30 | 20–60 | ×2 per stage |
+| The hero's max HP (before L7 modifiers) | 60 | 90 (+30 from the boss) | 120 | +30 per boss |
 
-- **Starting numbers are not small:** spells have a Base of 10 to 40, the impact a Base of 20 per cell not travelled,
-  each core figure +1 Mult. A first good hit is around 100, a first fight's enemies 100 to 300 HP: Balatro's "300".
+- **Starting numbers:** spells have a Base of 10 to 40, the impact a Base of 20 per cell not travelled, each core
+  figure +1 Mult; a first good hit is around 100, a first fight's enemies 100 to 300 HP: Balatro's "300". The owner is
+  fine with starting lower (2026-12-20): the absolute start is free for the bot to tune; what must hold are the
+  **ratios** (×5 per stage for the offence and enemy HP, ×2 for the threat).
 - **Where the trillions are:** as in Balatro, a winning run ends around 10⁴ to 10⁵ per hit; the absurd numbers belong to an
   **endless mode** after the last boss, a chain of finite fights whose HP grows ×5 per stage (the spirit of Dofus's
   infinite dreams, without waves), and to broken builds, which are allowed (Balatro §3).
@@ -610,9 +613,33 @@ needs the same ladder, readable at a glance. *Proposed; the numbers are prototyp
   placement (the figures), so skill closes part of each notch and the build must deliver the rest. That is the
   balance Balatro strikes between playing well and building well.
 - **What scales between notches:** the enemies' HP (the bar), the composition (more or stronger enemies, within the
-  2-to-4 cap), the threat (+50% per stage). Never new rules, except the boss's sentence.
+  2-to-4 cap), the threat (×2 per stage), the bodies ([below](#enemies-that-become-titans)). Never new rules, except the
+  boss's sentence.
 - **A track for later, set aside by the owner:** stages could also **introduce new enemies, quirks or board features**,
   a lever of its own kind that acts on the world rather than on the build (see [other levers](#other-levers-to-explore)).
+
+#### Enemies that become titans
+
+The owner's point (2026-12-20): enemies must escalate too. Later on, the player must feel they face **titans**: shown a
+later stage's enemy during the first stage, they should think "I could never beat that", and yet they will. Balatro
+does this with its requirements (300 at first, 50,000 at the last ante); Arena does it with the enemies themselves.
+*Proposed:*
+
+- **Their numbers are written on them.** Each enemy shows its HP and the hit in its intent. A stage-1 brute shows
+  *200* and hits for *10*; the same brute in stage 3 shows *5,000* and hits for *40*, two-thirds of a starting hero.
+- **The same enemy, grown.** Most of a stage's enemies are known types in a stronger tier (Into the Breach's alphas),
+  so the player *recognises* the brute and sees how far it has grown: bigger figure, a mark of its tier, bigger numbers.
+  New types arrive on top (the levels track above).
+- **Bigger bodies.** From stage 2, some enemies fill 2×2 cells; bosses up to 3×3 (Mewgenics §1). They read as titans at
+  once, they are easy to line up and hard to move (a large body is pushed as a whole and needs a stronger push), which
+  makes them a puzzle of their own. The rules for large bodies are a small core addition, to design before stage 2 is
+  built.
+- **The titan is shown from the start.** When the run begins, its screen shows the three bosses ahead, the last one with
+  its full numbers (*30,000 HP*, hits of *60*). The "I could never beat that" moment is built into the first second of
+  the run, and beating that boss is the run's promise. Balatro shows only the current ante's boss; showing the last one
+  is Arena's own twist (to test: it could also spoil the surprise).
+- **The hero grows to meet them:** +30 max HP after each boss (Isaac's heart container), the body layer (L7), and above
+  all an offence that outgrows them (×5 against ×2).
 
 **Alternatives.**
 
@@ -699,8 +726,9 @@ first prototypes, which also makes Base × Mult the damage, with no separate sco
    hits, a figure counted once per hit, events that do not feed themselves, the boss sentence over everything?
    *Recommendation: yes.* Blocks: how the first modifiers are coded. (The canonical order is decided.)
 2. **Q2. The number scale and the ladder** ([5.3](#the-number-scale), [5.6](#the-difficulty-ladder)): hits from
-   about 100 to 10⁴–10⁵ over a run and to the trillions in an endless mode; the hero's HP and the enemies' hits in the
-   tens; each tableau's bar shown as its total HP; notches 1×, 1.5×, 2× in a stage and ×5 between stages; ceilings
+   about 100 to 10⁴–10⁵ over a run and to the trillions in an endless mode; enemy hits ×2 per stage and enemies that
+   become titans (tiers, big bodies, the last boss shown from the start); the hero's HP +30 per boss; each tableau's bar
+   shown as its total HP; notches 1×, 1.5×, 2× in a stage and ×5 between stages; ceilings
    set so the starting kit breaks only the first? *Recommendation: yes.* Blocks: every number of the prototype. (The
    pressure itself, 5.2, was left to Claude.)
 3. **Q3. The spell bar: 5 slots, each spell once per turn?** *Recommendation: yes; cooldowns as a later layer if the
@@ -765,5 +793,6 @@ Points the owner has agreed to, with the date. Empty until the owner decides.
 | 2026-12-20 | **The core of 3.1 and the eight layers of 3.2 are the working basis for the first prototypes** ("pour les premiers prototypes, on peut partir là-dessus"). Base × Mult is the damage, with no separate score. Two caveats from the owner: Arena must not become a copy of Balatro's workings, and other levers may come. The archetypes, the hook and 3.4 remain proposals. | [3.1](#31-the-core), [3.2](#32-the-modifier-layers) |
 | 2026-12-20 | **Big numbers, not small ones:** HP of 1–3 and hits of 1–2 lack juice; the numbers must grow toward absurd values across a run, as Balatro's go from ~300 to the trillions. The exact scale (5.3) is Claude's proposal. | [5.3](#the-number-scale) |
 | 2026-12-20 | **The run climbs in clear notches**, as Balatro's blinds and antes: each tier raises the bar a notch, and the balance sets ceilings that skill and the build must break. The ladder's numbers (5.6) are Claude's proposal. New enemies or features per level are a track kept in mind, set aside for now. | [5.6](#the-difficulty-ladder) |
+| 2026-12-20 | **Enemies must escalate into titans:** a later enemy shown early must look unbeatable, as Balatro's later requirements do. Starting damage may be lower than proposed. How (5.6) is Claude's proposal. | [5.6](#enemies-that-become-titans) |
 | 2026-12-20 | **The pressure without a turn limit is left to Claude** ("je te laisse établir ça toi-même"): carried HP, escalation, par and backstop of 5.2 are Claude's prototype defaults, judged in play. | [5.2](#52-pressure-without-a-turn-limit) |
 | 2026-12-20 | **Canonical order of modifiers in a hit:** all +Base, then all +Mult, then all ×Mult; the relics' order never matters (no Balatro-style row to arrange). | [3.4](#34-how-modifiers-insert-stack-and-combine) |
