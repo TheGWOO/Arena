@@ -76,20 +76,17 @@ public sealed partial class SpellPlate : Control
 		else if (s.Uses > 1)
 			Pips(w - 4, 13, s.Uses, Text, 3);
 
-		// targeting, range, the exception
-		var x = 4f;
-		if (!(s.OnSelf && !s.IsArea))
+		// Dofus-like: the range in numbers, the aiming exceptions as glyphs, then the damage pattern if any
+		var x = Range(s, 4, 51);
+		if (s.Pattern is Pattern.Line or Pattern.Diagonal)
 		{
-			Target(s, x, 49);
+			Aim(s, x + 3, 51);
 			x += 20;
 		}
-		x = Range(s, x, 53);
 		if (s.RangeMax > 1 && !s.LineOfSight)
-			Glyphs.Draw(this, "lob", x + 3, 54, Text);
-
-		// the reach
-		if (s.RangeMax > 0 || s.IsArea)
-			MiniGrid(s, 4, 69);
+			Glyphs.Draw(this, "lob", x + 3, 56, Text);
+		if (s.IsArea)
+			AreaPattern(s, 21, 72);
 
 		// the payoff, bottom row
 		x = 4;
@@ -117,41 +114,63 @@ public sealed partial class SpellPlate : Control
 			Glyphs.Draw(this, name, fx + 2, h - 14 + (name == "dos" ? 2 : 0), Gold);
 		}
 
-		// archetypes on the top edge
-		for (var i = 0; i < s.Zones.Count && i < 2; i++)
-			Archetypes.Chip(this, s.Zones[i], -4 + i * 10, -5);
+		// archetypes: the plate's own frame is the enamel (the owner's pick), half and half for two
+		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
 	}
 
-	/// <summary>The area's cells (gold when an area) with the pattern as arms (in line) or corners (diagonal), 17×17.</summary>
-	void Target(SpellDef s, float x, float y)
+	/// <summary>How the spell is aimed, only when not free: arms (in line) or corners (diagonal), 17×17.</summary>
+	void Aim(SpellDef s, float x, float y)
 	{
-		string[] cells = s.Area switch
-		{
-			Area.Cross => ["010", "111", "010"],
-			Area.Circle => ["111", "101", "111"],
-			Area.Line => ["010", "010", "010"],
-			_ => ["000", "010", "000"],
-		};
-		var col = s.IsArea ? Gold : Text;
-		for (var j = 0; j < 3; j++)
-		{
-			for (var i = 0; i < 3; i++)
-			{
-				if (cells[j][i] == '1')
-					R(x + 3 + i * 4, y + 3 + j * 4, 3, 3, col);
-			}
-		}
 		if (s.Pattern == Pattern.Line)
 		{
-			R(x + 7, y, 3, 2, Text);
-			R(x + 7, y + 15, 3, 2, Text);
-			R(x, y + 7, 2, 3, Text);
-			R(x + 15, y + 7, 2, 3, Text);
+			R(x + 7, y, 3, 5, Text);
+			R(x + 7, y + 12, 3, 5, Text);
+			R(x, y + 7, 5, 3, Text);
+			R(x + 12, y + 7, 5, 3, Text);
+			return;
 		}
-		else if (s.Pattern == Pattern.Diagonal)
+		foreach (var (cx, cy) in new[] { (0, 0), (14, 0), (0, 14), (14, 14) })
+			R(x + cx, y + cy, 3, 3, Text);
+		foreach (var (cx, cy) in new[] { (4, 4), (11, 4), (4, 11), (11, 11) })
+			R(x + cx, y + cy, 2, 2, Text);
+	}
+
+	/// <summary>
+	/// The damage pattern alone (the owner's call, Dofus-like): the cells one cast hits, gold dither, on a 5×5 grid.
+	/// Cross on the target; circle around the hero (marked) when cast on self; a line of 3 away from the hero.
+	/// </summary>
+	void AreaPattern(SpellDef s, float x0, float y0)
+	{
+		string[] rows = s.Area switch
 		{
-			foreach (var (cx, cy) in new[] { (0, 0), (15, 0), (0, 15), (15, 15) })
-				R(x + cx, y + cy, 2, 2, Text);
+			Area.Cross => ["00000", "00100", "01110", "00100", "00000"],
+			Area.Circle when s.OnSelf => ["00000", "01110", "01h10", "01110", "00000"],
+			Area.Circle => ["00000", "01110", "01110", "01110", "00000"],
+			_ => ["00100", "00100", "00100", "00h00", "00000"],
+		};
+		const int cell = 7, pitch = 8;
+		for (var y = 0; y < 5; y++)
+		{
+			for (var x = 0; x < 5; x++)
+			{
+				var ch = rows[y][x];
+				var px = x0 + x * pitch;
+				var py = y0 + y * pitch;
+				R(px, py, cell, cell, ch == '0' ? Cell : Reach);
+				if (ch == '1')
+				{
+					for (var i = 0; i < cell; i++)
+					{
+						for (var j = 0; j < cell; j++)
+						{
+							if ((i + j) % 2 == 0)
+								R(px + i, py + j, 1, 1, Gold);
+						}
+					}
+				}
+				if (ch == 'h')
+					R(px + 2, py + 2, 3, 3, Text);
+			}
 		}
 	}
 
@@ -172,10 +191,10 @@ public sealed partial class SpellPlate : Control
 		var now = Span(s.RangeMin, s.RangeMax + rangeBonus);
 		if (before is { } b && (b.RangeMin != s.RangeMin || b.RangeMax != s.RangeMax))
 		{
-			x = Write(Span(b.RangeMin, b.RangeMax) + "›", x, y - 2, Dim);
-			return Write(now, x, y - 2, Gold);
+			x = Write(Span(b.RangeMin, b.RangeMax) + "›", x, y + 2, Dim);
+			return Write(now, x, y + 2, Gold);
 		}
-		return Write(now, x, y - 2, rangeBonus > 0 ? Gold : Text);
+		return Write(now, x, y - 3, rangeBonus > 0 ? Gold : Text, size: 20);
 	}
 
 	/// <summary>Effects as icon and number: push, pull, turn, teleport, swap, bomb, rock, Saignée's trade.</summary>
@@ -218,78 +237,6 @@ public sealed partial class SpellPlate : Control
 		return x;
 	}
 
-	/// <summary>The reach from the hero (gold, centre), the castable cells lit, the area in gold dither on one example target.</summary>
-	void MiniGrid(SpellDef s, float x0, float y0)
-	{
-		var hi = s.RangeMax + rangeBonus;
-		var lo = s.RangeMin;
-		var r = Math.Clamp(hi + (s.IsArea ? 1 : 0), 2, 7);
-		var cell = hi > 4 ? 2 : 3;
-		var pitch = cell + 1;
-		int tx = 0, ty = -hi;
-		if (s.Pattern == Pattern.Diagonal)
-			(tx, ty) = (Math.Min(hi, r), -Math.Min(hi, r));
-		var area = new HashSet<(int, int)>();
-		switch (s.Area)
-		{
-			case Area.Cross:
-				foreach (var (dx, dy) in new[] { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1) })
-					area.Add((tx + dx, ty + dy));
-				break;
-			case Area.Circle:
-				for (var dx = -1; dx <= 1; dx++)
-				{
-					for (var dy = -1; dy <= 1; dy++)
-					{
-						if (dx != 0 || dy != 0 || !s.OnSelf)
-							area.Add((tx + dx, ty + dy));
-					}
-				}
-				break;
-			case Area.Line:
-				for (var i = 0; i < 3; i++)
-					area.Add((0, -Math.Max(lo, 1) - i));
-				break;
-			default:
-				if (hi > 0)
-					area.Add((tx, ty));
-				break;
-		}
-		for (var y = -r; y <= r; y++)
-		{
-			for (var x = -r; x <= r; x++)
-			{
-				var px = x0 + (x + r) * pitch;
-				var py = y0 + (y + r) * pitch;
-				R(px, py, cell, cell, InReach(s, x, y, lo, hi) ? Reach : Cell);
-				if (area.Contains((x, y)))
-				{
-					for (var i = 0; i < cell; i++)
-					{
-						for (var j = 0; j < cell; j++)
-						{
-							if ((i + j) % 2 == 0)
-								R(px + i, py + j, 1, 1, Gold);
-						}
-					}
-				}
-				if (x == 0 && y == 0)
-					R(px, py, cell, cell, Gold);
-			}
-		}
-	}
-
-	static bool InReach(SpellDef s, int x, int y, int lo, int hi)
-	{
-		var d = Math.Abs(x) + Math.Abs(y);
-		return s.Pattern switch
-		{
-			Pattern.Line => (x == 0 || y == 0) && d >= lo && d <= hi,
-			Pattern.Diagonal => Math.Abs(x) == Math.Abs(y) && Math.Abs(x) >= lo && Math.Abs(x) <= hi,
-			_ => d >= lo && d <= hi,
-		};
-	}
-
 	void Pips(float right, float y, int n, Color c, int size)
 	{
 		for (var i = 0; i < n; i++)
@@ -301,14 +248,14 @@ public sealed partial class SpellPlate : Control
 	}
 
 	/// <summary>A line of the pixel font at size 10, top-left near (x, y); returns where it ends.</summary>
-	float Write(string text, float x, float y, Color c, HorizontalAlignment align = HorizontalAlignment.Left)
+	float Write(string text, float x, float y, Color c, HorizontalAlignment align = HorizontalAlignment.Left, int size = 10)
 	{
 		var font = Ui.Pixel;
-		var tw = font.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
+		var tw = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 		var left = align == HorizontalAlignment.Right ? x - tw : x;
-		var at = new Vector2(MathF.Round(left), MathF.Round(y + 8));
-		DrawString(font, at + new Vector2(1, 1), text, HorizontalAlignment.Left, -1, 10, new Color(0, 0, 0, 0.8f));
-		DrawString(font, at, text, HorizontalAlignment.Left, -1, 10, c);
+		var at = new Vector2(MathF.Round(left), MathF.Round(y + size * 0.8f));
+		DrawString(font, at + new Vector2(1, 1), text, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.8f));
+		DrawString(font, at, text, HorizontalAlignment.Left, -1, size, c);
 		return left + tw;
 	}
 
