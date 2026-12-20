@@ -20,15 +20,16 @@ sealed partial class QueueRow : PanelContainer
 		damage = GetNode<Label>("%Damage");
 	}
 
-	public void Show(UnitView view, int intent, bool hovered)
+	/// <summary>Shows an enemy's row: its damage, in red when it would hit you if the turn ended now.</summary>
+	public void Show(UnitView view, int damage, bool threat, bool hovered)
 	{
 		UnitId = view.Id;
 		SetMeta("unit", view.Id);
 		badge.Text = view.Order.ToString();
 		sprite.Texture = Ui.Sprite(view.Kind);
 		title.Text = view.Name;
-		damage.Text = view.Dead ? "" : intent > 0 ? intent.ToString() : "-";
-		damage.Modulate = intent > 0 ? Ui.Red : Ui.Dim;
+		this.damage.Text = view.Dead ? "" : damage.ToString();
+		this.damage.Modulate = threat ? Ui.Red : Ui.Line2;
 		Modulate = new Color(1, 1, 1, view.Dead ? 0.35f : 1);
 		SelfModulate = new Color(1, 1, 1, hovered && !view.Dead ? 1 : 0);
 	}

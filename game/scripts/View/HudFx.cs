@@ -4,7 +4,7 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// Labels that belong to the board and move with it, drawn over the interface: each enemy's HP plate and turn badge,
-/// the damage each intent will deal on its target cell, the pop-ups of a cast, and the flames of a hot total.
+/// the danger on the hero's and the hovered cell, the pop-ups of a cast, and the flames of a hot total.
 /// </summary>
 sealed partial class HudFx : Node2D
 {
@@ -18,7 +18,7 @@ sealed partial class HudFx : Node2D
 	{
 		DrawSetTransform(S.ShakeNow);
 		Plates();
-		Intents();
+		Danger();
 		Pops();
 		DrawSetTransform(Vector2.Zero);
 		Flames();
@@ -28,7 +28,7 @@ sealed partial class HudFx : Node2D
 	{
 		foreach (var u in S.AllViews())
 		{
-			if (u.Dead || u.IsHero)
+			if (u.Dead || u.IsHero || u.Inert)
 				continue;
 			var foot = Stage.Foot(u) * Ui.PX;
 			var x = foot.X;
@@ -47,25 +47,28 @@ sealed partial class HudFx : Node2D
 		}
 	}
 
-	void Intents()
+	/// <summary>The danger, in numbers, where it matters: on the hero's cell and on the hovered one.</summary>
+	void Danger()
 	{
-		if (!S.ShowIntents)
+		if (!S.ShowDanger)
 			return;
-		foreach (var unit in S.Fight.Units)
+		var cells = new List<Arena.Core.Grid.Cell> { S.Fight.Hero };
+		if (S.Hovered is { } h && h != S.Fight.Hero && S.Selected is null)
+			cells.Add(h);
+		var landing = S.Preview?.HeroTo;
+		if (landing is { } to && to != S.Fight.Hero)
+			cells.Add(to);
+		foreach (var c in cells)
 		{
-			if (unit.Intent is not { } intent)
+			var d = c == landing ? S.LandingDanger : S.DangerMap.GetValueOrDefault(c);
+			if (d <= 0)
 				continue;
-			var (_, strike) = S.Fight.IntentCells(unit);
-			if (strike.Count == 0)
-				continue;
-			var c = strike[0];
-			var a = S.IntentAlpha(unit.Id);
-			var text = intent.Damage.ToString();
+			var text = $"-{d}";
 			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 2;
 			var x = Ui.BX + c.X * Ui.C + 1;
 			var y = Ui.BY + c.Y * Ui.C + 1;
-			Ui.R(this, x, y, w, 10, Ui.A(Ui.Red, a));
-			Ui.Write(this, text, x + 2, y + 5, 10, Ui.A(Ui.White, a), align: HorizontalAlignment.Left);
+			Ui.R(this, x, y, w, 10, Ui.Red);
+			Ui.Write(this, text, x + 2, y + 5, 10, Ui.White, align: HorizontalAlignment.Left);
 		}
 	}
 

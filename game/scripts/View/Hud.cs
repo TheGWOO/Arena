@@ -31,6 +31,7 @@ sealed partial class Hud : Control
 	/// <summary>"=" while the total is this hit's Base × Mult; "+" once a chain adds several hits into it.</summary>
 	Label equals = null!;
 	VBoxContainer spells = null!, queue = null!;
+	HFlowContainer relics = null!;
 	Button end = null!, undo = null!, run = null!;
 
 	/// <summary>The total's box on the canvas, where the flames rise from.</summary>
@@ -59,6 +60,7 @@ sealed partial class Hud : Control
 		total = GetNode<Label>("%Total");
 		totalBox = GetNode<PanelContainer>("%TotalBox");
 		queue = GetNode<VBoxContainer>("%Queue");
+		relics = GetNode<HFlowContainer>("%Relics");
 		incoming = GetNode<Label>("%Incoming");
 		end = GetNode<Button>("%EndButton");
 		undo = GetNode<Button>("%UndoButton");
@@ -68,8 +70,8 @@ sealed partial class Hud : Control
 		run.Pressed += () => s.ToggleRunPanel();
 	}
 
-	/// <summary>Builds the spell cards for a fight's bar.</summary>
-	public void Setup(IReadOnlyList<SpellDef> bar)
+	/// <summary>Builds the spell cards for a fight's bar, and the relics' icons.</summary>
+	public void Setup(IReadOnlyList<SpellDef> bar, IReadOnlyList<RelicDef> held)
 	{
 		foreach (var card in cards)
 			card.QueueFree();
@@ -78,28 +80,38 @@ sealed partial class Hud : Control
 		{
 			var card = CardScene.Instantiate<SpellCard>();
 			spells.AddChild(card);
-			card.Setup(i, bar[i], EmblemOf(bar[i]));
+			card.Setup(i, bar[i], Ui.EmblemOf(bar[i].Id));
 			var slot = i;
 			card.Pressed += () => s.Select(slot);
 			cards.Add(card);
 		}
+		foreach (var child in relics.GetChildren())
+			child.QueueFree();
+		for (var i = 0; i < held.Count; i++)
+			relics.AddChild(RelicIcon(held[i], i));
+		relics.GetParent().GetParent<Control>().Visible = held.Count > 0;
 		portrait.Texture = Ui.Sprite("hero");
 	}
 
-	public static string EmblemOf(SpellDef spell) => spell.Id switch
+	/// <summary>A relic as one icon, in the colour of its direction; its name and text are in its tooltip.</summary>
+	static Control RelicIcon(RelicDef relic, int index)
 	{
-		"strike" => "sword",
-		"shove" => "push",
-		"pierce" => "lance",
-		"rush" => "chevrons",
-		"leap" => "wind",
-		_ => "fang",
-	};
+		var box = new PanelContainer { ThemeTypeVariation = "Inset", CustomMinimumSize = new Vector2(20, 20) };
+		box.SetMeta("tip", $"relic{index}");
+		box.AddChild(new TextureRect
+		{
+			Texture = Ui.Icon("gem"),
+			Modulate = Ui.ZoneColour(relic.Zones.FirstOrDefault() ?? ""),
+			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
+			MouseFilter = MouseFilterEnum.Ignore,
+		});
+		return box;
+	}
 
 	public override void _Process(double delta)
 	{
 		var f = s.Fight;
-		combat.Text = $"Combat {s.TableauIndex + 1}/{s.TableauCount}";
+		combat.Text = s.TableauIndex + 1 == s.TableauCount ? "Boss" : $"Combat {s.TableauIndex + 1}/{s.TableauCount}";
 		floorPips.Count = s.TableauCount;
 		floorPips.Full = s.TableauIndex + 1;
 
@@ -111,22 +123,23 @@ sealed partial class Hud : Control
 		turn.Text = f.Turn.ToString();
 		var playing = f.Status == FightStatus.Playing;
 		end.Disabled = s.Busy;
-		end.Text = playing ? "Fin du tour" : f.Status == FightStatus.Won ? "Combat suivant" : "Rejouer";
+		end.Disabled = s.Busy || s.RewardOpen;
+		end.Text = playing ? "Fin du tour" : s.Run.Status == Arena.Core.Runs.RunStatus.Reward ? "Récompense" : "Nouvelle partie";
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
 	}
 
 	void Hero(Fight f)
 	{
-		heroName.Text = f.HeroDef.Name;
+		heroName.Text = f.Loadout.Hero.Name;
 		var shown = (int)MathF.Round(s.HeroHpShown);
 		hpValue.Text = $"{shown}/{f.MaxHp}";
 		hpValue.Modulate = shown * 3 <= f.MaxHp ? Ui.Red : Ui.Text;
 		hp.Ratio = s.HeroHpShown / f.MaxHp;
-		ap.Count = f.HeroDef.ActionPoints;
+		ap.Count = Math.Max(f.Loadout.ActionPoints, f.ActionPoints);
 		ap.Full = f.ActionPoints;
 		var cost = s.Selected is { } slot ? f.Bar[slot].Cost : 0;
 		ap.Blink = cost;
-		mp.Count = f.HeroDef.MovementPoints;
+		mp.Count = Math.Max(f.Loadout.MovementPoints, f.MovementPoints);
 		mp.Full = f.MovementPoints;
 	}
 
@@ -134,7 +147,7 @@ sealed partial class Hud : Control
 	{
 		var planning = s.Planning && f.Status == FightStatus.Playing;
 		for (var i = 0; i < cards.Count; i++)
-			cards[i].Show(planning && f.CanCast(i), s.Selected == i);
+			cards[i].Show(planning && f.CanCast(i), s.Selected == i, f.Bar[i].Uses - f.UsesThisTurn(i));
 	}
 
 	/// <summary>
@@ -149,11 +162,12 @@ sealed partial class Hud : Control
 		if (s.MeterOn < 0.5f)
 		{
 			var spell = s.Selected is { } slot ? f.Bar[slot] : null;
+			var strikes = spell is { Base: > 0 };
 			spellName.Text = spell?.Name ?? "";
 			figure.Text = s.PreviewFigure ?? "";
 			figure.Modulate = s.PreviewFigure?.StartsWith("Bloqu") == true ? Ui.Dim : Ui.Gold;
-			baseValue.Text = spell is null ? "" : Ui.Number(spell.Base);
-			multValue.Text = spell is null ? "" : Ui.Number(s.Preview?.FirstMult ?? 1);
+			baseValue.Text = !strikes ? "" : Ui.Number(s.Preview?.Base ?? spell!.Base);
+			multValue.Text = !strikes ? "" : Ui.Number(s.Preview?.FirstMult ?? 1);
 			total.Text = "?";
 			total.AddThemeFontSizeOverride("font_size", 30);
 			total.Modulate = spell is null ? Ui.Line : Ui.Line2;
@@ -166,8 +180,15 @@ sealed partial class Hud : Control
 			return;
 		}
 		baseBox.Modulate = multBox.Modulate = Colors.White;
-
 		spellName.Text = s.MeterSpell?.Name ?? "";
+		if (m.Chain == 0 && s.MeterSpell is { Base: 0 })
+		{
+			// A spell that strikes nothing (a teleport, a wall): no numbers to show.
+			baseValue.Text = multValue.Text = total.Text = figure.Text = "";
+			Rim(totalBox, Ui.Line);
+			return;
+		}
+
 		figure.Text = m.Chain > 1 ? $"Chaîne ×{m.Chain}" : "";
 		figure.Modulate = m.Chain > 2 ? Ui.Gold : Ui.Text;
 		baseValue.Text = Ui.Number(m.Base);
@@ -217,9 +238,9 @@ sealed partial class Hud : Control
 			rows.RemoveAt(rows.Count - 1);
 		}
 		for (var i = 0; i < foes.Count; i++)
-			rows[i].Show(foes[i].View, s.ShowIntents ? foes[i].Damage : 0, s.HoveredUnit == foes[i].View.Id);
+			rows[i].Show(foes[i].View, foes[i].Damage, s.ShowDanger && foes[i].Threat, s.HoveredUnit == foes[i].View.Id);
 
-		var hurt = s.ShowIntents ? s.IncomingDamage : 0;
+		var hurt = s.ShowDanger ? s.IncomingDamage : 0;
 		incoming.Text = hurt > 0 ? hurt.ToString() : "À l'abri";
 		incoming.ThemeTypeVariation = hurt > 0 ? "PixelBig" : "Pixel";
 		incoming.Modulate = hurt > 0 ? Ui.Red : Ui.Teal;

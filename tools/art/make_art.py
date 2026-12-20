@@ -152,6 +152,12 @@ FIGURINES = {
     "keg": [".......y....", "......o.....", ".....k......", "...kkkkk....", "..kWWWWWk...", "..kdddddk...",
             ".kWWWWWWWk..", ".kwwwwwwwk..", ".kWWWWWWWk..", ".kdddddddk..", ".kwwwwwwwk..", ".kWWWWWWWk..",
             "..kdddddk...", "..kwwwwwk...", "...kkkkk....", "............"],
+    "colosse": ["..y.y.y.....", "..yyyyy.....", "..kkkkkk....", ".kgGGGGgk...", ".kgkyykgk.kk", "..kkkkkk.kGk",
+                ".kkddddkkkGk", "kddgggddkgGk", "ksddddddkgGk", "k.kddddkkgGk", "..kddddk.kgk", "..kdkkdk..k.",
+                "..kdk.kdk...", "..kdk.kdk...", ".kkk...kkk..", "............"],
+    "bomb": ["............", "........y...", ".......o....", "......k.....", "....kkkk....", "...kdddgk...",
+             "..kddddgGk..", "..kddddggk..", ".kddddddgk..", ".kdddddddk..", ".kdddddddk..", "..kdddddk...",
+             "..kkdddkk...", "....kkk.....", "............", "............"],
     "dummy": ["............", ".....kkk....", "....kWWWk...", "....kWWWk...", ".....kkk....", "kkkkkkWkkkkk",
               "kWWWWWWWWWWk", "kkkkknnnkkkk", "....knnnk...", "...knRyRnk..", "...knyRynk..", "...knRyRnk..",
               "....knnnk...", ".....kWk....", "...kkkWkkk..", "............"],
@@ -248,6 +254,14 @@ EMBLEMS = {
     "fang": [poly((-0.6, -0.6), (0.6, -0.6), (0.1, 0.8), (-0.1, 0.8))],
     "push": [poly((-0.8, -0.25), (0.2, -0.25), (0.2, -0.6), (0.85, 0), (0.2, 0.6), (0.2, 0.25), (-0.8, 0.25))],
     "lance": [box(-0.95, -0.08, 1.4, 0.16), poly((0.4, -0.32), (0.98, 0), (0.4, 0.32)), box(-0.95, -0.22, 0.12, 0.44)],
+    "hook": [arc_line([(0.5, -0.9), (0.5, 0.3)], 0.2), arc_line([(0.5, 0.3), (0.35, 0.6), (0.0, 0.72), (-0.35, 0.6), (-0.5, 0.3), (-0.5, 0.05)], 0.2),
+             poly((-0.5, -0.25), (-0.75, 0.1), (-0.25, 0.1))],
+    "swap": [poly((-0.9, -0.3), (0.3, -0.3), (0.3, -0.6), (0.9, -0.15), (0.3, 0.3), (0.3, 0.0), (-0.9, 0.0)),
+             poly((0.9, 0.3), (-0.3, 0.3), (-0.3, 0.0), (-0.9, 0.45), (-0.3, 0.9), (-0.3, 0.6), (0.9, 0.6))],
+    "bomb": [("circle", (-0.1, 0.25), 0.62), arc_line([(0.25, -0.25), (0.45, -0.6), (0.75, -0.75)], 0.16), box(0.72, -0.98, 0.22, 0.22)],
+    "whirl": [arc_line([(math.cos(a / 10) * (0.85 - a / 80), math.sin(a / 10) * (0.85 - a / 80)) for a in range(0, 56)], 0.2)],
+    "drop": [poly((0, -0.95), (0.55, 0.1), (0.55, 0.4), (0.3, 0.75), (0, 0.85), (-0.3, 0.75), (-0.55, 0.4), (-0.55, 0.1))],
+    "gem": [poly((-0.7, -0.3), (-0.35, -0.75), (0.35, -0.75), (0.7, -0.3), (0, 0.85))],
     "chevrons": [poly((o - 0.2, -0.6), (o + 0.1, -0.6), (o + 0.5, 0), (o + 0.1, 0.6), (o - 0.2, 0.6), (o + 0.2, 0)) for o in (-0.5, 0.15)],
 }
 
@@ -273,6 +287,15 @@ def near_line(pts, width, x, y):
     return False
 
 
+def hit(shape, x, y):
+    if shape[0] == "poly":
+        return inside(shape[1], x, y)
+    if shape[0] == "circle":
+        (cx, cy), r = shape[1], shape[2]
+        return math.hypot(x - cx, y - cy) <= r
+    return near_line(shape[1], shape[2], x, y)
+
+
 def build_icons(folder, size=16):
     for kind, shapes in EMBLEMS.items():
         pixels = []
@@ -281,7 +304,7 @@ def build_icons(folder, size=16):
             for px in range(size):
                 x = (px + 0.5) / size * 2 - 1
                 y = (py + 0.5) / size * 2 - 1
-                on = any(inside(s[1], x, y) if s[0] == "poly" else near_line(s[1], s[2], x, y) for s in shapes)
+                on = any(hit(s, x, y) for s in shapes)
                 row.append((255, 255, 255, 255) if on else (0, 0, 0, 0))
             pixels.append(row)
         write_png(folder / f"{kind}.png", size, size, pixels)

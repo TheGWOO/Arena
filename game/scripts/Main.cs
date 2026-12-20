@@ -7,7 +7,8 @@ namespace Arena.Game;
 /// <summary>
 /// Entry point: prints the core's banner, loads the content and opens the fight (scenes/fight.tscn). Options (after
 /// "--"): <c>--smoke</c> boots, validates all content and quits (non-zero on any problem; used by
-/// <c>tools/check.ps1</c>); <c>--tableau N</c> starts on that fight (from 1); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c>
+/// <c>tools/check.ps1</c>); <c>--tableau N</c> starts the run on that fight (from 1); <c>--seed N</c> fixes the run's
+/// seed (the offers); <c>--kit bombe,runes</c> gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c>
 /// runs scripted input through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--trace</c>
 /// prints the fight's state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly
 /// after start) and quits. F11 toggles full screen.
@@ -35,8 +36,9 @@ public partial class Main : Node
 		}
 
 		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1 : 0;
+		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
-		screen.Setup(content, tableau);
+		screen.Setup(content, tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? []);
 		AddChild(screen);
 		_ = Run(screen, Arg(args, "--play"), Arg(args, "--shot"));
 	}

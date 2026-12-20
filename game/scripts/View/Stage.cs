@@ -31,6 +31,7 @@ sealed partial class Stage : Node2D
 	public override void _Draw()
 	{
 		Floor();
+		Runes();
 		Reading();
 		Rocks();
 		BrazierFires();
@@ -104,26 +105,29 @@ sealed partial class Stage : Node2D
 		if (planning && S.Selected is not null)
 		{
 			foreach (var cell in S.Targets)
-				Dither(cell, Ui.A(Ui.Gold, 0.30f), 5);
+			{
+				Dither(cell, Ui.A(Ui.Gold, 0.45f), 4);
+				if (S.Fight.UnitAt(cell) is not null)
+					Frame(cell, Ui.A(Ui.Gold, 0.7f));
+			}
 		}
 
-		if (S.ShowIntents)
+		if (S.ShowDanger)
 		{
-			foreach (var unit in S.Fight.Units)
+			// Danger: how much a cell would cost if the turn ended on it. Hovering an enemy shows its reach alone.
+			// While aiming, the gold targets speak alone: the danger stays on the hero's cell.
+			var reach = S.Selected is null ? S.HoverReach : new HashSet<Cell>();
+			alpha = reach.Count > 0 ? 0.35f : 1;
+			if (S.Selected is null)
 			{
-				if (unit.Intent is null)
-					continue;
-				alpha = S.IntentAlpha(unit.Id);
-				var (path, strike) = S.Fight.IntentCells(unit);
-				foreach (var cell in strike)
-				{
-					Dither(cell, Ui.Red, 3);
-					Frame(cell, Ui.Red);
-				}
-				if (path.Count > 0)
-					Dotted(unit.Cell, path[^1], Ui.Red, ring: true);
-				alpha = 1;
+				foreach (var (cell, d) in S.DangerMap)
+					Dither(cell, Ui.Red, d >= 10 ? 2 : 3);
 			}
+			alpha = 1;
+			foreach (var cell in reach)
+				Dither(cell, Ui.A(Ui.Red, 0.8f), 4);
+			if (S.DangerMap.ContainsKey(S.Fight.Hero))
+				Frame(S.Fight.Hero, Ui.Red);
 		}
 
 		foreach (var (cell, start) in S.StrikeFlashes)
@@ -137,6 +141,13 @@ sealed partial class Stage : Node2D
 		if (planning && S.Preview is { } preview)
 		{
 			var pulse = Math.Sin(S.Clock.Now * 0.006) > 0 ? Ui.Gold : new Color("c98a10");
+			foreach (var cell in S.PreviewArea)
+				Frame(cell, Ui.A(Ui.Gold, 0.45f));
+			foreach (var placed in preview.Placed)
+			{
+				Dither(placed.Cell, Ui.Gold, 2);
+				Frame(placed.Cell, pulse);
+			}
 			foreach (var hit in preview.Hits)
 				Frame(hit.Cell, pulse);
 			if (preview.HeroTo is { } to)
@@ -201,8 +212,27 @@ sealed partial class Stage : Node2D
 	void Rocks()
 	{
 		var rock = Ui.Sprite("rock");
-		foreach (var cell in S.Fight.Rocks)
+		foreach (var cell in S.ShownRocks)
 			DrawTexture(rock, new Vector2(Ui.LBX + cell.X * Ui.CS, Ui.LBY + cell.Y * Ui.CS));
+	}
+
+	/// <summary>Runes: a teal diamond carved in the floor, pulsing slowly.</summary>
+	void Runes()
+	{
+		var glow = 0.6f + 0.4f * MathF.Sin((float)(S.Clock.Now * 0.005));
+		foreach (var cell in S.ShownRunes)
+		{
+			var c = Centre(cell);
+			var col = Ui.A(Ui.Teal, glow);
+			for (var k = 0; k <= 5; k++)
+			{
+				R(c.X - k, c.Y - 5 + k, 1, 1, col);
+				R(c.X + k, c.Y - 5 + k, 1, 1, col);
+				R(c.X - k, c.Y + 5 - k, 1, 1, col);
+				R(c.X + k, c.Y + 5 - k, 1, 1, col);
+			}
+			R(c.X - 1, c.Y - 1, 3, 3, col);
+		}
 	}
 
 	/// <summary>Braziers at the four corners: their flames flicker by noise and throw embers.</summary>

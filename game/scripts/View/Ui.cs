@@ -28,6 +28,54 @@ static class Ui
 
 	public static bool HasSprite(string kind) => ResourceLoader.Exists($"res://art/sprites/{kind}.png");
 
+	/// <summary>The figurine of an enemy or object of the content, by its id.</summary>
+	public static string SpriteOf(string id) => id switch
+	{
+		"lanceur" => "lancer",
+		"garde" => "shield",
+		"tonneau" => "keg",
+		_ when HasSprite(id) => id,
+		_ => "dummy",
+	};
+
+	/// <summary>A spell's emblem (art/icons), by its id.</summary>
+	public static string EmblemOf(string spellId) => spellId switch
+	{
+		"frappe" => "sword",
+		"javelot" => "lance",
+		"poussee" => "push",
+		"grappin" => "hook",
+		"ombre" => "wind",
+		"echange" => "swap",
+		"bombe" => "bomb",
+		"rempart" => "wall",
+		"percee" => "chevrons",
+		"tourbillon" => "whirl",
+		"saignee" => "drop",
+		_ => "fang",
+	};
+
+	/// <summary>The colour of a direction of build (docs/design/mechanics.md §5).</summary>
+	public static Color ZoneColour(string zone) => zone switch
+	{
+		"force" => Ember,
+		"choc" => Blue,
+		"ombre" => new Color("b08cff"),
+		"terrain" => Teal,
+		"sang" => Red,
+		_ => Dim,
+	};
+
+	public static string ZoneName(string zone) => zone switch
+	{
+		"force" => "Force",
+		"choc" => "Choc",
+		"ombre" => "Ombre",
+		"terrain" => "Terrain",
+		"sang" => "Sang",
+		_ => zone,
+	};
+
 	public static Texture2D Icon(string kind) => GD.Load<Texture2D>($"res://art/icons/{kind}.png");
 
 	public static Color Shade(Color c, float f) => new(Math.Clamp(c.R * f, 0, 1), Math.Clamp(c.G * f, 0, 1), Math.Clamp(c.B * f, 0, 1), c.A);

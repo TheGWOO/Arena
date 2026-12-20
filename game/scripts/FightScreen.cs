@@ -1,18 +1,19 @@
 using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
+using Arena.Core.Runs;
 using Arena.Game.View;
 using Godot;
 
 namespace Arena.Game;
 
 /// <summary>
-/// The fight's screen (scenes/fight.tscn): it forwards the player's input to the core's <see cref="Fight"/> and plays
-/// back the events the core returns, beat by beat. It holds no rule. The stage, the interface and the overlay are its
-/// child scenes; they read its state.
+/// The run's screen (scenes/fight.tscn): it forwards the player's input to the core's <see cref="Run"/> and its
+/// current <see cref="Fight"/>, and plays back the events the core returns, beat by beat. It holds no rule. The stage,
+/// the interface and the overlay are its child scenes; they read its state.
 /// Mouse: click a blue cell to walk; click a spell (or press 1–5) then a gold cell to cast; right click drops the
-/// spell. Space ends the turn, Z undoes a step, R restarts, Tab opens the run panel. During a resolution, a click
-/// skips to its end.
+/// spell. Space ends the turn, Z undoes a step, R restarts the fight, Tab opens the run panel. During a resolution, a
+/// click skips to its end. Between fights, 1–3 take an offer and 4 rests.
 /// </summary>
 public sealed partial class FightScreen : Node2D
 {
@@ -36,7 +37,18 @@ public sealed partial class FightScreen : Node2D
 	}
 
 	readonly Dictionary<int, UnitView> units = [];
+	readonly HashSet<Cell> shownRocks = [];
+	readonly HashSet<Cell> shownRunes = [];
 	GameContent content = null!;
+	Run run = null!;
+	ulong seed;
+	int startAt;
+	IReadOnlyList<string> kit = [];
+	int dangerVersion = -1;
+
+	/// <summary>When the fight's end was shown: the end screen ignores input for a moment, so a spammed Space can't skip it.</summary>
+	double overAt;
+	Fight? dangerFight;
 	UnitView hero = null!;
 	Audio audio = null!;
 	Control stageView = null!;
@@ -49,17 +61,38 @@ public sealed partial class FightScreen : Node2D
 	float swirlT;
 	int ladder;
 
-	internal Fight Fight { get; private set; } = null!;
+	internal Run Run => run;
+	internal Fight Fight => run.Fight;
 	internal Clock Clock { get; } = new();
 	internal Effects Fx { get; } = new();
 	internal MeterState Meter { get; private set; } = new();
 	internal float MeterOn { get; private set; }
 	internal SpellDef? MeterSpell => MeterOn >= 0.5f ? castSpell : Selected is { } s ? Fight.Bar[s] : null;
-	internal int TableauIndex { get; private set; }
-	internal int TableauCount => content.Tableaux.Count;
+	internal int TableauIndex => run.FightIndex;
+	internal int TableauCount => run.FightCount;
 	internal bool Busy { get; private set; }
-	internal bool Planning => !Busy;
-	internal bool ShowIntents => !Busy && Fight.Status == FightStatus.Playing;
+	internal bool Planning => !Busy && !RewardOpen;
+	internal bool ShowDanger => Planning && Fight.Status == FightStatus.Playing;
+
+	/// <summary>The offers between two fights are on screen.</summary>
+	internal bool RewardOpen { get; private set; }
+
+	/// <summary>The rocks and runes as the playback has shown them so far (the core's state is already the end's).</summary>
+	internal IReadOnlyCollection<Cell> ShownRocks => shownRocks;
+	internal IReadOnlyCollection<Cell> ShownRunes => shownRunes;
+
+	/// <summary>What each cell the hero can reach would cost if the turn ended there; the hovered enemy's reach.</summary>
+	internal IReadOnlyDictionary<Cell, int> DangerMap { get; private set; } = new Dictionary<Cell, int>();
+	internal IReadOnlySet<Cell> HoverReach { get; private set; } = new HashSet<Cell>();
+
+	/// <summary>The enemies that would strike the hero where they stand, if the turn ended now.</summary>
+	internal IReadOnlySet<int> Strikers { get; private set; } = new HashSet<int>();
+
+	/// <summary>The cells a line or area spell would cover at the hovered target.</summary>
+	internal IReadOnlyList<Cell> PreviewArea { get; private set; } = [];
+
+	/// <summary>The danger where the aimed spell would land the hero (a teleport), with the enemies where they are.</summary>
+	internal int LandingDanger { get; private set; }
 	internal int? Selected { get; private set; }
 	internal Cell? Hovered { get; private set; }
 	internal int? HoveredUnit { get; private set; }
@@ -82,10 +115,12 @@ public sealed partial class FightScreen : Node2D
 	Vector2? pointer;
 
 	/// <summary>Sets what the screen plays; call before adding it to the tree.</summary>
-	public void Setup(GameContent gameContent, int tableauIndex)
+	public void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit)
 	{
 		content = gameContent;
-		TableauIndex = Math.Clamp(tableauIndex, 0, gameContent.Tableaux.Count - 1);
+		kit = startKit;
+		startAt = Math.Clamp(fightIndex, 0, gameContent.Run.Fights.Count - 1);
+		seed = runSeed;
 	}
 
 	public override void _Ready()
@@ -103,28 +138,32 @@ public sealed partial class FightScreen : Node2D
 		overlay = GetNode<Overlay>("Overlay");
 		overlay.Screen = this;
 		audio = GetNode<Audio>("Audio");
-		Start(TableauIndex);
+		NewRun(startAt);
 	}
 
-	// ---- The fight ----
+	// ---- The run and its fights ----
 
-	void Start(int index)
+	void NewRun(int at)
 	{
-		TableauIndex = index;
-		Fight = Fight.Start(content, content.Tableaux[index]);
+		run = Run.Start(content, seed, at);
+		foreach (var id in kit)
+		{
+			if (!run.Grant(id))
+				GD.PrintErr($"--kit: no spell or relic '{id}' to give");
+		}
+		GD.Print($"run: seed {seed}");
+		seed = seed * 6364136223846793005 + 1442695040888963407;
+		ShowFight();
+	}
+
+	/// <summary>Builds the views of the run's current fight, from its first turn.</summary>
+	void ShowFight()
+	{
+		RewardOpen = false;
 		units.Clear();
 		foreach (var u in Fight.Units)
-		{
-			units[u.Id] = new UnitView(u.Id, Ui.HasSprite(u.Def.Id) ? u.Def.Id : "dummy", hero: false)
-			{
-				Inert = u.Def.Behaviour == Behaviour.Inert,
-				Order = u.Order,
-				Name = u.Def.Name,
-				Max = u.MaxHp,
-				Hpd = u.Hp,
-			};
-		}
-		hero = new UnitView(HeroId, "hero", hero: true) { Name = Fight.HeroDef.Name, Max = Fight.MaxHp };
+			units[u.Id] = ViewOf(u);
+		hero = new UnitView(HeroId, "hero", hero: true) { Name = Fight.Loadout.Hero.Name, Max = Fight.MaxHp };
 		Meter = new MeterState();
 		MeterOn = 0;
 		castSpell = null;
@@ -134,26 +173,41 @@ public sealed partial class FightScreen : Node2D
 		RunOpen = false;
 		heatTarget = 0;
 		IncomingDamage = 0;
+		dangerFight = null;
 		Fx.Clear();
-		hud.Setup(Fight.Bar);
+		hud.Setup(Fight.Bar, run.Relics);
 		overlay.Invalidate();
 		SyncViews();
 		Refresh();
 	}
 
+	static UnitView ViewOf(Unit u) => new(u.Id, Ui.SpriteOf(u.Def.Id), hero: false)
+	{
+		Inert = u.IsObject,
+		Order = u.Order,
+		Name = u.Def.Name,
+		Max = u.MaxHp,
+		Hpd = u.Hp,
+	};
+
 	internal IEnumerable<UnitView> AllViews() => units.Values.Append(hero);
 
-	/// <summary>The enemies that act, in their order, each with the damage of its intent (dead ones greyed out).</summary>
-	internal List<(UnitView View, int Damage)> QueueViews() =>
+	/// <summary>The enemies that act, in their order, each with its damage and whether it would hit you now.</summary>
+	internal List<(UnitView View, int Damage, bool Threat)> QueueViews() =>
 		units.Values.Where(v => v.Order > 0).OrderBy(v => v.Order)
-			.Select(v => (v, Fight.UnitById(v.Id)?.Intent?.Damage ?? 0)).ToList();
+			.Select(v => (v, Fight.UnitById(v.Id)?.Def.Damage ?? 0, Strikers.Contains(v.Id))).ToList();
 
-	internal float IntentAlpha(int id) => HoveredUnit is { } h && h != id && units.ContainsKey(h) && Fight.UnitById(h)?.Intent is not null ? 0.22f : 1;
-
-	/// <summary>Puts every figurine where the core says it is, once a playback is over.</summary>
+	/// <summary>Puts every figurine, rock and rune where the core says it is, once a playback is over.</summary>
 	void SyncViews()
 	{
+		foreach (var u in Fight.Units.Where(u => !units.ContainsKey(u.Id)))
+			units[u.Id] = ViewOf(u);
+		shownRocks.Clear();
+		shownRocks.UnionWith(Fight.Rocks);
+		shownRunes.Clear();
+		shownRunes.UnionWith(Fight.Runes);
 		hero.Put(Fight.Hero);
+		hero.Dis = 0;
 		(hero.Ox, hero.Oy, hero.Lift) = (0, 0, 0);
 		foreach (var (id, v) in units)
 		{
@@ -180,19 +234,32 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>Recomputes what the player sees between actions: reach, targets, preview, the damage coming.</summary>
 	void Refresh()
 	{
-		var playing = Fight.Status == FightStatus.Playing && !Busy;
+		var playing = Fight.Status == FightStatus.Playing && !Busy && !RewardOpen;
 		if (Selected is { } s && !Fight.CanCast(s))
 			Selected = null;
 		Reach = playing ? Fight.ReachableCells() : new Dictionary<Cell, int>();
 		Targets = playing && Selected is { } slot ? Fight.CastTargets(slot) : [];
-		Preview = playing && Selected is { } sel && Hovered is { } cell && Targets.Contains(cell) ? Fight.Preview(sel, cell) : null;
+		var aimed = playing && Selected is not null && Hovered is { } cell && Targets.Contains(cell);
+		Preview = aimed ? Fight.Preview(Selected!.Value, Hovered!.Value) : null;
+		PreviewArea = aimed ? Fight.AreaOf(Selected!.Value, Hovered!.Value) : [];
 		PreviewFigure = Figure(Preview);
-		IncomingDamage = 0;
-		if (playing)
+		LandingDanger = Preview?.HeroTo is { } to && to != Fight.Hero ? Fight.Danger(to) : 0;
+		HoverReach = playing && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { IsObject: false } foe
+			? Fight.Reach(foe) : new HashSet<Cell>();
+		if (!playing)
 		{
+			(DangerMap, Strikers, IncomingDamage) = (new Dictionary<Cell, int>(), new HashSet<int>(), 0);
+			dangerFight = null;
+			return;
+		}
+		if (dangerFight != Fight || dangerVersion != Fight.Version)
+		{
+			(dangerFight, dangerVersion) = (Fight, Fight.Version);
+			// Only where the hero can end this turn: that is the decision; the rest of the board is noise.
+			DangerMap = Reach.Keys.Append(Fight.Hero).Select(c => (c, d: Fight.Danger(c))).Where(x => x.d > 0).ToDictionary(x => x.c, x => x.d);
 			var trial = Fight.Clone();
-			trial.EndTurn();
-			IncomingDamage = Fight.Hp - trial.Hp;
+			Strikers = trial.EndTurn().OfType<EnemyStruck>().Where(e => e.Cells.Contains(Fight.Hero)).Select(e => e.UnitId).ToHashSet();
+			IncomingDamage = DangerMap.GetValueOrDefault(Fight.Hero);
 		}
 	}
 
@@ -206,7 +273,9 @@ public sealed partial class FightScreen : Node2D
 			return "Bloqué de face";
 		if (first is not null && first.Figures.Contains(Arena.Core.Fights.Figure.Dos))
 			return $"De dos +{plus}";
-		return preview.Impacts.Count > 0 ? $"Collision +{plus}" : null;
+		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Mur)))
+			return $"Collision +{plus}";
+		return preview.Impacts.Count > 0 ? "Choc" : null;
 	}
 
 	void Sleep()
@@ -220,7 +289,7 @@ public sealed partial class FightScreen : Node2D
 
 	public async Task Move(Cell to)
 	{
-		if (Busy || !Reach.ContainsKey(to))
+		if (Busy || RewardOpen || !Reach.ContainsKey(to))
 		{
 			audio.Play("nope");
 			return;
@@ -242,7 +311,7 @@ public sealed partial class FightScreen : Node2D
 
 	public void Undo()
 	{
-		if (Busy || !Fight.CanUndo)
+		if (Busy || RewardOpen || !Fight.CanUndo)
 		{
 			audio.Play("nope");
 			return;
@@ -255,7 +324,7 @@ public sealed partial class FightScreen : Node2D
 
 	public void Select(int? slot)
 	{
-		if (Busy || Fight.Status != FightStatus.Playing)
+		if (Busy || RewardOpen || Fight.Status != FightStatus.Playing)
 			return;
 		if (slot is { } i && (i >= Fight.Bar.Count || !Fight.CanCast(i)))
 		{
@@ -273,7 +342,7 @@ public sealed partial class FightScreen : Node2D
 
 	public async Task Cast(int slot, Cell target)
 	{
-		if (Busy || !Fight.CastTargets(slot).Contains(target))
+		if (Busy || RewardOpen || !Fight.CastTargets(slot).Contains(target))
 		{
 			audio.Play("nope");
 			return;
@@ -286,7 +355,7 @@ public sealed partial class FightScreen : Node2D
 
 	public async Task EndTurn()
 	{
-		if (Busy || Fight.Status != FightStatus.Playing)
+		if (Busy || RewardOpen || Fight.Status != FightStatus.Playing)
 			return;
 		Selected = null;
 		Sleep();
@@ -294,7 +363,7 @@ public sealed partial class FightScreen : Node2D
 		await PlayEnemyPhase(events);
 	}
 
-	/// <summary>The gold button: ends the turn, or once the fight is over, goes on (next fight, or again).</summary>
+	/// <summary>The gold button: ends the turn, or once the fight is over, goes on (the offers, or a new run).</summary>
 	public void OnEndButton()
 	{
 		if (Fight.Status == FightStatus.Playing)
@@ -307,12 +376,48 @@ public sealed partial class FightScreen : Node2D
 
 	void Continue()
 	{
-		if (Busy)
+		if (Busy || RewardOpen || Clock.Real - overAt < 700)
 			return;
-		if (Fight.Status == FightStatus.Won)
-			Start((TableauIndex + 1) % content.Tableaux.Count);
-		else if (Fight.Status == FightStatus.Lost)
-			Start(TableauIndex);
+		switch (run.Status)
+		{
+			case RunStatus.Reward:
+				RewardOpen = true;
+				audio.Play("pick");
+				Refresh();
+				break;
+			case RunStatus.Won or RunStatus.Lost:
+				NewRun(0);
+				break;
+		}
+	}
+
+	/// <summary>Takes one of the offers between two fights; the next fight starts.</summary>
+	public void Choose(int index)
+	{
+		if (!RewardOpen || index < 0 || index >= run.Offers.Count)
+			return;
+		run.Choose(index);
+		audio.Play("coin");
+		ShowFight();
+	}
+
+	/// <summary>Takes no offer and heals instead; the next fight starts.</summary>
+	public void Rest()
+	{
+		if (!RewardOpen)
+			return;
+		run.Rest();
+		audio.Play("win");
+		ShowFight();
+	}
+
+	/// <summary>Plays the current fight again from its first turn (a playtest key).</summary>
+	void Retry()
+	{
+		if (Busy || run.Status != RunStatus.Fighting)
+			return;
+		run.RetryFight();
+		ShowFight();
 	}
 
 	// ---- Input ----
@@ -439,7 +544,7 @@ public sealed partial class FightScreen : Node2D
 
 	async Task ClickBoard()
 	{
-		if (Busy)
+		if (Busy || RewardOpen)
 			return;
 		if (Fight.Status != FightStatus.Playing)
 		{
@@ -466,7 +571,12 @@ public sealed partial class FightScreen : Node2D
 	{
 		if (SlotOf(key) is { } slot)
 		{
-			Select(slot);
+			if (!RewardOpen)
+				Select(slot);
+			else if (slot < run.Offers.Count)
+				Choose(slot);
+			else if (slot == 3)
+				Rest();
 			return;
 		}
 		switch (key.Keycode)
@@ -491,11 +601,8 @@ public sealed partial class FightScreen : Node2D
 			case Key.Z or Key.Backspace:
 				Undo();
 				break;
-			case Key.R when !Busy:
-				Start(TableauIndex);
-				break;
-			case Key.N when !Busy:
-				Start((TableauIndex + 1) % content.Tableaux.Count);
+			case Key.R when !Busy && !RewardOpen:
+				Retry();
 				break;
 			case Key.M:
 				audio.ToggleMusic();
@@ -551,7 +658,7 @@ public sealed partial class FightScreen : Node2D
 					break;
 				case HeroMoved moved:
 					if (moved.Leap)
-						await Hop(hero, moved.To, 240, 10);
+						await Blink(hero, moved.To);
 					else
 						await Slide(hero, moved.To, 55);
 					audio.Play("tap");
@@ -560,10 +667,27 @@ public sealed partial class FightScreen : Node2D
 					HitLands(hit, inCast: true);
 					await Beat();
 					break;
+				case UnitMoved { Swapped: true } swap:
+					await Blink(units[swap.UnitId], swap.To);
+					break;
 				case UnitMoved { Pushed: true } push:
 					var cells = Math.Max(1, push.From.Manhattan(push.To));
 					audio.Play("slide", 70 * cells);
 					await Slide(units[push.UnitId], push.To, 70, lift: true);
+					break;
+				case Placed placed:
+					await Place(placed);
+					break;
+				case RuneTriggered rune:
+					RuneFires(rune.Cell);
+					break;
+				case Gained gained:
+					Gain(gained);
+					await Clock.Wait(160);
+					break;
+				case HeroPaid paid:
+					Pay(paid);
+					await Clock.Wait(160);
 					break;
 				case Impact impact:
 					Impact(impact);
@@ -605,6 +729,15 @@ public sealed partial class FightScreen : Node2D
 						v.LookLeft = step.To.X < step.From.X;
 					await Hop(v, step.To, 150, 3);
 					audio.Play("tap");
+					break;
+				case RuneTriggered rune:
+					RuneFires(rune.Cell);
+					break;
+				case Placed placed:
+					await Place(placed);
+					break;
+				case Gained gained:
+					Gain(gained);
 					break;
 				case UnitMoved { Pushed: true } push:
 					audio.Play("slide", 70);
@@ -649,8 +782,12 @@ public sealed partial class FightScreen : Node2D
 		Clock.Finish();
 		SyncViews();
 		Refresh();
-		if (Fight.Status != FightStatus.Playing)
+		if (Fight.Status != FightStatus.Playing && run.Status == RunStatus.Fighting)
+		{
 			GD.Print($"fight {TableauIndex + 1}: {Fight.Status}, turn {Fight.Turn}, HP {Fight.Hp}");
+			run.FinishFight();
+			overAt = Clock.Real;
+		}
 		if (Fight.Status == FightStatus.Won)
 		{
 			audio.Play("win");
@@ -683,8 +820,13 @@ public sealed partial class FightScreen : Node2D
 
 		var p = Pos(u);
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
-			: hit.Figures.Contains(Arena.Core.Fights.Figure.Mur) ? "Collision" : hit.Kind == HitKind.Explosion ? "Explosion"
-			: hit.Kind == HitKind.Crossfire ? "Tir ami" : null;
+			: hit.Figures.Contains(Arena.Core.Fights.Figure.Mur) ? "Collision" : hit.Kind switch
+			{
+				HitKind.Explosion => "Explosion",
+				HitKind.Impact => "Choc",
+				HitKind.Rune => "Rune",
+				_ => null,
+			};
 		if (label is not null)
 			Fx.PopAt(p.X, p.Y - 30, label, hit.Blocked ? Ui.Dim : Ui.Gold, Clock.Now, size: 10, rise: 8);
 		Fx.PopAt(p.X, p.Y - 12, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, size: new[] { 10, 10, 20, 20, 30 }[tier], rise: 11);
@@ -785,6 +927,77 @@ public sealed partial class FightScreen : Node2D
 		await Clock.Wait(110);
 	}
 
+	/// <summary>A teleport: the figurine dissolves, then forms again on its new cell.</summary>
+	async Task Blink(UnitView v, Cell to)
+	{
+		audio.Play("pick");
+		var p = Pos(v);
+		Fx.Dust(p.X, p.Y, 8, new Color("b08cff"), Clock.Now);
+		Clock.Animate(t => v.Dis = t, 0, 0.9f, 90, Clock.Linear);
+		await Clock.Wait(95);
+		v.Put(to);
+		p = Pos(v);
+		Fx.Dust(p.X, p.Y, 8, new Color("b08cff"), Clock.Now);
+		Clock.Animate(t => v.Dis = t, 0.9f, 0, 140, Clock.Linear);
+		await Clock.Wait(140);
+	}
+
+	/// <summary>A rock, a bomb or a rune appears on its cell.</summary>
+	async Task Place(Placed placed)
+	{
+		var c = Ui.CellCentre(placed.Cell.X, placed.Cell.Y);
+		switch (placed.What)
+		{
+			case "rock":
+				shownRocks.Add(placed.Cell);
+				Fx.Dust(c.X, c.Y + 8, 12, new Color("918a96"), Clock.Now);
+				Fx.Shake(0.15f);
+				audio.Play("impact");
+				break;
+			case "bomb" when placed.UnitId is { } id && Fight.UnitById(id) is { } bomb:
+				var view = ViewOf(bomb);
+				units[id] = view;
+				view.Put(placed.Cell);
+				Clock.Animate(t => view.Oy = -12 * (1 - t) * Ui.PX, 0, 1, 160, Clock.In);
+				audio.Play("tap");
+				break;
+			case "rune":
+				shownRunes.Add(placed.Cell);
+				Fx.Ring(c.X, c.Y, Ui.Teal, Clock.Now);
+				audio.Play("note", 1, false);
+				break;
+		}
+		await Clock.Wait(110);
+	}
+
+	void RuneFires(Cell cell)
+	{
+		shownRunes.Remove(cell);
+		var c = Ui.CellCentre(cell.X, cell.Y);
+		Fx.Ring(c.X, c.Y, Ui.Teal, Clock.Now);
+		Fx.Chips(c.X, c.Y, 8, Ui.Teal, Clock.Now);
+		Fx.Flash(Ui.Teal, 120, Clock.Real);
+	}
+
+	void Gain(Gained gained)
+	{
+		var p = Pos(hero);
+		var ap = gained.Stat == "ap";
+		Fx.PopAt(p.X, p.Y - 30, $"+{gained.Amount} {(ap ? "PA" : "PM")}", ap ? Ui.Gold : Ui.Blue, Clock.Now, size: 10, rise: 10);
+		audio.Play("coin");
+	}
+
+	void Pay(HeroPaid paid)
+	{
+		hero.FlashUntil = Clock.Now + 70;
+		var from = HeroHpShown;
+		Clock.Animate(t => HeroHpShown = from + (paid.HpLeft - from) * t, 0, 1, 260);
+		var p = Pos(hero);
+		Fx.PopAt(p.X, p.Y - 12, $"-{paid.Amount}", Ui.Red, Clock.Now, size: 10, rise: 9);
+		Fx.Chips(p.X, p.Y, 6, Ui.Red, Clock.Now);
+		audio.Play("hurt");
+	}
+
 	async Task Hop(UnitView v, Cell to, double ms, float height)
 	{
 		var (fx, fy) = (v.X, v.Y);
@@ -847,27 +1060,38 @@ public sealed partial class FightScreen : Node2D
 		if (HoveredUnit is { } id && (Selected is null || HoverUi is not null || Hovered is null))
 		{
 			if (id == HeroId)
-				return [Fight.HeroDef.Name, $"{{red:PV {Fight.Hp}/{Fight.MaxHp}}} · {{gold:PA {Fight.ActionPoints}}} · {{blue:PM {Fight.MovementPoints}}}"];
+				return [Fight.Loadout.Hero.Name, $"{{red:PV {Fight.Hp}/{Fight.MaxHp}}} · {{gold:PA {Fight.ActionPoints}}} · {{blue:PM {Fight.MovementPoints}}}"];
 			if (Fight.UnitById(id) is { } u)
 				return UnitInfo(u);
 		}
 		if (Hovered is { } cell && Fight.IsRock(cell))
-			return ["Rocher", "Une poussée qui s'y arrête fait une {gold:collision}."];
+			return ["Rocher", "Bloque la vue. Une poussée qui s'y arrête fait une {gold:collision}."];
+		if (Hovered is { } rune && Fight.IsRune(rune) && Fight.UnitAt(rune) is null)
+			return ["Rune", $"Un ennemi qui y entre la déclenche : {{teal:Base {Fight.Loadout.Effects.Where(e => e.Kind == EffectKind.Runes).Sum(e => e.Amount)}}}."];
+		if (Hovered is { } danger && HoverUi is null && Selected is null && DangerMap.GetValueOrDefault(danger) is > 0 and var hurt)
+			return ["Danger", $"Finir ton tour ici : {{red:-{hurt} PV}}."];
 		switch (HoverUi)
 		{
-			case { } s when s.StartsWith("spell"):
+			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Fight.Bar.Count:
 				var sp = Fight.Bar[int.Parse(s[5..])];
 				return [$"{sp.Name} · {sp.Cost} PA", Overlay.SpellLine(sp)];
+			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
+				var relic = run.Relics[int.Parse(r[5..])];
+				return [relic.Name, relic.Text];
+			case "rest":
+				return ["Repos", $"{{red:+{content.Rules.RestHeal} PV}} au lieu d'une récompense."];
 			case "hero":
-				return [Fight.HeroDef.Name, "{gold:PA} pour les sorts, {blue:PM} pour marcher.", "Ils reviennent à chaque tour."];
+				return [Fight.Loadout.Hero.Name, "{gold:PA} pour les sorts, {blue:PM} pour marcher.", "Ils reviennent à chaque tour."];
 			case "total":
 				return ["Le sort", "Chaque coup : {teal:Base} × {gold:Mult}.", "Une figure fait monter le {gold:Mult} jusqu'à la fin du sort."];
 			case "turn":
 				return [$"Tour {Fight.Turn}", "Gagné quand tous les ennemis tombent."];
+			case "floor":
+				return [$"Combat {TableauIndex + 1}/{TableauCount}", "Le dernier est un boss. Tes PV restent d'un combat à l'autre."];
 			case "end":
 				return Fight.Status == FightStatus.Playing
 					? ["Fin du tour · Espace", "Les ennemis agissent dans l'ordre de la file."]
-					: [Fight.Status == FightStatus.Won ? "Combat suivant · Espace" : "Rejouer · Espace"];
+					: [run.Status == RunStatus.Reward ? "Récompense · Espace" : "Nouvelle partie · Espace"];
 			case "undo":
 				return ["Annuler · Z", "Reviens sur ton dernier pas, avant tout sort."];
 			case "run":
@@ -878,23 +1102,21 @@ public sealed partial class FightScreen : Node2D
 
 	List<string> UnitInfo(Unit u)
 	{
-		var lines = new List<string> { $"{u.Def.Name} · {u.Hp} PV" };
-		lines.Add(u.Def.Behaviour switch
+		var d = u.Def;
+		var lines = new List<string> { $"{d.Name} · {u.Hp} PV" };
+		var steps = d.Steps > 0 ? $"Avance de {d.Steps}, puis f" : "F";
+		lines.Add(d.Attack switch
 		{
-			Behaviour.Brute => $"Frappe la case devant elle : {{red:{u.Def.Damage}}} dégâts.",
-			Behaviour.Lancer => $"Frappe toute sa ligne : {{red:{u.Def.Damage}}} dégâts.",
+			Attack.Melee => $"{steps}rappe au contact : {{red:{d.Damage}}}.",
+			Attack.Ranged => $"{steps}rappe à {d.RangeMin}–{d.RangeMax} cases, en vue : {{red:{d.Damage}}}.",
 			_ => "N'attaque pas.",
 		});
-		if (u.Def.Has(Quirk.FrontGuard))
+		if (d.Has(Quirk.FrontGuard))
 			lines.Add("Bloque les coups {red:de face}.");
-		if (u.Def.Has(Quirk.Explodes))
-			lines.Add($"Explose à sa chute : {{teal:Base {Fight.Rules.ExplosionBase}}} autour.");
-		if (u.Def.Has(Quirk.FacesHero))
-			lines.Add("Se tourne toujours vers toi.");
+		if (d.Has(Quirk.Explodes))
+			lines.Add($"Explose quand on la frappe ou la heurte : {{teal:Base {Fight.Rules.ExplosionBase}}} autour.");
 		if (u.Order > 0)
 			lines.Add($"Agit en {(u.Order == 1 ? "1er" : $"{u.Order}e")}. Son {{gold:dos doré}} est son point faible.");
-		else
-			lines.Add("Son {gold:dos doré} est son point faible.");
 		return lines;
 	}
 
@@ -915,7 +1137,7 @@ public sealed partial class FightScreen : Node2D
 			var name = colon < 0 ? step : step[..colon];
 			var arg = colon < 0 ? "" : step[(colon + 1)..];
 			if (OS.IsDebugBuild() && OS.GetCmdlineUserArgs().Contains("--trace"))
-				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, HP {Fight.Hp}, busy {Busy}");
+				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, run {run.Status}, HP {Fight.Hp}, busy {Busy}");
 			switch (name)
 			{
 				case "key":
