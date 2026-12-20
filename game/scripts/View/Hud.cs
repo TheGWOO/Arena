@@ -66,7 +66,7 @@ sealed partial class Hud : Control
 			slots.AddChild(card);
 			card.Position = new Vector2(i * SpellCard.Spacing, 0);
 			var slot = i;
-			card.Pressed += () => s.Select(slot);
+			card.Pressed += () => s.OnSlot(slot);
 			cards.Add(card);
 		}
 	}
@@ -88,6 +88,19 @@ sealed partial class Hud : Control
 		portrait.Texture = Ui.Sprite("hero");
 	}
 
+	/// <summary>The centre of a bar slot on the canvas: where a spell taken flies.</summary>
+	public Vector2 SlotCentre(int slot) => cards[Math.Clamp(slot, 0, SlotCount - 1)].GetGlobalRect().GetCenter();
+
+	/// <summary>The centre of relic tile <paramref name="index"/> on the canvas, the next one's if it isn't there yet.</summary>
+	public Vector2 RelicCentre(int index)
+	{
+		var tiles = relics.GetChildren().OfType<Control>().Where(c => !c.IsQueuedForDeletion()).ToList();
+		if (index < tiles.Count)
+			return tiles[index].GetGlobalRect().GetCenter();
+		var step = 24 + relics.GetThemeConstant("separation");
+		return relics.GlobalPosition + new Vector2(14, 12 + step * index);
+	}
+
 	/// <summary>Makes the slot a pending spell would fill pulse, or none (-1).</summary>
 	public void PulseSlot(int slot)
 	{
@@ -102,7 +115,7 @@ sealed partial class Hud : Control
 		box.SetMeta("tip", $"relic{index}");
 		box.AddChild(new TextureRect
 		{
-			Texture = Ui.Icon("gem"),
+			Texture = Ui.RelicIcon(relic),
 			Modulate = Ui.ZoneColour(relic.Zones.FirstOrDefault() ?? ""),
 			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
 			MouseFilter = MouseFilterEnum.Ignore,
@@ -149,26 +162,33 @@ sealed partial class Hud : Control
 		return true;
 	}
 
+	/// <summary>The hero: in a fight what is left this turn; between fights the build as the run holds it.</summary>
 	void Hero(Fight f)
 	{
-		stats.Hp = s.HeroHpShown;
-		stats.MaxHp = f.MaxHp;
-		var cost = s.Selected is { } slot ? f.Bar[slot].Cost : s.HoverSlot is { } h && s.Planning ? f.Bar[h].Cost : 0;
-		stats.Ap = f.ActionPoints;
-		stats.ApMax = f.Loadout.ActionPoints;
-		stats.ApBlink = Math.Min(cost, f.ActionPoints);
-		stats.Mp = f.MovementPoints;
-		stats.MpMax = f.Loadout.MovementPoints;
-		stats.MpBlink = Math.Min(s.HoverPath.Count, f.MovementPoints);
+		var between = s.Between;
+		stats.Hp = between ? s.Run.Hp : s.HeroHpShown;
+		stats.MaxHp = between ? s.Run.MaxHp : f.MaxHp;
+		var cost = between ? 0 : s.Selected is { } slot ? f.Bar[slot].Cost : s.HoverSlot is { } h && s.Planning ? f.Bar[h].Cost : 0;
+		stats.Ap = s.ActionPoints;
+		stats.ApMax = between ? s.ActionPoints : f.Loadout.ActionPoints;
+		stats.ApBlink = Math.Min(cost, s.ActionPoints);
+		stats.Mp = s.MovementPoints;
+		stats.MpMax = between ? s.MovementPoints : f.Loadout.MovementPoints;
+		stats.MpBlink = between ? 0 : Math.Min(s.HoverPath.Count, f.MovementPoints);
 	}
 
+	/// <summary>The bar: castable or not in a fight; between fights the whole build, lit, to read while choosing.</summary>
 	void Spells(Fight f)
 	{
 		var planning = s.Planning && f.Status == FightStatus.Playing;
-		for (var i = 0; i < f.Bar.Count && i < cards.Count; i++)
+		var bar = s.Bar;
+		for (var i = 0; i < bar.Count && i < cards.Count; i++)
 		{
-			var sp = f.Bar[i];
-			cards[i].Show(planning && f.CanCast(i), s.Selected == i, sp.Uses - f.UsesThisTurn(i), sp.Unlimited, sp.Cost <= f.ActionPoints);
+			var sp = bar[i];
+			if (s.Between)
+				cards[i].Show(true, false, sp.Uses, sp.Unlimited, true);
+			else
+				cards[i].Show(planning && f.CanCast(i), s.Selected == i, sp.Uses - f.UsesThisTurn(i), sp.Unlimited, sp.Cost <= f.ActionPoints);
 		}
 	}
 

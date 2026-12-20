@@ -28,6 +28,20 @@ sealed partial class Overlay : Control
 	(FightStatus Fight, RunStatus Run) shownStatus = (FightStatus.Playing, RunStatus.Fighting);
 	string? tipKey;
 
+	/// <summary>The screen whose cards were last dealt: a new one deals again, a rebuild of the same one (a purchase) doesn't.</summary>
+	string dealtFor = "";
+
+	/// <summary>Laid out this frame, played the next: a deal, the panel opening, the run panel opening.</summary>
+	bool dealNext, openNext, runNext;
+	bool rewardShown, closing, runShown;
+	float dimA;
+
+	/// <summary>Cards out of their container: taken or leaving, over the panels.</summary>
+	Control ghosts = null!;
+
+	/// <summary>The cut between two fights covers the screen with it, over everything.</summary>
+	public ColorRect Wipe { get; private set; } = null!;
+
 	public FightScreen Screen { get => s; set => s = value; }
 
 	public override void _Ready()
@@ -54,6 +68,11 @@ sealed partial class Overlay : Control
 		skip = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 24), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 		skip.Pressed += () => s.SkipOrCancel();
 		buttons.AddChild(skip);
+		ghosts = new Control { MouseFilter = MouseFilterEnum.Ignore };
+		AddChild(ghosts);
+		MoveChild(ghosts, tooltip.GetIndex());
+		Wipe = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false, Size = new Vector2(Ui.W, Ui.H) };
+		AddChild(Wipe);
 	}
 
 	public override void _Process(double delta)
@@ -61,13 +80,35 @@ sealed partial class Overlay : Control
 		Edge();
 		Toast();
 		Reward();
-		dim.Visible = s.RunOpen || s.RewardOpen || s.PathOpen;
+		dimA += ((s.Modal ? 1 : 0) - dimA) * Math.Min(1, 16 * (float)delta);
+		dim.Visible = dimA > 0.01f;
+		dim.Modulate = Ui.A(Colors.White, dimA);
 		// Between fights the spell bar stays in sight, under the dim's edge.
 		dim.OffsetBottom = s.RunOpen ? 0 : 300 - Ui.H;
-		runPanel.Visible = s.RunOpen;
-		if (s.RunOpen && runBody.GetChildCount() == 0)
-			BuildRunPanel();
+		RunPanel();
 		Tooltip();
+	}
+
+	void RunPanel()
+	{
+		runPanel.Visible = s.RunOpen;
+		if (!s.RunOpen)
+		{
+			runShown = false;
+			return;
+		}
+		if (runNext)
+		{
+			runNext = false;
+			s.Flow.PanelIn(runPanel);
+		}
+		if (runBody.GetChildCount() == 0)
+			BuildRunPanel();
+		if (!runShown)
+		{
+			runShown = runNext = true;
+			runPanel.Modulate = Colors.Transparent;
+		}
 	}
 
 	void Edge()
@@ -97,9 +138,7 @@ sealed partial class Overlay : Control
 		var style = (StyleBoxFlat)toast.GetThemeStylebox("panel").Duplicate();
 		style.BorderColor = won ? Ui.Gold : Ui.Red;
 		toast.AddThemeStyleboxOverride("panel", style);
-		toast.PivotOffset = toast.Size / 2;
-		toast.Scale = Vector2.One * 1.3f;
-		CreateTween().TweenProperty(toast, "scale", Vector2.One, 0.25).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+		s.Flow.Stamp(toast);
 	}
 
 	// ---- The offers between two fights ----
@@ -112,19 +151,36 @@ sealed partial class Overlay : Control
 	void Reward()
 	{
 		var open = s.RewardOpen || s.PathOpen;
-		reward.Visible = open;
 		if (!open)
 		{
-			if (builtFor != "")
-				s.PulseSlot(-1);
-			builtFor = "";
+			if (rewardShown)
+				Close();
+			reward.Visible = closing;
 			return;
+		}
+		reward.Visible = true;
+		if (!rewardShown)
+		{
+			rewardShown = openNext = true;
+			closing = false;
+			reward.Modulate = Colors.Transparent;
 		}
 		var run = s.Run;
 		var key = $"{run.Status}{run.FightIndex}{s.Pending}";
 		if (key == builtFor)
+		{
+			Arrive();
 			return;
+		}
 		builtFor = key;
+		var screen = $"{key}{run.RerollCost}";
+		if (screen != dealtFor)
+		{
+			dealtFor = screen;
+			dealNext = true;
+			s.Flow.Leave(Ghosts(offers.GetChildren().OfType<Control>()));
+			offers.Modulate = Colors.Transparent;
+		}
 		Clear(offers);
 		Stats(run);
 		buttons.Visible = !s.PathOpen;
@@ -141,6 +197,67 @@ sealed partial class Overlay : Control
 		s.PulseSlot(NewSpellSlot(run));
 		reward.ResetSize();
 		CallDeferred(MethodName.CentreReward);
+	}
+
+	/// <summary>The frame after a build, once laid out: the panel opens, the cards are dealt.</summary>
+	void Arrive()
+	{
+		if (openNext)
+		{
+			openNext = false;
+			s.Flow.PanelIn(reward);
+		}
+		if (dealNext)
+		{
+			dealNext = false;
+			offers.Modulate = Colors.White;
+			s.Flow.Deal(offers.GetChildren().OfType<Control>().ToList());
+		}
+	}
+
+	/// <summary>The offers close: the cards left leave, the panel goes.</summary>
+	void Close()
+	{
+		rewardShown = openNext = dealNext = false;
+		s.PulseSlot(-1);
+		builtFor = dealtFor = "";
+		offers.Modulate = Colors.White;
+		s.Flow.Leave(Ghosts(offers.GetChildren().OfType<Control>()));
+		closing = true;
+		s.Flow.PanelOut(reward, () =>
+		{
+			if (!rewardShown)
+				closing = false;
+		});
+	}
+
+	/// <summary>Takes cards out of their container onto the ghost layer, where they stay put, inert, for an exit.</summary>
+	List<Control> Ghosts(IEnumerable<Control> cards)
+	{
+		var list = cards.ToList();
+		foreach (var card in list)
+		{
+			card.Reparent(ghosts);
+			card.MouseFilter = MouseFilterEnum.Ignore;
+			card.RemoveMeta("tip");
+			if (card is BaseButton button)
+				button.Disabled = true;
+		}
+		return list;
+	}
+
+	/// <summary>
+	/// The card the player takes (its index as on screen: an offer, a shop card, the pack, the pact, a door, a slot to
+	/// replace) flies to <paramref name="to"/>; call before the core changes, while the card is still on screen.
+	/// </summary>
+	public void Take(int index, Vector2? to)
+	{
+		if (offers.GetChildren().OfType<OfferCard>().FirstOrDefault(c => c.Index == index) is not { } card)
+			return;
+		var rest = card.Modulate;
+		Ghosts([card]);
+		card.Modulate = rest;
+		s.Flow.Pick(card, to);
 	}
 
 	/// <summary>The bar slot a spell on offer would fill, or -1: none on offer, or the bar is full.</summary>
@@ -252,7 +369,7 @@ sealed partial class Overlay : Control
 		if (run.Relics.Count > 0)
 			stats.AddChild(new Control { CustomMinimumSize = new Vector2(6, 0) });
 		for (var i = 0; i < run.Relics.Count; i++)
-			Icon("gem", Ui.ZoneColour(run.Relics[i].Zones.FirstOrDefault() ?? ""), $"relic{i}");
+			Icon(Ui.RelicIcon(run.Relics[i]), Ui.ZoneColour(run.Relics[i].Zones.FirstOrDefault() ?? ""), $"relic{i}");
 
 		void Stat(string text, Color colour, string tip)
 		{
@@ -261,9 +378,9 @@ sealed partial class Overlay : Control
 			stats.AddChild(label);
 		}
 
-		void Icon(string name, Color colour, string tip)
+		void Icon(Texture2D texture, Color colour, string tip)
 		{
-			var icon = new TextureRect { Texture = Ui.Icon(name), Modulate = colour, StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Pass };
+			var icon = new TextureRect { Texture = texture, Modulate = colour, StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Pass };
 			icon.SetMeta("tip", tip);
 			stats.AddChild(icon);
 		}
@@ -298,7 +415,7 @@ sealed partial class Overlay : Control
 			.Select(k => (k, Keywords.Define(k, f.Rules))).ToArray());
 		Gap();
 		Title("Sorts", "Pixel", Ui.Teal);
-		Grid(f.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", $"{Ui.Reach(sp)} · {SpellLine(sp)}")).ToArray());
+		Grid(s.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", $"{Ui.Reach(sp)} · {SpellLine(sp)}")).ToArray());
 		if (s.Run.Relics.Count > 0)
 		{
 			Gap();

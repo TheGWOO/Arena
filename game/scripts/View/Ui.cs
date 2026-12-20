@@ -118,6 +118,10 @@ static class Ui
 
 	public static Texture2D Icon(string kind) => GD.Load<Texture2D>($"res://art/icons/{kind}.png");
 
+	/// <summary>A relic's own emblem (game/art/relics), or the gem if it has none.</summary>
+	public static Texture2D RelicIcon(Arena.Core.Content.RelicDef relic) =>
+		ResourceLoader.Exists($"res://art/relics/{relic.Id}.png") ? GD.Load<Texture2D>($"res://art/relics/{relic.Id}.png") : Icon("gem");
+
 	public static Color Shade(Color c, float f) => new(Math.Clamp(c.R * f, 0, 1), Math.Clamp(c.G * f, 0, 1), Math.Clamp(c.B * f, 0, 1), c.A);
 
 	public static Color A(Color c, float a) => new(c.R, c.G, c.B, c.A * a);
