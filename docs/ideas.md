@@ -5,6 +5,27 @@ it here. Format: a short title and a line or two, with the date if it helps.
 
 ---
 
+## Finite fights instead of endless waves (playtest feedback, 2026-12-20)
+
+The owner's first playtest: there is potential and it feels close to Dofus, but the endless waves (a defeated target
+replaced at the end of the turn) do not satisfy. Look much more to Dofus's dream fights (« songes infinis »): fight
+after fight, each with a real end, which is more satisfying to finish, with a puzzle side and boss fights; chained like
+Balatro's blinds (the dreams have no roguelike layer). The owner asks to explore this direction; nothing is decided yet.
+
+Claude's proposal, under discussion:
+
+- **Victory:** all the fight's enemies defeated before the last turn ends (3 turns, kept short); no replacement. A boss
+  fight is won by defeating the boss.
+- **The threshold becomes HP:** the enemies' total HP plays the threshold's role and grows from fight to fight, as
+  blinds do. Base × Mult stays the heart of every hit; a big combo means a faster kill. Unused turns pay gold.
+- **Puzzle:** authored compositions (which enemies, how many) with a seeded layout; enemies with one readable quirk
+  each (a shield in front, explodes when pushed into a wall, protects its neighbour...).
+- **Chaining:** fight, short tally, shop, next fight; stages of two fights and a boss, as already drafted.
+- **Later:** Dofus-style challenges (« défis ») per fight for bonus gold (only hits from behind, no movement, a given
+  enemy first); choosing the next fight among two or three, like the dreams' rooms.
+- **The guardrail's risk:** Dofus fights are long. Keep fights to 2 to 4 enemies, a turn limit, and enemy turns as a
+  beat, never a battle of attrition.
+
 ## Relics from the concept (2026-12-20)
 
 *Mur porteur* (an impact counts ×3); *Élan* (the turn's first spell is free); *Ricochet* (aligned targets share the
