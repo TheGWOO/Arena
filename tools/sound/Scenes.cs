@@ -169,10 +169,10 @@ static class Scenes
 			s.Set(37.3, c => c.Room = Room.Fight);
 			s.Play(37.35, "reveal");
 		}),
-		new("10-cues.wav", 16, s =>
+		new("10-cues.wav", 17, s =>
 		{
 			s.At(0, e => e.MusicOn = false);
-			string[] cues = ["deal", "take", "leave", "panel_in", "panel_out", "cover", "reveal", "select", "deselect", "door", "shop", "crit", "warn"];
+			string[] cues = ["deal", "take", "leave", "panel_in", "panel_out", "cover", "reveal", "select", "deselect", "door", "shop", "flip", "warn"];
 			for (var i = 0; i < cues.Length; i++)
 			{
 				var name = cues[i];
@@ -184,7 +184,7 @@ static class Scenes
 				}
 				s.Play(0.5 + i * 1.1, name, name == "select" ? 2 : 0);
 			}
-			s.At(14.5, e => e.Mult(3));
+			s.At(14.5, e => e.Cue("warn", 1));
 		}, SkipIntro: false),
 	];
 

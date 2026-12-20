@@ -611,17 +611,19 @@ sealed class SoundEngine
 				Glock(LadderF(9) * 2, 0.04, 0, 0.9);
 				Glock(LadderF(7) * 2, 0.035, 0.11, 0.9);
 				break;
-			case "crit":
-				// A critical hit (if the design adopts it): a bright metal tink over the hit.
-				Knock("bomb", 0.22, 0, 1);
-				Glock(LadderF(10) * 2, 0.06, 0.01, 1);
-				Noise(sfx, ft: "highpass", f: 6000, d: 0.12, v: 0.05);
-				break;
 			case "warn":
-				// Danger: a muted clay thud and a low minor second, heard under the music.
-				Knock("keg", 0.2);
-				Lute(sfx, St(D3, 0), sfx.Now + 0.02, 0.16, false);
-				Lute(sfx, St(D3, 1), sfx.Now + 0.04, 0.13, false);
+				// The turn ends on a threatened cell: a muted clay thud and a low minor second under the music. n = 1:
+				// the threat is lethal, so it is louder, lower, and a heartbeat follows.
+				var lethal = n > 0;
+				var loud = lethal ? 1.6 : 1;
+				Knock("keg", 0.2 * loud);
+				Lute(sfx, St(D3, lethal ? -12 : 0), sfx.Now + 0.02, 0.16 * loud, false);
+				Lute(sfx, St(D3, lethal ? -11 : 1), sfx.Now + 0.04, 0.13 * loud, false);
+				if (lethal)
+				{
+					Tone(sfx, 0.25, f: 58, f2: 42, a: 0.006, d: 0.16, v: 0.4);
+					Tone(sfx, 0.42, f: 54, f2: 40, a: 0.006, d: 0.14, v: 0.28);
+				}
 				break;
 		}
 	}
