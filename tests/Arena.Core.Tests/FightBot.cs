@@ -4,16 +4,16 @@ using Arena.Core.Grid;
 namespace Arena.Core.Tests;
 
 /// <summary>
-/// A simulated player for tuning tableaux: each step it moves and casts whatever removes the most enemy HP (looking
-/// one cast ahead after a leap or a charge), then ends its turn on the cell where the enemies hurt it least.
-/// Not a good player: a floor that a human should beat.
+/// A simulated player for tuning fights: each step it moves and casts whatever removes the most enemy HP (looking one
+/// cast ahead after a cast that deals nothing, such as a teleport), then ends its turn on the reachable cell where
+/// the enemies hurt it least. Not a good player: a floor that a human should beat.
 /// </summary>
 static class FightBot
 {
 	public sealed record Result(FightStatus Status, int Turns, int HpLost, long BestCast);
 
 	/// <param name="script">Receives the bot's play as steps of the game's <c>--play</c> option, to watch it on screen.</param>
-	public static Result Play(Fight fight, int maxTurns = 20, List<string>? script = null)
+	public static Result Play(Fight fight, int maxTurns = 15, List<string>? script = null)
 	{
 		var startHp = fight.Hp;
 		long best = 0;
@@ -50,7 +50,7 @@ static class FightBot
 	static Option? BestOption(Fight fight, bool lookahead)
 	{
 		Option? best = null;
-		var cells = fight.ReachableCells().Keys.Select(c => (Cell?)c).Prepend(null);
+		var cells = lookahead ? fight.ReachableCells().Keys.Select(c => (Cell?)c).Prepend(null) : [null];
 		foreach (var move in cells)
 		{
 			var moved = fight.Clone();
@@ -63,7 +63,8 @@ static class FightBot
 					var after = moved.Clone();
 					after.Cast(slot, target);
 					var score = Value(fight, after);
-					if (lookahead && score <= 0 && after.Status == FightStatus.Playing)
+					// A cast that deals nothing (teleport, place, pull) is worth what it sets up, from where it leaves us.
+					if (lookahead && move is null && score <= 0 && after.Status == FightStatus.Playing)
 						score = 0.9 * (BestOption(after, lookahead: false)?.Score ?? 0);
 					if (best is null || score > best.Score)
 						best = new Option(move, slot, target, score);
@@ -73,31 +74,26 @@ static class FightBot
 		return best;
 	}
 
+	static long EnemyHp(Fight f) => f.Enemies.Sum(u => u.Hp);
+
 	static double Value(Fight before, Fight after) =>
 		after.Status == FightStatus.Won ? 1e12
 		: after.Status == FightStatus.Lost ? -1e12
-		: before.TotalHp - after.TotalHp + 50.0 * (before.Units.Count - after.Units.Count) - 20.0 * (before.Hp - after.Hp);
+		: EnemyHp(before) - EnemyHp(after) + 40.0 * (before.Enemies.Count() - after.Enemies.Count()) - 15.0 * (before.Hp - after.Hp);
 
+	/// <summary>The reachable cell (or staying) where ending the turn costs least; ties go to the cell nearest an enemy.</summary>
 	static Cell? SafestCell(Fight fight)
 	{
 		Cell? best = null;
-		var bestLoss = Loss(fight, null);
+		var bestKey = (fight.Danger(fight.Hero), Nearest(fight, fight.Hero));
 		foreach (var cell in fight.ReachableCells().Keys)
 		{
-			var loss = Loss(fight, cell);
-			if (loss < bestLoss)
-				(best, bestLoss) = (cell, loss);
+			var key = (fight.Danger(cell), Nearest(fight, cell));
+			if (key.CompareTo(bestKey) < 0)
+				(best, bestKey) = (cell, key);
 		}
 		return best;
 	}
 
-	static int Loss(Fight fight, Cell? move)
-	{
-		var trial = fight.Clone();
-		if (move is { } cell)
-			trial.Move(cell);
-		var hp = trial.Hp;
-		trial.EndTurn();
-		return hp - trial.Hp;
-	}
+	static int Nearest(Fight fight, Cell c) => fight.Enemies.Select(u => u.Cell.Manhattan(c)).DefaultIfEmpty(0).Min();
 }

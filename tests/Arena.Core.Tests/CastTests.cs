@@ -4,20 +4,13 @@ using static Arena.Core.Tests.TestFights;
 
 namespace Arena.Core.Tests;
 
+/// <summary>The core's verbs (docs/design/mechanics.md §3): strike, displace, teleport, place, change.</summary>
 public class CastTests
 {
 	[Fact]
 	public void A_hit_from_the_front_deals_its_base()
 	{
-		// The dummy faces down, toward the hero below it.
-		var fight = Make(
-			".......",
-			".......",
-			"...M...",
-			"...H...",
-			".......",
-			".......",
-			".......");
+		var fight = Make([".......", ".......", "...M...", "...H...", ".......", ".......", "......."]);
 
 		var hit = Assert.Single(fight.CastAt(StrikeSlot, 3, 2).Hits());
 
@@ -26,16 +19,10 @@ public class CastTests
 	}
 
 	[Fact]
-	public void A_hit_from_behind_forms_dos_and_doubles()
+	public void A_hit_from_behind_forms_dos()
 	{
-		var fight = Make(
-			".......",
-			"...H...",
-			"...M...",
-			".......",
-			".......",
-			".......",
-			".......");
+		var fight = Make([".......", "...H...", "...M...", ".......", ".......", ".......", "......."]);
+		fight.At(3, 2).Facing = Direction.Down;
 
 		var hit = Assert.Single(fight.CastAt(StrikeSlot, 3, 2).Hits());
 
@@ -44,254 +31,150 @@ public class CastTests
 	}
 
 	[Fact]
-	public void A_push_into_the_wall_makes_an_impact_by_cells_not_travelled()
+	public void The_chain_carries_a_figure_to_the_later_hits_of_the_cast()
 	{
-		// Pushed right by 2, the dummy moves 1 and stops on the edge: 1 cell lost.
-		var fight = Make(
-			".......",
-			".......",
-			"....HM.",
-			".......",
-			".......",
-			".......",
-			".......");
+		var fight = Make([".......", "...H...", "...M...", "...M...", ".......", ".......", "......."]);
+		fight.At(3, 2).Facing = Direction.Down;
+		fight.At(3, 3).Facing = Direction.Down;
 
-		var events = fight.CastAt(ShoveSlot, 5, 2);
-		var hits = events.Hits();
-
-		Assert.Equal(new Cell(6, 2), fight.UnitById(1)!.Cell);
-		var impact = Assert.Single(events.OfType<Impact>());
-		Assert.Equal((1, (int?)null), (impact.CellsLost, impact.OtherId));
-		Assert.Equal(HitKind.Impact, hits[1].Kind);
-		Assert.Equal([Figure.Mur], hits[1].Figures);
-		Assert.Equal((20L, 2L, 40L), (hits[1].Base, hits[1].Mult, hits[1].Damage));
-	}
-
-	[Fact]
-	public void The_chain_keeps_each_figure_for_the_rest_of_the_cast()
-	{
-		// From behind (dos: Mult 2), then into a unit with 2 cells lost (mur: Mult 3), dealt to both.
-		var fight = Make(
-			".......",
-			"...H...",
-			"...M...",
-			"...M...",
-			".......",
-			".......",
-			".......");
-
-		var hits = fight.CastAt(ShoveSlot, 3, 2).Hits();
-
-		Assert.Equal([20L, 120L, 120L], hits.Select(h => h.Damage));
-		Assert.Equal([20L, 140L, 260L], hits.Select(h => h.CastTotal));
-	}
-
-	[Fact]
-	public void Without_the_chain_a_figure_counts_for_its_own_hit_only()
-	{
-		var fight = Make(
-			false,
-			".......",
-			"...H...",
-			"...M...",
-			"...M...",
-			".......",
-			".......",
-			".......");
-
-		var hits = fight.CastAt(ShoveSlot, 3, 2).Hits();
-
-		Assert.Equal([20L, 80L, 80L], hits.Select(h => h.Damage));
-	}
-
-	[Fact]
-	public void A_line_hits_every_unit_in_reach_and_the_chain_grows_along_it()
-	{
-		// Both dummies face down, away from the hero above them: dos twice.
-		var fight = Make(
-			"...H...",
-			"...M...",
-			"...M...",
-			".......",
-			".......",
-			".......",
-			".......");
-
-		var hits = fight.CastAt(PierceSlot, 3, 3).Hits();
+		var hits = fight.CastAt(PierceSlot, 3, 2).Hits();
 
 		Assert.Equal([2L, 3L], hits.Select(h => h.Mult));
-		Assert.Equal(50L, hits[^1].CastTotal);
 	}
 
 	[Fact]
-	public void A_rock_stops_a_line()
+	public void A_guard_takes_nothing_from_the_front()
 	{
-		var fight = Make(
-			"...H...",
-			"...#...",
-			"...M...",
-			".......",
-			".......",
-			".......",
-			".......");
+		var fight = Make([".......", ".......", "...G...", "...H...", ".......", ".......", "......."]);
 
-		Assert.Empty(fight.CastTargets(PierceSlot));
+		var hit = Assert.Single(fight.CastAt(StrikeSlot, 3, 2).Hits());
+
+		Assert.True(hit.Blocked);
+		Assert.Equal(0L, hit.Damage);
 	}
 
 	[Fact]
-	public void A_charge_dashes_to_the_unit_and_hits_it()
+	public void A_spell_can_be_cast_as_many_times_a_turn_as_its_uses()
 	{
-		var fight = Make(
-			"...M...",
-			".......",
-			".......",
-			"...H...",
-			".......",
-			".......",
-			".......");
+		var fight = Make([".......", ".......", "...M...", "...H...", ".......", ".......", "......."]);
 
-		var events = fight.CastAt(RushSlot, 3, 0);
+		fight.CastAt(StrikeSlot, 3, 2);
+		fight.CastAt(StrikeSlot, 3, 2);
+
+		Assert.False(fight.CanCast(StrikeSlot));
+		Assert.Equal(4, fight.ActionPoints);
+	}
+
+	[Fact]
+	public void A_push_stopped_by_a_unit_is_a_small_flat_collision_for_both()
+	{
+		var fight = Make([".......", ".......", "...M...", "...M...", "...H...", ".......", "......."]);
+
+		var hits = fight.CastAt(ShoveSlot, 3, 3).Hits();
+
+		Assert.Equal(HitKind.Spell, hits[0].Kind);
+		var collisions = hits.Where(h => h.Kind == HitKind.Impact).ToList();
+		Assert.Equal(2, collisions.Count);
+		Assert.All(collisions, h => Assert.Equal((5L, 1L), (h.Base, h.Mult)));
+		Assert.All(collisions, h => Assert.Empty(h.Figures));
+	}
+
+	[Fact]
+	public void A_push_moves_the_unit_away_from_the_hero()
+	{
+		var fight = Make([".......", ".......", ".......", "...M...", "...H...", ".......", "......."]);
+
+		fight.CastAt(ShoveSlot, 3, 3);
+
+		Assert.NotNull(fight.UnitAt(new Cell(3, 1)));
+	}
+
+	[Fact]
+	public void A_pull_brings_the_unit_next_to_the_hero_without_a_collision()
+	{
+		var fight = Make([".......", "...M...", ".......", ".......", "...H...", ".......", "......."]);
+
+		var events = fight.CastAt(HookSlot, 3, 1);
+
+		Assert.NotNull(fight.UnitAt(new Cell(3, 3)));
+		Assert.Empty(events.OfType<Impact>());
+	}
+
+	[Fact]
+	public void A_teleport_puts_the_hero_on_the_cell()
+	{
+		var fight = Make([".......", ".......", "...M...", ".......", "...H...", ".......", "......."]);
+
+		fight.CastAt(BlinkSlot, 5, 3);
+
+		Assert.Equal(new Cell(5, 3), fight.Hero);
+	}
+
+	[Fact]
+	public void A_swap_exchanges_the_hero_and_the_unit()
+	{
+		var fight = Make([".......", "...M...", ".......", "...H...", ".......", ".......", "......."]);
+
+		fight.CastAt(SwapSlot, 3, 1);
 
 		Assert.Equal(new Cell(3, 1), fight.Hero);
-		Assert.Single(events.Hits());
+		Assert.NotNull(fight.UnitAt(new Cell(3, 3)));
 	}
 
 	[Fact]
-	public void A_leap_jumps_over_a_unit_and_lands_behind_it()
+	public void A_placed_bomb_explodes_when_struck_and_hurts_its_neighbours_and_the_hero()
 	{
-		var fight = Make(
-			".......",
-			".......",
-			".......",
-			"...H...",
-			"...F...",
-			".......",
-			".......");
+		var fight = Make([".......", ".......", "..M....", ".......", "...H...", ".......", "......."]);
 
-		fight.CastAt(LeapSlot, 3, 5);
-
-		Assert.Equal(new Cell(3, 5), fight.Hero);
-		Assert.True(fight.IsBehind(fight.At(3, 4)));
-	}
-
-	[Fact]
-	public void A_guard_blocks_spell_hits_from_its_front_but_not_impacts()
-	{
-		// The shield-bearer faces the hero below it.
-		var fight = Make(
-			".......",
-			"...S...",
-			"...H...",
-			".......",
-			".......",
-			".......",
-			".......");
-
-		var hits = fight.CastAt(ShoveSlot, 3, 1).Hits();
-
-		Assert.True(hits[0].Blocked);
-		Assert.Equal(0L, hits[0].Damage);
-		Assert.Equal(HitKind.Impact, hits[1].Kind);
-		Assert.True(hits[1].Damage > 0);
-	}
-
-	[Fact]
-	public void A_keg_that_dies_explodes_with_the_chain_on_its_neighbours_and_the_hero()
-	{
-		var fight = Make(
-			".......",
-			"...H...",
-			"...K...",
-			"..M.M..",
-			".......",
-			".......",
-			".......");
-
-		var events = fight.CastAt(StrikeSlot, 3, 2);
+		fight.CastAt(BombSlot, 3, 3);
+		Assert.Contains(fight.Units, u => u.IsObject);
+		var events = fight.CastAt(StrikeSlot, 3, 3);
 
 		Assert.Single(events.OfType<Exploded>());
-		var blast = events.Hits().Where(h => h.Kind == HitKind.Explosion).ToList();
-		Assert.Equal(2, blast.Count);
-		Assert.All(blast, h => Assert.Equal(80L, h.Damage)); // 40 Base × the cast's Mult 2 (dos)
-		Assert.Equal(50, fight.Hp);
+		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Explosion && h.Cell == new Cell(2, 2));
+		Assert.Equal(52, fight.Hp);
 	}
 
 	[Fact]
-	public void Each_spell_is_cast_once_per_turn_and_costs_its_ap()
+	public void A_placed_rock_blocks_the_line_of_sight()
 	{
-		var fight = Make(
-			".......",
-			"...M...",
-			"...H...",
-			".......",
-			".......",
-			".......",
-			".......");
+		var fight = Make(["...M...", ".......", ".......", ".......", "...H...", ".......", "......."]);
+		Assert.Contains(new Cell(3, 0), fight.CastTargets(ThrowSlot));
 
-		fight.CastAt(StrikeSlot, 3, 1);
+		fight.CastAt(WallSlot, 3, 2);
 
-		Assert.Equal(5, fight.ActionPoints);
-		Assert.False(fight.CanCast(StrikeSlot));
-		Assert.Throws<InvalidOperationException>(() => fight.CastAt(StrikeSlot, 3, 1));
+		Assert.DoesNotContain(new Cell(3, 0), fight.CastTargets(ThrowSlot));
 	}
 
 	[Fact]
-	public void Moves_can_be_undone_until_a_spell_is_cast()
+	public void Bleeding_pays_hp_for_two_ap_but_never_the_last_hp()
 	{
-		var fight = Make(
-			".......",
-			"...M...",
-			".......",
-			"...H...",
-			".......",
-			".......",
-			".......");
+		var fight = Make([".......", ".......", "...M...", ".......", "...H...", ".......", "......."]);
 
-		fight.Move(new Cell(3, 2));
-		fight.Undo();
-		Assert.Equal((new Cell(3, 3), 3), (fight.Hero, fight.MovementPoints));
+		fight.CastAt(BleedSlot, 3, 4);
 
-		fight.Move(new Cell(3, 2));
-		fight.CastAt(StrikeSlot, 3, 1);
-		Assert.False(fight.CanUndo);
+		Assert.Equal((54, 8), (fight.Hp, fight.ActionPoints));
 	}
 
 	[Fact]
-	public void A_preview_shows_figures_and_pushes_but_changes_nothing()
+	public void The_fight_is_won_when_only_objects_are_left()
 	{
-		var fight = Make(
-			".......",
-			"...H...",
-			"...M...",
-			"...M...",
-			".......",
-			".......",
-			".......");
+		var fight = Make([".......", ".......", "...W...", "...H...", "K......", ".......", "......."]);
 
-		var preview = fight.Preview(ShoveSlot, new Cell(3, 2));
-
-		Assert.Equal((10L, 2L), (preview.Base, preview.FirstMult));
-		Assert.Equal([Figure.Dos], preview.Hits[0].Figures);
-		Assert.Single(preview.Impacts);
-		Assert.Equal(20_000L, fight.TotalHp);
-		Assert.Equal(6, fight.ActionPoints);
-	}
-
-	[Fact]
-	public void Killing_the_last_enemy_wins_the_fight()
-	{
-		var fight = Make(
-			".......",
-			"...W...",
-			"...H...",
-			".......",
-			".......",
-			".......",
-			".......");
-
-		var events = fight.CastAt(StrikeSlot, 3, 1);
+		fight.CastAt(StrikeSlot, 3, 2);
 
 		Assert.Equal(FightStatus.Won, fight.Status);
-		Assert.IsType<FightEnded>(events[^1]);
+	}
+
+	[Fact]
+	public void A_preview_shows_the_geometry_but_changes_nothing()
+	{
+		var fight = Make([".......", ".......", "...M...", "...M...", "...H...", ".......", "......."]);
+
+		var preview = fight.Preview(ShoveSlot, new Cell(3, 3));
+
+		Assert.Single(preview.Impacts);
+		Assert.Equal(10_000, fight.At(3, 3).Hp);
+		Assert.Equal(6, fight.ActionPoints);
 	}
 }

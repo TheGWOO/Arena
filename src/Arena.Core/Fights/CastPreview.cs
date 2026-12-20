@@ -7,8 +7,8 @@ namespace Arena.Core.Fights;
 public sealed record PreviewHit(int UnitId, Cell Cell, HitKind Kind, IReadOnlyList<Figure> Figures, bool Blocked);
 
 /// <summary>
-/// What the player sees before a cast: geometry and figures, the spell's Base and its first hit's Mult. Never the
-/// damage, the total or the kills (docs/design/fight.md, « A cast »). The geometry assumes every unit survives.
+/// What the player sees before a cast: geometry and figures, its first hit's Base and Mult. Never the damage, the
+/// total or the kills (docs/design/mechanics.md). The geometry assumes every unit survives.
 /// </summary>
 public sealed record CastPreview(
 	SpellDef Spell,
@@ -17,7 +17,8 @@ public sealed record CastPreview(
 	Cell? HeroTo,
 	IReadOnlyList<PreviewHit> Hits,
 	IReadOnlyList<UnitMoved> Pushes,
-	IReadOnlyList<Impact> Impacts)
+	IReadOnlyList<Impact> Impacts,
+	IReadOnlyList<Placed> Placed)
 {
 	public static CastPreview From(SpellDef spell, IReadOnlyList<FightEvent> events)
 	{
@@ -25,11 +26,12 @@ public sealed record CastPreview(
 		var first = hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
 		return new CastPreview(
 			spell,
-			spell.Base,
+			first?.Base ?? spell.Base,
 			first?.Mult ?? 1,
 			events.OfType<HeroMoved>().LastOrDefault()?.To,
 			hits.Select(h => new PreviewHit(h.UnitId, h.Cell, h.Kind, h.Figures, h.Blocked)).ToList(),
 			events.OfType<UnitMoved>().Where(m => m.Pushed).ToList(),
-			events.OfType<Impact>().ToList());
+			events.OfType<Impact>().ToList(),
+			events.OfType<Placed>().ToList());
 	}
 }

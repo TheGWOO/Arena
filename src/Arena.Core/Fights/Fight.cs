@@ -4,75 +4,77 @@ using Arena.Core.Grid;
 namespace Arena.Core.Fights;
 
 /// <summary>
-/// One fight (tableau): the hero moves and casts from a fixed bar until no enemy is left, while the enemies act on
-/// their shown intents (docs/design/fight.md). Deterministic. Every action returns the events it caused, in order; an
-/// illegal action throws, so the game checks first.
+/// One fight: the hero moves and casts from the bar until no enemy is left, while the enemies move and strike wherever
+/// the hero ends the turn (docs/design/mechanics.md). Deterministic. Every action returns the events it caused, in
+/// order; an illegal action throws, so the game checks first.
 /// </summary>
 public sealed class Fight
 {
-	readonly Rules rules;
+	readonly GameContent content;
 	readonly List<Unit> units;
 	readonly HashSet<Cell> rocks;
-	readonly HashSet<int> usedSlots;
+	readonly HashSet<Cell> runes;
+	readonly Dictionary<int, int> uses;
 	readonly Stack<(Cell Hero, int Mp)> moves;
+	int nextId;
 	bool geometryOnly;
 
-	Fight(Rules rules, HeroDef hero, IReadOnlyList<SpellDef> bar, TableauDef tableau)
+	Fight(GameContent content, Loadout loadout, TableauDef tableau)
 	{
-		this.rules = rules;
-		HeroDef = hero;
-		Bar = bar;
+		this.content = content;
+		Loadout = loadout;
 		Tableau = tableau;
 		units = [];
 		rocks = [];
-		usedSlots = [];
+		runes = [];
+		uses = [];
 		moves = [];
 	}
 
 	Fight(Fight other)
 	{
-		rules = other.rules;
-		HeroDef = other.HeroDef;
-		Bar = other.Bar;
+		content = other.content;
+		Loadout = other.Loadout;
 		Tableau = other.Tableau;
 		units = other.units.Select(u => u.Clone()).ToList();
 		rocks = [.. other.rocks];
-		usedSlots = [.. other.usedSlots];
+		runes = [.. other.runes];
+		uses = new Dictionary<int, int>(other.uses);
 		moves = new Stack<(Cell, int)>(other.moves.Reverse());
+		nextId = other.nextId;
 		Hero = other.Hero;
 		Hp = other.Hp;
 		ActionPoints = other.ActionPoints;
 		MovementPoints = other.MovementPoints;
 		Turn = other.Turn;
 		Status = other.Status;
-		StartTotalHp = other.StartTotalHp;
+		Version = other.Version;
 	}
 
-	public HeroDef HeroDef { get; }
-	public IReadOnlyList<SpellDef> Bar { get; }
+	public Loadout Loadout { get; }
+	public IReadOnlyList<SpellDef> Bar => Loadout.Bar;
 	public TableauDef Tableau { get; }
-	public Rules Rules => rules;
-	public int Size => rules.GridSize;
+	public Rules Rules => content.Rules;
+	public int Size => content.Rules.GridSize;
 	public Cell Hero { get; private set; }
 	public int Hp { get; private set; }
-	public int MaxHp => HeroDef.Hp;
+	public int MaxHp => Loadout.MaxHp;
 	public int ActionPoints { get; private set; }
 	public int MovementPoints { get; private set; }
 	public int Turn { get; private set; }
 	public FightStatus Status { get; private set; }
 	public IReadOnlyList<Unit> Units => units;
+	public IEnumerable<Unit> Enemies => units.Where(u => !u.IsObject);
 	public IReadOnlyCollection<Cell> Rocks => rocks;
+	public IReadOnlyCollection<Cell> Runes => runes;
 
-	/// <summary>The tableau's bar: the sum of its enemies' HP, at the start and now.</summary>
-	public long StartTotalHp { get; private set; }
+	/// <summary>Grows with every action, so the game can cache what it computes from the state.</summary>
+	public int Version { get; private set; }
 
-	public long TotalHp => units.Sum(u => u.Hp);
-
-	public static Fight Start(GameContent content, TableauDef tableau, HeroDef? hero = null, int? heroHp = null)
+	public static Fight Start(GameContent content, TableauDef tableau, Loadout? loadout = null)
 	{
-		hero ??= content.Heroes[0];
-		var fight = new Fight(content.Rules, hero, hero.Bar.Select(id => content.Spells[id]).ToList(), tableau);
-		var nextId = 0;
+		loadout ??= Loadout.Fresh(content);
+		var fight = new Fight(content, loadout, tableau);
 		var order = 0;
 		for (var y = 0; y < tableau.Layout.Count; y++)
 		{
@@ -85,14 +87,17 @@ public sealed class Fight
 				else if (glyph == GameContent.HeroGlyph)
 					fight.Hero = cell;
 				else if (content.EnemyByGlyph(glyph) is { } def)
-					fight.units.Add(new Unit(++nextId, def, cell, Direction.Down, def.Behaviour == Behaviour.Inert ? 0 : ++order));
+				{
+					var hp = def.IsObject ? def.Hp : Math.Max(1, def.Hp * tableau.HpPercent / 100);
+					fight.units.Add(new Unit(++fight.nextId, def, cell, Direction.Down, def.IsObject ? 0 : ++order, hp));
+				}
 			}
 		}
-		fight.Hp = heroHp ?? hero.Hp;
-		fight.StartTotalHp = fight.TotalHp;
+		fight.Hp = Math.Clamp(loadout.Hp, 1, loadout.MaxHp);
 		fight.Turn = 1;
 		fight.StartTurn();
-		fight.PlanAll([]);
+		foreach (var unit in fight.Enemies)
+			unit.Facing = unit.Cell.Toward(fight.Hero) ?? Direction.Down;
 		return fight;
 	}
 
@@ -109,6 +114,8 @@ public sealed class Fight
 
 	public bool IsRock(Cell c) => rocks.Contains(c);
 
+	public bool IsRune(Cell c) => runes.Contains(c);
+
 	public bool IsFree(Cell c) => InBounds(c) && !rocks.Contains(c) && c != Hero && UnitAt(c) is null;
 
 	/// <summary>Whether the hero stands in the unit's back half-plane.</summary>
@@ -124,9 +131,32 @@ public sealed class Fight
 		return v.X * f.X + v.Y * f.Y;
 	}
 
-	public bool IsUsed(int slot) => usedSlots.Contains(slot);
+	/// <summary>How many times the spell in this slot has been cast this turn.</summary>
+	public int UsesThisTurn(int slot) => uses.GetValueOrDefault(slot);
 
 	public bool CanUndo => Status == FightStatus.Playing && moves.Count > 0;
+
+	/// <summary>
+	/// Whether nothing blocks the line between two cells' centres: rocks, units and the hero block it, the two ends
+	/// do not (<paramref name="ignore"/> is a unit that does not count, such as an enemy looking from another cell).
+	/// </summary>
+	public bool HasLineOfSight(Cell from, Cell to, Unit? ignore = null)
+	{
+		var steps = 8 * Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
+		for (var i = 1; i < steps; i++)
+		{
+			var x = from.X + (to.X - from.X) * (double)i / steps;
+			var y = from.Y + (to.Y - from.Y) * (double)i / steps;
+			var c = new Cell((int)Math.Floor(x + 0.5), (int)Math.Floor(y + 0.5));
+			if (c == from || c == to)
+				continue;
+			if (rocks.Contains(c) || c == Hero)
+				return false;
+			if (UnitAt(c) is { } u && u != ignore)
+				return false;
+		}
+		return true;
+	}
 
 	/// <summary>The cells the hero can walk to with the MP left, with each one's cost in MP.</summary>
 	public IReadOnlyDictionary<Cell, int> ReachableCells()
@@ -156,9 +186,15 @@ public sealed class Fight
 		return costs;
 	}
 
-	public bool CanCast(int slot) =>
-		Status == FightStatus.Playing && slot >= 0 && slot < Bar.Count && !usedSlots.Contains(slot)
-		&& Bar[slot].Cost <= ActionPoints;
+	public bool CanCast(int slot)
+	{
+		if (Status != FightStatus.Playing || slot < 0 || slot >= Bar.Count)
+			return false;
+		var spell = Bar[slot];
+		if (spell.Cost > ActionPoints || UsesThisTurn(slot) >= spell.Uses)
+			return false;
+		return spell.Effect != SpellEffect.Bleed || Hp > spell.Amount;
+	}
 
 	/// <summary>The cells the player may aim the spell in this slot at (empty if it cannot be cast).</summary>
 	public IReadOnlyList<Cell> CastTargets(int slot)
@@ -166,38 +202,40 @@ public sealed class Fight
 		if (!CanCast(slot))
 			return [];
 		var spell = Bar[slot];
-		var cells = new List<Cell>();
-		foreach (var d in Directions.All)
+		switch (spell.Shape)
 		{
-			switch (spell.Pattern)
-			{
-				case SpellPattern.Melee:
-					if (UnitAt(Hero + d.Offset()) is not null)
-						cells.Add(Hero + d.Offset());
-					break;
-				case SpellPattern.Line:
-					var line = LineCells(Hero, d, spell.Range);
+			case SpellShape.Melee:
+				return Directions.All.Select(d => Hero + d.Offset()).Where(c => UnitAt(c) is not null).ToList();
+			case SpellShape.Line:
+				var lines = new List<Cell>();
+				foreach (var d in Directions.All)
+				{
+					var line = LineCells(Hero, d, spell.RangeMax);
 					if (line.Any(c => UnitAt(c) is not null))
-						cells.AddRange(line);
-					break;
-				case SpellPattern.Charge:
-					for (var k = 1; k <= spell.Range + 1; k++)
-					{
-						var c = Hero + d.Offset() * k;
-						if (!InBounds(c) || rocks.Contains(c))
-							break;
-						if (UnitAt(c) is not null)
-						{
-							cells.Add(c);
-							break;
-						}
-					}
-					break;
-				case SpellPattern.Leap:
-					var landing = Hero + d.Offset() * spell.Range;
-					if (IsFree(landing))
-						cells.Add(landing);
-					break;
+						lines.AddRange(line);
+				}
+				return lines;
+			case SpellShape.Around:
+				return Around(Hero).Any(c => UnitAt(c) is not null) ? [Hero] : [];
+			case SpellShape.Self:
+				return [Hero];
+		}
+		var cells = new List<Cell>();
+		for (var y = 0; y < Size; y++)
+		{
+			for (var x = 0; x < Size; x++)
+			{
+				var c = new Cell(x, y);
+				var d = c.Manhattan(Hero);
+				if (d < spell.RangeMin || d > spell.RangeMax)
+					continue;
+				if (spell.Aligned && Hero.LineTo(c) is null)
+					continue;
+				if (spell.NeedsEmpty ? !IsFree(c) : UnitAt(c) is null)
+					continue;
+				if (spell.LineOfSight && !HasLineOfSight(Hero, c))
+					continue;
+				cells.Add(c);
 			}
 		}
 		return cells;
@@ -217,22 +255,16 @@ public sealed class Fight
 		return cells;
 	}
 
-	/// <summary>Where an enemy's intent takes it from where it stands now, and the cells it will strike.</summary>
-	public (IReadOnlyList<Cell> Path, IReadOnlyList<Cell> Strike) IntentCells(Unit u)
+	/// <summary>The cells a spell aimed at a target covers: what the player sees highlighted.</summary>
+	public IReadOnlyList<Cell> AreaOf(int slot, Cell target)
 	{
-		if (u.Intent is not { } intent)
-			return ([], []);
-		var path = new List<Cell>();
-		var cell = u.Cell;
-		foreach (var d in intent.Steps)
+		var spell = Bar[slot];
+		return spell.Shape switch
 		{
-			var next = cell + d.Offset();
-			if (!IsFreeFor(u, next))
-				break;
-			cell = next;
-			path.Add(cell);
-		}
-		return (path, StrikeCells(u, cell, intent.Strike));
+			SpellShape.Line when Hero.LineTo(target) is { } d => LineCells(Hero, d, spell.RangeMax),
+			SpellShape.Around => Around(Hero).ToList(),
+			_ => [target],
+		};
 	}
 
 	/// <summary>A dry run of a cast: what it would touch, without the damage or the kills.</summary>
@@ -241,6 +273,56 @@ public sealed class Fight
 		var dry = Clone();
 		dry.geometryOnly = true;
 		return CastPreview.From(Bar[slot], dry.Cast(slot, target));
+	}
+
+	/// <summary>The HP the hero would lose if the turn ended now with the hero on this cell (0 if they can't stand there).</summary>
+	public int Danger(Cell cell)
+	{
+		if (Status != FightStatus.Playing || cell != Hero && !IsFree(cell))
+			return 0;
+		var trial = Clone();
+		trial.moves.Clear();
+		trial.Hero = cell;
+		var hp = trial.Hp;
+		trial.EndTurn();
+		return hp - trial.Hp;
+	}
+
+	/// <summary>Every cell's danger (see <see cref="Danger"/>), for the board's reading layer.</summary>
+	public IReadOnlyDictionary<Cell, int> DangerMap()
+	{
+		var map = new Dictionary<Cell, int>();
+		for (var y = 0; y < Size; y++)
+		{
+			for (var x = 0; x < Size; x++)
+			{
+				var c = new Cell(x, y);
+				if (Danger(c) is > 0 and var d)
+					map[c] = d;
+			}
+		}
+		return map;
+	}
+
+	/// <summary>The cells from which this enemy alone could strike the hero next phase: its reach, shown on hover.</summary>
+	public IReadOnlySet<Cell> Reach(Unit enemy)
+	{
+		var reach = new HashSet<Cell>();
+		if (enemy.Def.Attack == Attack.None)
+			return reach;
+		var from = PathsWithin(enemy, enemy.Def.Steps, heroBlocks: false).Keys.ToList();
+		for (var y = 0; y < Size; y++)
+		{
+			for (var x = 0; x < Size; x++)
+			{
+				var c = new Cell(x, y);
+				if (rocks.Contains(c) || UnitAt(c) is { } u && u != enemy)
+					continue;
+				if (from.Any(f => f != c && StrikesFrom(enemy, f, c)))
+					reach.Add(c);
+			}
+		}
+		return reach;
 	}
 
 	// ---- Actions ----
@@ -253,6 +335,7 @@ public sealed class Fight
 		var from = Hero;
 		Hero = to;
 		MovementPoints -= cost;
+		Version++;
 		return [new HeroMoved(from, to)];
 	}
 
@@ -265,6 +348,7 @@ public sealed class Fight
 		var from = Hero;
 		Hero = cell;
 		MovementPoints = mp;
+		Version++;
 		return [new HeroMoved(from, cell)];
 	}
 
@@ -273,46 +357,39 @@ public sealed class Fight
 		if (!CastTargets(slot).Contains(target))
 			throw new InvalidOperationException($"Slot {slot} cannot be cast at {target}.");
 		var spell = Bar[slot];
-		var direction = Hero.LineTo(target)!.Value;
-		var action = new Action(this, chain: rules.ChainMult);
+		var direction = Hero.LineTo(target) ?? Hero.Toward(target) ?? Direction.Down;
+		var action = new Action(Rules.ChainMult);
 		action.Events.Add(new SpellCast(slot, spell, target, direction));
 
 		ActionPoints -= spell.Cost;
-		usedSlots.Add(slot);
+		uses[slot] = UsesThisTurn(slot) + 1;
 		moves.Clear();
+		Version++;
 
-		var struck = new List<Unit>();
-		switch (spell.Pattern)
+		switch (spell.Shape)
 		{
-			case SpellPattern.Melee:
-				struck.Add(UnitAt(target)!);
+			case SpellShape.Melee:
+			case SpellShape.Ranged when !spell.NeedsEmpty:
+				Strike(action, spell, UnitAt(target)!, direction);
 				break;
-			case SpellPattern.Line:
-				struck.AddRange(LineCells(Hero, direction, spell.Range).Select(UnitAt).OfType<Unit>());
+			case SpellShape.Ranged:
+				Aim(action, spell, target);
 				break;
-			case SpellPattern.Charge:
-				var start = Hero;
-				while (Hero + direction.Offset() != target)
-					Hero += direction.Offset();
-				if (Hero != start)
-					action.Events.Add(new HeroMoved(start, Hero));
-				struck.Add(UnitAt(target)!);
+			case SpellShape.Line:
+				var line = LineCells(Hero, direction, spell.RangeMax);
+				LeaveRunes(action, line);
+				foreach (var unit in line.Select(UnitAt).OfType<Unit>().ToList())
+					Strike(action, spell, unit, direction);
 				break;
-			case SpellPattern.Leap:
-				action.Events.Add(new HeroMoved(Hero, target, Leap: true));
-				Hero = target;
+			case SpellShape.Around:
+				var around = Around(Hero).ToList();
+				LeaveRunes(action, around);
+				foreach (var unit in around.Select(UnitAt).OfType<Unit>().ToList())
+					Strike(action, spell, unit, Hero.Toward(unit.Cell) ?? Direction.Down);
 				break;
-		}
-
-		foreach (var unit in struck)
-		{
-			if (!units.Contains(unit))
-				continue;
-			if (spell.Base > 0)
-				SpellHit(action, unit, spell.Base);
-			if (spell.Push > 0 && units.Contains(unit))
-				Push(action, unit, direction, spell.Push);
-			Explode(action);
+			case SpellShape.Self:
+				Bleed(action, spell);
+				break;
 		}
 
 		CheckEnd(action.Events);
@@ -324,49 +401,53 @@ public sealed class Fight
 		if (Status != FightStatus.Playing)
 			throw new InvalidOperationException("The fight is over.");
 		moves.Clear();
+		Version++;
 		var events = new List<FightEvent> { new EnemyPhaseStarted() };
-		var crossfired = new HashSet<int>();
 
-		foreach (var enemy in units.Where(u => u.Order > 0).OrderBy(u => u.Order).ToList())
+		foreach (var enemy in Enemies.OrderBy(u => u.Order).ToList())
 		{
-			if (!units.Contains(enemy) || enemy.Intent is not { } intent)
+			if (!units.Contains(enemy))
 				continue;
-			foreach (var d in intent.Steps)
+			var action = new Action(chain: false) { Events = events };
+			var (path, strikes) = PlanTurn(enemy);
+			foreach (var next in path)
 			{
-				var next = enemy.Cell + d.Offset();
-				if (!IsFree(next))
-					break;
 				events.Add(new UnitMoved(enemy.Id, enemy.Cell, next, Pushed: false));
 				enemy.Cell = next;
-			}
-			var cells = StrikeCells(enemy, enemy.Cell, intent.Strike);
-			events.Add(new EnemyStruck(enemy.Id, cells, intent.Damage));
-			var action = new Action(this, chain: false) { Events = events };
-			foreach (var cell in cells)
-			{
-				if (cell == Hero)
-					HurtHero(events, intent.Damage);
-				else if (UnitAt(cell) is { } victim && victim != enemy && crossfired.Add(victim.Id))
-					Deal(action, victim, HitKind.Crossfire, Crossfire(victim), 1, [], blocked: false);
+				EnterCell(action, enemy);
+				if (!units.Contains(enemy))
+					break;
 			}
 			Explode(action);
+			if (CheckEnd(events))
+				return events;
+			if (!units.Contains(enemy))
+				continue;
+			if (enemy.Cell.Toward(Hero) is { } facing && facing != enemy.Facing)
+			{
+				enemy.Facing = facing;
+				events.Add(new UnitTurned(enemy.Id, facing));
+			}
+			if (strikes && StrikesFrom(enemy, enemy.Cell, Hero))
+			{
+				events.Add(new EnemyStruck(enemy.Id, [Hero], enemy.Def.Damage));
+				HurtHero(events, enemy.Def.Damage);
+			}
 			if (CheckEnd(events))
 				return events;
 		}
 
 		Turn++;
 		StartTurn();
-		PlanAll(events);
 		events.Add(new TurnStarted(Turn));
 		return events;
 	}
 
 	// ---- The cast's rules ----
 
-	/// <summary>The running state of one action: the chain's Mult, the total, the kegs waiting to explode.</summary>
-	sealed class Action(Fight fight, bool chain)
+	/// <summary>The running state of one action: the chain's Mult, the total, the bombs waiting to explode.</summary>
+	sealed class Action(bool chain)
 	{
-		public Fight Fight { get; } = fight;
 		public bool Chain { get; } = chain;
 		public long Mult { get; set; } = 1;
 		public long Total { get; set; }
@@ -381,58 +462,213 @@ public sealed class Fight
 			Mult += (long)figures * figureMult;
 			return Mult;
 		}
+
+		/// <summary>The Mult a hit with no figure uses.</summary>
+		public long Current => Chain ? Mult : 1;
 	}
 
-	void SpellHit(Action action, Unit unit, long @base)
+	IEnumerable<RelicEffect> Effects(EffectKind kind) => Loadout.Effects.Where(e => e.Kind == kind);
+
+	/// <summary>The +Base or +Mult the relics give a hit with these tags, at this distance from the hero.</summary>
+	long Bonus(EffectKind kind, IReadOnlyCollection<string> tags, int distance) =>
+		Effects(kind).Where(e => e.Tags.All(tags.Contains)).Sum(e => (long)e.Amount * PerValue(e.Per, distance));
+
+	int PerValue(Per per, int distance) => per switch
 	{
-		var figures = IsBehind(unit) ? new[] { Figure.Dos } : [];
-		var blocked = unit.Def.Has(Quirk.FrontGuard) && IsInFront(unit);
-		var mult = action.MultFor(figures.Length, rules.FigureMult);
-		Deal(action, unit, HitKind.Spell, @base, mult, figures, blocked);
+		Per.Distance => distance,
+		Per.MissingHp => (MaxHp - Hp) / 10,
+		Per.MpLeft => MovementPoints,
+		_ => 1,
+	};
+
+	void Strike(Action action, SpellDef spell, Unit unit, Direction direction)
+	{
+		if (!units.Contains(unit))
+			return;
+		if (spell.Base > 0)
+		{
+			var behind = IsBehind(unit);
+			List<string> tags = [.. spell.HitTags, "spell"];
+			if (behind)
+				tags.Add("dos");
+			var distance = Hero.Manhattan(unit.Cell);
+			var blocked = unit.Def.Has(Quirk.FrontGuard) && IsInFront(unit);
+			var mult = action.MultFor(behind ? 1 : 0, Rules.FigureMult) + Bonus(EffectKind.Mult, tags, distance);
+			var @base = spell.Base + Bonus(EffectKind.Base, tags, distance);
+			Deal(action, unit, HitKind.Spell, @base, mult, behind ? [Figure.Dos] : [], blocked);
+		}
+		if (units.Contains(unit))
+		{
+			var amount = spell.Amount + Loadout.PushBonus;
+			if (spell.Effect == SpellEffect.Push)
+				Displace(action, unit, direction, amount, echo: false);
+			else if (spell.Effect == SpellEffect.Pull)
+				Displace(action, unit, direction.Opposite(), amount, echo: false);
+			else if (spell.Effect == SpellEffect.Swap)
+				Swap(action, unit);
+		}
+		Explode(action);
 	}
 
-	/// <summary>Pushes a unit; the cells it could not travel become an impact on it and on the unit it hits.</summary>
-	void Push(Action action, Unit unit, Direction direction, int distance)
+	/// <summary>A ranged spell aimed at an empty cell: teleport there, or place something.</summary>
+	void Aim(Action action, SpellDef spell, Cell target)
+	{
+		switch (spell.Effect)
+		{
+			case SpellEffect.Teleport:
+				action.Events.Add(new HeroMoved(Hero, target, Leap: true));
+				Hero = target;
+				Trigger(action, TriggerEvent.Teleported, null, default);
+				break;
+			case SpellEffect.PlaceRock:
+				rocks.Add(target);
+				action.Events.Add(new Placed(target, "rock"));
+				break;
+			case SpellEffect.PlaceBomb:
+				var bomb = content.Enemies[GameContent.BombId];
+				var unit = new Unit(++nextId, bomb, target, Direction.Down, 0, bomb.Hp);
+				units.Add(unit);
+				action.Events.Add(new Placed(target, "bomb", unit.Id));
+				break;
+		}
+	}
+
+	void Swap(Action action, Unit unit)
+	{
+		var (heroCell, unitCell) = (Hero, unit.Cell);
+		action.Events.Add(new HeroMoved(heroCell, unitCell, Leap: true));
+		action.Events.Add(new UnitMoved(unit.Id, unitCell, heroCell, Pushed: true, Swapped: true));
+		Hero = unitCell;
+		unit.Cell = heroCell;
+		EnterCell(action, unit);
+		Trigger(action, TriggerEvent.Teleported, null, default);
+	}
+
+	void Bleed(Action action, SpellDef spell)
+	{
+		if (!geometryOnly)
+		{
+			Hp -= spell.Amount;
+			action.Events.Add(new HeroPaid(spell.Amount, Hp));
+		}
+		Gain(action, "ap", 2);
+	}
+
+	/// <summary>
+	/// Pushes or pulls a unit; if something stops it early, a collision hits it and what it hit. An echo (a push
+	/// caused by a collision) never triggers another (docs/design/foundations.md §3.4, rule 4).
+	/// </summary>
+	void Displace(Action action, Unit unit, Direction direction, int distance, bool echo)
 	{
 		var from = unit.Cell;
 		var cell = from;
-		var moved = 0;
-		while (moved < distance && IsFree(cell + direction.Offset()))
+		var path = new List<Cell>();
+		while (path.Count < distance && IsFree(cell + direction.Offset()))
 		{
 			cell += direction.Offset();
-			moved++;
+			path.Add(cell);
 		}
-		if (moved > 0)
+		if (path.Count > 0)
 		{
 			unit.Cell = cell;
 			action.Events.Add(new UnitMoved(unit.Id, from, cell, Pushed: true));
+			foreach (var passed in path)
+			{
+				if (!units.Contains(unit))
+					return;
+				EnterCell(action, unit, passed);
+			}
 		}
-		var lost = distance - moved;
-		if (lost == 0)
-			return;
+		var lost = distance - path.Count;
 		var against = cell + direction.Offset();
+		if (lost == 0 || !units.Contains(unit) || against == Hero)
+			return;
 		var other = UnitAt(against);
 		action.Events.Add(new Impact(unit.Id, cell, against, other?.Id, lost));
-		var mult = action.MultFor(1, rules.FigureMult);
-		var @base = (long)lost * rules.ImpactBasePerCell;
-		Deal(action, unit, HitKind.Impact, @base, mult, [Figure.Mur], blocked: false);
+		var figure = Effects(EffectKind.CollisionFigure).FirstOrDefault();
+		List<string> tags = ["collision"];
+		var @base = (figure is null ? Rules.CollisionBase : (long)figure.Amount * lost) + Bonus(EffectKind.Base, tags, 0);
+		var mult = (figure is null ? action.Current : action.MultFor(1, Rules.FigureMult)) + Bonus(EffectKind.Mult, tags, 0);
+		Figure[] figures = figure is null ? [] : [Figure.Mur];
+		Deal(action, unit, HitKind.Impact, @base, mult, figures, blocked: false);
 		if (other is not null && units.Contains(other))
 			Deal(action, other, HitKind.Impact, @base, mult, [], blocked: false);
+		if (!echo && other is not null)
+			Trigger(action, TriggerEvent.Collided, other, direction);
 	}
 
-	/// <summary>Every keg that died explodes, in order; an explosion that kills a keg queues it too.</summary>
+	/// <summary>Runs every relic trigger for an event.</summary>
+	void Trigger(Action action, TriggerEvent @event, Unit? subject, Direction direction)
+	{
+		foreach (var effect in Effects(EffectKind.On).Where(e => e.Event == @event))
+		{
+			switch (effect.Do)
+			{
+				case TriggerAction.GainAp:
+					Gain(action, "ap", effect.Amount);
+					break;
+				case TriggerAction.GainMp:
+					Gain(action, "mp", effect.Amount);
+					break;
+				case TriggerAction.PlaceRock when subject is not null && subject.Cell != Hero && !rocks.Contains(subject.Cell)
+					&& UnitAt(subject.Cell) is null:
+					rocks.Add(subject.Cell);
+					action.Events.Add(new Placed(subject.Cell, "rock"));
+					break;
+				case TriggerAction.PushOn when subject is not null && units.Contains(subject):
+					Displace(action, subject, direction, Math.Max(1, effect.Amount), echo: true);
+					break;
+			}
+		}
+	}
+
+	void Gain(Action action, string stat, int amount)
+	{
+		if (geometryOnly || amount <= 0)
+			return;
+		if (stat == "ap")
+			ActionPoints += amount;
+		else
+			MovementPoints += amount;
+		action.Events.Add(new Gained(stat, amount));
+	}
+
+	void LeaveRunes(Action action, IReadOnlyList<Cell> cells)
+	{
+		if (!Effects(EffectKind.Runes).Any())
+			return;
+		foreach (var c in cells.Where(c => InBounds(c) && !rocks.Contains(c) && runes.Add(c)))
+			action.Events.Add(new Placed(c, "rune"));
+	}
+
+	/// <summary>A unit has just entered a cell (walking, pushed, pulled, swapped): a rune there strikes it.</summary>
+	void EnterCell(Action action, Unit unit, Cell? cell = null)
+	{
+		var at = cell ?? unit.Cell;
+		if (unit.IsObject || !runes.Contains(at) || Effects(EffectKind.Runes).FirstOrDefault() is not { } rune)
+			return;
+		runes.Remove(at);
+		action.Events.Add(new RuneTriggered(at));
+		List<string> tags = ["rune"];
+		var mult = action.Current + Bonus(EffectKind.Mult, tags, 0);
+		Deal(action, unit, HitKind.Rune, rune.Amount + Bonus(EffectKind.Base, tags, 0), mult, [], blocked: false);
+	}
+
+	/// <summary>Every bomb that died explodes, in order; an explosion that kills a bomb queues it too.</summary>
 	void Explode(Action action)
 	{
-		while (action.Explosions.TryDequeue(out var keg))
+		while (action.Explosions.TryDequeue(out var bomb))
 		{
-			action.Events.Add(new Exploded(keg.Id, keg.Cell));
-			var mult = action.Chain ? action.Mult : 1;
-			foreach (var cell in Neighbours8(keg.Cell))
+			action.Events.Add(new Exploded(bomb.Id, bomb.Cell));
+			List<string> tags = ["explosion"];
+			var mult = action.Current + Bonus(EffectKind.Mult, tags, 0);
+			var @base = Rules.ExplosionBase + Bonus(EffectKind.Base, tags, 0);
+			foreach (var cell in Around(bomb.Cell))
 			{
 				if (cell == Hero)
-					HurtHero(action.Events, rules.ExplosionHeroDamage);
+					HurtHero(action.Events, Rules.ExplosionHeroDamage);
 				else if (UnitAt(cell) is { } unit)
-					Deal(action, unit, HitKind.Explosion, rules.ExplosionBase, mult, [], blocked: false);
+					Deal(action, unit, HitKind.Explosion, @base, mult, [], blocked: false);
 			}
 		}
 	}
@@ -450,9 +686,9 @@ public sealed class Fight
 		action.Events.Add(new UnitDefeated(unit.Id, unit.Cell));
 		if (unit.Def.Has(Quirk.Explodes))
 			action.Explosions.Enqueue(unit);
+		if (!unit.IsObject)
+			Trigger(action, TriggerEvent.Killed, unit, default);
 	}
-
-	long Crossfire(Unit victim) => Math.Max(1, (victim.MaxHp * rules.CrossfirePercent + 99) / 100);
 
 	void HurtHero(List<FightEvent> events, int amount)
 	{
@@ -468,7 +704,7 @@ public sealed class Fight
 			return Status != FightStatus.Playing;
 		if (Hp <= 0)
 			Status = FightStatus.Lost;
-		else if (units.Count == 0)
+		else if (!Enemies.Any())
 			Status = FightStatus.Won;
 		else
 			return false;
@@ -478,76 +714,41 @@ public sealed class Fight
 
 	// ---- Enemies ----
 
-	IReadOnlyList<Cell> StrikeCells(Unit u, Cell from, Direction d) => u.Def.Behaviour switch
+	/// <summary>Whether an enemy standing on one cell can strike a target cell.</summary>
+	bool StrikesFrom(Unit enemy, Cell from, Cell target) => enemy.Def.Attack switch
 	{
-		Behaviour.Lancer => LineCells(from, d, Size),
-		Behaviour.Brute when InBounds(from + d.Offset()) => [from + d.Offset()],
-		_ => [],
-	};
-
-	bool IsFreeFor(Unit u, Cell c) => InBounds(c) && !rocks.Contains(c) && c != Hero && (UnitAt(c) is not { } other || other == u);
-
-	void PlanAll(List<FightEvent> events)
-	{
-		foreach (var unit in units)
-		{
-			var facing = unit.Facing;
-			if (unit.Def.Behaviour == Behaviour.Inert)
-			{
-				if (unit.Def.Has(Quirk.FacesHero) && unit.Cell.Toward(Hero) is { } d)
-					facing = d;
-			}
-			else
-			{
-				unit.Intent = Plan(unit);
-				facing = unit.Intent.Strike;
-			}
-			if (facing == unit.Facing)
-				continue;
-			unit.Facing = facing;
-			events.Add(new UnitTurned(unit.Id, facing));
-		}
-	}
-
-	/// <summary>
-	/// The enemy picks the cell within its steps that best sets up a strike on the hero (adjacent for a brute,
-	/// aligned with a clear line for a lancer); else it closes in. Ties go to the cell nearest the hero, then the
-	/// fewest steps.
-	/// </summary>
-	Intent Plan(Unit u)
-	{
-		var paths = PathsWithin(u, u.Def.Steps);
-		var best = paths
-			.OrderBy(p => Sets(u, p.Key) ? 0 : 1)
-			.ThenBy(p => Closeness(u, p.Key))
-			.ThenBy(p => p.Key.Manhattan(Hero))
-			.ThenBy(p => p.Value.Count)
-			.First();
-		var end = best.Key;
-		var strike = (u.Def.Behaviour == Behaviour.Lancer ? end.LineTo(Hero) : null) ?? end.Toward(Hero) ?? u.Facing;
-		return new Intent(best.Value, strike, u.Def.Damage);
-	}
-
-	/// <summary>How far a cell is from setting up a strike: the gap to the hero (a brute), to their row or column (a lancer).</summary>
-	int Closeness(Unit u, Cell c)
-	{
-		if (u.Def.Behaviour != Behaviour.Lancer)
-			return c.Manhattan(Hero);
-		var gap = Math.Min(Math.Abs(c.X - Hero.X), Math.Abs(c.Y - Hero.Y));
-		return gap == 0 ? 2 : gap; // aligned but blocked by a rock: worse than a cell beside the line
-	}
-
-	bool Sets(Unit u, Cell c) => u.Def.Behaviour switch
-	{
-		Behaviour.Brute => c.IsAdjacent(Hero),
-		Behaviour.Lancer => c.LineTo(Hero) is { } d && LineCells(c, d, Size).Contains(Hero),
+		Attack.Melee => from.IsAdjacent(target),
+		Attack.Ranged => from.Manhattan(target) is var d && d >= enemy.Def.RangeMin && d <= enemy.Def.RangeMax
+			&& HasLineOfSight(from, target, ignore: enemy),
 		_ => false,
 	};
 
-	/// <summary>Every cell the unit can reach within a number of steps, with the first shortest path to it.</summary>
-	Dictionary<Cell, IReadOnlyList<Direction>> PathsWithin(Unit u, int steps)
+	/// <summary>
+	/// Where the enemy goes this phase: the nearest cell (fewest steps, then the first found) from which it can strike
+	/// the hero; else the cell that brings it closest, without stepping inside a ranged enemy's minimum range.
+	/// </summary>
+	(IReadOnlyList<Cell> Path, bool Strikes) PlanTurn(Unit enemy)
 	{
-		var paths = new Dictionary<Cell, IReadOnlyList<Direction>> { [u.Cell] = [] };
+		var paths = PathsWithin(enemy, enemy.Def.Steps, heroBlocks: true);
+		var striking = paths.Where(p => StrikesFrom(enemy, p.Key, Hero)).OrderBy(p => p.Value.Count).FirstOrDefault();
+		if (striking.Value is not null)
+			return (striking.Value, true);
+		var best = paths.OrderBy(p => Approach(enemy, p.Key)).ThenBy(p => p.Value.Count).First();
+		return (best.Value, false);
+	}
+
+	int Approach(Unit enemy, Cell c)
+	{
+		var d = c.Manhattan(Hero);
+		if (enemy.Def.Attack != Attack.Ranged)
+			return d;
+		return d > enemy.Def.RangeMax ? d - enemy.Def.RangeMax : d < enemy.Def.RangeMin ? enemy.Def.RangeMin - d : 0;
+	}
+
+	/// <summary>Every cell the unit can walk to within a number of steps, with the cells of the first shortest path to it.</summary>
+	Dictionary<Cell, IReadOnlyList<Cell>> PathsWithin(Unit u, int steps, bool heroBlocks)
+	{
+		var paths = new Dictionary<Cell, IReadOnlyList<Cell>> { [u.Cell] = [] };
 		var frontier = new Queue<Cell>();
 		frontier.Enqueue(u.Cell);
 		while (frontier.Count > 0)
@@ -558,9 +759,11 @@ public sealed class Fight
 			foreach (var d in Directions.All)
 			{
 				var next = cell + d.Offset();
-				if (paths.ContainsKey(next) || !IsFreeFor(u, next))
+				if (paths.ContainsKey(next) || !InBounds(next) || rocks.Contains(next) || heroBlocks && next == Hero)
 					continue;
-				paths[next] = [.. paths[cell], d];
+				if (UnitAt(next) is { } other && other != u)
+					continue;
+				paths[next] = [.. paths[cell], next];
 				frontier.Enqueue(next);
 			}
 		}
@@ -569,12 +772,12 @@ public sealed class Fight
 
 	void StartTurn()
 	{
-		ActionPoints = HeroDef.ActionPoints;
-		MovementPoints = HeroDef.MovementPoints;
-		usedSlots.Clear();
+		ActionPoints = Loadout.ActionPoints;
+		MovementPoints = Loadout.MovementPoints;
+		uses.Clear();
 	}
 
-	IEnumerable<Cell> Neighbours8(Cell c)
+	IEnumerable<Cell> Around(Cell c)
 	{
 		for (var dy = -1; dy <= 1; dy++)
 		{

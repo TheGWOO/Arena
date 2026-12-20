@@ -1,9 +1,48 @@
 {
   "spells": [
-    { "id": "strike", "name": "Frappe", "cost": 1, "pattern": "melee", "base": 15 },
-    { "id": "shove", "name": "Poussée", "cost": 2, "pattern": "melee", "base": 10, "push": 2 },
-    { "id": "pierce", "name": "Percée", "cost": 3, "pattern": "line", "range": 3, "base": 20 },
-    { "id": "rush", "name": "Ruée", "cost": 2, "pattern": "charge", "range": 3, "base": 20 },
-    { "id": "leap", "name": "Bond", "cost": 2, "pattern": "leap", "range": 2, "base": 0 }
+    {
+      "id": "frappe", "name": "Frappe", "cost": 2, "uses": 2, "shape": "melee", "base": 12, "zones": ["force"],
+      "text": "Frappe une case à côté. Deux fois par tour."
+    },
+    {
+      "id": "javelot", "name": "Javelot", "cost": 3, "shape": "ranged", "range": [2, 4], "base": 14, "zones": ["force"],
+      "text": "Frappe à 2–4 cases, en vue."
+    },
+    {
+      "id": "poussee", "name": "Poussée", "cost": 2, "shape": "melee", "base": 6, "effect": "push", "amount": 2,
+      "zones": ["choc"], "text": "Frappe et repousse de 2."
+    },
+    {
+      "id": "grappin", "name": "Grappin", "cost": 2, "shape": "ranged", "range": [2, 4], "aligned": true,
+      "effect": "pull", "amount": 3, "zones": ["choc", "ombre"], "text": "Attire de 3, en ligne."
+    },
+    {
+      "id": "ombre", "name": "Pas de l'ombre", "cost": 2, "shape": "ranged", "range": [1, 3], "line_of_sight": false,
+      "effect": "teleport", "zones": ["ombre"], "text": "Téléporte à 1–3 cases."
+    },
+    {
+      "id": "echange", "name": "Transposition", "cost": 1, "shape": "ranged", "range": [1, 4], "line_of_sight": false,
+      "effect": "swap", "zones": ["ombre", "choc"], "text": "Échange ta place avec une unité."
+    },
+    {
+      "id": "bombe", "name": "Bombe", "cost": 2, "shape": "ranged", "range": [1, 3], "effect": "place_bomb",
+      "zones": ["terrain"], "text": "Pose une bombe : elle explose quand on la frappe ou la heurte."
+    },
+    {
+      "id": "rempart", "name": "Rempart", "cost": 1, "shape": "ranged", "range": [1, 2], "effect": "place_rock",
+      "zones": ["terrain", "choc"], "text": "Pose un rocher : il bloque passage et vue."
+    },
+    {
+      "id": "percee", "name": "Percée", "cost": 3, "shape": "line", "range": [1, 3], "base": 14, "zones": ["force"],
+      "text": "Frappe toute une ligne de 3."
+    },
+    {
+      "id": "tourbillon", "name": "Tourbillon", "cost": 3, "shape": "around", "base": 10, "zones": ["force", "terrain"],
+      "text": "Frappe les 8 cases autour de toi."
+    },
+    {
+      "id": "saignee", "name": "Saignée", "cost": 0, "shape": "self", "effect": "bleed", "amount": 6, "zones": ["sang"],
+      "text": "Paie 6 PV, gagne 2 PA."
+    }
   ]
 }

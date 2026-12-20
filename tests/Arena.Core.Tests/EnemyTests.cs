@@ -1,167 +1,99 @@
-using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using static Arena.Core.Tests.TestFights;
 
 namespace Arena.Core.Tests;
 
+/// <summary>Enemies strike where the hero ends the turn (docs/design/mechanics.md, « Enemies: threat »).</summary>
 public class EnemyTests
 {
 	[Fact]
-	public void A_brute_steps_next_to_the_hero_and_strikes_them()
+	public void A_melee_enemy_walks_next_to_the_hero_and_strikes()
 	{
-		var fight = Make(
-			"...B...",
-			".......",
-			".......",
-			"...H...",
-			".......",
-			".......",
-			".......");
-		var brute = fight.At(3, 0);
-
-		Assert.Equal([Direction.Down, Direction.Down], brute.Intent!.Steps);
-		Assert.Equal(Direction.Down, brute.Facing);
+		var fight = Make([".......", "...B...", ".......", ".......", "...H...", ".......", "......."]);
 
 		var events = fight.EndTurn();
 
-		Assert.Equal(new Cell(3, 2), brute.Cell);
-		Assert.Equal(50, fight.Hp);
-		Assert.Contains(events, e => e is HeroHurt { Amount: 10 });
-		Assert.Equal(2, fight.Turn);
+		Assert.Equal(new Cell(3, 3), fight.Units[0].Cell);
+		Assert.Single(events.OfType<HeroHurt>());
+		Assert.Equal(53, fight.Hp);
 	}
 
 	[Fact]
-	public void The_hero_dodges_by_leaving_the_struck_cell()
+	public void A_melee_enemy_out_of_reach_only_closes_in()
 	{
-		var fight = Make(
-			"...B...",
-			".......",
-			".......",
-			"...H...",
-			".......",
-			".......",
-			".......");
+		var fight = Make(["...B...", ".......", ".......", ".......", ".......", ".......", "...H..."]);
 
-		fight.Move(new Cell(0, 3));
+		fight.EndTurn();
+
+		Assert.Equal(new Cell(3, 2), fight.Units[0].Cell);
+		Assert.Equal(60, fight.Hp);
+	}
+
+	[Fact]
+	public void A_slinger_strikes_from_range_with_line_of_sight()
+	{
+		var fight = Make([".......", "...L...", ".......", ".......", "...H...", ".......", "......."]);
+
+		fight.EndTurn();
+
+		Assert.Equal(55, fight.Hp);
+	}
+
+	[Fact]
+	public void A_rock_in_the_line_shields_the_hero_from_a_slinger_that_cannot_step_around()
+	{
+		var fight = Make(["#L#....", "###....", ".......", ".......", ".H.....", ".......", "......."]);
+
 		fight.EndTurn();
 
 		Assert.Equal(60, fight.Hp);
 	}
 
 	[Fact]
-	public void A_lancer_strikes_its_whole_line_and_catches_enemies_in_crossfire()
+	public void Standing_next_to_a_slinger_is_inside_its_minimum_range()
 	{
-		var fight = Make(
-			".......",
-			".......",
-			".......",
-			"L..T..H",
-			".......",
-			".......",
-			".......");
+		var fight = Make(["#######", "#L#....", "#H#....", ".......", ".......", ".......", "......."]);
 
-		var events = fight.EndTurn();
-
-		Assert.Equal(52, fight.Hp);
-		var crossfire = Assert.Single(events.Hits());
-		Assert.Equal((HitKind.Crossfire, 25L), (crossfire.Kind, crossfire.Damage)); // a quarter of 100 HP
-	}
-
-	[Fact]
-	public void A_pushed_enemy_strikes_with_the_same_shape_from_its_new_cell()
-	{
-		// The brute will strike right, at the hero; pushed up two cells, it strikes the target instead.
-		var fight = Make(
-			"...T...",
-			".......",
-			"..BH...",
-			".......",
-			".......",
-			".......",
-			".......");
-
-		fight.Move(new Cell(2, 3));
-		fight.CastAt(ShoveSlot, 2, 2);
-		var brute = fight.At(2, 0);
-		Assert.Equal([new Cell(3, 0)], fight.IntentCells(brute).Strike);
-
-		var events = fight.EndTurn();
-
-		Assert.Equal(75L, fight.At(3, 0).Hp);
-		Assert.Equal(60, fight.Hp);
-		Assert.Single(events.Hits(), h => h.Kind == HitKind.Crossfire);
-	}
-
-	[Fact]
-	public void A_mannequin_turns_to_face_the_hero_after_the_enemies_act()
-	{
-		var fight = Make(
-			".......",
-			"...F...",
-			".......",
-			"...H...",
-			".......",
-			".......",
-			".......");
-
-		fight.Move(new Cell(5, 2));
 		fight.EndTurn();
 
-		Assert.Equal(Direction.Right, fight.At(3, 1).Facing);
+		Assert.Equal(60, fight.Hp);
 	}
 
 	[Fact]
-	public void The_fight_is_lost_when_the_hero_falls()
+	public void An_enemy_turns_to_face_the_hero_after_acting()
 	{
-		var fight = Fight.Start(TestFights.Content(), new TableauDef("t", [
-			".......",
-			"...B...",
-			"...H...",
-			".......",
-			".......",
-			".......",
-			"......."]), heroHp: 5);
+		var fight = Make([".......", "...B...", ".......", ".......", "...H...", ".......", "......."]);
+		fight.Units[0].Facing = Direction.Up;
+
+		fight.EndTurn();
+
+		Assert.Equal(Direction.Down, fight.Units[0].Facing);
+	}
+
+	[Fact]
+	public void The_danger_of_a_cell_is_what_ending_the_turn_there_costs()
+	{
+		var fight = Make([".......", "...B...", ".......", ".......", "...H...", ".......", "......."]);
+
+		var here = fight.Danger(fight.Hero);
+		var away = fight.Danger(new Cell(0, 6));
+		fight.EndTurn();
+
+		Assert.Equal((7, 0), (here, away));
+		Assert.Equal(60 - here, fight.Hp);
+	}
+
+	[Fact]
+	public void An_enemy_walking_onto_a_rune_takes_its_hit()
+	{
+		var fight = Make([".......", ".......", ".......", "..BH...", ".......", ".......", "......."],
+			Relic(Rule(Arena.Core.Content.EffectKind.Runes, 15)));
+		fight.CastAt(WhirlSlot, 3, 3);
+		fight.Move(new Cell(5, 3));
 
 		var events = fight.EndTurn();
 
-		Assert.Equal(FightStatus.Lost, fight.Status);
-		Assert.Equal(new FightEnded(FightStatus.Lost), events[^1]);
-	}
-
-	[Fact]
-	public void Enemies_act_in_their_shown_order()
-	{
-		var fight = Make(
-			"B.....B",
-			".......",
-			".......",
-			"...H...",
-			".......",
-			".......",
-			".......");
-
-		var struck = fight.EndTurn().OfType<EnemyStruck>().Select(e => e.UnitId).ToList();
-
-		Assert.Equal([1, 2], struck);
-		Assert.Equal([1, 2], fight.Units.Select(u => u.Order));
-	}
-
-	[Fact]
-	public void A_lancer_behind_a_rock_steps_out_of_the_blocked_line()
-	{
-		var fight = Make(
-			"...L...",
-			"...#...",
-			".......",
-			".......",
-			".......",
-			".......",
-			"...H...");
-
-		var lancer = fight.At(3, 0);
-
-		Assert.Single(lancer.Intent!.Steps);
-		Assert.NotEqual(3, fight.IntentCells(lancer).Path[^1].X);
+		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Rune && h.Base == 15);
 	}
 }

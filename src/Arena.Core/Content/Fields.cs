@@ -40,9 +40,9 @@ sealed class Fields(string file, string record, JsonElement obj, List<ContentErr
 		return n;
 	}
 
-	public string String(string field)
+	public string String(string field, bool required = true)
 	{
-		if (Get(field, true) is not { } value)
+		if (Get(field, required) is not { } value)
 			return "";
 		if (value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
 		{
@@ -64,10 +64,10 @@ sealed class Fields(string file, string record, JsonElement obj, List<ContentErr
 		return null;
 	}
 
-	public bool Bool(string field)
+	public bool Bool(string field, bool? fallback = null)
 	{
-		if (Get(field, true) is not { } value)
-			return false;
+		if (Get(field, fallback is null) is not { } value)
+			return fallback ?? false;
 		if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
 		{
 			Error(field, "must be true or false");
@@ -87,6 +87,50 @@ sealed class Fields(string file, string record, JsonElement obj, List<ContentErr
 				Error(field, "every item must be a non-empty string");
 		}
 		return list;
+	}
+
+	/// <summary>A choice that may be left out, giving the fallback.</summary>
+	public T Choice<T>(string field, IReadOnlyDictionary<string, T> words, T fallback) where T : struct
+	{
+		if (!obj.TryGetProperty(field, out _))
+		{
+			read.Add(field);
+			return fallback;
+		}
+		return Choice(field, words) ?? fallback;
+	}
+
+	/// <summary>Two integers <c>[min, max]</c>, each within bounds, min not above max.</summary>
+	public (int Min, int Max) Range(string field, int lowest, int highest, (int, int) fallback)
+	{
+		var items = Array(field, required: false).ToList();
+		if (!obj.TryGetProperty(field, out _))
+			return fallback;
+		if (items.Count != 2 || !items.All(i => i.ValueKind == JsonValueKind.Number && i.TryGetInt32(out _)))
+		{
+			Error(field, "must be two integers [min, max]");
+			return fallback;
+		}
+		var (min, max) = (items[0].GetInt32(), items[1].GetInt32());
+		if (min < lowest || max > highest || min > max)
+			Error(field, $"must satisfy {lowest} <= min <= max <= {highest}, got [{min}, {max}]");
+		return (min, max);
+	}
+
+	/// <summary>Each object in an array, as its own strict reader named <c>record.field[i]</c>.</summary>
+	public IEnumerable<Fields> Objects(string field, bool required)
+	{
+		var index = 0;
+		foreach (var item in Array(field, required))
+		{
+			var name = $"{record}.{field}[{index++}]";
+			if (item.ValueKind != JsonValueKind.Object)
+			{
+				problems.Add(new ContentError(file, name, "(record)", "must be an object"));
+				continue;
+			}
+			yield return new Fields(file, name, item, problems);
+		}
 	}
 
 	public IEnumerable<JsonElement> Array(string field, bool required)

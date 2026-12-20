@@ -1,12 +1,28 @@
 {
   "enemies": [
-    { "id": "brute", "name": "Brute", "glyph": "B", "hp": 150, "behaviour": "brute", "steps": 2, "damage": 10 },
-    { "id": "lancer", "name": "Lancier", "glyph": "L", "hp": 100, "behaviour": "lancer", "steps": 1, "damage": 8 },
     {
-      "id": "shield", "name": "Bouclier", "glyph": "S", "hp": 200, "behaviour": "brute", "steps": 1, "damage": 10,
-      "quirks": ["front_guard"]
+      "id": "brute", "name": "Brute", "glyph": "B", "hp": 42, "attack": "melee", "steps": 2, "damage": 6,
+      "text": "Avance de 2 et frappe au contact."
     },
-    { "id": "keg", "name": "Tonneau", "glyph": "K", "hp": 60, "behaviour": "inert", "quirks": ["explodes"] },
-    { "id": "dummy", "name": "Mannequin", "glyph": "M", "hp": 120, "behaviour": "inert", "quirks": ["faces_hero"] }
+    {
+      "id": "lanceur", "name": "Lanceur", "glyph": "L", "hp": 30, "attack": "ranged", "range": [2, 4], "steps": 1,
+      "damage": 4, "text": "Lance à 2–4 cases, s'il te voit. Inutile au contact."
+    },
+    {
+      "id": "garde", "name": "Garde", "glyph": "G", "hp": 60, "attack": "melee", "steps": 1, "damage": 6,
+      "quirks": ["front_guard"], "text": "Ses sorts de face ne lui font rien."
+    },
+    {
+      "id": "colosse", "name": "Colosse", "glyph": "C", "hp": 280, "attack": "melee", "steps": 1, "damage": 12,
+      "quirks": ["front_guard"], "text": "Ses sorts de face ne lui font rien. Chocs et explosions passent."
+    },
+    {
+      "id": "tonneau", "name": "Tonneau", "glyph": "K", "hp": 1, "object": true, "quirks": ["explodes"],
+      "text": "Explose quand on le frappe ou le heurte."
+    },
+    {
+      "id": "bomb", "name": "Bombe", "glyph": "O", "hp": 1, "object": true, "quirks": ["explodes"],
+      "text": "Explose quand on la frappe ou la heurte."
+    }
   ]
 }

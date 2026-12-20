@@ -1,0 +1,60 @@
+{
+  "relics": [
+    {
+      "id": "lame_lourde", "name": "Lame lourde", "text": "+8 Base au corps à corps.", "zones": ["force"],
+      "effects": [ { "kind": "base", "amount": 8, "tags": ["melee"] } ]
+    },
+    {
+      "id": "tir_tendu", "name": "Tir tendu", "text": "+3 Base par case de distance, à distance.", "zones": ["force"],
+      "effects": [ { "kind": "base", "amount": 3, "tags": ["ranged"], "per": "distance" } ]
+    },
+    {
+      "id": "elan", "name": "Élan", "text": "Poussées et attractions +1 case.", "zones": ["choc"],
+      "effects": [ { "kind": "stat", "stat": "push", "amount": 1 } ]
+    },
+    {
+      "id": "mur_porteur", "name": "Mur porteur", "text": "Les chocs forment une figure : +1 Mult, 15 Base par case.",
+      "zones": ["choc"], "effects": [ { "kind": "collision_figure", "amount": 15 } ]
+    },
+    {
+      "id": "quilles", "name": "Quilles", "text": "Ce qu'un choc heurte part 1 case plus loin.", "zones": ["choc"],
+      "effects": [ { "kind": "on", "event": "collided", "do": "push_on", "amount": 1 } ]
+    },
+    {
+      "id": "dague", "name": "Dague", "text": "+2 Mult de dos.", "zones": ["ombre"],
+      "effects": [ { "kind": "mult", "amount": 2, "tags": ["dos"] } ]
+    },
+    {
+      "id": "voile", "name": "Voile", "text": "+1 PM après chaque téléportation.", "zones": ["ombre"],
+      "effects": [ { "kind": "on", "event": "teleported", "do": "gain_mp", "amount": 1 } ]
+    },
+    {
+      "id": "curee", "name": "Curée", "text": "+1 PA par ennemi tué.", "zones": ["force", "ombre"],
+      "effects": [ { "kind": "on", "event": "killed", "do": "gain_ap", "amount": 1 } ]
+    },
+    {
+      "id": "meche_courte", "name": "Mèche courte", "text": "+20 Base aux explosions.", "zones": ["terrain"],
+      "effects": [ { "kind": "base", "amount": 20, "tags": ["explosion"] } ]
+    },
+    {
+      "id": "runes", "name": "Runes", "text": "Tes sorts de zone laissent des runes : 15 Base à l'ennemi qui y entre.",
+      "zones": ["terrain", "choc"], "effects": [ { "kind": "runes", "amount": 15 } ]
+    },
+    {
+      "id": "eboulis", "name": "Éboulis", "text": "Un ennemi tué laisse un rocher.", "zones": ["terrain", "choc"],
+      "effects": [ { "kind": "on", "event": "killed", "do": "place_rock" } ]
+    },
+    {
+      "id": "sang_chaud", "name": "Sang chaud", "text": "+1 Mult par tranche de 10 PV perdus.", "zones": ["sang"],
+      "effects": [ { "kind": "mult", "amount": 1, "per": "missing_hp" } ]
+    },
+    {
+      "id": "fievre", "name": "Fièvre", "text": "+1 PA, −10 PV max.", "zones": ["sang", "force"],
+      "effects": [ { "kind": "stat", "stat": "ap", "amount": 1 }, { "kind": "stat", "stat": "max_hp", "amount": -10 } ]
+    },
+    {
+      "id": "pas_leger", "name": "Pas léger", "text": "+1 PM, −8 PV max.", "zones": ["ombre", "sang"],
+      "effects": [ { "kind": "stat", "stat": "mp", "amount": 1 }, { "kind": "stat", "stat": "max_hp", "amount": -8 } ]
+    }
+  ]
+}

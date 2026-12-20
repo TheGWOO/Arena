@@ -6,13 +6,14 @@ namespace Arena.Core.Fights;
 /// <summary>Something that happened in a fight, in order. The game plays these back; tests read them.</summary>
 public abstract record FightEvent;
 
+/// <summary>The hero walked, or was teleported (<see cref="Leap"/>).</summary>
 public sealed record HeroMoved(Cell From, Cell To, bool Leap = false) : FightEvent;
 
 public sealed record SpellCast(int Slot, SpellDef Spell, Cell Target, Direction Direction) : FightEvent;
 
 /// <summary>
 /// One damage instance. <see cref="Mult"/> is the Mult it used; <see cref="Figures"/> the figures it formed;
-/// <see cref="CastTotal"/> the running total of the action that caused it (a cast, or one enemy's strike).
+/// <see cref="CastTotal"/> the running total of the action that caused it (a cast, or one enemy's turn).
 /// </summary>
 public sealed record Hit(
 	int UnitId,
@@ -26,9 +27,10 @@ public sealed record Hit(
 	long HpLeft,
 	long CastTotal) : FightEvent;
 
-public sealed record UnitMoved(int UnitId, Cell From, Cell To, bool Pushed) : FightEvent;
+/// <summary>A unit moved: walking, pushed or pulled (<see cref="Pushed"/>), or swapped (<see cref="Swapped"/>).</summary>
+public sealed record UnitMoved(int UnitId, Cell From, Cell To, bool Pushed, bool Swapped = false) : FightEvent;
 
-/// <summary>A push stopped early at <see cref="Cell"/>, against <see cref="Against"/> (a wall, a rock or a unit).</summary>
+/// <summary>A push or pull stopped early at <see cref="Cell"/>, against <see cref="Against"/> (a wall, a rock or a unit).</summary>
 public sealed record Impact(int UnitId, Cell Cell, Cell Against, int? OtherId, int CellsLost) : FightEvent;
 
 public sealed record UnitDefeated(int UnitId, Cell Cell) : FightEvent;
@@ -37,7 +39,18 @@ public sealed record Exploded(int UnitId, Cell Cell) : FightEvent;
 
 public sealed record UnitTurned(int UnitId, Direction Facing) : FightEvent;
 
-/// <summary>An enemy strikes these cells; what it hits follows as separate events.</summary>
+/// <summary>Something new on a cell: a rock, a bomb (<see cref="UnitId"/>) or a rune.</summary>
+public sealed record Placed(Cell Cell, string What, int? UnitId = null) : FightEvent;
+
+public sealed record RuneTriggered(Cell Cell) : FightEvent;
+
+/// <summary>The hero gained AP or MP from a rule (<c>"ap"</c>, <c>"mp"</c>).</summary>
+public sealed record Gained(string Stat, int Amount) : FightEvent;
+
+/// <summary>The hero paid HP for a spell.</summary>
+public sealed record HeroPaid(int Amount, int HpLeft) : FightEvent;
+
+/// <summary>An enemy strikes the hero; the hurt follows.</summary>
 public sealed record EnemyStruck(int UnitId, IReadOnlyList<Cell> Cells, int Damage) : FightEvent;
 
 public sealed record HeroHurt(int Amount, int HpLeft) : FightEvent;

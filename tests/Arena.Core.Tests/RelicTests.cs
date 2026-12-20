@@ -1,0 +1,110 @@
+using Arena.Core.Content;
+using Arena.Core.Fights;
+using Arena.Core.Grid;
+using static Arena.Core.Tests.TestFights;
+
+namespace Arena.Core.Tests;
+
+/// <summary>The three shapes of modifier (docs/design/mechanics.md §4): numbers, triggers, rules.</summary>
+public class RelicTests
+{
+	static readonly string[] Pair = [".......", ".......", "...M...", "...M...", "...H...", ".......", "......."];
+
+	[Fact]
+	public void A_number_adds_to_hits_with_its_tags_only()
+	{
+		var fight = Make(Pair, Relic(Number(EffectKind.Base, 8, Per.None, "melee")));
+
+		var hit = fight.CastAt(StrikeSlot, 3, 3).Hits()[0];
+		var thrown = Make(["...M...", ".......", ".......", ".......", "...H...", ".......", "......."],
+			Relic(Number(EffectKind.Base, 8, Per.None, "melee"))).CastAt(ThrowSlot, 3, 0).Hits()[0];
+
+		Assert.Equal((18L, 10L), (hit.Base, thrown.Base));
+	}
+
+	[Fact]
+	public void A_number_can_scale_with_distance()
+	{
+		var fight = Make(["...M...", ".......", ".......", ".......", "...H...", ".......", "......."],
+			Relic(Number(EffectKind.Base, 3, Per.Distance, "ranged")));
+
+		Assert.Equal(22L, fight.CastAt(ThrowSlot, 3, 0).Hits()[0].Base);
+	}
+
+	[Fact]
+	public void A_number_can_scale_with_missing_hp()
+	{
+		var fight = Make(Pair, Relic(Number(EffectKind.Mult, 1, Per.MissingHp)));
+		fight.CastAt(BleedSlot, 3, 4);
+		fight.CastAt(BleedSlot, 3, 4);
+
+		Assert.Equal(1L, fight.CastAt(StrikeSlot, 3, 3).Hits()[0].Mult - 1);
+	}
+
+	[Fact]
+	public void A_stat_trade_changes_the_hero()
+	{
+		var fight = Make(Pair, Relic(StatTrade(Stat.ActionPoints, 1), StatTrade(Stat.MaxHp, -10)));
+
+		Assert.Equal((7, 50, 50), (fight.ActionPoints, fight.MaxHp, fight.Hp));
+	}
+
+	[Fact]
+	public void The_collision_figure_rule_turns_collisions_into_multiplied_hits()
+	{
+		var fight = Make(Pair, Relic(Rule(EffectKind.CollisionFigure, 15)));
+
+		var collision = fight.CastAt(ShoveSlot, 3, 3).Hits().First(h => h.Kind == HitKind.Impact);
+
+		Assert.Equal((30L, 2L), (collision.Base, collision.Mult));
+		Assert.Equal([Figure.Mur], collision.Figures);
+	}
+
+	[Fact]
+	public void A_collided_unit_can_be_sent_one_cell_further()
+	{
+		var fight = Make(Pair, Relic(On(TriggerEvent.Collided, TriggerAction.PushOn)));
+
+		fight.CastAt(ShoveSlot, 3, 3);
+
+		Assert.NotNull(fight.UnitAt(new Cell(3, 1)));
+	}
+
+	[Fact]
+	public void A_kill_can_give_ap_and_leave_a_rock()
+	{
+		var fight = Make([".......", ".......", "...W...", "...H...", "M......", ".......", "......."],
+			Relic(On(TriggerEvent.Killed, TriggerAction.GainAp), On(TriggerEvent.Killed, TriggerAction.PlaceRock)));
+
+		fight.CastAt(StrikeSlot, 3, 2);
+
+		Assert.Equal(6, fight.ActionPoints);
+		Assert.True(fight.IsRock(new Cell(3, 2)));
+	}
+
+	[Fact]
+	public void A_teleport_can_give_mp()
+	{
+		var fight = Make(Pair, Relic(On(TriggerEvent.Teleported, TriggerAction.GainMp)));
+
+		fight.CastAt(BlinkSlot, 5, 4);
+
+		Assert.Equal(4, fight.MovementPoints);
+	}
+
+	[Fact]
+	public void Area_spells_leave_runes_that_strike_a_unit_pushed_onto_them()
+	{
+		var fight = Make([".......", ".......", ".......", "..MH...", ".......", ".......", "......."],
+			Relic(Rule(EffectKind.Runes, 15)));
+
+		fight.CastAt(WhirlSlot, 3, 3);
+		Assert.True(fight.IsRune(new Cell(3, 2)));
+		fight.Move(new Cell(3, 4));
+		fight.Move(new Cell(2, 4));
+		var events = fight.CastAt(ShoveSlot, 2, 3);
+
+		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Rune);
+		Assert.False(fight.IsRune(new Cell(2, 2)));
+	}
+}

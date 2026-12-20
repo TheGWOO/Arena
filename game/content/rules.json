@@ -1,9 +1,12 @@
 {
   "grid_size": 7,
-  "impact_base_per_cell": 20,
   "chain_mult": true,
   "figure_mult": 1,
-  "crossfire_percent": 25,
-  "explosion_base": 40,
-  "explosion_hero_damage": 10
+  "collision_base": 5,
+  "explosion_base": 20,
+  "explosion_hero_damage": 8,
+  "heal_after_fight": 10,
+  "rest_heal": 20,
+  "max_spells": 5,
+  "max_relics": 5
 }
