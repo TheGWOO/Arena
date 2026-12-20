@@ -3,51 +3,43 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// The backdrop behind the whole screen (<c>shaders/backdrop.gdshader</c>): a slow dithered swirl that the flow's
-/// moments stir. Put one full-screen, behind everything, mouse-transparent. Its moods are tweened like the kit's
-/// moments, on the tween the flow gives (so a click hurries them too). Real time.
+/// Stirs the arena's smoke (<c>shaders/swirl.gdshader</c>, the stage's backdrop, whose <c>t</c> and <c>heat</c> the
+/// fight drives) for the flow's moments: an extra turn, a spiral twist, a glow at its eye. Add one to the tree, give
+/// it the smoke's material, and tween its moods on the flow's tween (so a click hurries them too). Real time.
 /// </summary>
 [GlobalClass]
-public sealed partial class Backdrop : ColorRect
+public sealed partial class Backdrop : Node
 {
 	/// <summary>A mood: how fast it turns (radians a second), how much it twists, how much it lights up.</summary>
 	public readonly record struct Mood(float Spin, float Twist, float Glow);
 
-	/// <summary>During a fight: barely moving.</summary>
-	public static readonly Mood Calm = new(0.15f, 0.012f, 0);
+	/// <summary>During a fight: the smoke as the fight drives it.</summary>
+	public static readonly Mood Calm = new(0, 0, 0);
 	/// <summary>A victory: it spins up and lights, in time with the music opening.</summary>
-	public static readonly Mood Victory = new(2.6f, 0.06f, 1);
+	public static readonly Mood Victory = new(2.4f, 0.9f, 0.3f);
 	/// <summary>Between two fights, while choosing: a gentle stir.</summary>
-	public static readonly Mood Between = new(0.5f, 0.03f, 0.35f);
+	public static readonly Mood Between = new(0.4f, 0.4f, 0.1f);
 	/// <summary>The cut to a new tableau: drawn into a vortex while the tiles turn back.</summary>
-	public static readonly Mood Vortex = new(5, 0.14f, 0.8f);
+	public static readonly Mood Vortex = new(5, 2.2f, 0.25f);
 
-	[Export] public float Spin { get; set; } = Calm.Spin;
-	[Export] public float Twist { get; set; } = Calm.Twist;
-	[Export] public float Glow { get; set; } = Calm.Glow;
+	[Export] public float Spin { get; set; }
+	[Export] public float Twist { get; set; }
+	[Export] public float Glow { get; set; }
 
-	ShaderMaterial shader = null!;
+	/// <summary>The smoke's material.</summary>
+	public ShaderMaterial? Smoke { get; set; }
+
 	float turn;
-
-	public override void _Ready()
-	{
-		MouseFilter = MouseFilterEnum.Ignore;
-		Color = Colors.White;
-		shader = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/backdrop.gdshader") };
-		Material = shader;
-	}
 
 	public override void _Process(double delta)
 	{
 		turn += Spin * (float)delta;
-		shader.SetShaderParameter("size", Size);
-		shader.SetShaderParameter("turn", turn);
-		shader.SetShaderParameter("twist", Twist);
-		shader.SetShaderParameter("glow", Glow);
+		if (Smoke == null)
+			return;
+		Smoke.SetShaderParameter("turn", turn);
+		Smoke.SetShaderParameter("twist", Twist);
+		Smoke.SetShaderParameter("glow", Glow);
 	}
-
-	/// <summary>The swirl's eye, in canvas pixels: the board's middle.</summary>
-	public void Eye(Vector2 at) => shader.SetShaderParameter("eye", at);
 
 	/// <summary>Eases to <paramref name="mood"/> over <paramref name="ms"/>, after <paramref name="delayMs"/>.</summary>
 	public void To(Tween t, Mood mood, int ms, int delayMs = 0)

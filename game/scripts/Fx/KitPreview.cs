@@ -25,9 +25,10 @@ public partial class KitPreview : Node2D
 	public override async void _Ready()
 	{
 		RenderingServer.SetDefaultClearColor(new Color("110e15"));
-		backdrop = new Backdrop { Size = new Vector2(Ui.W, Ui.H) };
+		var smoke = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/swirl.gdshader") };
+		AddChild(new ColorRect { Size = new Vector2(Ui.W, Ui.H), Material = smoke, MouseFilter = Control.MouseFilterEnum.Ignore });
+		backdrop = new Backdrop { Smoke = smoke };
 		AddChild(backdrop);
-		backdrop.Eye(Origin + new Vector2(N * C / 2, N * C / 2));
 		AddChild(new ColorRect { Position = new Vector2(8, 26), Size = new Vector2(160, 110), Color = Ui.Panel });
 		AddChild(new ColorRect { Position = new Vector2(4, 304), Size = new Vector2(632, 52), Color = Ui.Panel });
 		AddChild(new ColorRect { Position = new Vector2(472, 26), Size = new Vector2(160, 116), Color = Ui.Panel });
