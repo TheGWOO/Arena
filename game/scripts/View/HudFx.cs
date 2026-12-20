@@ -3,8 +3,10 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// Labels that belong to the board and move with it, drawn over the interface: each enemy's HP plate and turn badge,
-/// the danger on the hero's and the hovered cell, the pop-ups of a cast, and the flames of a hot total.
+/// The numbers that live on the board (B2, docs/design/graphic-grammar.md), drawn over the interface: each unit's HP
+/// plate under its base and its order tag above its head, the danger on your cell, Base and Mult on the aimed cell,
+/// each hit and each Mult stamp where they land, and the cast's total swelling over the chain before it crashes into
+/// the enemies' HP bar.
 /// </summary>
 sealed partial class HudFx : Node2D
 {
@@ -19,16 +21,23 @@ sealed partial class HudFx : Node2D
 		DrawSetTransform(S.ShakeNow);
 		Plates();
 		Danger();
+		AimTags();
 		Pops();
 		DrawSetTransform(Vector2.Zero);
 		Flames();
+		Total();
 	}
 
+	/// <summary>
+	/// The plates: HP under the base (white, gold for you), the order above the head (a red tag that pulses when that
+	/// enemy would hit you if the turn ended now).
+	/// </summary>
 	void Plates()
 	{
+		var pulse = 0.55f + 0.45f * MathF.Sin((float)(S.Clock.Real * 0.012));
 		foreach (var u in S.AllViews())
 		{
-			if (u.Dead || u.IsHero)
+			if (u.Dead)
 				continue;
 			if (u.Inert)
 			{
@@ -37,19 +46,79 @@ sealed partial class HudFx : Node2D
 			}
 			var foot = Stage.Foot(u) * Ui.PX;
 			var x = foot.X;
-			var y = foot.Y + 2;
-			var text = Ui.Number((long)MathF.Round(u.Hpd));
-			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 3;
-			Ui.R(this, x - w / 2 + 1, y - 4, w, 10, Ui.Shadow);
+			var y = foot.Y + 4;
+			var hp = u.IsHero ? (long)MathF.Round(S.HeroHpShown) : (long)MathF.Round(u.Hpd);
+			var text = Ui.Number(hp);
+			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 5;
 			Ui.R(this, x - w / 2, y - 5, w, 10, Ui.Ink);
-			Ui.R(this, x - w / 2, y - 5, w, 1, Ui.Line2);
+			Ui.R(this, x - w / 2, y - 5, w, 1, u.IsHero ? Ui.Shade(Ui.Gold, 0.7f) : Ui.Line2);
+			Ui.R(this, x - w / 2, y + 4, w, 1, u.IsHero ? Ui.Shade(Ui.Gold, 0.7f) : Ui.Line2);
 			Ui.Write(this, text, x, y, 10, Ui.Text);
-			if (u.Order <= 0)
+			if (u.IsHero || u.Order <= 0)
 				continue;
-			var bx = x - w / 2 - 9;
-			Ui.R(this, bx, y - 5, 8, 10, Ui.Text);
-			Ui.Write(this, u.Order.ToString(), bx + 4, y, 10, Ui.Ink);
+			var threat = S.ShowDanger && S.Strikers.Contains(u.Id);
+			var tx = x - Ui.C / 2 + 2;
+			var ty = foot.Y - 33;
+			var back = threat ? Ui.A(Ui.Red, pulse) : new Color("5a2a2e");
+			Ui.R(this, tx, ty, 10, 11, back);
+			Ui.R(this, tx, ty, 10, 1, threat ? Ui.Red : new Color("8a2b33"));
+			Ui.Write(this, u.Order.ToString(), tx + 5, ty + 5, 10, threat ? Ui.Ink : Ui.Text);
 		}
+	}
+
+	/// <summary>While aiming: the spell's Base (teal) and the Mult its first hit will have (gold), small, on the aimed cell. Never the damage.</summary>
+	void AimTags()
+	{
+		if (!S.Planning || S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0)
+			return;
+		var cx = MathF.Round(Ui.BX + (cell.X + 0.5f) * Ui.C);
+		var py = Ui.BY + cell.Y * Ui.C;
+		Tag(cx - 23, py - 12, Ui.Number(p.Base), Ui.Teal);
+		Tag(cx + 1, py - 12, $"×{Ui.Number(p.FirstMult)}", Ui.Gold);
+		if (S.PreviewFigure is { } figure)
+			Ui.Write(this, figure, cx, py - 20, 10, figure.StartsWith("Bloqu") ? Ui.Dim : Ui.Gold, Ui.Ink);
+
+		void Tag(float x, float y, string text, Color colour)
+		{
+			Ui.R(this, x, y, 22, 12, Ui.Shade(colour, 0.3f));
+			Ui.R(this, x, y, 22, 1, colour);
+			Ui.R(this, x, y + 11, 22, 1, colour);
+			Ui.R(this, x, y, 1, 12, colour);
+			Ui.R(this, x + 21, y, 1, 12, colour);
+			Ui.Write(this, text, x + 11, y + 6, 10, Ui.White);
+		}
+	}
+
+	/// <summary>
+	/// The cast's total: it swells over the chain above the board's middle, then flies into the enemies' HP bar. Past
+	/// 9 999 it sits on the bar itself, so the figurines stay clear.
+	/// </summary>
+	void Total()
+	{
+		if (S.TotalAt() is not { } at)
+			return;
+		var m = S.Meter;
+		var now = S.Clock.Now;
+		var fly = S.TotalFly;
+		var big = m.Shown >= 10_000;
+		var bump = now - m.Ft is >= 0 and < 110;
+		var size = big ? 20 : bump ? 40 : 30;
+		var text = Ui.Number((long)MathF.Round(m.Shown));
+		var a = 1 - fly * 0.6f;
+		var colour = m.Done || fly > 0 ? Ui.Gold : bump ? Ui.White : new Color("ffd56b");
+		if (big)
+		{
+			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 16;
+			Ui.R(this, at.X - w / 2, at.Y - size / 2 - 3, w, size + 4, Ui.A(Ui.Ink, 0.92f * a));
+			Ui.R(this, at.X - w / 2, at.Y + size / 2, w, 1, Ui.A(m.Done ? Ui.Gold : Ui.Ember, a));
+		}
+		Ui.Write(this, text, at.X, at.Y, size, Ui.A(colour, a), Ui.A(Ui.Ink, a));
+		if (m.Label != "" && !big)
+			Ui.Write(this, m.Label, at.X, at.Y - size / 2 - 8, 10, Ui.A(Ui.Gold, a), Ui.A(Ui.Ink, a));
+		if (big || fly > 0)
+			return;
+		for (var i = 0; i < m.Chain && i < 12; i++)
+			Ui.R(this, at.X - Math.Min(m.Chain, 12) * 4 + i * 8, at.Y + size / 2 + 2, 6, 3, i < 3 ? Ui.Gold : Ui.Ember);
 	}
 
 	/// <summary>A bomb's fuse: the enemy phases left before it explodes on its own, in an ember badge.</summary>
@@ -100,8 +169,16 @@ sealed partial class HudFx : Node2D
 			var rise = p.Rise * (1 - MathF.Pow(1 - Math.Min(1, k * 1.6f), 3));
 			var pop = k < 0.12f ? 1 + 0.5f * (1 - k / 0.12f) : 1;
 			var a = k > 0.7f ? 1 - (k - 0.7f) / 0.3f : 1;
-			var size = (int)(p.Size * pop / 10) * 10;
-			Ui.Write(this, p.Text, p.X, MathF.Round(p.Y - rise), Math.Max(10, size), Ui.A(p.Color, a), Ui.A(Ui.Ink, a));
+			var size = Math.Max(10, (int)(p.Size * pop / 10) * 10);
+			var y = MathF.Round(p.Y - rise);
+			if (p.Back is { } back)
+			{
+				var w = Ui.Pixel.GetStringSize(p.Text, HorizontalAlignment.Left, -1, size).X + 6;
+				Ui.R(this, p.X - w / 2, y - size / 2 - 2, w, size + 3, Ui.A(Ui.Shade(back, 0.35f), a));
+				Ui.R(this, p.X - w / 2, y - size / 2 - 2, w, 1, Ui.A(back, a));
+				Ui.R(this, p.X - w / 2, y + size / 2, w, 1, Ui.A(back, a));
+			}
+			Ui.Write(this, p.Text, p.X, y, size, Ui.A(p.Color, a), Ui.A(Ui.Ink, a));
 		}
 	}
 

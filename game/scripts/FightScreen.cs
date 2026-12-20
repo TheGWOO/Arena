@@ -71,6 +71,29 @@ public sealed partial class FightScreen : Node2D
 	internal Effects Fx { get; } = new();
 	internal MeterState Meter { get; private set; } = new();
 	internal float MeterOn { get; private set; }
+
+	/// <summary>When the total started flying into the enemies' HP bar (negative: it isn't).</summary>
+	double flyAt = -1;
+
+	/// <summary>How far the total has flown into the enemies' HP bar, 0 to 1.</summary>
+	internal float TotalFly => flyAt < 0 ? 0 : (float)Math.Clamp((Clock.Now - flyAt) / 350, 0, 1);
+
+	/// <summary>
+	/// Where the cast's total stands on the canvas, or null when it isn't shown: over the board's middle while it
+	/// swells, on the HP bar past 9 999, then flying into the bar.
+	/// </summary>
+	internal Vector2? TotalAt()
+	{
+		if (MeterOn < 0.5f || TotalFly >= 1 || Meter.Shown <= 0 && !Meter.Done)
+			return null;
+		var x = Ui.BX + Ui.C * 3.5f;
+		var y = Meter.Shown >= 10_000 ? 11f : Ui.BY + Ui.C * 2.1f;
+		var k = TotalFly;
+		return new Vector2(x, y + (8 - y) * k * k);
+	}
+
+	/// <summary>Whether a total past 9 999 sits on the HP bar, hiding the bar's own number.</summary>
+	internal bool TotalOnBar => TotalAt() is not null && Meter.Shown >= 10_000;
 	internal SpellDef? MeterSpell => MeterOn >= 0.5f ? castSpell : Selected is { } s ? Fight.Bar[s] : null;
 	internal int TableauIndex => run.FightIndex;
 	internal int TableauCount => run.FightCount;
@@ -578,9 +601,13 @@ public sealed partial class FightScreen : Node2D
 		ShowFight();
 	}
 
-	/// <summary>After a pick: the shop or the pack stays open, else the doors, else the next fight.</summary>
+	/// <summary>Makes the bar's slot a new spell would fill pulse (-1: none).</summary>
+	internal void PulseSlot(int slot) => hud.PulseSlot(slot);
+
+	/// <summary>After a pick: the bar shows it; the shop or the pack stays open, else the doors, else the next fight.</summary>
 	void AfterReward()
 	{
+		hud.Setup(run.Bar, run.Relics);
 		overlay.Invalidate();
 		if (run.Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack)
 			return;
@@ -640,8 +667,8 @@ public sealed partial class FightScreen : Node2D
 		var burn = MeterOn > 0.5f ? Heat * 1.1f + (Meter.Done ? 0.4f : 0) : 0;
 		if (!Clock.Frozen)
 		{
-			var box = hud.TotalRect;
-			Fx.Burn(burn, box.Position.X, box.Position.Y, box.Size.X, Heat, Clock.Now);
+			if (TotalAt() is { } at)
+				Fx.Burn(burn, at.X - 40, at.Y - 16, 80, Heat, Clock.Now);
 		}
 
 		Point(pointer);
@@ -855,6 +882,7 @@ public sealed partial class FightScreen : Node2D
 		Meter.Base = castSpell?.Base ?? 0;
 		Meter.Done = false;
 		Meter.Label = "";
+		flyAt = -1;
 		ladder = 0;
 		Clock.Animate(t => MeterOn = t, 0, 1, 180);
 		heatTarget = Math.Max(heatTarget, 0.15f);
@@ -937,7 +965,8 @@ public sealed partial class FightScreen : Node2D
 		audio.Play("stamp", TierOf(Meter.Cast));
 		Fx.Shake(0.25f);
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
-		await Clock.Wait(300);
+		await Clock.Wait(250);
+		await FlyTotal();
 		Done();
 	}
 
@@ -1067,9 +1096,15 @@ public sealed partial class FightScreen : Node2D
 			};
 		if (label is not null)
 			Fx.PopAt(p.X, p.Y - 30, label, hit.Blocked ? Ui.Dim : Ui.Gold, Clock.Now, size: 10, rise: 8);
-		Fx.PopAt(p.X, p.Y - 12, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, size: new[] { 10, 10, 20, 20, 30 }[tier], rise: 11);
+		var size = hit.Damage >= 1000 ? 10 : new[] { 10, 10, 20, 20, 30 }[tier];
+		Fx.PopAt(p.X, p.Y - 12, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, size: size, rise: 11);
 		if (!inCast)
 			return;
+		if (stampMult > 0)
+		{
+			Fx.PopAt(p.X + 16, p.Y + 6, $"×{Ui.Number(stampMult)}", Ui.White, Clock.Now, size: 20, rise: 4, life: 650, back: Ui.Gold);
+			stampMult = 0;
+		}
 		ladder++;
 		Meter.Chain++;
 		var before = Meter.Cast;
@@ -1087,9 +1122,13 @@ public sealed partial class FightScreen : Node2D
 		audio.Play("note", ladder, hit.Figures.Count > 0 || Meter.Fx == Clock.Now);
 	}
 
-	/// <summary>The Mult climbs: the meter's Mult box bumps and names what raised it.</summary>
+	/// <summary>A Mult raised and not stamped yet: it stamps "×N" on the next hit's target.</summary>
+	long stampMult;
+
+	/// <summary>The Mult climbs: it stamps where the next hit lands, and the total names what raised it.</summary>
 	void Raised(MultRaised raised)
 	{
+		stampMult = raised.Mult;
 		Meter.Mult = raised.Mult;
 		Meter.Mt = Clock.Now;
 		Meter.Label = raised.Source switch
@@ -1103,12 +1142,26 @@ public sealed partial class FightScreen : Node2D
 		audio.Play("note", Math.Min(12, (int)raised.Mult + 2), true);
 	}
 
-	/// <summary>The turn ends: its total stamps gold, and a record of the run says so.</summary>
+	/// <summary>The total flies into the enemies' HP bar, then leaves the board.</summary>
+	async Task FlyTotal()
+	{
+		if (TotalAt() is null)
+			return;
+		flyAt = Clock.Now;
+		await Clock.Wait(360);
+		MeterOn = 0;
+		flyAt = -1;
+	}
+
+	/// <summary>The turn ends: its total comes back over the board, stamps gold, then crashes into the HP bar; a record of the run says so.</summary>
 	async Task Stamp(TurnEnded ended)
 	{
 		Meter.Done = true;
 		if (ended.Total <= 0)
 			return;
+		flyAt = -1;
+		MeterOn = 1;
+		Meter.Shown = ended.Total;
 		Meter.Fc = Clock.Now;
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
 		audio.Play("stamp", TierOf(ended.Total));
@@ -1121,6 +1174,7 @@ public sealed partial class FightScreen : Node2D
 			audio.Play("win");
 		}
 		await Clock.Wait(450);
+		await FlyTotal();
 	}
 
 	/// <summary>A unit pivots: it turns on its base, with a small hop.</summary>
@@ -1375,6 +1429,23 @@ public sealed partial class FightScreen : Node2D
 				return [relic.Name, relic.Text];
 			case "hp":
 				return [$"PV {run.Hp}/{run.MaxHp}", $"+{content.Rules.HealAfterFight} après une victoire."];
+			case { } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer:
+				return OfferInfo(offer);
+			case "pack" when run.Pack is { } pack:
+				return [pack.Name, pack.Zone != "" ? $"Choisis 1 parmi {pack.Size}, {Ui.ZoneName(pack.Zone)}." : $"Choisis 1 parmi {pack.Size}."];
+			case "pact" when run.Pact is { } pact:
+				return [pact.Name, "Un sacrifice, jamais obligatoire."];
+			case { } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count:
+				return [run.Doors[door].Reward switch { "spell" => "Un sort", "relic" => "Une relique", _ => "Une amélioration" },
+					run.Doors[door].HpPercent > 100 ? $"{{red:PV ennemis +{run.Doors[door].HpPercent - 100} %}}" : "Ennemis de base"];
+			case "ap":
+				return [$"{{gold:{Fight.ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];
+			case "mp":
+				return [$"{{blue:{Fight.MovementPoints} PM}}", "Tes pas. Rendus chaque tour."];
+			case "pool":
+				return ["PV des ennemis", "Vide la barre pour gagner."];
+			case "incoming":
+				return IncomingDamage > 0 ? [$"{{red:-{IncomingDamage} PV}} si tu finis ici"] : ["À l'abri ici"];
 			case "gold":
 				return [$"{run.Gold} or", $"+{content.Shop.GoldPerFight} par victoire, +{content.Shop.GoldClean} sans dégâts."];
 			case "total":
@@ -1392,6 +1463,25 @@ public sealed partial class FightScreen : Node2D
 				return ["La partie · Tab"];
 		}
 		return null;
+	}
+
+	Offer? OfferAt(int index)
+	{
+		if (run.Status == RunStatus.Shop)
+			return index < run.Cards.Count ? run.Cards[index] : null;
+		return index < run.Offers.Count ? run.Offers[index] : null;
+	}
+
+	/// <summary>An offer's tooltip: its name and kind, then what it does.</summary>
+	static List<string> OfferInfo(Offer offer)
+	{
+		var zones = string.Join(" · ", offer.Zones.Select(Ui.ZoneName));
+		if (offer.Spell is { } sp)
+		{
+			var kind = offer.Upgrade is not null ? "{gold:Amélioration}" : $"{{teal:Sort}} · {zones}";
+			return [sp.Name, kind, $"{{gold:{sp.Cost} PA}} · {Ui.Reach(sp)}", sp.Text];
+		}
+		return [offer.Name, $"Relique{(offer.Relic!.Rare ? " rare" : "")} · {zones}", offer.Text];
 	}
 
 	List<string> UnitInfo(Unit u)

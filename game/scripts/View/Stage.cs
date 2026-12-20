@@ -95,61 +95,51 @@ sealed partial class Stage : Node2D
 
 	static Vector2 Centre(Cell c) => new(Ui.LBX + c.X * Ui.CS + Ui.CS / 2 - 1, Ui.LBY + c.Y * Ui.CS + Ui.CS / 2 - 1);
 
+	/// <summary>A checker of single pixels: the grammar's dither, for an area.</summary>
+	void Speckle(Cell cell, Color col)
+	{
+		var x0 = Ui.LBX + cell.X * Ui.CS;
+		var y0 = Ui.LBY + cell.Y * Ui.CS;
+		for (var j = 2; j < Ui.CS - 2; j += 2)
+		{
+			for (var i = 2 + (j / 2 % 2); i < Ui.CS - 2; i += 2)
+				R(x0 + i, y0 + j, 1, 1, col);
+		}
+	}
+
+	/// <summary>Corner brackets: a cell that can be targeted.</summary>
+	void Brackets(Cell cell, Color col, int arm)
+	{
+		var x0 = Ui.LBX + cell.X * Ui.CS + 1;
+		var y0 = Ui.LBY + cell.Y * Ui.CS + 1;
+		var e = Ui.CS - 4;
+		R(x0, y0, arm, 1, col);
+		R(x0, y0, 1, arm, col);
+		R(x0 + e - arm + 1, y0, arm, 1, col);
+		R(x0 + e, y0, 1, arm, col);
+		R(x0, y0 + e, arm, 1, col);
+		R(x0, y0 + e - arm + 1, 1, arm, col);
+		R(x0 + e - arm + 1, y0 + e, arm, 1, col);
+		R(x0 + e, y0 + e - arm + 1, 1, arm, col);
+	}
+
+	/// <summary>
+	/// The reading layer, one meaning per shape (docs/design/graphic-grammar.md): hatching for danger, a dot for a
+	/// step, corner brackets for a target, dither for an area, an outline for the hovered cell. One mode at a time:
+	/// walking shows the dots and the path, aiming the brackets and the area; the danger stays in both.
+	/// </summary>
 	void Reading()
 	{
 		var planning = S.Planning;
-		if (planning && S.Selected is null)
-		{
-			foreach (var cell in S.Reach.Keys)
-				Dither(cell, Ui.A(Ui.Blue, 0.38f), 5);
-		}
-		// A spell's range, as Dofus shows it: blue where it can reach in sight, grey where a wall or a unit hides it.
-		foreach (var (cell, sight) in S.RangeView)
-		{
-			if (sight)
-				Dither(cell, Ui.A(Ui.Blue, 0.5f), 6);
-			else
-				Dither(cell, Ui.A(Ui.Dim, 0.45f), 7);
-		}
-		if (planning && S.Selected is null && S.HoveredUnit is { } hid && S.Fight.UnitById(hid) is { IsObject: false } foe)
-			HalfPlanes(foe);
-		if (planning && S.Selected is null)
-		{
-			// A spell card under the pointer shows where it could strike; a cell in reach shows the walk there.
-			foreach (var cell in S.HoverTargets)
-			{
-				Dither(cell, Ui.A(Ui.Gold, 0.4f), 4);
-				if (S.Fight.UnitAt(cell) is not null)
-					Frame(cell, Ui.A(Ui.Gold, 0.6f));
-			}
-			var from = S.Fight.Hero;
-			foreach (var step in S.HoverPath)
-			{
-				Dotted(from, step, Ui.Blue, arrow: step == S.HoverPath[^1]);
-				from = step;
-			}
-		}
-		if (planning && S.Selected is not null)
-		{
-			foreach (var cell in S.Targets)
-			{
-				Dither(cell, Ui.A(Ui.Gold, 0.45f), 4);
-				if (S.Fight.UnitAt(cell) is not null)
-					Frame(cell, Ui.A(Ui.Gold, 0.7f));
-			}
-		}
+		var aiming = S.Selected is not null || S.HoverSlot is not null && S.HoverTargets.Count > 0;
 
 		if (S.ShowDanger)
 		{
-			// Danger: how much a cell would cost if the turn ended on it. Hovering an enemy shows its reach alone.
-			// While aiming, the gold targets speak alone: the danger stays on the hero's cell.
+			// Danger: hatching, faint while aiming. Hovering an enemy shows its reach alone.
 			var reach = S.Selected is null ? S.HoverReach : new HashSet<Cell>();
-			alpha = reach.Count > 0 ? 0.35f : 1;
-			if (S.Selected is null)
-			{
-				foreach (var (cell, d) in S.DangerMap)
-					Dither(cell, Ui.Red, d >= 10 ? 2 : 3);
-			}
+			alpha = reach.Count > 0 ? 0.3f : aiming ? 0.55f : 1;
+			foreach (var (cell, d) in S.DangerMap)
+				Dither(cell, Ui.Red, d >= 10 ? 2 : 3);
 			alpha = 1;
 			foreach (var cell in reach)
 				Dither(cell, Ui.A(Ui.Red, 0.8f), 4);
@@ -157,11 +147,46 @@ sealed partial class Stage : Node2D
 				Frame(S.Fight.Hero, Ui.Red);
 		}
 
-		foreach (var cell in S.Blast)
+		if (planning && S.Selected is null && S.HoveredUnit is { } hid && S.Fight.UnitById(hid) is { IsObject: false } foe)
+			HalfPlanes(foe);
+
+		if (planning && !aiming)
 		{
-			Dither(cell, Ui.Ember, 3);
-			Frame(cell, Ui.A(Ui.Ember, 0.8f));
+			// Walking: a blue dot on each cell in reach (rosy where it is dangerous), the path to the hovered one.
+			foreach (var cell in S.Reach.Keys)
+			{
+				var c = Centre(cell);
+				R(c.X - 1, c.Y - 1, 2, 2, S.DangerMap.ContainsKey(cell) ? new Color("c9707a") : Ui.Blue);
+			}
+			var from = S.Fight.Hero;
+			foreach (var step in S.HoverPath)
+			{
+				Dotted(from, step, Ui.Blue, arrow: step == S.HoverPath[^1]);
+				from = step;
+			}
+			if (S.HoverPath.Count > 0)
+				Frame(S.HoverPath[^1], Ui.Blue);
 		}
+
+		if (planning && aiming)
+		{
+			// Aiming: dim brackets where the spell reaches in sight, gold ones on what it can hit, bold on units.
+			var targets = S.Selected is not null ? S.Targets : S.HoverTargets;
+			var targetSet = targets.ToHashSet();
+			foreach (var (cell, sight) in S.RangeView)
+			{
+				if (sight && !targetSet.Contains(cell))
+					Brackets(cell, Ui.A(Ui.Line2, 0.8f), 2);
+			}
+			foreach (var cell in targets)
+			{
+				var unit = S.Fight.UnitAt(cell) is not null;
+				Brackets(cell, Ui.A(Ui.Gold, unit ? 1 : 0.5f), unit ? 4 : 2);
+			}
+		}
+
+		foreach (var cell in S.Blast)
+			Speckle(cell, Ui.Ember);
 
 		foreach (var (cell, start) in S.StrikeFlashes)
 		{
@@ -175,10 +200,10 @@ sealed partial class Stage : Node2D
 		{
 			var pulse = Math.Sin(S.Clock.Now * 0.006) > 0 ? Ui.Gold : new Color("c98a10");
 			foreach (var cell in S.PreviewArea)
-				Frame(cell, Ui.A(Ui.Gold, 0.45f));
+				Speckle(cell, Ui.A(Ui.Gold, 0.7f));
 			foreach (var placed in preview.Placed)
 			{
-				Dither(placed.Cell, Ui.Gold, 2);
+				Speckle(placed.Cell, Ui.Gold);
 				Frame(placed.Cell, pulse);
 			}
 			foreach (var hit in preview.Hits)
@@ -211,9 +236,9 @@ sealed partial class Stage : Node2D
 			{
 				var dot = (x - u.Cell.X) * f.X + (y - u.Cell.Y) * f.Y;
 				if (dot < 0)
-					Dither(new Cell(x, y), Ui.A(Ui.Gold, 0.55f), 7);
+					Speckle(new Cell(x, y), Ui.A(Ui.Gold, 0.35f));
 				else if (dot > 0 && u.Def.Has(Arena.Core.Content.Quirk.FrontGuard))
-					Dither(new Cell(x, y), Ui.A(Ui.Line2, 0.6f), 7);
+					Speckle(new Cell(x, y), Ui.A(Ui.Line2, 0.5f));
 			}
 		}
 	}

@@ -3,14 +3,13 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// One figurine in the turn's order (scenes/ui/queue_row.tscn): its place, portrait, name, HP and the damage it
-/// intends. Hovering a row lights its figurine on the board, and hovering a figurine lights its row.
+/// One figurine in the turn's order (scenes/ui/queue_row.tscn): its place, portrait, HP and the damage it
+/// intends; its name is in its tooltip. Hovering a row lights its figurine on the board, and hovering a figurine lights its row.
 /// </summary>
 sealed partial class QueueRow : PanelContainer
 {
 	Label badge = null!;
 	TextureRect sprite = null!;
-	Label title = null!;
 	Label damage = null!;
 	HpBar hp = null!;
 
@@ -20,7 +19,6 @@ sealed partial class QueueRow : PanelContainer
 	{
 		badge = GetNode<Label>("%Badge");
 		sprite = GetNode<TextureRect>("%Sprite");
-		title = GetNode<Label>("%Name");
 		damage = GetNode<Label>("%Damage");
 		hp = GetNode<HpBar>("%Hp");
 	}
@@ -33,8 +31,7 @@ sealed partial class QueueRow : PanelContainer
 		badge.Text = view.IsHero ? "" : view.Order.ToString();
 		badge.Visible = !view.IsHero;
 		sprite.Texture = Ui.Sprite(view.Kind);
-		title.Text = view.IsHero ? "Toi" : view.Name;
-		title.Modulate = view.IsHero ? Ui.Gold : Colors.White;
+		badge.Modulate = threat ? Ui.Red : Colors.White;
 		hp.Ratio = health;
 		this.damage.Text = view.Dead || view.IsHero ? "" : damage.ToString();
 		this.damage.Modulate = threat ? Ui.Red : Ui.Line2;

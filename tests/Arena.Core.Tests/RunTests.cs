@@ -101,7 +101,7 @@ public class RunTests
 	public void A_spell_taken_with_a_full_bar_replaces_the_one_named()
 	{
 		var run = WonFirstFight(3);
-		foreach (var id in new[] { "estoc", "poussee" })
+		foreach (var id in new[] { "estoc", "poussee", "grappin" })
 			run.Grant(id);
 		Assert.Equal(Shipped.Rules.MaxSpells, run.Bar.Count);
 		var offer = run.Offers.First(o => run.Bar.All(s => s.Id != o.Id));

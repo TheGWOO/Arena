@@ -9,7 +9,7 @@ namespace Arena.Game.View;
 sealed class Effects
 {
 	/// <summary>A label that rises and fades; Size is a size of the pixel font (10, 20, 30).</summary>
-	public sealed record Pop(string Text, Color Color, float X, float Y, double T0, double Life, int Size, float Rise);
+	public sealed record Pop(string Text, Color Color, float X, float Y, double T0, double Life, int Size, float Rise, Color? Back = null);
 
 	public sealed record Part(string Type, float X, float Y, float Vx, float Vy, float G, double T0, double Life, Color Col);
 
@@ -41,8 +41,8 @@ sealed class Effects
 		return new Vector2(MathF.Round(sx / Ui.PX) * Ui.PX, MathF.Round(sy / Ui.PX) * Ui.PX);
 	}
 
-	public void PopAt(float x, float y, string text, Color color, double now, int size = 10, float rise = 10, double life = 700) =>
-		Pops.Add(new Pop(text, color, x, y, now, life, size, rise));
+	public void PopAt(float x, float y, string text, Color color, double now, int size = 10, float rise = 10, double life = 700, Color? back = null) =>
+		Pops.Add(new Pop(text, color, x, y, now, life, size, rise, back));
 
 	public void Dust(float x, float y, int n, Color col, double now)
 	{

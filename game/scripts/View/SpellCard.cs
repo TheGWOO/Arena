@@ -4,45 +4,91 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// One spell of the bar (scenes/ui/spell_card.tscn): its emblem, name, key and cost. Pressed, it is the spell in hand;
-/// greyed out, it cannot be cast now.
+/// One of the bar's six fixed slots (scenes/ui/spell_card.tscn): the spell's emblem, its key, its uses left and its
+/// AP as small gold pips. Its name and text are in its tooltip. An empty slot is drawn hollow.
 /// </summary>
 sealed partial class SpellCard : Button
 {
 	TextureRect icon = null!;
-	Label title = null!;
-	Label key = null!;
+	Label key = null!, uses = null!;
 	Pips cost = null!;
+	bool empty;
+	double pulseFrom = -1;
+
+	/// <summary>The distance between two slots of the bar.</summary>
+	public const int Spacing = 46;
 
 	public int Slot { get; private set; }
 
 	public override void _Ready()
 	{
 		icon = GetNode<TextureRect>("%Icon");
-		title = GetNode<Label>("%Name");
 		key = GetNode<Label>("%Key");
+		uses = GetNode<Label>("%Uses");
 		cost = GetNode<Pips>("%Cost");
 	}
 
 	public void Setup(int slot, SpellDef spell, string emblem)
 	{
 		Slot = slot;
+		empty = false;
 		SetMeta("tip", $"spell{slot}");
 		icon.Texture = Ui.Icon(emblem);
-		title.Text = spell.Name;
+		icon.Visible = cost.Visible = true;
 		key.Text = (slot + 1).ToString();
 		cost.Count = spell.Cost;
 		cost.Full = spell.Cost;
+		Disabled = false;
+		Modulate = Colors.White;
 	}
 
-	/// <summary>Shows the card's state; a spell castable more than once a turn shows how many casts are left.</summary>
-	public void Show(bool usable, bool selected, int usesLeft, bool affordable)
+	/// <summary>A slot with no spell yet: hollow, with its key.</summary>
+	public void SetupEmpty(int slot)
 	{
-		key.Text = usesLeft > 1 ? $"{Slot + 1}  ×{usesLeft}" : (Slot + 1).ToString();
+		Slot = slot;
+		empty = true;
+		RemoveMeta("tip");
+		icon.Visible = cost.Visible = false;
+		key.Text = (slot + 1).ToString();
+		uses.Text = "";
+		Disabled = true;
+		SetPressedNoSignal(false);
+		Modulate = new Color(1, 1, 1, 0.45f);
+	}
+
+	/// <summary>Makes the slot pulse gold: the slot a new spell will fill.</summary>
+	public bool Pulse { set => pulseFrom = value ? Time.GetTicksMsec() : -1; }
+
+	public override void _Process(double delta)
+	{
+		if (pulseFrom >= 0)
+			QueueRedraw();
+	}
+
+	public override void _Draw()
+	{
+		if (pulseFrom < 0 || Math.Sin(Time.GetTicksMsec() * 0.01) < 0)
+			return;
+		var w = Size.X;
+		var h = Size.Y;
+		Ui.R(this, 0, 0, w, 1, Ui.Gold);
+		Ui.R(this, 0, h - 1, w, 1, Ui.Gold);
+		Ui.R(this, 0, 0, 1, h, Ui.Gold);
+		Ui.R(this, w - 1, 0, 1, h, Ui.Gold);
+	}
+
+	/// <summary>Shows the slot's state; a spell castable more than once a turn shows how many casts are left.</summary>
+	public void Show(bool usable, bool selected, int usesLeft, bool unlimited, bool affordable)
+	{
+		if (empty)
+			return;
+		uses.Text = !unlimited && usesLeft > 1 ? $"×{usesLeft}" : "";
 		Disabled = !usable;
 		SetPressedNoSignal(selected);
+		Position = new Vector2(Slot * Spacing, selected ? -3 : 0);
+		key.Modulate = selected ? Ui.Gold : Colors.White;
 		icon.Modulate = selected ? Ui.Gold : usable ? Ui.Text : Ui.Line2;
-		cost.Colour = usable ? Ui.Gold : affordable ? Ui.Line2 : Ui.Red;
+		cost.Colour = usable ? (selected ? Ui.Gold : new Color("9c7a30")) : affordable ? Ui.Line2 : Ui.Red;
 		Modulate = new Color(1, 1, 1, usable ? 1 : 0.6f);
 	}
 }

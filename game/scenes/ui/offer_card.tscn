@@ -1,85 +1,103 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/View/OfferCard.cs" id="1_offer"]
+[ext_resource type="Script" path="res://scripts/View/Pips.cs" id="2_pips"]
 
 [node name="OfferCard" type="Button"]
-custom_minimum_size = Vector2(112, 128)
+custom_minimum_size = Vector2(108, 148)
+offset_right = 108.0
+offset_bottom = 148.0
 focus_mode = 0
 script = ExtResource("1_offer")
 
-[node name="Margin" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Stripe" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 106.0
+offset_bottom = 5.0
 mouse_filter = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 6
+color = Color(0.243, 0.78, 0.753, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="Top" type="HBoxContainer" parent="Margin/Column"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="IconBox" type="PanelContainer" parent="Margin/Column/Top"]
-custom_minimum_size = Vector2(26, 26)
-layout_mode = 2
+[node name="IconBox" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 26.0
+offset_top = 12.0
+offset_right = 82.0
+offset_bottom = 68.0
 mouse_filter = 2
 theme_type_variation = &"Inset"
 
-[node name="Icon" type="TextureRect" parent="Margin/Column/Top/IconBox"]
+[node name="Icon" type="TextureRect" parent="IconBox"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-stretch_mode = 3
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Cost" type="Label" parent="Margin/Column/Top"]
+[node name="Key" type="Label" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"Pixel"
-theme_override_colors/font_color = Color(1, 0.722, 0.11, 1)
-text = "2 PA"
-
-[node name="Key" type="Label" parent="Margin/Column/Top"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+offset_left = 4.0
+offset_top = 132.0
+offset_right = 104.0
+offset_bottom = 145.0
 theme_type_variation = &"PixelDim"
 text = "1"
-horizontal_alignment = 2
 
-[node name="Name" type="Label" parent="Margin/Column"]
+[node name="BaseBox" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Pixel"
-text = "Poussée"
-autowrap_mode = 2
-
-[node name="Zones" type="Label" parent="Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Small"
-text = "Choc"
-
-[node name="Extra" type="HBoxContainer" parent="Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 8.0
+offset_top = 74.0
+offset_right = 44.0
+offset_bottom = 98.0
 mouse_filter = 2
+
+[node name="Base" type="Label" parent="BaseBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PixelBig"
+text = "10"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Cost" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 50.0
+offset_top = 83.0
+offset_right = 100.0
+offset_bottom = 89.0
+mouse_filter = 2
+script = ExtResource("2_pips")
+Count = 2
+Full = 2
+PipSize = 5
+Gap = 3
+AlignRight = true
+
+[node name="Extra" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 74.0
+offset_right = 102.0
+offset_bottom = 98.0
+mouse_filter = 2
+alignment = 1
 theme_override_constants/separation = 0
 
-[node name="Text" type="Label" parent="Margin/Column"]
+[node name="Text" type="Label" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
+layout_mode = 0
+offset_left = 6.0
+offset_top = 104.0
+offset_right = 102.0
+offset_bottom = 130.0
 theme_type_variation = &"Small"
-text = "Frappe et repousse de 2."
+text = "2–5 · en vue"
+horizontal_alignment = 1
 autowrap_mode = 3

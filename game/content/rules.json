@@ -5,7 +5,7 @@
   "explosion_base": 20,
   "explosion_hero_damage": 8,
   "heal_after_fight": 10,
-  "max_spells": 5,
+  "max_spells": 6,
   "max_relics": 5,
   "par": 4,
   "fury_damage": 50

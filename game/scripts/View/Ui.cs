@@ -13,11 +13,21 @@ static class Ui
 	public const int W = 640, H = 360, PX = 2, N = 7, CS = 19;
 
 	/// <summary>The board's top-left on the stage (LBX, LBY) and on the canvas (BX, BY); C is a cell on the canvas.</summary>
-	public const int LBX = 94, LBY = 37, BX = LBX * PX, BY = LBY * PX, C = CS * PX;
+	public const int LBX = 90, LBY = 13, BX = LBX * PX, BY = LBY * PX, C = CS * PX;
 
 	public static readonly Color Gold = new("ffb81c"), Red = new("ff4a3d"), Teal = new("3ec7c0"), Blue = new("79aee8"),
 		Ember = new("ff8a2a"), Ink = new("141017"), Panel = new("201b25"), Panel2 = new("29232f"), Line = new("3b3343"),
-		Line2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), White = new(1, 1, 1), Shadow = new(0, 0, 0, 0.55f);
+		Line2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), White = new(1, 1, 1), Shadow = new(0, 0, 0, 0.55f),
+		Violet = new("a77bff");
+
+	/// <summary>A flat pixel slab: a dark fill of the colour and a one-pixel rim of it, for tags and boxes.</summary>
+	public static StyleBoxFlat Slab(Color colour, float fill = 0.3f)
+	{
+		var box = new StyleBoxFlat { BgColor = Shade(colour, fill), BorderColor = colour, AntiAliasing = false };
+		box.SetBorderWidthAll(1);
+		box.SetContentMarginAll(2);
+		return box;
+	}
 
 	static Font? pixel;
 
@@ -152,14 +162,48 @@ static class Ui
 		g.DrawString(font, pos, s, HorizontalAlignment.Left, -1, size, col);
 	}
 
-	/// <summary>Abbreviates a large number so it fits a plate: 12.5K, 3.2M.</summary>
-	public static string Number(long n) => n switch
+	/// <summary>A number grouped by thousands ("25 240"), abbreviated past ten million ("12.5M").</summary>
+	public static string Number(long n) => Math.Abs(n) switch
 	{
-		< 10_000 => n.ToString(System.Globalization.CultureInfo.InvariantCulture),
-		< 1_000_000 => Short(n / 1000.0) + "K",
+		< 1000 => n.ToString(System.Globalization.CultureInfo.InvariantCulture),
+		< 10_000_000 => n.ToString("#,0", Grouped),
 		< 1_000_000_000 => Short(n / 1_000_000.0) + "M",
 		_ => Short(n / 1_000_000_000.0) + "B",
 	};
+
+	static readonly System.Globalization.NumberFormatInfo Grouped = new() { NumberGroupSeparator = " ", NumberGroupSizes = [3] };
+
+	/// <summary>
+	/// The grammar's small glyphs, one pixel each (docs/design/graphic-grammar.md): heart HP, gold gem AP, blue boot MP,
+	/// hourglass turn, skull boss and enemies' HP, shield safe, coin gold.
+	/// </summary>
+	static readonly Dictionary<string, string[]> Glyphs = new()
+	{
+		["heart"] = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"],
+		["ap"] = ["0001000", "0011100", "0111110", "1111111", "0111110", "0011100", "0001000"],
+		["mp"] = ["01110", "01110", "01110", "01111", "11111"],
+		["turn"] = ["1111111", "0100010", "0011100", "0001000", "0010100", "0100010", "1111111"],
+		["shield"] = ["1111111", "1111111", "1111111", "0111110", "0111110", "0011100", "0001000"],
+		["skull"] = ["0111110", "1111111", "1001001", "1111111", "0110110", "0101010"],
+		["coin"] = ["0011100", "0111110", "1110111", "1110111", "1110111", "0111110", "0011100"],
+		["undo"] = ["0010000", "0110000", "1111110", "0110001", "0010001", "0000001", "0011110"],
+	};
+
+	/// <summary>Draws one of the grammar's glyphs with its top-left at (x, y), each bit <paramref name="scale"/> pixels.</summary>
+	public static void Glyph(CanvasItem g, string name, float x, float y, Color c, int scale = 1)
+	{
+		var rows = Glyphs[name];
+		for (var j = 0; j < rows.Length; j++)
+		{
+			for (var i = 0; i < rows[j].Length; i++)
+			{
+				if (rows[j][i] == '1')
+					R(g, x + i * scale, y + j * scale, scale, scale, c);
+			}
+		}
+	}
+
+	public static Vector2 GlyphSize(string name) => new(Glyphs[name][0].Length, Glyphs[name].Length);
 
 	static string Short(double v) => v < 100 ? v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : Math.Floor(v).ToString(System.Globalization.CultureInfo.InvariantCulture);
 

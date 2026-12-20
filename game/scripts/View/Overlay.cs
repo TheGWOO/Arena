@@ -62,6 +62,8 @@ sealed partial class Overlay : Control
 		Toast();
 		Reward();
 		dim.Visible = s.RunOpen || s.RewardOpen || s.PathOpen;
+		// Between fights the spell bar stays in sight, under the dim's edge.
+		dim.OffsetBottom = s.RunOpen ? 0 : 300 - Ui.H;
 		runPanel.Visible = s.RunOpen;
 		if (s.RunOpen && runBody.GetChildCount() == 0)
 			BuildRunPanel();
@@ -113,6 +115,8 @@ sealed partial class Overlay : Control
 		reward.Visible = open;
 		if (!open)
 		{
+			if (builtFor != "")
+				s.PulseSlot(-1);
 			builtFor = "";
 			return;
 		}
@@ -134,8 +138,18 @@ sealed partial class Overlay : Control
 			Shop(run);
 		else
 			Loot(run);
+		s.PulseSlot(NewSpellSlot(run));
 		reward.ResetSize();
 		CallDeferred(MethodName.CentreReward);
+	}
+
+	/// <summary>The bar slot a spell on offer would fill, or -1: none on offer, or the bar is full.</summary>
+	int NewSpellSlot(Run run)
+	{
+		if (s.PathOpen || s.Pending is not null || run.Bar.Count >= s.Content.Rules.MaxSpells)
+			return -1;
+		var shown = run.Status == RunStatus.Shop ? run.Cards.Where(c => c is not null).Select(c => c!) : run.Offers;
+		return shown.Any(o => o.IsSpell) ? run.Bar.Count : -1;
 	}
 
 	void Doors(Run run)
@@ -233,14 +247,10 @@ sealed partial class Overlay : Control
 	void Stats(Run run)
 	{
 		Clear(stats);
-		var l = run.Loadout;
-		Stat($"{run.Gold} or", Ui.Gold, "gold");
-		Stat($"PV {run.Hp}/{run.MaxHp}", Ui.Red, "hp");
-		Stat($"PA {l.ActionPoints}", Ui.Gold, "ap");
-		Stat($"PM {l.MovementPoints}", Ui.Blue, "mp");
-		stats.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0) });
-		for (var i = 0; i < run.Bar.Count; i++)
-			Icon(Ui.EmblemOf(run.Bar[i].Id), Ui.ZoneColour(run.Bar[i].Zones.FirstOrDefault() ?? ""), $"spell{i}");
+		stats.AddChild(new Bit { Glyph = "coin", Colour = Ui.Gold, CustomMinimumSize = new Vector2(8, 12), MouseFilter = MouseFilterEnum.Ignore });
+		Stat(run.Gold.ToString(), Ui.Gold, "gold");
+		if (run.Relics.Count > 0)
+			stats.AddChild(new Control { CustomMinimumSize = new Vector2(6, 0) });
 		for (var i = 0; i < run.Relics.Count; i++)
 			Icon("gem", Ui.ZoneColour(run.Relics[i].Zones.FirstOrDefault() ?? ""), $"relic{i}");
 
@@ -263,7 +273,7 @@ sealed partial class Overlay : Control
 	{
 		var size = reward.GetCombinedMinimumSize();
 		reward.Size = size;
-		reward.Position = new Vector2(MathF.Round((Ui.W - size.X) / 2), MathF.Round(Ui.BY + (Ui.N * Ui.C - size.Y) / 2));
+		reward.Position = new Vector2(MathF.Round((Ui.W - size.X) / 2), MathF.Round(Math.Max(4, (300 - size.Y) / 2)));
 	}
 
 	// ---- The run panel: the rules in one place, built from the content ----
