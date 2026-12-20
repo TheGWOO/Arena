@@ -1,6 +1,7 @@
 # Sound
 
-> Status: draft. Everything below is a **prototype default**, to judge by ear, unless marked **decided**.
+> Status: agreed for the prototype (owner, 2026-12-20: "keep it as it is for now"). The numbers stay
+> **prototype defaults**, to retune by ear in play; what is marked **decided** stays.
 > Builds on [art direction §3.6](art-direction.md#36-sound-and-music) (the hybrid of toy foley and warm music,
 > and the theme « La fosse »: both **decided**).
 
@@ -73,7 +74,7 @@ Godot, to listen to and compare.
 
 ## Open questions
 
-1. Which other moods to keep after listening, and how strong (Boss is kept).
+1. How strong each mood should be, once heard in play (all kept for now).
 2. **To try:** the chain plays *the theme's own tune* (each hit the next note of the melody, transposed up as the
    chain grows) instead of an arpeggio: more singular, less obvious as "higher = bigger".
 3. A spell's own sound signature (lance, hook, wind, swap) once spells settle.
