@@ -464,6 +464,9 @@ public sealed partial class FightScreen : Node2D
 			return;
 		Selected = null;
 		Sleep();
+		// Ending the turn on a cell that will hurt: a warning, louder when it would kill.
+		if (Fight.Danger(Fight.Hero) is > 0 and var danger)
+			audio.Cue("warn", danger >= Fight.Hp ? 1 : 0);
 		var events = Fight.EndTurn();
 		await PlayEnemyPhase(events);
 	}
