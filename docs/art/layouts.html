@@ -30,6 +30,9 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-
 	<button data-s="move">Bouger</button>
 	<button data-s="plan">Viser</button>
 	<button data-s="cast">Sort en cours</button>
+	<button data-s="late">Fin de partie</button>
+	<button data-s="doors">Portes</button>
+	<button data-s="reward">Récompense</button>
 	<button data-s="now">Prototype actuel</button>
 </nav>
 <canvas id="cv" width="1280" height="720"></canvas>
@@ -89,6 +92,7 @@ function bits(k, x, y, col, s = 1) {
 	g.fillStyle = col;
 	BITS[k].forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] === "1") g.fillRect(x + c * s, y + r * s, s, s); });
 }
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 const pulse = (sp = 1) => 0.5 + 0.5 * Math.sin(T * 0.006 * sp);
 
 // ---------- The background: a dark pit with dithered smoke and four braziers
@@ -147,9 +151,17 @@ const HITS = [
 	{ at: 1150, cell: [4, 3], v: 20, from: [3, 3] },
 	{ at: 1500, cell: [2, 3], v: 30, base: 15, mult: 2, from: [1, 3], tag: "Choc" },
 ];
+const HITS_LATE = [
+	{ at: 300, cell: [3, 3], v: 1240, from: [3, 5] },
+	{ at: 900, cell: [2, 3], v: 3600, from: [3, 3] },
+	{ at: 1150, cell: [4, 3], v: 3600, from: [3, 3] },
+	{ at: 1500, cell: [2, 3], v: 16800, base: 4200, mult: 4, from: [1, 3], tag: "Choc" },
+];
+const LATE = () => st === "late";
+const HPS = () => (LATE() ? [12000, 9000, 9000] : [36, 50, 50]);
 const LOOP = 4200;
 function castState() {
-	const k = T % LOOP, done = HITS.filter(h => k >= h.at);
+	const k = T % LOOP, done = (LATE() ? HITS_LATE : HITS).filter(h => k >= h.at);
 	const total = done.reduce((s, h) => s + h.v, 0);
 	return { k, done, total, chain: done.length, end: k > 2000 };
 }
@@ -256,9 +268,9 @@ function plates(b, cast) {
 		if (cast && u === F.units[1] && cast.chain >= 4) continue;
 		const [px, py] = cellXY(b, u.x, u.y), cx = px + b.c / 2;
 		const lost = cast ? cast.done.filter(h => h.cell[0] === u.x && h.cell[1] === u.y).reduce((s, h) => s + h.v, 0) : 0;
-		const hp = Math.max(0, u.hp - lost), w = tw(String(hp)) + 6;
+		const hp = Math.max(0, HPS()[F.units.indexOf(u)] - lost), w = tw(fmt(hp)) + 6;
 		slab(cx - w / 2, py + b.c - 4, w, 10, K.ink, K.line2, { lip: false, hi: false, shadow: false });
-		text(String(hp), cx, py + b.c - 3, 10, K.text, "center", false);
+		text(fmt(hp), cx, py + b.c - 3, 10, K.text, "center", false);
 		const a = u.hitsYou ? 0.55 + 0.45 * pulse(2) : 1;
 		g.globalAlpha = a; slab(px + 1, py - 1, 10, 11, u.hitsYou ? K.red : "#5a2a2e", u.hitsYou ? K.red : "#8a2b33", { lip: false, hi: false, shadow: false });
 		text(String(u.order), px + 6, py, 10, u.hitsYou ? K.ink : K.text, "center", false); g.globalAlpha = 1;
@@ -474,9 +486,9 @@ function meterV(x, y, w, cast) {
 // HP bar above the board; Base and Mult show on the aimed cell; each hit pops on its target, a Mult stamps where it
 // lands, and the cast's total swells over the chain, then crashes into the HP bar.
 
-const POOL = 136;
 function drawB2() {
-	const cast = st === "cast" ? castState() : null, b = { x: 180, y: 26, c: 38 }, s = b.c * 7;
+	const POOL = HPS().reduce((a, v) => a + v, 0);
+	const cast = st === "cast" || st === "late" ? castState() : null, b = { x: 180, y: 26, c: 38 }, s = b.c * 7;
 	boardAll2(b, cast);
 	// The goal: the enemies' HP, one bar over the board.
 	const lost = cast ? Math.min(POOL, cast.end ? cast.total : 0) : 0, drain = cast && cast.end ? Math.min(1, (cast.k - 2000) / 350) : 0;
@@ -487,11 +499,11 @@ function drawB2() {
 	rect(bx, 7, Math.round(bw * left / POOL), 7, "#c9433b"); rect(bx, 7, Math.round(bw * left / POOL), 2, "#ff8a7a");
 	if (cast && cast.end && drain < 1) { rect(bx + Math.round(bw * left / POOL), 7, Math.round(bw * (cast.total * (1 - drain)) / POOL), 7, "#ffffff"); }
 	if (st === "plan") { g.globalAlpha = 0.4 + 0.6 * pulse(2); rect(bx + Math.round(bw * (POOL - 14) / POOL), 7, Math.round(bw * 14 / POOL), 7, "#ffd56b"); g.globalAlpha = 1; }
-	text(String(left), b.x + s + 6, 5, 10, K.text, "right");
+	if (!(cast && !cast.end && cast.total >= 1000)) text(fmt(left), b.x + s + 6, 5, 10, K.text, "right");
 	// The bar: you, six fixed slots (two still empty), the end of the turn.
 	slab(4, 304, 632, 52, K.panel, K.line);
 	rect(12, 310, 30, 40, K.ink); img("hero", 11, 314, 2);
-	heroStats(50, 311, 118, { ap: st === "cast" ? 3 : 6, cost: st === "plan" ? 3 : 0 });
+	heroStats(50, 311, 118, { ap: cast ? 3 : 6, cost: st === "plan" ? 3 : 0 });
 	for (let i = 0; i < 6; i++) {
 		const x = 190 + i * 46;
 		if (i < F.spells.length) spellTile(x, 309, 42, F.spells[i], i, i === SEL(), { h: 40 });
@@ -508,6 +520,78 @@ function drawB2() {
 	slab(472, 30, 160, 110, K.panel, K.line);
 	queue(482, 38, 140, cast);
 	if (st === "plan") tooltip(190 + 46 - 30, 280);
+}
+function spellBar(highlight = -1) {
+	slab(4, 304, 632, 52, K.panel, K.line);
+	rect(12, 310, 30, 40, K.ink); img("hero", 11, 314, 2);
+	heroStats(50, 311, 118, {});
+	for (let i = 0; i < 6; i++) {
+		const x = 190 + i * 46;
+		if (i < F.spells.length) spellTile(x, 309, 42, F.spells[i], i, false, { h: 40 });
+		else { rect(x + 1, 310, 40, 38, K.line); rect(x + 3, 312, 36, 34, "#17131a"); text(String(i + 1), x + 4, 312, 10, K.line, "left", false); }
+		if (i === highlight) { g.globalAlpha = 0.4 + 0.6 * pulse(2); rect(x, 309, 42, 1, K.gold); rect(x, 348, 42, 1, K.gold); rect(x, 309, 1, 40, K.gold); rect(x + 41, 309, 1, 40, K.gold); g.globalAlpha = 1; }
+	}
+}
+// Between fights: two doors. Each shows who waits behind it and what it gives; the words only on hover.
+function drawDoors() {
+	runDots(12, 12);
+	const doors = [
+		{ foes: ["brute", "lancer", "brute"], hp: 0, gift: "sword", col: K.teal },
+		{ foes: ["colosse", "arbaletrier"], hp: 20, gift: "gem", col: K.violet },
+	];
+	doors.forEach((d, i) => {
+		const x = 150 + i * 180, y = 30, w = 150, h = 232, hov = i === 0;
+		// The arch.
+		slab(x, y + (hov ? -4 : 0), w, h, "#1a151d", hov ? K.gold : K.line2, { lip: false });
+		const yy = y + (hov ? -4 : 0);
+		rect(x + 12, yy + 12, w - 24, 150, "#0d0a10");
+		for (let r = 0; r < 6; r++) rect(x + 12 + r * 4, yy + 12 + (5 - r) * 4, w - 24 - r * 8, 4, "#1a151d");
+		// Who waits: the figurines, on their bases.
+		d.foes.forEach((f, j) => {
+			const fx = x + w / 2 - d.foes.length * 18 + j * 36 + 2, fy = yy + 110;
+			base(fx - 3, fy - 26, 38, "#8a2b33"); img(f, fx, fy - 30, 2, true);
+		});
+		if (d.hp) { slab(x + w - 50, yy + 18, 40, 14, shade(K.red, 0.35), K.red, { lip: false, shadow: false }); text("+" + d.hp + "%", x + w - 30, yy + 20, 10, "#fff", "center", false); bits("heart", x + w - 62, yy + 21, K.red); }
+		// What it gives: a big icon on a coloured slab.
+		slab(x + w / 2 - 28, yy + 166, 56, 56, shade(d.col, 0.3), d.col);
+		img(d.gift, x + w / 2 - 24, yy + 170, 3);
+		text(String(i + 1), x + 8, yy + h - 14, 10, hov ? K.gold : K.line2, "left", false);
+	});
+	slab(180, 270, 112, 26, "#1a151d", K.line2);
+	text("UN SORT", 186, 273, 10, K.gold); text("3 ENNEMIS", 186, 284, 10, K.dim, "left", false);
+	spellBar();
+}
+// The reward: one of three, or reroll for 4 HP, or rest for 20 HP. The slot it will fill pulses in the bar.
+function drawReward() {
+	runDots(12, 12);
+	const offers = [
+		{ icon: "push", zone: K.blue, base: 10, cost: 2, chips: [["push", "2"]] },
+		{ icon: "hook", zone: K.violet, base: 8, cost: 2, chips: [["hook", "3"]] },
+		{ icon: "whirl", zone: K.ember, base: 12, cost: 4, chips: [["whirl", "4"]] },
+	];
+	offers.forEach((o, i) => {
+		const x = 122 + i * 136, hov = i === 0, y = 40 - (hov ? 6 : 0), w = 124, h = 196;
+		slab(x, y, w, h, K.panel2, hov ? K.gold : K.line2);
+		rect(x + 1, y + 1, w - 2, 4, o.zone);
+		slab(x + w / 2 - 34, y + 20, 68, 68, K.ink, shade(o.zone, 0.8), { shadow: false });
+		img(o.icon, x + w / 2 - 24, y + 30, 3);
+		slab(x + 12, y + 104, 44, 30, shade(K.teal, 0.3), K.teal, { shadow: false }); text(String(o.base), x + 34, y + 109, 20, "#fff", "center");
+		for (let c = 0; c < o.cost; c++) bits("ap", x + w - 20 - c * 10, y + 115, K.gold);
+		o.chips.forEach(([ic, v], j) => { slab(x + 12, y + 144 + j * 22, w - 24, 20, K.ink, K.line, { shadow: false, lip: false }); img(ic, x + 16, y + 146 + j * 22, 1); text(v, x + w - 18, y + 150 + j * 22, 10, K.text, "right", false); });
+		text(String(i + 1), x + 6, y + h - 14, 10, hov ? K.gold : K.line2, "left", false);
+		foil(x, y, w, h, i);
+	});
+	// Reroll and rest.
+	const btn = (x, icon, label, col) => { slab(x, 252, 96, 30, K.panel2, K.line2); img(icon, x + 8, 259, 1); bits("heart", x + 32, 263, col); text(label, x + 86, 260, 10, col, "right"); };
+	btn(196, "swap", "-4", K.red); btn(348, "up", "+20", K.teal);
+	spellBar(4);
+}
+function foil(x, y, w, h, i) {
+	const p = ((T / 3000 + i * 0.3) % 1) * 2.2 - 0.6; if (p < 0 || p > 1) return;
+	g.save(); g.beginPath(); g.rect(x + 1, y + 1, w - 2, h - 2); g.clip();
+	const cx = x - w * 0.4 + p * w * 1.8, gr = g.createLinearGradient(cx - 30, y, cx + 30, y + h);
+	gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, "rgba(255,240,220,0.14)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+	g.globalCompositeOperation = "lighter"; g.fillStyle = gr; g.fillRect(x, y, w, h); g.restore();
 }
 function boardAll2(b, cast) {
 	board(b);
@@ -536,14 +620,14 @@ function castFx2(b, cast) {
 		if (h.mult) {
 			// The figure stamps its Mult where it lands, then the hit becomes its product.
 			const stamped = age > 160, v = age > 320 ? h.v : h.base;
-			text(String(v), cx, ty + 4 - rise, age > 320 && age < 420 ? 30 : 20, age > 320 ? K.gold : K.text, "center");
+			text(fmt(v), cx, ty + 4 - rise, age > 320 && age < 420 && v < 1000 ? 30 : v >= 1000 ? 10 : 20, age > 320 ? K.gold : K.text, "center");
 			if (stamped && age < 520) {
-				const k = Math.min(1, (age - 160) / 80), sz = 30 - 10 * k;
-				slab(cx + 4, ty - 8, 26, 16, shade(K.gold, 0.35), K.gold, { lip: false, shadow: false });
-				text("×" + h.mult, cx + 17, ty - 8 + (20 - sz) / 4, 10 + 10 * (1 - k) > 15 ? 20 : 10, "#fff", "center", false);
+				const big = age < 240;
+				slab(tx + b.c - 14, ty + b.c - 18, 24, 15, shade(K.gold, 0.35), K.gold, { lip: false, shadow: false });
+				text("×" + h.mult, tx + b.c - 2, ty + b.c - (big ? 20 : 16), big ? 20 : 10, "#fff", "center", false);
 			}
 			if (h.tag) text(h.tag, cx, ty - 10 - rise, 10, K.gold, "center");
-		} else text(String(h.v), cx, ty + 4 - rise, age < 80 ? 30 : 20, K.text, "center");
+		} else text(fmt(h.v), cx, ty + 4 - rise, h.v >= 1000 ? (age < 80 ? 20 : 10) : age < 80 ? 30 : 20, K.text, "center");
 		g.globalAlpha = 1;
 		if (h.cell[0] === 3 && h.cell[1] === 3 && age < 400) {
 			g.save(); g.globalCompositeOperation = "lighter";
@@ -555,14 +639,16 @@ function castFx2(b, cast) {
 	// The cast's total swells over the chain, then flies into the enemies' HP bar.
 	if (!cast.done.length) return;
 	const last = cast.done[cast.done.length - 1], bump = cast.k - last.at < 110;
-	let x = b.x + b.c * 3.5, y = b.y + b.c * 2.35;
+	// Up to four digits it swells over the chain; beyond, it rises above the board so the figurines stay clear.
+	let x = b.x + b.c * 3.5, y = cast.total >= 10000 ? 14 : b.y + b.c * 2.1;
 	const fly = cast.end ? Math.min(1, (cast.k - 2000) / 350) : 0;
 	if (fly >= 1) return;
 	y = y + (2 - y) * fly * fly;
-	const size = bump ? 40 : 30 + Math.min(10, cast.chain * 2);
+	const size = cast.total >= 10000 ? 20 : bump ? 40 : 30 + Math.min(10, cast.chain * 2);
 	g.globalAlpha = 1 - fly * 0.6;
-	text(String(cast.total), x, y - size / 2, size, cast.end ? K.gold : "#ffd56b", "center");
-	for (let i = 0; i < cast.chain; i++) rect(x - cast.chain * 4 + i * 8, y + size / 2 + 2, 6, 3, i < 3 ? K.gold : K.ember);
+	if (cast.total >= 10000) { const w = tw(fmt(cast.total), size) + 16; slab(x - w / 2, y - size / 2 - 3, w, size + 4, "rgba(20,16,23,0.92)", cast.end ? K.gold : K.ember, { lip: false }); }
+	text(fmt(cast.total), x, y - size / 2, size, cast.end ? K.gold : bump ? "#ffffff" : "#ffd56b", "center");
+	if (cast.total < 10000) for (let i = 0; i < cast.chain; i++) rect(x - cast.chain * 4 + i * 8, y + size / 2 + 2, 6, 3, i < 3 ? K.gold : K.ember);
 	g.globalAlpha = 1;
 }
 
@@ -672,7 +758,10 @@ function frame(now) {
 	if (st === "now" && view !== "G") drawNow();
 	else {
 		if (view !== "G") background();
-		({ A: drawA, B: drawB, B2: drawB2, C: drawC, G: drawG })[view]();
+		if (view !== "G" && st === "doors") drawDoors();
+		else if (view !== "G" && st === "reward") drawReward();
+		else if (view !== "G" && st === "late") drawB2();
+		else ({ A: drawA, B: drawB, B2: drawB2, C: drawC, G: drawG })[view]();
 		// A light post-process: scanlines and a vignette.
 		g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "rgba(0,0,0,0.08)"; for (let y = 1; y < 720; y += 2) g.fillRect(0, y, 1280, 1);
 		const vg = g.createRadialGradient(640, 360, 360, 640, 360, 820); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.45)"); g.fillStyle = vg; g.fillRect(0, 0, 1280, 720);
@@ -682,7 +771,10 @@ function frame(now) {
 function sync() {
 	document.querySelectorAll("[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === view));
 	document.querySelectorAll("[data-s]").forEach(b => b.classList.toggle("on", b.dataset.s === st));
-	const c = st === "now" && view !== "G" ? ["<b>Prototype actuel</b><br><span class=dim>combat 5, pour comparer</span>", "<ul><li>Capture du jeu (branche du prototype).</li></ul>"] : CAPS[view];
+	const extra = { late: ["<b>Fin de partie</b><br><span class=dim>B2, gros nombres</span>", "<ul><li>Même chaîne, nombres ×240 : les chiffres se groupent par milliers.</li><li>Au-delà de 9 999, le total monte au-dessus du plateau pour ne pas cacher les figurines.</li></ul>"],
+		doors: ["<b>Portes</b><br><span class=dim>même grammaire</span>", "<ul><li>Chaque porte montre qui attend derrière et ce qu'elle donne. Les mots au survol.</li><li>Rouge : les PV ennemis en plus. La barre de sorts reste visible.</li></ul>"],
+		reward: ["<b>Récompense</b><br><span class=dim>1 sur 3</span>", "<ul><li>Une carte = une icône, la Base, le coût, un effet en icône.</li><li>Relancer coûte des PV (rouge), se reposer en rend (turquoise).</li><li>L'emplacement que le sort va remplir clignote dans la barre.</li></ul>"] };
+	const c = extra[st] && view !== "G" ? extra[st] : st === "now" && view !== "G" ? ["<b>Prototype actuel</b><br><span class=dim>combat 5, pour comparer</span>", "<ul><li>Capture du jeu (branche du prototype).</li></ul>"] : CAPS[view];
 	document.getElementById("cap").innerHTML = c.join("");
 }
 document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { view = b.dataset.v; if (st === "now") st = "move"; sync(); });

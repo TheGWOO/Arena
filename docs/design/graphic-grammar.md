@@ -46,6 +46,15 @@ Base and Mult on the aimed cell, each hit on its target, the Mult as a stamp, on
 only fixed home left is the enemies' HP bar. If chosen, the pillar "the number is the hero" becomes "the number lives
 on the board".
 
+## B2 in detail (*proposed*)
+
+- **Big numbers** (tested with a late-run chain of 25 240): digits grouped by thousands. A hit of 1 000 or more pops
+  smaller on its target; a total of 10 000 or more leaves the board and sits on the HP bar, so figurines stay clear.
+- **Doors:** each door shows who waits behind it (figurines on bases), what it gives (one big icon on the colour of its
+  kind), and extra enemy HP in red. Words on hover. The spell bar stays on screen.
+- **Rewards:** a card is an icon, a Base, an AP cost and one effect as an icon. Reroll costs HP (red), resting gives
+  HP (teal). The slot a new spell will fill pulses in the bar.
+
 **Sources:** [Into the Breach's UI](https://gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time-),
 [Cobalt Core](https://gamedeveloper.com/design/how-cobalt-core-makes-movement-as-exciting-as-fighting-in-its-roguelike-deckbuilder-combat),
 [Dorfromantik](https://80.lv/articles/how-dorfromantik-expands-its-cozy-world-through-minimalist-design),
