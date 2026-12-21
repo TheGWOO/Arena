@@ -6,9 +6,10 @@ namespace Arena.Game.View;
 /// <summary>
 /// A card's rarity at the screen's scale, around the card as it is dealt between two fights; the card itself is its
 /// plate's (<see cref="Tactile"/>). The higher the tier, the further it goes (docs/design/feel.md, "Rarity's moment"):
-/// an uncommon card lands with a flash and a few sparks; from the rare tier on, the room darkens around its place and light
-/// gathers there before it comes, a ring and more sparks as it lands, an aura stays behind it; the legendary's rays turn
-/// behind it. The timeline is the flow's (<see cref="Flow.Deal"/>), so a click hurries it; nothing waits on it.
+/// an uncommon card throws a few sparks as it lands; from the rare tier on, the room darkens around its place and light
+/// gathers there before it comes, more sparks fly as it lands, an aura stays behind it; the legendary's long rays turn
+/// behind it. The card's own flash, ring, halo and short rays are its plate's (<see cref="Tactile.Reveal"/>), and so is
+/// the landing's length (<see cref="Tactile.RevealMs"/>). The timeline is the flow's (<see cref="Flow.Deal"/>), so a click hurries it; nothing waits on it.
 /// This node is the layer under the cards (the dark, then the light, added); <see cref="Front"/> the one over them.
 /// </summary>
 sealed partial class RarityFx : Control
@@ -18,9 +19,6 @@ sealed partial class RarityFx : Control
 
 	/// <summary>Ms the card waits before it comes: the charge, by tier.</summary>
 	static readonly int[] HoldMs = [0, 0, 170, 380];
-
-	/// <summary>Ms the landing lasts (flash, ring, sparks), by tier.</summary>
-	static readonly int[] BurstMs = [0, 420, 650, 900];
 
 	/// <summary>How dark the room gets around the card's place during the charge, by tier.</summary>
 	static readonly float[] Dark = [0, 0, 0.3f, 0.5f];
@@ -57,7 +55,7 @@ sealed partial class RarityFx : Control
 	readonly Control light = new() { MouseFilter = MouseFilterEnum.Ignore };
 	int seeds;
 
-	/// <summary>The layer over the cards: the motes, the flash, the ring, the sparks.</summary>
+	/// <summary>The layer over the cards: the motes, the sparks.</summary>
 	public Control Front { get; } = new() { MouseFilter = MouseFilterEnum.Ignore };
 
 	/// <summary>Where the cards on offer are: a card no longer in it was taken or left.</summary>
@@ -82,7 +80,13 @@ sealed partial class RarityFx : Control
 	public static bool Plays(int tier) => tier > 0;
 
 	/// <summary>Its whole length: the charge, the card's flight, the landing.</summary>
-	public static int LengthMs(int tier) => Hold(tier) + Kit.DealMs + BurstMs[Clamp(tier)];
+	public static int LengthMs(int tier) => Hold(tier) + Kit.DealMs + Burst(tier);
+
+	/// <summary>Ms the landing lasts: the plate's own reveal.</summary>
+	static int Burst(int tier) => Tactile.RevealMs((Tactile.Tier)Clamp(tier));
+
+	/// <summary>Ms after it lands when its sparks fly: the legendary's peak (its flash), else at once.</summary>
+	static int Peak(int tier) => Clamp(tier) >= Top ? Tactile.LegendaryPeakMs : 0;
 
 	/// <summary>
 	/// A card of <paramref name="tier"/> is being dealt: its moment plays on <paramref name="t"/> (the flow's), from
@@ -132,14 +136,8 @@ sealed partial class RarityFx : Control
 	/// <summary>The tier a card wears, 0 for what is not a card.</summary>
 	static int TierOf(Control card) => card is OfferCard c ? Clamp((int)c.Hand.Rarity) : 0;
 
-	/// <summary>The tier's colour; the legendary's runs through the hues.</summary>
-	public static Color Colour(int tier, float phase = 0) => Clamp(tier) switch
-	{
-		0 => new Color("f4ecd8"),
-		1 => Ui.Gold,
-		2 => new Color("c27bff"),
-		_ => Color.FromHsv(Mathf.PosMod(phase, 1), 0.55f, 1),
-	};
+	/// <summary>The tier's colour, the plate's own (<see cref="Tactile.TierColour"/>): the legendary's turns as its prism does.</summary>
+	static Color Colour(int tier) => Tactile.TierColour((Tactile.Tier)Clamp(tier), Time.GetTicksMsec() / 1000.0) with { A = 1 };
 
 	static float Smooth(float x) => Mathf.SmoothStep(0, 1, Math.Clamp(x, 0, 1));
 
@@ -169,7 +167,7 @@ sealed partial class RarityFx : Control
 		var now = (float)Time.GetTicksMsec();
 		foreach (var m in moments)
 		{
-			var col = Colour(m.Tier, now / 4000f);
+			var col = Colour(m.Tier);
 			var after = Landed(m);
 			var charge = Charge(m);
 			if (Hold(m.Tier) > 0 && after < 0)
@@ -194,7 +192,7 @@ sealed partial class RarityFx : Control
 			var tier = TierOf(card);
 			if (Aura[tier] <= 0 || moments.Any(m => m.Card == card))
 				continue;
-			var col = Colour(tier, now / 4000f);
+			var col = Colour(tier);
 			var at = Centre(card);
 			Disc(light, at, 120, Ui.A(col, Aura[tier]));
 			if (tier >= 3)
@@ -224,33 +222,21 @@ sealed partial class RarityFx : Control
 		}
 	}
 
-	/// <summary>Over the card: the motes drawn in during the charge, then the flash, the ring and the sparks as it lands.</summary>
+	/// <summary>Over the card: the motes drawn in during the charge, then the sparks as it lands.</summary>
 	void DrawFront()
 	{
-		var now = (float)Time.GetTicksMsec();
 		foreach (var m in moments)
 		{
-			var col = Colour(m.Tier, now / 4000f);
+			var col = Colour(m.Tier);
 			var after = Landed(m);
 			if (after < 0)
 			{
 				MotesIn(m, col);
 				continue;
 			}
-			var burst = BurstMs[m.Tier];
-			var u = after / burst;
-			if (u > 1)
+			var burst = Burst(m.Tier);
+			if (after > burst)
 				continue;
-			var big = m.Tier / (float)Top;
-			// the flash: white at its heart, the tier's colour around
-			var flash = 1 - Smooth(after / (140 + 120 * big));
-			Disc(Front, m.At, 40 + 110 * big + 50 * Smooth(after / 200), Ui.A(Colors.White.Lerp(col, 0.35f), (0.55f + 0.4f * big) * flash * m.Here));
-			if (m.Tier >= 2)
-			{
-				var ring = Smooth(after / (300 + 100 * big));
-				if (ring < 1)
-					Front.DrawArc(m.At, 14 + (100 + 50 * big) * ring, 0, Mathf.Tau, 64, Ui.A(col, 0.85f * (1 - ring) * m.Here), 3 - 2 * ring, true);
-			}
 			SparksOut(m, col, after, burst);
 		}
 	}
@@ -278,6 +264,10 @@ sealed partial class RarityFx : Control
 	void SparksOut(Moment m, Color col, float after, int burst)
 	{
 		var n = Sparks[m.Tier];
+		after -= Peak(m.Tier);
+		burst -= Peak(m.Tier);
+		if (after < 0)
+			return;
 		var t = after / 1000f;
 		for (var i = 0; i < n; i++)
 		{

@@ -51,9 +51,12 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		if (running.Count == 0 && !Covering)
 			return;
 		hurried = true;
-		// a rarity's moment cut short: the sound cuts its tail
+		// a rarity's moment cut short: the plates' reveals run ×4 too, the sound cuts its tail
 		if (Rarity?.Playing == true)
-			audio.Cue("skip");
+			audio.Cue("hurry");
+		foreach (var card in dealing)
+			if (card is OfferCard offer && GodotObject.IsInstanceValid(offer))
+				offer.Hand.Hurry();
 		foreach (var t in running)
 			t.SetSpeedScale(Hurried);
 	}
@@ -121,7 +124,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	public void Pick(Control ghost, Vector2? to)
 	{
 		// A card of a tier glints as it lands (the sound's): its tier, 0 for a common one.
-		audio.Cue("take", ghost is OfferCard o ? (int)o.Hand.Rarity : 0);
+		audio.Cue("take", ghost is OfferCard o ? Audio.Level(o.Hand.Rarity) : 0);
 		var t = Start(ghost);
 		Kit.Pick(t, ghost, to);
 		t.Finished += ghost.QueueFree;
