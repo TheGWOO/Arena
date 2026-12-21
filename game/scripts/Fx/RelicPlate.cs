@@ -17,11 +17,20 @@ public sealed partial class RelicPlate : Plate
 
 	Shown shown;
 	RelicDef? relic;
+	Texture2D? print;
+
+	public static string PrintPath(string id) => $"res://art/prints/relics/{id}.png";
 	PactDef? pact;
 	PackDef? pack;
 
 	/// <summary>A relic; a growing one shows its amount after <paramref name="stacks"/> growths (0 in an offer).</summary>
-	public void Setup(RelicDef r, int stacks = 0) => Show(Shown.Relic, () => (relic, this.stacks) = (r, stacks));
+	public void Setup(RelicDef r, int stacks = 0)
+	{
+		var path = PrintPath(r.Id);
+		print = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+		Show(Shown.Relic, () => (relic, this.stacks) = (r, stacks));
+	}
 
 	int stacks;
 
@@ -51,7 +60,7 @@ public sealed partial class RelicPlate : Plate
 
 	public override void _Draw()
 	{
-		var (w, h) = (PlateSize.X, Height);
+		var (w, h) = (Width, Height);
 		switch (shown)
 		{
 			case Shown.Relic when relic is { } r:
@@ -60,8 +69,9 @@ public sealed partial class RelicPlate : Plate
 				var rare = tier >= Tactile.Tier.Rare;
 				Body(Medal, r.Zones, rare: rare, face: rare ? RareFace : RelicFace, fillet: tier == Tactile.Tier.Uncommon ? Steel : null);
 				Medallion(rare ? Gold : tier == Tactile.Tier.Uncommon ? Silver : Ring, MedalFace, rare);
-				Emblem(Art.RelicEmblem(r));
-				Caption(r.Name, Disc.Centre.Y + Disc.Radius + 7, rare ? Gold : Text, title: true);
+				if (print is null)
+					Emblem(Art.RelicEmblem(r));
+				Caption(r.Name, Disc.Centre.Y + Disc.Radius + (Wide ? 15 : 7), rare ? Gold : Text, title: true);
 				if (!Sentence(r))
 					Code(Lines(r, Rules, stacks));
 				Tactile.Corners(this, new Rect2(0, Shoulder, w, h - Shoulder), tier);
@@ -94,14 +104,14 @@ public sealed partial class RelicPlate : Plate
 
 	const float Notch = 9, StackStep = 3, RodH = 4;
 
-	static readonly Color MedalFace = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"), Silver = new("6fb4d0"), Steel = new("9cdcf0"),
-		PactRim = new("a22633");
+	static readonly Color MedalFace = new("321829"), RareFace = new("341425"), RareGlow = new("602e29"), Ring = new("d27d50"), Silver = new("6fb4d0"), Steel = new("9cdcf0"),
+		PactRim = new("f0573f");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
 	delegate Vector2[] Outline(float w, float h, float i);
 
 	/// <summary>Where a relic's body begins: its round head rises above it.</summary>
-	float Shoulder => Short ? 12 : 14;
+	float Shoulder => Wide ? 23 : Short ? 12 : 14;
 
 	/// <summary>
 	/// A relic: a sheet whose round head (the medallion's rim) rises above its top edge, so it reads apart from a
@@ -135,7 +145,7 @@ public sealed partial class RelicPlate : Plate
 	/// <summary>The banner's rod across the top, its two gold knobs.</summary>
 	void Rod()
 	{
-		var w = PlateSize.X;
+		var w = Width;
 		R(0, 0, w, RodH, Ring);
 		R(0, 0, 3, RodH + 2, Gold);
 		R(w - 3, 0, 3, RodH + 2, Gold);
@@ -156,7 +166,7 @@ public sealed partial class RelicPlate : Plate
 	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false, Color? face = null, Color? fillet = null)
 	{
 		var front = face ?? Panel2;
-		var (w, h) = (PlateSize.X, Height);
+		var (w, h) = (Width, Height);
 		if (shape == Stack)
 		{
 			for (var k = 2; k >= 1; k--)
@@ -196,9 +206,9 @@ public sealed partial class RelicPlate : Plate
 	/// The medallion's centre, radius and the emblem's zoom: big on a tall plate (the emblem ×3, breaking out of the
 	/// medallion a little), as before on the shop's short one.
 	/// </summary>
-	(Vector2 Centre, int Radius, int Zoom) Disc => Short
-		? shown == Shown.Relic ? (new(41, 23), 19, 2) : (new(41, 27), 21, 2)
-		: (new(41, 33), 28, 3);
+	(Vector2 Centre, int Radius, int Zoom) Disc => Wide ? (new(Width / 2, 44), 40, 4) : Short
+		? shown == Shown.Relic ? (new(Width / 2, 23), 19, 2) : (new(Width / 2, 27), 21, 2)
+		: (new(Width / 2, 33), 28, 3);
 
 	/// <summary>An emblem in colour, 18×18 at the medallion's zoom, centred on it, over its shadow.</summary>
 	void Emblem(Texture2D tex)
@@ -213,15 +223,30 @@ public sealed partial class RelicPlate : Plate
 		var (c, r, _) = Disc;
 		DrawCircle(c, r, rim);
 		DrawCircle(c, r - 1, fill);
-		var glow = rare ? RareGlow : fill.Lerp(Text, 0.06f);
-		var g2 = r - 5;
-		for (var y = -g2; y < g2; y++)
+		if (shown == Shown.Relic && print is not null)
 		{
-			for (var x = -g2; x < g2; x++)
+			// A circular UV crop leaves the round metal lip visible at every scale.
+			const int steps = 64;
+			var points = new Vector2[steps];
+			var uv = new Vector2[steps];
+			for (var i = 0; i < steps; i++)
 			{
-				if ((x + 0.5f) * (x + 0.5f) + (y + 0.5f) * (y + 0.5f) < g2 * g2)
-					R(c.X + x, c.Y + y, 1, 1, glow);
+				var axis = Vector2.Right.Rotated(MathF.Tau * i / steps);
+				points[i] = c + axis * (r - 1);
+				uv[i] = (Vector2.One + axis) / 2;
 			}
+			DrawColoredPolygon(points, Colors.White, uv, print);
+		}
+		else
+			DrawCircle(c, r - 5, rare ? RareGlow : fill.Lerp(Text, 0.06f));
+		if (!Wide)
+			return;
+		DrawCircle(c, r - 3, Ui.A(rim, 0.55f), false, 1);
+		for (var sign = -1; sign <= 1; sign += 2)
+		{
+			var mark = c + Vector2.Right * sign * (r + 10);
+			DrawColoredPolygon([mark + new Vector2(0, -6), mark + new Vector2(3, 0),
+				mark + new Vector2(0, 6), mark + new Vector2(-3, 0)], rim);
 		}
 	}
 
@@ -268,16 +293,16 @@ public sealed partial class RelicPlate : Plate
 		var words = KeywordText.Plain(CardText.Relic(r)).TrimEnd('.').Replace(" : ", " · ")
 			.Replace(", pour toute la run", " (cumul)").Split(' ');
 		var font = ThemeDB.FallbackFont;
-		var top = Disc.Centre.Y + Disc.Radius + 14;
+		var top = Disc.Centre.Y + Disc.Radius + (Wide ? 28 : 14);
 		var room = Height - top - (TierOf(r.Rarity) == Tactile.Tier.Legendary ? 14 : 7);
-		for (var size = 10; size >= 8; size--)
+		for (var size = Wide ? 13 : 10; size >= 8; size--)
 		{
 			var lines = new List<string>();
 			var line = "";
 			foreach (var word in words)
 			{
 				var next = line == "" ? word : $"{line} {word}";
-				if (line != "" && font.GetStringSize(next, fontSize: size).X > PlateSize.X - 10)
+				if (line != "" && font.GetStringSize(next, fontSize: size).X > Width - 10)
 				{
 					lines.Add(line);
 					line = word;
@@ -286,13 +311,13 @@ public sealed partial class RelicPlate : Plate
 					line = next;
 			}
 			lines.Add(line);
-			var pitch = size + 1;
-			if (lines.Count * pitch > room || lines.Any(l => font.GetStringSize(l, fontSize: size).X > PlateSize.X - 10))
+			var pitch = size + (Wide ? 2 : 1);
+			if (lines.Count * pitch > room || lines.Any(l => font.GetStringSize(l, fontSize: size).X > Width - 10))
 				continue;
 			var y = MathF.Round(top + (room - lines.Count * pitch) / 2 + font.GetAscent(size));
 			foreach (var text in lines)
 			{
-				DrawString(font, new Vector2(5, y), text, HorizontalAlignment.Center, PlateSize.X - 10, size, Text);
+				DrawString(font, new Vector2(5, y), text, HorizontalAlignment.Center, Width - 10, size, Text);
 				y += pitch;
 			}
 			return true;
@@ -512,7 +537,7 @@ public sealed partial class RelicPlate : Plate
 		var rows = new List<List<Piece>>();
 		foreach (var line in lines)
 		{
-			if (Lay(line, 0, 0, false) <= PlateSize.X - 14)
+			if (Lay(line, 0, 0, false) <= Width - 14)
 			{
 				rows.Add(line);
 				continue;
@@ -530,12 +555,12 @@ public sealed partial class RelicPlate : Plate
 		// the lines centred in what the medallion leaves, so the plate's lower half is not a hole; twice the size when
 		// they all fit, so the payoff reads from afar (the face's one big number)
 		var (c, radius, _) = Disc;
-		var top = c.Y + radius + (shown == Shown.Relic ? 16 : 4);
+		var top = c.Y + radius + (shown == Shown.Relic ? (Wide ? 28 : 16) : 4);
 		// each row twice the size when it fits the width; all at 1 when they would not fit the height
 		var scales = rows.Select(row =>
 		{
 			big = 2;
-			var fits = Lay(row, 0, 0, false) <= PlateSize.X - 8;
+			var fits = Lay(row, 0, 0, false) <= Width - 8;
 			big = 1;
 			return fits ? 2 : 1;
 		}).ToList();
@@ -555,7 +580,7 @@ public sealed partial class RelicPlate : Plate
 			big = scales[i];
 			var width = Lay(rows[i], 0, 0, false);
 			var tall = big == 2 || rows[i].Any(t => t is Chip { Kind: "times" });
-			Lay(rows[i], MathF.Round((PlateSize.X - width) / 2), y + (tall ? 0 : 3), true);
+			Lay(rows[i], MathF.Round((Width - width) / 2), y + (tall ? 0 : 3), true);
 			y += RowH(i);
 		}
 		big = 1;

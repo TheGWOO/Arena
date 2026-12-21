@@ -18,7 +18,7 @@ public sealed partial class ServicePlate : Control
 	string key = "";
 	bool enabled = true;
 
-	static readonly Color Stone = new("3b3343"), Coin = new("ffb81c");
+	static readonly Color Stone = new("562336"), Coin = new("ffc04a");
 
 	/// <summary>Dresses <paramref name="button"/> as the service: flat, no text, this plate over it.</summary>
 	public static ServicePlate Dress(Button button, Kind kind, int amount, int price, string key = "")
