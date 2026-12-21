@@ -352,6 +352,10 @@ the frame stays the archetype's enamel, and **rare** is the four gold studs. No 
 | Door | an arch | the void | its reward's token |
 | Service | a landscape slab | stone | icon, coin price, key |
 
+**What meets on one screen** (one kind a reward time, [pool.md §9](pool.md)): a kind and its pack, the upgrades and the
+pact, the cards and the services, and at a stage's second step the forge's door beside the rare relic's. Each pair
+differs by silhouette, checked in grey; spells and relics never meet.
+
 **Tokens:** the kind's silhouette in small, art's `art/kinds/<kind>.png` (11×14), drawn by `Plate.KindToken`
 everywhere: a door's reward, a pack's sealed fan, what a pact gives, a tooltip's header. Never a plain disc: a disc
 read as a zero (`-15♥ › O`).
