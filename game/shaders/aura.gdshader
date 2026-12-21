@@ -1,7 +1,7 @@
 // The light around a rare plate (Fx/Tactile), drawn behind it, added to what is under it, smooth at the screen's
 // resolution: a glow that hugs the plate's silhouette (its picture's alpha, dilated), gold on a rare, through the hues
-// on a legendary; at a legendary's landing, rays turn behind it and a ring runs out. Nothing on a common or an
-// uncommon. See docs/design/graphic-grammar.md, "Rarity".
+// on a legendary; it swells as the plate lands. Nothing on a common or an uncommon. What happens in the room around
+// it (the dark, the rays, the ring, the sparks) is the screen's (View/RarityFx). See docs/design/graphic-grammar.md, "Rarity".
 shader_type canvas_item;
 render_mode blend_add;
 
@@ -65,16 +65,6 @@ void fragment() {
 			// the landing: the glow swells and falls back
 			float swell = sin(clamp(r, 0.0, 1.0) * 3.1416);
 			rgb += tone * glow * swell * 0.9;
-			if (tier == 3) {
-				// rays turning behind the plate, and a ring running out
-				float len = length(v / vec2(1.0, 1.2));
-				float rays = pow(0.5 + 0.5 * sin(ang * 8.0 + r * 2.5), 10.0);
-				float fade = (1.0 - smoothstep(0.0, pad + 40.0, len)) * swell;
-				rgb += mix(vec3(1.0, 0.95, 0.85), tone, 0.4) * rays * fade * 0.8;
-				float front = mix(30.0, pad + 50.0, r);
-				float ring = 1.0 - smoothstep(0.0, 5.0, abs(len - front));
-				rgb += vec3(1.0) * ring * (1.0 - r) * 0.7;
-			}
 		}
 		COLOR = vec4(rgb, 1.0);
 	}

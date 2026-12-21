@@ -336,13 +336,13 @@ public sealed partial class Tactile : Control
 		picture.Position = new Vector2(-Margin + MathF.Round(lean.X * 0.6f), -Margin - up);
 	}
 
-	/// <summary>The light around a rare or legendary plate, behind it, rising with it; wider at a legendary's landing.</summary>
+	/// <summary>The light around a rare or legendary plate, hugging its silhouette, behind it, rising with it.</summary>
 	void Aura(float up)
 	{
 		aura.Visible = Rarity >= Tier.Rare;
 		if (!aura.Visible)
 			return;
-		var pad = Rarity == Tier.Legendary ? 64 : 16;
+		var pad = Rarity == Tier.Legendary ? 20 : 16;
 		var vs = new Vector2(view.Size.X, view.Size.Y);
 		aura.Position = new Vector2(-Margin - pad + MathF.Round(lean.X * 0.6f), -Margin - pad - up);
 		aura.Size = vs + new Vector2(pad, pad) * 2;
