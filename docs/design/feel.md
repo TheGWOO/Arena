@@ -41,7 +41,8 @@ Real ms (the interface's time) unless said; cues are the sound's (`audio.Cue`), 
 The cards' `Fx.Token` gives the board's pieces their matter: a base is a disc (the unit's colour; white hovered, gold
 aimed at), an HP plate a slab (dark for a foe, bronze for you; lit hovered, gold aimed at, blank when struck), an order
 tag a disc (red and lifting with the pulse when it would hit you). Around the board, the queue's rows wear the same
-place disc and stand each portrait on its base, and the turn's number stands on a slab.
+place disc and stand each portrait on its base, the turn's number stands on a slab, the purse is a gold disc, and a
+relic is a medallion: a disc in its enamel (two archetypes, half and half), a socket, its emblem.
 
 ## Audit (2026-12-21): what still lacks, by impact
 

@@ -74,6 +74,10 @@ sealed partial class Hud : Control
 		turnPanel.Draw += () => Arena.Game.Fx.Token.Draw(turnPanel, Arena.Game.Fx.Token.Shape.Slab,
 			new Rect2(turn.Position.X, 5, turn.Size.X, 24), Ui.Panel2, shadow: 0.7f);
 		turn.HorizontalAlignment = HorizontalAlignment.Center;
+		// The purse: a gold disc token in place of the flat coin glyph.
+		var goldBox = GetNode<Control>("TurnPanel/GoldBox");
+		goldBox.GetNode<Control>("Coin").Visible = false;
+		goldBox.Draw += () => Arena.Game.Fx.Token.Draw(goldBox, Arena.Game.Fx.Token.Shape.Disc, new Rect2(0, 6, 9, 9), Ui.Gold, shadow: 0.7f);
 
 		end.Pressed += () => s.OnEndButton();
 		undo.Pressed += () => s.Undo();
@@ -155,12 +159,16 @@ sealed partial class Hud : Control
 	/// <summary>Whether relic <paramref name="index"/> shares an archetype with the offer under the pointer (null: none hovered).</summary>
 	public bool? RelicEchoed(int index) => echo is { } e ? e.Relics.Contains(index) : null;
 
-	/// <summary>A relic as one tile in the colour of its archetype; its name and text are in its tooltip.</summary>
+	/// <summary>
+	/// A relic as a medallion token (Fx.Token): a disc in its archetype's enamel (two archetypes: half and half), a
+	/// socket in it, its emblem on top; its name and text are in its tooltip.
+	/// </summary>
 	static Control RelicIcon(RelicDef relic, int index)
 	{
-		var box = new PanelContainer { ThemeTypeVariation = "Inset", CustomMinimumSize = new Vector2(28, 24) };
+		var box = new PanelContainer { CustomMinimumSize = new Vector2(28, 24) };
+		box.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
 		box.SetMeta("tip", $"relic{index}");
-		box.Draw += () => Arena.Game.Fx.Archetypes.Enamel(box, relic.Zones, new Rect2(Vector2.Zero, box.Size));
+		box.Draw += () => Medallion(box, relic.Zones);
 		box.AddChild(new TextureRect
 		{
 			// Art's emblem carries its own colour: no tint.
@@ -169,6 +177,21 @@ sealed partial class Hud : Control
 			MouseFilter = MouseFilterEnum.Ignore,
 		});
 		return box;
+	}
+
+	static void Medallion(Control box, IReadOnlyList<string> zones)
+	{
+		const int d = 22;
+		var at = new Rect2(MathF.Round((box.Size.X - d) / 2), MathF.Round((box.Size.Y - d) / 2), d, d);
+		var a = zones.Count > 0 ? Arena.Game.Fx.Archetypes.Colour(zones[0]) : Ui.Line2;
+		var b = zones.Count > 1 ? Arena.Game.Fx.Archetypes.Colour(zones[1]) : a;
+		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at, a, shadow: 0.7f);
+		if (b != a)
+		{
+			var right = Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Disc, new Vector2I(d, d), b);
+			box.DrawTextureRectRegion(right, new Rect2(at.Position + new Vector2(d / 2, 0), new Vector2(d / 2, d)), new Rect2(d / 2, 0, d / 2, d));
+		}
+		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(-3), Ui.Panel, sunk: true);
 	}
 
 	public override void _Process(double delta)
