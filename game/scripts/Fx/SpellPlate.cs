@@ -10,7 +10,8 @@ namespace Arena.Game.Fx;
 /// the pattern as arms or corners); the range as numbers, or a glyph for contact and self; "through" only when it
 /// needs no line of sight; a mini-grid of the reach with the area on one example target. Then the payoff: the Base in
 /// its teal box, the effects as icon and number, the figures it can form in gold. Archetype chips on the top edge.
-/// An upgrade shows what it changes, before › after, in gold. Drawn by code on the 640×360 canvas, 82×122 pixels.
+/// An upgrade shows what it changes, before › after, in gold. Drawn by code on the 640×360 canvas, 82×122 pixels;
+/// the shop's plates are shorter (<see cref="Height"/> 100), with the area beside the range instead of under it.
 /// </summary>
 [GlobalClass]
 public sealed partial class SpellPlate : Control
@@ -19,10 +20,28 @@ public sealed partial class SpellPlate : Control
 
 	SpellDef? spell, before;
 	int rangeBonus;
+	float height = PlateSize.Y;
+
+	/// <summary>The plate's height: 122, or less in the shop, where the area moves up beside the range.</summary>
+	public float Height
+	{
+		get => height;
+		set
+		{
+			height = value;
+			CustomMinimumSize = Footprint;
+			QueueRedraw();
+		}
+	}
+
+	Vector2 Footprint => new(PlateSize.X, height);
+
+	/// <summary>Too short for the area under the range.</summary>
+	public static bool IsShort(float h) => h < PlateSize.Y - 10;
 
 	public override void _Ready()
 	{
-		CustomMinimumSize = PlateSize;
+		CustomMinimumSize = Footprint;
 		MouseFilter = MouseFilterEnum.Ignore;
 	}
 
@@ -35,7 +54,7 @@ public sealed partial class SpellPlate : Control
 		spell = s;
 		before = was;
 		rangeBonus = s.RangeBoostable ? bonus : 0;
-		CustomMinimumSize = PlateSize;
+		CustomMinimumSize = Footprint;
 		QueueRedraw();
 	}
 
@@ -48,7 +67,9 @@ public sealed partial class SpellPlate : Control
 		if (spell is not { } s)
 			return;
 		var w = PlateSize.X;
-		var h = PlateSize.Y;
+		var h = height;
+		var tight = IsShort(h);
+		var row = tight ? 48 : 51;
 		// the slab: shadow, lip, face, rim, lit top edge
 		R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
@@ -77,16 +98,18 @@ public sealed partial class SpellPlate : Control
 			Pips(w - 4, 13, s.Uses, Text, 3);
 
 		// Dofus-like: the range in numbers, the aiming exceptions as glyphs, then the damage pattern if any
-		var x = Range(s, 4, 51);
+		var x = Range(s, 4, row);
 		if (s.Pattern is Pattern.Line or Pattern.Diagonal)
 		{
-			Aim(s, x + 3, 51);
+			Aim(s, x + 3, row);
 			x += 20;
 		}
 		if (s.RangeMax > 1 && !s.LineOfSight)
-			Glyphs.Draw(this, "lob", x + 3, 56, Text);
-		if (s.IsArea)
-			AreaPattern(s, 21, 72);
+			Glyphs.Draw(this, "lob", x + 3, row + 5, Text);
+		if (s.IsArea && tight)
+			AreaPattern(s, w - 28, row, 4, 5);
+		else if (s.IsArea)
+			AreaPattern(s, 21, 72, 7, 8);
 
 		// the payoff, bottom row
 		x = 4;
@@ -139,7 +162,7 @@ public sealed partial class SpellPlate : Control
 	/// The damage pattern alone (the owner's call, Dofus-like): the cells one cast hits, gold dither, on a 5×5 grid.
 	/// Cross on the target; circle around the hero (marked) when cast on self; a line of 3 away from the hero.
 	/// </summary>
-	void AreaPattern(SpellDef s, float x0, float y0)
+	void AreaPattern(SpellDef s, float x0, float y0, int cell, int pitch)
 	{
 		string[] rows = s.Area switch
 		{
@@ -148,7 +171,6 @@ public sealed partial class SpellPlate : Control
 			Area.Circle => ["00000", "01110", "01110", "01110", "00000"],
 			_ => ["00100", "00100", "00100", "00h00", "00000"],
 		};
-		const int cell = 7, pitch = 8;
 		for (var y = 0; y < 5; y++)
 		{
 			for (var x = 0; x < 5; x++)

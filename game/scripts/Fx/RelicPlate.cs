@@ -7,7 +7,8 @@ namespace Arena.Game.Fx;
 /// <summary>
 /// A relic's plate, the twin of <see cref="SpellPlate"/> (82×122): the round medallion (gold rim if rare), its effect
 /// as a code, trigger › result in glyphs and value chips, and the plate's frame in enamel. Also the shop's pact (a red
-/// medallion, cost › gain) and pack (stacked plates, "1/3"). No words: the sentence stays in the hover.
+/// medallion, cost › gain) and pack (stacked plates, "1/3"). No words: the sentence stays in the hover. The shop's
+/// plates are shorter (<see cref="Height"/> 100), their code lines closer.
 /// </summary>
 [GlobalClass]
 public sealed partial class RelicPlate : Control
@@ -18,10 +19,25 @@ public sealed partial class RelicPlate : Control
 	RelicDef? relic;
 	PactDef? pact;
 	PackDef? pack;
+	float height = SpellPlate.PlateSize.Y;
+
+	/// <summary>The plate's height: 122, or less in the shop.</summary>
+	public float Height
+	{
+		get => height;
+		set
+		{
+			height = value;
+			CustomMinimumSize = Footprint;
+			QueueRedraw();
+		}
+	}
+
+	Vector2 Footprint => new(SpellPlate.PlateSize.X, height);
 
 	public override void _Ready()
 	{
-		CustomMinimumSize = SpellPlate.PlateSize;
+		CustomMinimumSize = Footprint;
 		MouseFilter = MouseFilterEnum.Ignore;
 	}
 
@@ -37,7 +53,7 @@ public sealed partial class RelicPlate : Control
 	{
 		shown = what;
 		set();
-		CustomMinimumSize = SpellPlate.PlateSize;
+		CustomMinimumSize = Footprint;
 		QueueRedraw();
 	}
 
@@ -57,7 +73,7 @@ public sealed partial class RelicPlate : Control
 
 	public override void _Draw()
 	{
-		var (w, h) = (SpellPlate.PlateSize.X, SpellPlate.PlateSize.Y);
+		var (w, h) = (SpellPlate.PlateSize.X, height);
 		R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
 		R(1, 1, w - 2, h - 2, Panel2);
@@ -108,7 +124,7 @@ public sealed partial class RelicPlate : Control
 			DrawCircle(new Vector2(mid.X + 6, mid.Y - 1), 4, Text);
 		var label = $"1/{k.Size}";
 		var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 20).X;
-		Write(label, (SpellPlate.PlateSize.X - tw) / 2, 60, Text, 20);
+		Write(label, (SpellPlate.PlateSize.X - tw) / 2, SpellPlate.IsShort(height) ? 54 : 60, Text, 20);
 	}
 
 	// ---- the effects as lines of tokens ----
@@ -260,13 +276,14 @@ public sealed partial class RelicPlate : Control
 			rows.Add(line[..(cut + 1)]);
 			rows.Add(line[(cut + 1)..]);
 		}
-		var y = 60f;
+		var tight = SpellPlate.IsShort(height);
+		var y = tight ? 54f : 60f;
 		foreach (var row in rows)
 		{
 			var width = Lay(row, 0, 0, false);
 			var tall = row.Any(t => t is Chip { Kind: "times" });
 			Lay(row, MathF.Round((SpellPlate.PlateSize.X - width) / 2), y + (tall ? 0 : 3), true);
-			y += tall ? 24 : 19;
+			y += (tall ? 24 : 19) - (tight ? 3 : 0);
 		}
 	}
 
