@@ -14,6 +14,9 @@ sealed partial class HudFx : Node2D
 
 	FightScreen S => Screen;
 
+	/// <summary>How long a struck unit's HP plate takes to settle, in the fight's ms.</summary>
+	const double PlateMs = 180;
+
 	public override void _Process(double delta) => QueueRedraw();
 
 	public override void _Draw()
@@ -50,10 +53,16 @@ sealed partial class HudFx : Node2D
 			var hp = u.IsHero ? (long)MathF.Round(S.HeroHpShown) : (long)MathF.Round(u.Hpd);
 			var text = Ui.Number(hp);
 			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 5;
-			Ui.R(this, x - w / 2, y - 5, w, 10, Ui.Ink);
-			Ui.R(this, x - w / 2, y - 5, w, 1, u.IsHero ? Ui.Shade(Ui.Gold, 0.7f) : Ui.Line2);
-			Ui.R(this, x - w / 2, y + 4, w, 1, u.IsHero ? Ui.Shade(Ui.Gold, 0.7f) : Ui.Line2);
-			Ui.Write(this, text, x, y, 10, Ui.Text);
+			// Struck: the plate blanches and jumps 2 pixels, then settles (PlateMs). Hovered: a white rim; aimed: gold.
+			var struck = (float)Math.Clamp((S.Clock.Now - u.PlateAt) / PlateMs, 0, 1);
+			var blank = struck < 0.35f;
+			y -= MathF.Round((1 - struck) * 2) * Ui.PX / 2;
+			var rim = S.AimedUnit == u.Id ? Ui.Gold : S.HoveredUnit == u.Id ? Ui.White
+				: u.IsHero ? Ui.Shade(Ui.Gold, 0.7f) : Ui.Line2;
+			Ui.R(this, x - w / 2, y - 5, w, 10, blank ? Ui.Text : Ui.Ink);
+			Ui.R(this, x - w / 2, y - 5, w, 1, rim);
+			Ui.R(this, x - w / 2, y + 4, w, 1, rim);
+			Ui.Write(this, text, x, y, 10, blank ? Ui.Ink : Ui.Text);
 			if (u.IsHero || u.Order <= 0)
 				continue;
 			var threat = S.ShowDanger && S.Strikers.Contains(u.Id);

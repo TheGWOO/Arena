@@ -11,6 +11,9 @@ sealed partial class Figurines : Node2D
 {
 	static readonly Shader Effect = GD.Load<Shader>("res://shaders/figurine.gdshader");
 
+	/// <summary>The wobble of an aimed figurine: enough for a pixel's quiver on some rows.</summary>
+	const float AimQuiver = 0.4f;
+
 	readonly Dictionary<UnitView, Sprite2D> sprites = [];
 
 	/// <summary>Stand-ins the transition kit moves as a fight appears; a figurine follows its offset, scale and tint.</summary>
@@ -86,7 +89,12 @@ sealed partial class Figurines : Node2D
 			return;
 		var foot = Stage.Foot(u);
 		var hovered = s.HoveredUnit == u.Id && !u.Dead;
-		var lift = (u.Lift > 0 ? 2 : 0) + (hovered ? 1 : 0);
+		var aimed = s.AimedUnit == u.Id && !u.Dead;
+		// Hovered: a one-pixel hop as the pointer enters, then it stays a pixel up. The hero with a spell in hand
+		// stands up too.
+		var hop = hovered && s.Clock.Real - s.HoverHopAt < FightScreen.HoverHopMs ? 1 : 0;
+		var ready = u.IsHero && s.Selected is not null && s.Planning ? 1 : 0;
+		var lift = (u.Lift > 0 ? 2 : 0) + Math.Max(hovered ? 1 + hop : 0, ready);
 		var squash = u.Sq > 0.4f ? 1 : 0;
 		var bob = u.Dead ? 0 : (int)Math.Floor((s.Clock.Now / 650 + u.Phase) % 2);
 		var width = sprite.Texture.GetWidth();
@@ -103,7 +111,8 @@ sealed partial class Figurines : Node2D
 		sprite.FlipH = u.LookLeft;
 		var m = (ShaderMaterial)sprite.Material;
 		m.SetShaderParameter("flash", s.Clock.Now < u.FlashUntil ? 1f : 0f);
-		m.SetShaderParameter("wobble", u.Wob);
+		// Aimed at: it quivers, a pixel at most, while the aim stays on it.
+		m.SetShaderParameter("wobble", aimed ? Math.Max(u.Wob, AimQuiver) : u.Wob);
 		m.SetShaderParameter("dissolve", u.Dis);
 		m.SetShaderParameter("seed", (float)u.Seed);
 		m.SetShaderParameter("time", (float)(s.Clock.Now / 1000));

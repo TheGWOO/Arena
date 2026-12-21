@@ -259,7 +259,9 @@ A record's visual lift starts 0.4 s after its stamp, with the music's.
 ### Escalation
 
 The tiers are the design's ([significance](significance.md)): **Quiet** shows nothing, and the juice rises with the
-tier, never with the number of hits.
+tier, never with the number of hits, nor with the damage's size. *Team decision (2026-12-21):* `FightScreen.HitLands`
+reads `Fight.TierOf(hit)`, as the sound does; a kill is its own accent (90 ms, 0.25 shake). The Peak's slow-down runs
+the fight's timeline at 0.4 for 300 ms of real time after its hit-stop (`Clock.Slow`); a click's hurry ignores it.
 
 | Tier | Number | Hit-stop | Shake | Light |
 |------|--------|----------|-------|-------|
