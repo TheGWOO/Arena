@@ -30,8 +30,8 @@ public sealed record StageDef(int HpPercent, int DamagePercent, IReadOnlyList<IR
 /// </summary>
 public sealed record RunDef(IReadOnlyList<StageDef> Stages, int EndlessHpPercent = 100, int EndlessDamagePercent = 100, int Heart = 0)
 {
-	/// <summary>Every step of the stages, in order: the beaten last one wins the run.</summary>
-	public IReadOnlyList<IReadOnlyList<string>> Steps { get; } = Stages.SelectMany(s => s.Steps).ToList();
+	/// <summary>Every step of the stages, in order: the beaten last one wins the run. Computed, so <c>with</c> keeps it true.</summary>
+	public IReadOnlyList<IReadOnlyList<string>> Steps => Stages.SelectMany(s => s.Steps).ToList();
 }
 
 /// <summary>What a pack holds.</summary>
