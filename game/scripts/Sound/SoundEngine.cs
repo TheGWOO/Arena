@@ -477,6 +477,13 @@ sealed partial class SoundEngine
 				Knock("tonneau", 0.35, hard: 1);
 				Breath(4);
 				break;
+			case "burst":
+				// A rock bursts (RockBurst): a dry crack, the stone's knock, then gravel; the explosion's own cue follows.
+				Noise(sfx, f: 2600 * Rnd(0.9, 1.1), q: 1.2, a: 0.001, d: 0.03, v: 0.8);
+				Knock("rock", 0.5, hard: 1);
+				for (var g = 0.03; g < 0.3; g += Rnd(0.02, 0.05))
+					Knock("rock", 0.12 * Rnd(0.5, 1) * (1 - g * 2.5), g);
+				break;
 			case "kill":
 				Topple(who);
 				int[] fall = [6, 4];

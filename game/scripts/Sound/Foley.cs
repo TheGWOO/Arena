@@ -23,6 +23,12 @@ static class Foley
 		"poudrier" => (Material.Clay, 1),
 		"tonneau" => (Material.Clay, 1.3),
 		"dummy" => (Material.Straw, 1),
+		"caisse" => (Material.Wood, 1.1),
+		"taureau" => (Material.Clay, 1.2),
+		"corbeau" => (Material.Straw, 0.7),
+		"golem" => (Material.Stone, 1.4),
+		"scarabee" => (Material.Metal, 1.6),
+		"behemoth" => (Material.Stone, 2),
 		_ => (Material.Resin, 1),
 	};
 
