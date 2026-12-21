@@ -72,9 +72,7 @@ public sealed partial class ServicePlate : Control
 		var x = MathF.Round((w - total) / 2);
 
 		// the service's emblem (art's: a campfire, a die), whole, over its shadow
-		var emblem = Ui.ThingEmblem(kind == Kind.Rest ? "rest" : "reroll");
-		DrawTextureRect(emblem, new Rect2(x, y - 8, 18, 18), false, new Color(0, 0, 0, 0.5f));
-		DrawTextureRect(emblem, new Rect2(x, y - 9, 18, 18), false, shade);
+		Plate.Emblem(this, Ui.ThingEmblem(kind == Kind.Rest ? "rest" : "reroll"), new Vector2(x, y - 9), 1, shade);
 		x += 18 + 2;
 		if (kind == Kind.Rest)
 		{

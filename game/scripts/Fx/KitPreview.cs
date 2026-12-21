@@ -151,12 +151,12 @@ public partial class KitPreview : Node2D
 		{
 			var spells = content.Spells.Values.Skip(6).Take(1).ToList();
 			var relics = content.Relics.Values.Take(2).ToList();
-			cards.AddRange(Row(3, 24 + SpellPlate.PlateSize.Y, i =>
+			cards.AddRange(Row(3, 24 + Plate.PlateSize.Y, i =>
 			{
 				if (i == 0) { var p = new SpellPlate(); p.Setup(spells[0]); return p; }
 				var r = new RelicPlate(); r.Setup(relics[i - 1]); return r;
 			}));
-			cards.AddRange(Row(2, 168 + SpellPlate.PlateSize.Y, i =>
+			cards.AddRange(Row(2, 168 + Plate.PlateSize.Y, i =>
 			{
 				var r = new RelicPlate();
 				if (i == 0) r.SetupPack(content.Shop.Packs[0]); else r.SetupPact(content.Shop.Pacts[0]);
@@ -189,7 +189,7 @@ public partial class KitPreview : Node2D
 	List<Control> Row(int n, float foot, Func<int, Control> make, float gap = 14)
 	{
 		var cards = Enumerable.Range(0, n).Select(make).ToList();
-		var w = cards.Sum(c => c.GetCombinedMinimumSize().X > 0 ? c.GetCombinedMinimumSize().X : SpellPlate.PlateSize.X) + gap * (n - 1);
+		var w = cards.Sum(c => c.GetCombinedMinimumSize().X > 0 ? c.GetCombinedMinimumSize().X : Plate.PlateSize.X) + gap * (n - 1);
 		var x = Mathf.Round((Ui.W - w) / 2);
 		room.AddChild(new Shelf { Position = new Vector2(x - 12, foot), Size = new Vector2(w + 24, Shelf.Height) });
 		foreach (var c in cards)
@@ -197,7 +197,7 @@ public partial class KitPreview : Node2D
 			room.AddChild(c);
 			var size = c.GetCombinedMinimumSize();
 			if (size.X <= 0)
-				size = SpellPlate.PlateSize;
+				size = Plate.PlateSize;
 			c.Size = size;
 			c.Position = new Vector2(x, foot - size.Y);
 			x += size.X + gap;

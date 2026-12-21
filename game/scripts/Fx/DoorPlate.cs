@@ -5,24 +5,15 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// A door to the next fight, 82×122 like the plates: an arch standing on the table, its reward at the top in its kind's
+/// A door to the next fight, a tall plate: an arch standing on the table, its reward at the top in its kind's
 /// shape (spell: a square plate; relic: a round medallion; upgrade: a plate and a gold chevron), the foes waiting on
 /// their red bases, and the extra HP in red. A boss's arch has a red rim. No words.
 /// </summary>
 [GlobalClass]
-public sealed partial class DoorPlate : Control, IHeld
+public sealed partial class DoorPlate : Plate
 {
-	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
-	public bool Shadow { get; set; } = true;
-
 	TableauDef? door;
 	readonly List<Texture2D> foes = [];
-
-	public override void _Ready()
-	{
-		CustomMinimumSize = SpellPlate.PlateSize;
-		MouseFilter = MouseFilterEnum.Ignore;
-	}
 
 	public void Setup(TableauDef d, GameContent content)
 	{
@@ -33,18 +24,16 @@ public sealed partial class DoorPlate : Control, IHeld
 			if (content.EnemyByGlyph(glyph) is { IsObject: false } enemy)
 				foes.Add(Ui.Sprite(Ui.SpriteOf(enemy.Id)));
 		}
-		CustomMinimumSize = SpellPlate.PlateSize;
-		QueueRedraw();
+		Changed();
 	}
 
-	static readonly Color Box = new("1d1922"), Panel2 = new("29232f"), Rim2 = new("5a4e64"), Text = new("f4ecdf"),
-		Gold = new("ffb81c"), Red = new("ff4a3d"), Doorway = new("0f0c13"), Base = new("8a2b33"), BaseFill = new("1a1520");
+	static readonly Color Box = new("1d1922"), Doorway = new("0f0c13"), Base = new("8a2b33");
 
 	public override void _Draw()
 	{
 		if (door is not { } d)
 			return;
-		var (w, h) = (SpellPlate.PlateSize.X, SpellPlate.PlateSize.Y);
+		var (w, h) = (PlateSize.X, Height);
 		var rim = d.Boss ? Red : Rim2;
 		if (Shadow)
 			Arch(0, 3, w, h, new Color(0, 0, 0, 0.45f));
@@ -92,9 +81,7 @@ public sealed partial class DoorPlate : Control, IHeld
 			var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 10).X;
 			var x = (w - tw - 9) / 2;
 			Glyphs.Draw(this, "heart", x, h - 17, Red);
-			var at = new Vector2(MathF.Round(x + 9), h - 9);
-			DrawString(Ui.Pixel, at + new Vector2(1, 1), label, HorizontalAlignment.Left, -1, 10, new Color(0, 0, 0, 0.8f));
-			DrawString(Ui.Pixel, at, label, HorizontalAlignment.Left, -1, 10, Red);
+			Write(label, x + 9, h - 17, Red);
 		}
 	}
 
@@ -110,6 +97,4 @@ public sealed partial class DoorPlate : Control, IHeld
 		}
 		R(x, y + r, w, h - r, c);
 	}
-
-	void R(float x, float y, float w, float h, Color c) => DrawRect(new Rect2(x, y, w, h), c);
 }

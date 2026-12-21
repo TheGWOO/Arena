@@ -11,7 +11,7 @@ namespace Arena.Game.Fx;
 /// </summary>
 public partial class PlatePreview : Node2D
 {
-	float height = SpellPlate.PlateSize.Y;
+	float height = Plate.PlateSize.Y;
 
 	public override async void _Ready()
 	{
@@ -104,11 +104,10 @@ public partial class PlatePreview : Node2D
 		}
 	}
 
-	T Place<T>(T plate, int i) where T : Control
+	T Place<T>(T plate, int i) where T : Plate
 	{
 		plate.Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132);
-		if (plate is RelicPlate r)
-			r.Height = height;
+		plate.Height = height;
 		AddChild(plate);
 		return plate;
 	}
