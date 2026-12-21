@@ -270,101 +270,6 @@ def build_icons(folder, size=16):
         write_png(folder / f"{kind}.png", size, size, pixels)
 
 
-# ---- Relic emblems: one per relic (game/art/relics/<id>.png), same square and sampling as the spell emblems ----
-
-def ring(cx, cy, r, width, a0=0.0, a1=2 * math.pi, steps=24):
-    return arc_line([(cx + math.cos(a0 + (a1 - a0) * i / steps) * r, cy + math.sin(a0 + (a1 - a0) * i / steps) * r)
-                     for i in range(steps + 1)], width)
-
-
-def cut(shape):
-    return ("cut", shape)
-
-
-def dagger(angle, scale=1.0):
-    """A short blade with a guard, along a direction (radians, 0 = up), centred."""
-    c, s = math.cos(angle), math.sin(angle)
-
-    def r(x, y):
-        x, y = x * scale, y * scale
-        return (x * c - y * s, x * s + y * c)
-    return [poly(r(0, -0.9), r(0.15, -0.6), r(0.15, 0.25), r(-0.15, 0.25), r(-0.15, -0.6)),
-            poly(r(-0.42, 0.25), r(0.42, 0.25), r(0.42, 0.4), r(-0.42, 0.4)),
-            poly(r(-0.09, 0.4), r(0.09, 0.4), r(0.09, 0.8), r(-0.09, 0.8))]
-
-
-RELIC_EMBLEMS = {
-    # Choc
-    "elan": [poly((-0.95, -0.2), (0.1, -0.2), (0.1, -0.55), (0.7, 0), (0.1, 0.55), (0.1, 0.2), (-0.95, 0.2)),
-             poly((0.45, -0.55), (0.65, -0.55), (1.0, 0), (0.65, 0.55), (0.45, 0.55), (0.8, 0))],
-    "mur_porteur": [box(0.45, -0.95, 0.4, 1.9), poly((-0.9, -0.15), (-0.1, -0.15), (-0.1, -0.45), (0.35, 0), (-0.1, 0.45), (-0.1, 0.15), (-0.9, 0.15)),
-                    cut(poly((0.45, -0.25), (0.7, -0.05), (0.5, 0.1), (0.75, 0.35), (0.45, 0.2)))],
-    "quilles": [("circle", (0, -0.62), 0.27), poly((-0.12, -0.38), (0.12, -0.38), (0.22, -0.2), (0.5, 0.4), (0.38, 0.95), (-0.38, 0.95), (-0.5, 0.4), (-0.22, -0.2)),
-                cut(box(-0.6, -0.1, 1.2, 0.12))],
-    "bousculade": [ring(0, 0.05, 0.62, 0.22, -math.pi * 0.95, math.pi * 0.45), poly((-0.95, -0.25), (-0.35, -0.25), (-0.65, 0.25))],
-    # Ombre
-    "dague": dagger(math.pi / 4),
-    "voile": [("circle", (0, 0), 0.8), cut(("circle", (0.38, -0.2), 0.68))],
-    "execution": [("circle", (0, -0.15), 0.72), box(-0.42, 0.35, 0.84, 0.5),
-                  cut(("circle", (-0.28, -0.12), 0.18)), cut(("circle", (0.28, -0.12), 0.18)), cut(poly((0, 0.12), (0.12, 0.32), (-0.12, 0.32))),
-                  cut(box(-0.18, 0.6, 0.12, 0.3)), cut(box(0.06, 0.6, 0.12, 0.3))],
-    "assassin": dagger(math.pi / 4, 1.12) + dagger(-math.pi / 4, 1.12),
-    # Rafale
-    "curee": [poly((-0.8, -0.7), (-0.25, -0.7), (-0.5, 0.75)), poly((0.25, -0.7), (0.8, -0.7), (0.5, 0.75)), box(-0.9, -0.95, 1.8, 0.28)],
-    "frenesie": [poly((0, -0.95), (0.35, -0.35), (0.55, -0.55), (0.7, 0.2), (0.45, 0.75), (0, 0.92), (-0.45, 0.75), (-0.7, 0.2), (-0.45, -0.3), (-0.2, -0.1)),
-                 cut(poly((0, 0.05), (0.25, 0.45), (0, 0.75), (-0.25, 0.45)))],
-    "crescendo": [box(-0.9, 0.35, 0.42, 0.55), box(-0.22, -0.15, 0.42, 1.05), box(0.46, -0.75, 0.42, 1.65)],
-    "lame_lourde": [poly((-0.15, -0.95), (0.15, -0.95), (0.15, 0.95), (-0.15, 0.95)),
-                    poly((0.15, -0.8), (0.75, -0.95), (0.95, -0.3), (0.75, 0.25), (0.15, 0.1))],
-    # Artificier
-    "meche_courte": [("circle", (-0.2, 0.3), 0.6), arc_line([(0.15, -0.15), (0.4, -0.45)], 0.18),
-                     poly((0.62, -0.98), (0.72, -0.72), (0.98, -0.62), (0.72, -0.52), (0.62, -0.26), (0.52, -0.52), (0.26, -0.62), (0.52, -0.72))],
-    "poudre_noire": [poly((-0.55, -0.85), (0.55, -0.85), (0.72, -0.4), (0.72, 0.4), (0.55, 0.85), (-0.55, 0.85), (-0.72, 0.4), (-0.72, -0.4)),
-                     cut(box(-0.8, -0.5, 1.6, 0.12)), cut(box(-0.8, 0.38, 1.6, 0.12))],
-    "detonateur": [box(-0.75, 0.1, 1.5, 0.85), box(-0.1, -0.6, 0.2, 0.7), box(-0.55, -0.85, 1.1, 0.25), cut(box(-0.5, 0.35, 1.0, 0.15))],
-    # Géomancien
-    "runes": [poly((0, -0.95), (0.85, 0), (0, 0.95), (-0.85, 0)), cut(poly((0, -0.6), (0.5, 0), (0, 0.6), (-0.5, 0))),
-              box(-0.1, -0.55, 0.2, 1.1), box(-0.45, -0.1, 0.9, 0.2)],
-    "sol_vivant": [box(-0.09, -0.3, 0.18, 1.2), box(-0.8, 0.78, 1.6, 0.17),
-                   poly((0.05, -0.2), (0.3, -0.75), (0.9, -0.85), (0.65, -0.3)), poly((-0.05, 0.15), (-0.3, -0.35), (-0.85, -0.4), (-0.6, 0.15))],
-    "eboulis": [poly((-0.95, 0.9), (-0.8, 0.25), (-0.35, 0.1), (-0.05, 0.5), (0, 0.9)),
-                poly((0.05, 0.9), (0.15, 0.3), (0.55, 0.15), (0.95, 0.45), (0.95, 0.9)),
-                poly((-0.45, -0.05), (-0.3, -0.65), (0.15, -0.8), (0.45, -0.35), (0.25, 0.05))],
-    # Tireur
-    "tir_tendu": [ring(-0.25, 0, 0.85, 0.2, -math.pi * 0.42, math.pi * 0.42), box(-0.2, -0.82, 0.08, 1.64),
-                  box(-0.95, -0.07, 1.5, 0.14), poly((0.5, -0.3), (0.98, 0), (0.5, 0.3))],
-    "longue_vue": [poly((-0.95, 0.55), (-0.6, 0.95), (0.2, 0.15), (-0.2, -0.25)), poly((-0.15, -0.3), (0.25, 0.1), (0.95, -0.6), (0.55, -1.0))],
-    "oeil_de_faucon": [poly((-0.98, 0), (-0.5, -0.5), (0, -0.62), (0.5, -0.5), (0.98, 0), (0.5, 0.5), (0, 0.62), (-0.5, 0.5)),
-                       cut(("circle", (0, 0), 0.42)), ("circle", (0, 0), 0.24)],
-    # Sang
-    "sang_chaud": [poly((0, 0.9), (-0.85, 0.0), (-0.85, -0.45), (-0.45, -0.8), (0, -0.45), (0.45, -0.8), (0.85, -0.45), (0.85, 0.0))],
-    "vampire": [poly((-0.98, -0.5), (-0.2, -0.1), (0, -0.4), (0.2, -0.1), (0.98, -0.5), (0.75, 0.3), (0.4, 0.15), (0, 0.7), (-0.4, 0.15), (-0.75, 0.3))],
-    "fievre": [box(-0.14, -0.95, 0.28, 1.2), ("circle", (0, 0.55), 0.38), cut(box(-0.05, -0.8, 0.1, 0.5)),
-               box(0.25, -0.7, 0.35, 0.12), box(0.25, -0.4, 0.25, 0.12), box(0.25, -0.1, 0.35, 0.12)],
-    "pas_leger": [poly((0.9, -0.95), (0.95, -0.4), (0.6, 0.15), (0.0, 0.55), (-0.85, 0.95), (-0.95, 0.85), (-0.45, 0.3), (0.2, -0.3)),
-                  cut(arc_line([(-0.7, 0.75), (0.65, -0.7)], 0.08))],
-}
-
-
-def build_relics(folder, size=16):
-    folder.mkdir(parents=True, exist_ok=True)
-    for kind, shapes in RELIC_EMBLEMS.items():
-        pixels = []
-        for py in range(size):
-            row = []
-            for px in range(size):
-                x = (px + 0.5) / size * 2 - 1
-                y = (py + 0.5) / size * 2 - 1
-                on = False
-                for sh in shapes:  # in order: a cut clears what came before it, later shapes draw over it
-                    if sh[0] == "cut":
-                        on = on and not hit(sh[1], x, y)
-                    elif hit(sh, x, y):
-                        on = True
-                row.append((255, 255, 255, 255) if on else (0, 0, 0, 0))
-            pixels.append(row)
-        write_png(folder / f"{kind}.png", size, size, pixels)
-
 # The theme's small pieces (game/ui/theme.tres): a slider's grabber, a check box's two states. 1 = rim, 2 = fill,
 # 3 = lit top. Drawn at the canvas's scale, the theme's.
 UI = {
@@ -405,6 +310,5 @@ if __name__ == "__main__":
     build_font(ROOT / "fonts" / "arena-pixel.ttf")
     build_sprites(ROOT / "sprites")
     build_icons(ROOT / "icons")
-    build_relics(ROOT / "relics")
     build_ui(ROOT / "ui")
     print(f"art written to {ROOT}")
