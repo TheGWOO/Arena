@@ -1,0 +1,124 @@
+# The climb
+
+> Status: **draft, team decision (2026-12-21)**: every number is a start for the bots to tune.
+
+## Purpose
+
+The run's arc: stages that raise the bar a visible notch, a final boss whose defeat wins the run, then an endless
+climb (Balatro's). It serves the foundations' *clear notches*, *titans* and *numbers that explode*
+([foundations §0](foundations.md#0-the-foundations-intentions)), within *a run of tens of minutes*.
+
+## Player experience
+
+- Three **stages** (étages) of three fights. Each ends on a boss; the third boss is the **final boss**.
+- From the first door, the HUD shows the climb: 3 × 3 pips, the current one lit, and the final boss at the end with
+  its HP. The titan is promised from the first second.
+- Crossing a stage is the jump you feel: the same brute comes back with three times the HP and a mark of its stage.
+- Beating the final boss **wins the run**. Then: **continue** into the endless climb, or stop. Either way the run is won.
+- The endless climb has no end but death: stages keep coming, the numbers run to the absurd (12.4k, 3.1M…).
+
+## Rules
+
+### The arc
+
+| Step | Doors | Notch (tableau `hp_percent`) | Reward |
+|------|-------|------------------------------|--------|
+| 1 | one opener | 100 | spell, relic or upgrade |
+| 2 | two doors: a normal one, a **hard** one | 150 / 200 | normal: spell, relic or upgrade; hard: **rare** |
+| 3 | the stage's boss (one sentence) | the boss's own | **heart**, then **rare** |
+
+A shop after every fight, the boss included. 9 fights, 3 bosses.
+
+### Between stages
+
+The stage scales every enemy of the fight (not objects): `hp × stage_hp / 100`, `damage × stage_damage / 100`, both
+on top of the tableau's notch.
+
+| | Stage 1 | Stage 2 | Stage 3 (final) | Endless, each stage after |
+|---|---|---|---|---|
+| Enemy HP | ×1 | ×3 | ×9 | ×4 |
+| Enemy damage | ×1 | ×1.5 | ×2.25 | ×1.5 |
+| A tableau's total HP: opener / door / hard / boss | ~70 / 110 / 150 / 250 | ~210 / 330 / 450 / 750 | ~630 / 1,000 / 1,350 / 2,250 | ×4 |
+| Hero's max HP (start 60, +30 per heart) | 60 | 90 | 120 | +30 per boss |
+
+Foundations' ×5 per stage is cut to ×3: with three fights a stage, the build grows less between two notches than in
+P1's seven. Damage grows slower than HP (×1.5 against ×3): *kill before you are worn down*.
+
+### Rewards
+
+- **Heart** (after each boss): +30 max HP and a full heal.
+- **Rare**: 1 of 3 rare relics, free (the hard door, the boss). A new reward kind beside spell, relic, upgrade.
+- **Gold**: as P1 (+5 a fight, +3 without damage); a boss pays double.
+
+### Winning and the endless climb
+
+- The final boss beaten: the run is **won** (`RunStatus.Won`), its heart and rare given, then the choice.
+- **Continue**: stage 4, 5… replay the three stages' tableaux in turn (stage *k* uses stage ((*k* − 1) mod 3) + 1's),
+  scaled by the endless factors on top of stage 3's. Shops, loot and hearts go on.
+- Death in the endless climb ends a won run: the end card shows *won*, the stage reached and the record.
+
+## Data
+
+`run.json` (mine), proposed shape:
+
+```json
+{
+  "stages": [
+    { "hp_percent": 100, "damage_percent": 100, "steps": [["s1a"], ["s1b", "s1c"], ["boss1"]] },
+    { "hp_percent": 300, "damage_percent": 150, "steps": [["s2a"], ["s2b", "s2c"], ["boss2"]] },
+    { "hp_percent": 900, "damage_percent": 225, "steps": [["s3a"], ["s3b", "s3c"], ["boss3"]] }
+  ],
+  "endless": { "hp_percent": 400, "damage_percent": 150 },
+  "heart": 30
+}
+```
+
+`tableaux.json` (plateau): the notch stays `hp_percent`; the hard door is the one whose `reward` is `rare`; a boss
+gets `"reward": "rare"` too.
+
+## Interactions
+
+- **Plateau** writes the scaling into `Fight.Start` (a `Scale(HpPercent, DamagePercent, Stage)` passed by `Run`), the
+  tableaux of each stage, the bosses. `Stage` is the titan mark to draw.
+- **Vitrine** draws: the climb's pips and the final boss in the HUD, the stage mark on enemies, the win card with
+  *continue*, the rare reward on a door, abbreviated numbers past 10,000.
+- **Build**: the rare relics; their count must cover 3 bosses + hard doors (≥ 6 rare picks a run).
+- **Garde**: a sound for crossing a stage, for the heart, for the win.
+- Game side (mine): `--stage N` starts at a stage, for everyone's playtests.
+
+## Edge cases
+
+- A pact's harder next fight stacks on the stage scale.
+- Rare pool empty: the rare reward falls back to normal relics, then to none (shop opens).
+- Fury (past par) multiplies the scaled damage.
+
+## Tuning
+
+Targets, measured by the bots (`ClimbSim`):
+
+1. **Length:** ≤ 36 bot turns a run (P1 today: 29 for 7 fights); fights 3–5 turns, bosses 5–6.
+2. **Ceilings** (foundations' ladder, power ×1 / ×3 / ×9): the starting kit clears stage 1 and dies in stage 2; a
+   coherent build (`RunBot`, one archetype) wins 60–85 % of runs; the endless climb kills most builds by stage 5–6.
+3. **Every archetype** wins at least half its runs.
+
+### Today (P1, 2026-12-21, `ClimbSim`, 7 archetypes × 5 seeds)
+
+29 of 35 runs won (rafale 3/5, choc and ombre 5/5). Turns a run: 29 median, 42 max.
+
+| Step | Turns p50 / p90 | HP lost mean / max | Deaths | Best cast p50 / max |
+|------|-----------------|--------------------|--------|---------------------|
+| 1 | 3 / 3 | 0 / 0 | 0 | 38 |
+| 3 | 3 / 7 | 2 / 14 | 0 | 116 / 200 |
+| 5 | 4 / 5 | 5 / 14 | 0 | 236 / 708 |
+| 7 (boss) | 7 / 10 | 12 / 46 | 4 | 286 / 651 |
+
+## Verification
+
+- `RunTests`: stage scaling, the heart, the rare reward, the win at the final boss, the endless stage's tableaux and
+  scale, `--stage`.
+- `ClimbSim` (`ARENA_SIM=1`): the table above, per stage.
+
+## Open questions
+
+- Per-fight challenges (`ideas.md`) as a third way to earn: after the arc plays.
+- 2×2 bodies from stage 2: the plateau's call.
