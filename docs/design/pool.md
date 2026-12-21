@@ -53,7 +53,7 @@ Fields as in `spells.json`. New words in **bold**.
 | **Éclat** | geomancien, artificier | 2 · 2/turn | 1–4, no sight | the aimed rock bursts: an explosion there (figure, Base, hurts you next to it); the rock is gone | **effect burst**, **aim rock** | a cracked rock with shards |
 | **Morsure** | sang, rafale | 2 · 1 | melee | Base 7, heals you 4 PV per enemy hit | **effect drain** | fangs |
 | **Rage** | sang | 0 · 1 | self | pay 8 PV, +2 turn's Mult | **effect rage**, **field mult** | a clenched fist with a drop |
-| **Moulinet** | rafale | 2 · unlimited | self, circle | Base 4 | — | a blade in a circle |
+| **Moulinet** | rafale | 2 · unlimited | self, circle | Base 7 | — | a blade in a circle |
 
 ## 4. Relics (+16)
 
@@ -170,6 +170,11 @@ the median (stage 6), the fifth at best (stage 8); without, in the first, as bef
 
 A doubling ×Mult was tried first: alone it reached stage 10, so a ×Mult grows by adding. The arc gets easier with
 growth (27 → 35 won): the climb hardens the stages once, on this pool.
+
+**Rafale** (team decision, 2026-12-21): the weakest in the endless climb, its many cheap hits had too little Base.
+Estoc 4 → 6, Moulinet 4 → 7, Tourbillon 9 → 12: rafale's runs now die at stage 5–6 instead of 4 (`ClimbSim`, 5 seeds).
+Relics for it (+2 Mult and ×2 on area hits, +2 Mult on ranged hits for Tireur) were tried and dropped: they did not
+help, and diluted the offers.
 
 ## 9. Next
 
