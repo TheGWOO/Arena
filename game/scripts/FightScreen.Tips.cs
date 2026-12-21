@@ -134,6 +134,15 @@ public sealed partial class FightScreen
 		return $"{string.Join(", ", costs)} › {string.Join(", ", gains)}";
 	}
 
+	/// <summary>Whether what the tooltip is about is a rare relic: its token is gold.</summary>
+	internal bool HoverRare() => HoverUi switch
+	{
+		{ } r when r.StartsWith("relic") && int.Parse(r[5..]) is var i && i < run.Relics.Count => run.Relics[i].Rare,
+		{ } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { Relic: { } relic } => relic.Rare,
+		{ } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count => run.Doors[door].Reward == Reward.Rare,
+		_ => false,
+	};
+
 	/// <summary>
 	/// The kind of what the tooltip is about, for its header's token (graphic-grammar.md, "The tooltip's anatomy"): a
 	/// spell, a relic, an upgrade, a pack's content, a pact, a door's reward; null for the rest.

@@ -41,7 +41,7 @@ sealed partial class Overlay
 			var (title, colour) = Ui.Plain(info[0]);
 			tipTitle.Text = title;
 			tipTitle.Modulate = colour ?? Colors.White;
-			Mark(s.HoverKind());
+			Mark(s.HoverKind(), s.HoverRare());
 			var spell = s.HoverSpell;
 			plate.Visible = spell is not null;
 			if (spell is { } sp)
@@ -76,8 +76,10 @@ sealed partial class Overlay
 
 	PlateKind? markKind;
 
-	/// <summary>The kind's token before the title, 9 px high; none for what has no kind (a unit, a cell, the HUD's numbers).</summary>
-	void Mark(PlateKind? kind)
+	bool markRare;
+
+	/// <summary>The kind's token before the title, art's 11×14; none for what has no kind (a unit, a cell, the HUD's numbers).</summary>
+	void Mark(PlateKind? kind, bool rare)
 	{
 		if (kindMark is null)
 		{
@@ -87,16 +89,17 @@ sealed partial class Overlay
 			column.AddChild(row);
 			column.MoveChild(row, tipTitle.GetIndex());
 			tipTitle.Reparent(row, false);
-			kindMark = new Control { CustomMinimumSize = new Vector2(8, 9), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+			kindMark = new Control { CustomMinimumSize = new Vector2(11, 14), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
 			kindMark.Draw += () =>
 			{
 				if (markKind is { } k)
-					Arena.Game.Fx.Plate.KindToken(kindMark, k, new Rect2(Vector2.Zero, kindMark.Size), shadow: 0);
+					Arena.Game.Fx.Plate.KindToken(kindMark, k, new Rect2(Vector2.Zero, kindMark.Size), markRare, shadow: 0);
 			};
 			row.AddChild(kindMark);
 			row.MoveChild(kindMark, 0);
 		}
 		markKind = kind;
+		markRare = rare;
 		kindMark.Visible = kind is not null;
 		kindMark.QueueRedraw();
 	}
