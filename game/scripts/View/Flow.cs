@@ -80,7 +80,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 			var t = Start(card);
 			var n = i;
 			t.TweenCallback(Callable.From(() => audio.Cue("deal", n))).SetDelay(Kit.DealDelay(i));
-			Kit.Deal(t, card, i, cards.Count, rest);
+			Kit.Deal(t, card, i, rest);
 			// Landed: a rare plate's light sweeps it (the cards' Reveal).
 			if (card is OfferCard offer)
 				t.TweenCallback(Callable.From(offer.Reveal)).SetDelay(Kit.DealDelay(i) + Kit.DealMs / 1000.0);
