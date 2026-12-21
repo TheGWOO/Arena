@@ -68,6 +68,15 @@ a breath keeps the figurine standing on its base.
 ![Spells](style/emblems-spells.png)
 ![Relics](style/emblems-relics.png)
 
+## Kinds
+
+*Team decision (2026-12-21).* Each kind of offer is a token, a small figure of its plate's silhouette
+(`tools/art/kinds.py`, `game/art/kinds/<kind>.png`, 11×14, ×1 or ×2, never tinted): where the plate is not, a door's
+reward, a pack's sealed cards, a choice screen's header. Spell a card; upgrade a card pointing up, gold chevrons; relic a
+round head over the plate, gold when rare; pact a banner on its rod, its foot in a V.
+
+![Spell, upgrade, relic, rare relic, pact](style/kinds.png)
+
 ## Keyword pictograms
 
 One-colour glyphs in `game/scripts/Fx/Glyphs.cs`, 7 pixels high like the font's capitals, tinted by their family.
