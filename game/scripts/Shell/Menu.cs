@@ -22,6 +22,7 @@ public partial class Menu : Control
 	/// <summary>From the first frame to the slabs standing.</summary>
 	public static int IntroMs => (int)(Wordmark.IntroMs(Wordmark.CodeName.Length) * 0.55) + Kit.DealLeadMs + 2 * Kit.DealStaggerMs + Kit.DealMs;
 
+	Control area = null!;
 	Wordmark mark = null!;
 	Button play = null!;
 	readonly List<Tween> intro = [];
@@ -30,7 +31,7 @@ public partial class Menu : Control
 	{
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		MouseFilter = MouseFilterEnum.Ignore;
-		var area = Look.SafeArea();
+		area = Look.SafeArea();
 		AddChild(area);
 		area.AddChild(new Lamp { Position = new Vector2(Display.Base.X / 2 - 7, 0) });
 		mark = new Wordmark();
@@ -97,6 +98,14 @@ public partial class Menu : Control
 		GetViewport().SetInputAsHandled();
 	}
 
-	/// <summary>Gives the keys back to the menu (after the settings closed).</summary>
-	public void Focus() => Look.Focus(play);
+	/// <summary>
+	/// Under the settings, the menu steps aside (its slabs would show below the panel); the antechamber's smoke and
+	/// lamp stay.
+	/// </summary>
+	public void Cover(bool covered)
+	{
+		area.Visible = !covered;
+		if (!covered)
+			Look.Focus(play);
+	}
 }

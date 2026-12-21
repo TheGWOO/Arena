@@ -257,11 +257,12 @@ public partial class Main : Node
 		if (settings is not null)
 			return;
 		settings = new SettingsPanel();
+		menu?.Cover(true);
 		settings.Closed += () =>
 		{
 			settings = null;
 			pause?.Focus();
-			menu?.Focus();
+			menu?.Cover(false);
 		};
 		layer.AddChild(settings);
 		layer.MoveChild(veil, -1);
