@@ -170,23 +170,17 @@ static class Ui
 	static readonly System.Globalization.NumberFormatInfo Grouped = new() { NumberGroupSeparator = " ", NumberGroupSizes = [3] };
 
 	/// <summary>
-	/// The grammar's small glyphs, one pixel each (docs/design/graphic-grammar.md): heart HP, gold gem AP, blue boot MP,
-	/// hourglass turn, skull boss and enemies' HP, shield safe, coin gold.
+	/// The grammar's small glyphs, one pixel each (docs/design/graphic-grammar.md): heart HP, hourglass turn, skull boss
+	/// and enemies' HP, shield safe, coin gold, undo.
 	/// </summary>
 	static readonly Dictionary<string, string[]> Glyphs = new()
 	{
 		["heart"] = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"],
-		["ap"] = ["0001000", "0011100", "0111110", "1111111", "0111110", "0011100", "0001000"],
-		["mp"] = ["01110", "01110", "01110", "01111", "11111"],
 		["turn"] = ["1111111", "0100010", "0011100", "0001000", "0010100", "0100010", "1111111"],
 		["shield"] = ["1111111", "1111111", "1111111", "0111110", "0111110", "0011100", "0001000"],
 		["skull"] = ["0111110", "1111111", "1001001", "1111111", "0110110", "0101010"],
 		["coin"] = ["0011100", "0111110", "1110111", "1110111", "1110111", "0111110", "0011100"],
 		["undo"] = ["0010000", "0110000", "1111110", "0110001", "0010001", "0000001", "0011110"],
-		["die"] = ["1111111", "1000001", "1010101", "1000001", "1010101", "1000001", "1111111"],
-		["door"] = ["0011100", "0100010", "1000001", "1000001", "1000101", "1000001", "1000001"],
-		["skip"] = ["1001000", "1101100", "1110110", "1111111", "1110110", "1101100", "1001000"],
-		["cross"] = ["1000001", "0100010", "0010100", "0001000", "0010100", "0100010", "1000001"],
 	};
 
 	/// <summary>Draws one of the grammar's glyphs with its top-left at (x, y), each bit <paramref name="scale"/> pixels.</summary>
