@@ -514,8 +514,14 @@ static class Scenes
 			s.Play(7.2, "crack", 0);
 			s.Play(8, "crack", 1);
 			s.Play(9.2, "charge", 4, who: "taureau");
-			s.Play(11, "stage", 2);
-			s.Play(13.5, "heart");
+			s.Play(10, "mark", 0);
+			s.Play(10.4, "mark", 1);
+			s.Play(10.8, "slowed");
+			s.Play(11.2, "toll_set");
+			s.Play(12, "stage", 2);
+			s.Play(12.8, "toll");
+			s.Play(13.1, "carry", 3);
+			s.Play(14.2, "heart");
 			s.Play(15.5, "run_won");
 			s.Set(18.5, c => c.Won = true);
 			s.Play(21, "endless");
