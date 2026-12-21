@@ -169,7 +169,7 @@
       ]
     },
     {
-      "id": "s1h", "hp_percent": 115, "reward": "upgrade",
+      "id": "s1h", "hp_percent": 115, "reward": "rare",
       "layout": [
         "...A...",
         ".X...X.",
@@ -181,7 +181,7 @@
       ]
     },
     {
-      "id": "boss1", "hp_percent": 85, "boss": true, "par": 6,
+      "id": "boss1", "hp_percent": 58, "boss": true, "par": 6,
       "layout": [
         "L......",
         ".......",
