@@ -139,3 +139,12 @@ their own and describe the small connection needed at integration.
 The owner delegates the full visual overhaul through an isolated playable and its review, including
 iteration on UX, UI, art, feedback and coherence. Follow [Ambre](docs/design/ambre.md) on this branch.
 Keep the core and the integrated run intact. Do not publish, replace another build or change main.
+
+## Unattended checks and captures (owner, 2026-12-21)
+
+Never start a graphical Godot or Arena process on the input desktop during automation, including
+hidden or off-screen windows. Use strict `--headless` for tests, imports and exports, hidden console,
+isolated profiles and no audio playback. For Windows GPU stills use only `tools/capture.ps1` on its
+verified non-input desktop. Batch shots with `-Play` and `shot:@/name.png`. If verification fails,
+stop rendering. Never switch desktops or fall back to the foreground. See [desktop](docs/design/desktop.md).
+Manual launches by the player through `tools/play.ps1` remain unchanged.

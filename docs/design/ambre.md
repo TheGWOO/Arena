@@ -24,7 +24,7 @@ Keep the rules, short turns, immediate input, escalating chain, rarity and shop 
 
 **Team decision (2026-12-21).** Give this build its own Godot user directory, `Arena-Ambre`, so its
 settings and unlocks start fresh and the previous prototype remains playable independently. Keep the
-display at 640×360 logical units with an off-screen position for scripted shots. Exercise nine points
+display at 640×360 logical units with rendered checks on an [isolated desktop](desktop.md). Exercise nine points
 per tile, including the corners, in the headless smoke check.
 
 In combat keep the six spells on the left. Between fights lay them out along the bottom to compare
@@ -56,3 +56,17 @@ jade study. Separate the wall from the face with a polished chamfer. Set the fee
 higher so the HP tag clears the next row. On cracked tiles move danger slashes to the left
 of the break. Lift blast and placement outlines clear of the danger strip. The contact shadow,
 wall, edge and prism belong to the floor. Keep all 49 areas transparent to pointer events.
+
+## Clarté
+
+**Team decision (2026-12-21), after the owner's second review.** Make threats attributable without
+hover. A single simulation per legal cell supplies both the existing net HP loss and the actual
+attacker IDs from EndTurn. Record a separate environmental source for non-strike damage. Map IDs
+to the displayed initiative orders, reserving 0 for that environment. Keep the whole grid cached
+by fight and version. Keep cast landing forecasts independent. Do not change any combat rule.
+
+Repeat a stable number and ink on the board, unit and initiative row. Use peach, rose, lilac and
+periwinkle for the first four, with neutral danger for the environment. Keep the number visible
+even when colour alone would be ambiguous. De-emphasise decoration around portraits and spells.
+Leave space around silhouettes, separate cost, uses and hotkey, keep the full hand and all threats
+available at rest. Check both heroes, overlapping ranges and the crumbling boss.

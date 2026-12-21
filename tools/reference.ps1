@@ -153,22 +153,34 @@ if ($Noise.Count -gt 0) {
 
 function Want([string] $Name) { ($Only.Count -eq 0 -or $Only -contains $Name) -and $Skip -notcontains $Name }
 
-# Runs the game with these options; returns its log. With -Until, stops the game a moment after its log shows that.
-function Invoke-Game([string[]] $Options, [int] $Seconds = 90, [string] $Until) {
-	# Keep the scripted fights independent of the hero picked in the player's most recent run.
-	if ($Options -notcontains '--hero') { $Options += @('--hero', 'bretteur') }
-	$log = Join-Path $env:TEMP "arena-ref-$PID.log"
-	$p = Start-Process $godot -ArgumentList (@('--path', "`"$GameDir`"", '--fixed-fps', '60', '--') + ($Options | ForEach-Object { "`"$_`"" })) `
-		-RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -NoNewWindow
-	$deadline = (Get-Date).AddSeconds($Seconds)
-	while (-not $p.WaitForExit(500)) {
-		if ($Until -and (Get-Content $log -Raw -ErrorAction SilentlyContinue) -match $Until) { Start-Sleep 1; $p.Kill($true); break }
-		if ((Get-Date) -gt $deadline) { $p.Kill($true); Write-Warning "timed out: $($Options -join ' ')"; break }
+# Only capture.ps1 may request a window. Separate engine size and scripted steps from the game options.
+function Invoke-ReferenceShot([string] $Name, [string[]] $Options, [string] $Folder) {
+	$scenario = @('--hero', 'bretteur')
+	$size = '1280x720'
+	$play = ''
+	for ($i = 0; $i -lt $Options.Count; $i++) {
+		switch ($Options[$i]) {
+			'--window' { $size = $Options[++$i] }
+			'--play' { $play = $Options[++$i] }
+			default { $scenario += $Options[$i] }
+		}
 	}
-	$p.WaitForExit()
-	$text = (Get-Content $log -Raw) + (Get-Content "$log.err" -Raw)
-	Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
-	return $text
+	& "$PSScriptRoot/capture.ps1" -Folder $Folder -Name $Name -Options $scenario -Size $size -Play $play | Out-Null
+	return Get-Content -LiteralPath (Join-Path $Folder "$Name.log") -Raw
+}
+
+function Invoke-ReferenceRun([string[]] $Options) {
+	$old = $env:APPDATA, $env:LOCALAPPDATA
+	try {
+		$env:APPDATA = $env:LOCALAPPDATA = (New-Item -ItemType Directory -Force "$Out/profile").FullName
+		$steps = $Options.Clone()
+		$steps[-1] += ';quit'
+		$text = & $godot --headless --audio-driver Dummy --path $GameDir --fixed-fps 60 --quit-after 18000 '--' --hero bretteur @steps 2>&1 | Out-String
+		if ($LASTEXITCODE) { throw "Headless run failed ($LASTEXITCODE)." }
+		return $text
+	} finally {
+		$env:APPDATA, $env:LOCALAPPDATA = $old
+	}
 }
 
 function Get-Errors([string] $Log) { @($Log -split "`n" | Where-Object { $_ -match 'ERROR|Exception|--play: unknown|no pack to open' }) }
@@ -176,22 +188,20 @@ function Get-Errors([string] $Log) { @($Log -split "`n" | Where-Object { $_ -mat
 foreach ($name in $Shots.Keys) {
 	if (-not (Want $name)) { continue }
 	$png = Join-Path $Out "$name.png"
-	$log = Invoke-Game ($Shots[$name] + @('--shot', $png))
-	$log | Set-Content (Join-Path $Out "$name.log")
+	$log = Invoke-ReferenceShot $name $Shots[$name] $Out
 	$errors = Get-Errors $log
 	for ($k = 2; $k -le $Repeat -and (Test-Path $png); $k++) {
-		$again = Join-Path $env:TEMP "arena-ref-$PID-again.png"
-		Invoke-Game ($Shots[$name] + @('--shot', $again)) | Out-Null
+		$again = Join-Path $Out "repeat/$name.png"
+		Invoke-ReferenceShot $name $Shots[$name] "$Out/repeat" | Out-Null
 		New-Item -ItemType Directory -Force (Join-Path $Out 'noise') | Out-Null
 		[PixelDiff]::AddNoise($png, $again, (Join-Path $Out "noise/$name.png"), 3)
-		Remove-Item $again
 	}
 	Write-Host ("shot  {0,-9} {1}" -f $name, ($(if (Test-Path $png) { 'ok' } else { 'MISSING' }) + $(if ($errors) { " - $($errors.Count) error line(s)" })))
 }
 
 foreach ($name in $Runs.Keys) {
 	if (-not (Want $name)) { continue }
-	$log = Invoke-Game $Runs[$name] 300 '(?m)^run over'
+	$log = Invoke-ReferenceRun $Runs[$name]
 	$log | Set-Content (Join-Path $Out "$name.log")
 	$errors = Get-Errors $log
 	$over = ($log -split "`n" | Where-Object { $_ -match '^run over' } | Select-Object -First 1)

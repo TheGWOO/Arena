@@ -84,7 +84,6 @@ public partial class Display : Node
 		var area = DisplayServer.ScreenGetUsableRect(screen);
 		size = new Vector2I(Math.Min(size.X, area.Size.X), Math.Min(size.Y, area.Size.Y));
 		DisplayServer.WindowSetSize(size);
-		DisplayServer.WindowSetPosition(OS.GetCmdlineUserArgs().Contains("--shot")
-			? new Vector2I(25000, 25000) : area.Position + (area.Size - size) / 2);
+		DisplayServer.WindowSetPosition(area.Position + (area.Size - size) / 2);
 	}
 }
