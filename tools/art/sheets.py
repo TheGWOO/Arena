@@ -4,7 +4,7 @@
                                              figurines.png (each with its three frames) and final.png
                                              (everything at once, in colour and in grey)
 
-Sheets are drawn on the canvas's colours at the scale of a 1080p window (one art pixel = 6 screen pixels), so they
+Sheets are drawn on the canvas's colours at the scale of a 1080p window (one figure pixel = 3 screen pixels), so they
 read as in the game. Not part of the game: a tool to judge a batch.
 """
 
@@ -20,7 +20,7 @@ BOX = px.hex_rgba("1d1922")
 RIM = px.hex_rgba("5a4e64")
 TEXT = px.hex_rgba("f4ecdf")
 DIM = px.hex_rgba("a197a8")
-FLOOR = px.hex_rgba("38333f")
+FLOOR = px.hex_rgba("123932")
 
 
 def text(img, s, x, y, colour=DIM, k=1):
@@ -97,11 +97,11 @@ def palette_sheet(k=24):
     return img
 
 
-def anim_sheet(k=6, per_row=6):
+def anim_sheet(k=3, per_row=4):
     """Each figurine's three frames (rest, breath, act) on the floor, in rows."""
     import figurines
 
-    strips = [(n, figurines.strip(n)) for n in figurines.FIGURINES]
+    strips = list(figurines.strips())
     rows = [strips[i:i + per_row] for i in range(0, len(strips), per_row)]
     bands = []
     for row in rows:
@@ -118,10 +118,10 @@ def anim_sheet(k=6, per_row=6):
     return stack(bands, gap=6)
 
 
-def figurine_sheet(items, k=6):
-    """items: (name, sprite image). Each on a floor cell (19 px) with its base, in colour, grey and silhouette; the
+def figurine_sheet(items, k=3):
+    """items: (name, sprite image). Each on a floor cell (40 px) with a contact shadow, in colour, grey and silhouette; the
     feet on the cell's lower part, as on the board, and room above for the boss."""
-    cell, head, gap = 19, 6, 2
+    cell, head, gap = 40, 0, 2
     w = len(items) * (cell * k + gap * k) + gap * k
     bands = []
     for mode in ("colour", "grey", "silhouette"):
@@ -186,17 +186,17 @@ def grid_sheet(items, k, cols, box, label=True):
 
 
 def final_sheet():
-    """Everything at the size it has in a 1080p window: figurines and emblems 6 screen pixels an art pixel (the
-    stage x2, the window x3; emblems x2 on plates), pictograms 3 (1:1 in text). Each part in colour, then in grey."""
+    """Everything at the size it has in a 1080p window: figurines 3 and emblems 6 screen pixels an art pixel (the
+    stage x1, the window x3; emblems x2 on plates), pictograms 3 (1:1 in text). Each part in colour, then in grey."""
     import emblems
     import figurines
 
-    figs = [(n, figurines.render(g)) for n, g in figurines.FIGURINES.items()]
+    figs = [(n, figurines.rest(g)) for n, g in figurines.strips()]
     embs = [(n, emblems.render(g)) for t in (emblems.SPELLS, emblems.RELICS, emblems.THINGS) for n, g in t.items()]
     kws = pictograms()
     grey = lambda items: [(n, px.grey(i)) for n, i in items]
     parts = [
-        figurine_sheet(figs, k=6),
+        figurine_sheet(figs),
         grid_sheet(embs, 6, 12, 20),
         grid_sheet(grey(embs), 6, 12, 20, label=False),
         grid_sheet(kws, 3, 17, 15),
@@ -207,14 +207,13 @@ def final_sheet():
 
 if __name__ == "__main__":
     import emblems
-    import figurines
 
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     spells = [(n, emblems.render(g)) for n, g in emblems.SPELLS.items()]
     px.write_png(out / "emblems-spells.png", emblem_sheet(spells, k=4))
     relics = [(n, emblems.render(g)) for n, g in emblems.RELICS.items()]
     px.write_png(out / "emblems-relics.png", emblem_sheet(relics, k=4))
-    px.write_png(out / "figurines.png", anim_sheet(k=4))
+    px.write_png(out / "figurines.png", anim_sheet())
     px.write_png(out / "palette.png", palette_sheet())
     px.write_png(out / "final.png", final_sheet())
     print(f"sheets written to {out}")
