@@ -67,7 +67,8 @@ sealed partial class HudFx : Node2D
 				continue;
 			var threat = S.ShowDanger && S.Strikers.Contains(u.Id);
 			var tx = x - Ui.C / 2 + 2;
-			var ty = foot.Y - 33;
+			// Above the head, however tall the figurine (a boss is taller than 16).
+			var ty = foot.Y - 33 - (Ui.Sprite(u.Kind).GetHeight() - 16) * Ui.PX;
 			// The order: a disc token, red and lifting with the pulse when it would hit you.
 			var tag = threat ? Ui.Red : new Color("6a2a30");
 			var lift = threat ? MathF.Round(pulse) : 0;

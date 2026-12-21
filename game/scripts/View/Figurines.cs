@@ -98,7 +98,8 @@ sealed partial class Figurines : Node2D
 		var squash = u.Sq > 0.4f ? 1 : 0;
 		var bob = u.Dead ? 0 : (int)Math.Floor((s.Clock.Now / 650 + u.Phase) % 2);
 		var width = sprite.Texture.GetWidth();
-		sprite.Position = new Vector2(foot.X - width / 2, foot.Y - 14 - lift + squash - bob);
+		// The feet stand on the sprite's next-to-last row, whatever its height (a boss is taller).
+		sprite.Position = new Vector2(foot.X - width / 2, foot.Y - (sprite.Texture.GetHeight() - 2) - lift + squash - bob);
 		// A drop as the fight appears: the stand-in's offset, and its scale kept on the feet.
 		var scale = drop?.Scale ?? Vector2.One;
 		sprite.Scale = scale;
