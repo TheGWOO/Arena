@@ -6,7 +6,9 @@ Writes, under game/art/:
   fonts/arena-pixel.ttf   the 5x7 pixel font (capitals, French accents); one font pixel = 100 units, 1000 per em,
                           so sizes 10, 20, 30... draw it on whole pixels
   sprites/<kind>.png      the 12x16 figurines (padded to 16x16), looking right, and the rock
-  icons/<kind>.png        the 16x16 emblems of spells and relics, white, tinted in the game
+  icons/<kind>.png        the 16x16 generic icons (gem, drop, up...), white, tinted in the game
+  emblems/spells/<id>.png the 18x18 emblems of the spells, in colour (tools/art/emblems.py)
+  emblems/relics/<id>.png the 18x18 emblems of the relics, in colour (tools/art/emblems.py)
 
 The grids below are the source of these files; edit them here and run the script again.
 """
@@ -441,7 +443,17 @@ def build_ui(folder):
         write_png(folder / f"{name}.png", len(rows[0]), len(rows), pixels)
 
 
+def build_emblems(folder):
+    import emblems
+    import pixels
+
+    for kind, table in (("spells", emblems.SPELLS), ("relics", emblems.RELICS)):
+        for name, rows in table.items():
+            pixels.write_png(folder / kind / f"{name}.png", emblems.render(rows))
+
+
 if __name__ == "__main__":
+    build_emblems(ROOT / "emblems")
     build_font(ROOT / "fonts" / "arena-pixel.ttf")
     build_sprites(ROOT / "sprites")
     build_icons(ROOT / "icons")
