@@ -262,7 +262,7 @@ feel different by the boss?**
   - **where it goes:** the slot or relic tile it fills pulses (or the one it would replace);
   - **what it changes:** each stat it moves, before → after (`Run.LoadoutWith`); an upgrade, the property it changes
     on its slot;
-  - **what it echoes:** the slots and relics sharing an archetype light up in that archetype's colour (`Run.Echo`).
+  - **what it echoes:** the slots sharing an archetype light up in that archetype's colour (`Run.Echo`).
 - **A full bar** (6 spells, the six slots of the bar; 5 relics): a new pick asks which one it replaces, or cancel.
 - **The bots:** `CleanBot` finds a damage-free win of fight 1 with the start kit (2 turns), and of fights 2–3 and
   4b; later fights cost PV. `RunBot` plays 3 seeds per archetype and wins 17 of 21; its best turns reach 120–650.

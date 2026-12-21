@@ -47,8 +47,8 @@ public enum UpgradeKind
 /// <summary>An improvement of the spell in one slot of the bar.</summary>
 public sealed record SpellUpgrade(int Slot, UpgradeKind Kind, int Amount);
 
-/// <summary>The bar's slots and the relics (by index) that share an archetype with an offer.</summary>
-public sealed record BuildEcho(IReadOnlyList<int> Slots, IReadOnlyList<int> Relics);
+/// <summary>The bar's slots that share an archetype with an offer.</summary>
+public sealed record BuildEcho(IReadOnlyList<int> Slots);
 
 /// <summary>One thing offered: a spell for the bar, a relic, or an upgrade of a spell held; free, or at a price in gold.</summary>
 public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgrade = null, int Price = 0)
@@ -290,8 +290,8 @@ public sealed class Run
 	}
 
 	/// <summary>
-	/// What in the build shares an archetype with this offer: the bar's slots and the relics that light up in the
-	/// archetype's colour when the offer is hovered. An upgrade echoes its own slot.
+	/// What in the bar shares an archetype with this offer: the slots that light up in the archetype's colour when the
+	/// offer is hovered. An upgrade echoes its own slot.
 	/// </summary>
 	public BuildEcho Echo(Offer offer)
 	{
@@ -300,8 +300,7 @@ public sealed class Run
 		var slots = Enumerable.Range(0, bar.Count)
 			.Where(i => offer.Upgrade?.Slot == i || offer.Upgrade is null && Shares(bar[i].Zones) && bar[i].Id != offer.Id)
 			.ToList();
-		var held = Enumerable.Range(0, relics.Count).Where(i => Shares(relics[i].Zones)).ToList();
-		return new BuildEcho(slots, held);
+		return new BuildEcho(slots);
 	}
 
 	void Take(Offer offer, int replace)

@@ -220,17 +220,14 @@ public class RunTests
 	}
 
 	[Fact]
-	public void An_offer_echoes_the_spells_and_relics_that_share_an_archetype()
+	public void An_offer_echoes_the_spells_that_share_an_archetype()
 	{
 		var run = Run.Start(Shipped, 1);
-		run.Grant("execution");
-		run.Grant("tir_tendu");
 
 		var echo = run.Echo(new Offer(null, Shipped.Relics["dague"]));
 
-		// Entaille and Bourrade are Ombre, Javelot is not; Exécution is Ombre, Tir tendu is not.
+		// Entaille and Bourrade are Ombre, Javelot is not.
 		Assert.Equal([0, 1], echo.Slots);
-		Assert.Equal([0], echo.Relics);
 	}
 
 	[Fact]
