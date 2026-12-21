@@ -26,14 +26,22 @@ public class ClimbSim(ITestOutputHelper output)
 
 
 	[SimFact]
-	public void Climb() => Report(WithStages(Shipped, Environment.GetEnvironmentVariable("ARENA_SIM_STAGES")));
+	public void Climb() => Report(WithStages(Shipped, Environment.GetEnvironmentVariable("ARENA_SIM_STAGES"),
+		Environment.GetEnvironmentVariable("ARENA_SIM_ENDLESS_SCALE")));
 
-	/// <summary>ARENA_SIM_STAGES="hp/damage,hp/damage,…" overrides the stages' percents, to try factors without editing run.json.</summary>
-	static GameContent WithStages(GameContent content, string? stages)
+	/// <summary>
+	/// ARENA_SIM_STAGES="hp/damage,hp/damage,…" overrides the stages' percents, and ARENA_SIM_ENDLESS_SCALE="hp/damage"
+	/// the endless climb's, to try factors without editing run.json.
+	/// </summary>
+	static GameContent WithStages(GameContent content, string? stages, string? endless)
 	{
-		if (string.IsNullOrWhiteSpace(stages))
+		if (string.IsNullOrWhiteSpace(stages) && string.IsNullOrWhiteSpace(endless))
 			return content;
-		var factors = stages.Split(',').Select(f => f.Split('/').Select(int.Parse).ToArray()).ToList();
+		var factors = (stages ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+			.Select(f => f.Split('/').Select(int.Parse).ToArray()).ToList();
+		var climb = string.IsNullOrWhiteSpace(endless)
+			? [content.Run.EndlessHpPercent, content.Run.EndlessDamagePercent]
+			: endless.Split('/').Select(int.Parse).ToArray();
 		var replaced = content.Run.Stages
 			.Select((stage, i) => i < factors.Count ? stage with { HpPercent = factors[i][0], DamagePercent = factors[i][1] } : stage)
 			.ToList();
@@ -41,7 +49,7 @@ public class ClimbSim(ITestOutputHelper output)
 		{
 			Rules = content.Rules, Spells = content.Spells, Enemies = content.Enemies, Heroes = content.Heroes,
 			Tableaux = content.Tableaux, Relics = content.Relics, Shop = content.Shop, Archetypes = content.Archetypes,
-			Run = content.Run with { Stages = replaced },
+			Run = content.Run with { Stages = replaced, EndlessHpPercent = climb[0], EndlessDamagePercent = climb[1] },
 		};
 	}
 
@@ -57,7 +65,7 @@ public class ClimbSim(ITestOutputHelper output)
 		var focuses = string.IsNullOrWhiteSpace(focusList)
 			? content.Archetypes.Keys.Order(StringComparer.Ordinal).ToList()
 			: focusList.Split(',').ToList();
-		output.WriteLine($"hero {hero.Id}, stages {string.Join(" ", content.Run.Stages.Select(s => $"{s.HpPercent}/{s.DamagePercent}"))}");
+		output.WriteLine($"hero {hero.Id}, stages {string.Join(" ", content.Run.Stages.Select(s => $"{s.HpPercent}/{s.DamagePercent}"))}, endless {content.Run.EndlessHpPercent}/{content.Run.EndlessDamagePercent}");
 		var reports = new List<RunBot.Report>();
 		foreach (var focus in focuses)
 		{
