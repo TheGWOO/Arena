@@ -10,6 +10,12 @@ static class Art
 
 	public static bool HasSprite(string kind) => ResourceLoader.Exists($"res://art/sprites/{kind}.png");
 
+	/// <summary>
+	/// A figurine's poses, if drawn (tools/art): three frames side by side, each the sprite's size: rest, breath, lunge.
+	/// </summary>
+	public static Texture2D? Poses(string kind) =>
+		ResourceLoader.Exists($"res://art/sprites/anim/{kind}.png") ? Held($"res://art/sprites/anim/{kind}.png") : null;
+
 	/// <summary>The figurine of an enemy or object of the content, by its id.</summary>
 	public static string SpriteOf(string id) => HasSprite(id) ? id : "dummy";
 
