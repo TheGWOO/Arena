@@ -562,18 +562,18 @@ static class Scenes
 			s.Play(t + 1.4, "away");
 			s.Set(t + 1.4, c => c.Room = Room.Choice);
 			s.Play(t + 1.75, "arrive");
-			Row(s, t + 2.3, 1, Rarity.Legendary);
+			Row(s, t + 2.3, 2, Rarity.Legendary);
 		}),
 	];
 
-	/// <summary>The rarities' arrivals, common to legendary, each in a row of three where it is the middle card.</summary>
+	/// <summary>The rarities' arrivals, common to legendary, each in a row of three where it comes last (the flow deals by rising tier).</summary>
 	static void Ladder(Score s, bool music)
 	{
 		s.Set(0, c => c.Room = Room.Choice);
 		if (!music)
 			s.At(0, e => e.MusicOn = false);
 		for (var l = 0; l <= Rarity.Legendary; l++)
-			Row(s, 1 + 3 * l, 1, l);
+			Row(s, 1 + 3 * l, 2, l);
 	}
 
 	/// <summary>

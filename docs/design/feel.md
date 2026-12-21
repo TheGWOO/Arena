@@ -61,7 +61,8 @@ dark, the light gathering, the motes, the sparks thrown beyond the card, the lig
 all gone once it has landed: at rest the tier stays on the card (its halo, its foil, its seal). The higher the
 tier, the further it goes; commons have none.
 
-The flow alone says when (`Flow.Deal`): it holds a rare or legendary card for its charge (the cards after it wait as
+The flow alone says when (`Flow.Deal`): it deals each card in its place by tier rising, so the rarest lands last
+and the deal climbs to it; it holds a rare or legendary card for its charge (the cards after it wait as
 long), plays the sound's `rare_slowmo` (n = the charge's ms) as the charge starts, and lands the card with its plate's
 `Reveal`, on which the sound strikes. The uncommon, the tier met most, never holds the deal. Nothing waits on it: the
 cards can be taken as they come. A click hurries it all ×4: the flow's tweens, the plates' reveals (`Hurry`), and the

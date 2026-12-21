@@ -212,7 +212,10 @@ screen's, `View/RarityFx` ([feel.md](feel.md)), on the same durations (`Tactile.
 **The seal** is the shape: an ink plaque astride the plate's foot, hanging 7 px under it (it breaks the silhouette),
 holding as many 9 px diamonds as the tier, in its metal, a legendary's under a crown of three points
 (`Tactile.Seal`); it widens with the tier, so it reads in grey even where its gems can't be counted. A rare's and a
-legendary's corners are clad in gold (`Tactile.Corners`). **A door** wears what it promises: a rare reward's seal and gold light, a
+legendary's corners are clad in gold (`Tactile.Corners`). **Taken** (`Kit.Pick`), a rare or a legendary leaves a trail of its light
+(gold, or through the hues) under it as it flies, and its home catches it with a flash, a ring and four rays
+(`Fx/Catch`, 320 ms after the landing, holding nothing); a common or an uncommon flies as before. No time is added to the
+pick. **A door** wears what it promises: a rare reward's seal and gold light, a
 boss's promised legendary the prism's, on its dark doorway (`OfferCard.Setup(door, legendary)`). **In small** (a bar's slot, the HUD's relic medallion, a
 thumbnail): the same grammar shrunk, a one-pixel fillet in the tier's metal and a small seal of 3×3 gems astride the
 foot (`Tactile.SmallSeal`); no light, no glow: a thumbnail only says the tier. The metal and the light read in colour and as a thumbnail;

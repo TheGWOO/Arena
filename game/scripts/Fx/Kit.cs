@@ -66,19 +66,34 @@ public static class Kit
 
 	/// <summary>
 	/// The card taken is lifted (a punch), then carried along an arc to <paramref name="to"/> (a canvas point), tilting
-	/// and shrinking into it; with no target, it rises and fades where it is.
+	/// and shrinking into it; with no target, it rises and fades where it is. A rare or a legendary card draws a trail of
+	/// its tier's light and is caught at <paramref name="to"/> with a burst, at <c>PickPunchMs + PickMs</c>.
 	/// </summary>
 	public static void Pick(Tween t, Control card, Vector2? to)
 	{
 		card.PivotOffset = card.Size / 2;
-		var start = card.GlobalPosition;
-		var target = (to ?? card.GlobalPosition + card.Size / 2 + new Vector2(0, -24)) - card.Size / 2;
+		// in the card's parent's space, set as Position: a global position set on a scaled control slides by its pivot
+		var into = card.GetParent() is CanvasItem p ? p.GetGlobalTransform().AffineInverse() : Transform2D.Identity;
+		var start = card.Position;
+		var target = (to is { } aim ? into * aim : card.Position + card.Size / 2 + new Vector2(0, -24)) - card.Size / 2;
 		var bend = (start + target) / 2 + new Vector2(0, -Mathf.Max(24, Mathf.Abs(target.X - start.X) * 0.25f));
 		var tilt = Mathf.Sign(target.X - start.X) * 0.18f;
 		t.TweenProperty(card, "scale", new Vector2(1.1f, 1.1f), PickPunch).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
 		t.TweenProperty(card, "modulate", new Color(1.6f, 1.5f, 1.3f, 1), PickPunch);
 		t.Chain();
-		t.TweenMethod(Callable.From((float k) => card.GlobalPosition = Bezier(start, bend, target, k)), 0f, 1f, PickTime)
+		// a rare or a legendary leaves a trail of its light and is caught where it lands (Fx/Catch): no time added
+		var tier = card is View.OfferCard o ? o.Hand.Rarity : Tactile.Tier.Common;
+		var trail = tier >= Tactile.Tier.Rare && card.GetParent() is CanvasItem layer ? Catch.Trail(layer, card, tier) : null;
+		t.TweenMethod(Callable.From((float k) =>
+		{
+			card.Position = Bezier(start, bend, target, k);
+			trail?.Follow(card.Position + card.Size / 2, k);
+			if (k >= 1 && trail is not null && to is not null)
+			{
+				trail.Land(card.Position + card.Size / 2);
+				trail = null;
+			}
+		}), 0f, 1f, PickTime)
 			.SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
 		t.TweenProperty(card, "rotation", tilt, PickTime).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
 		t.TweenProperty(card, "scale", new Vector2(0.25f, 0.25f), PickTime).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);

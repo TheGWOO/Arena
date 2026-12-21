@@ -82,16 +82,19 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	public void Deal(IReadOnlyList<Control> cards)
 	{
 		Rarity?.Clear();
-		// A card of a high tier waits a moment before it comes (its charge, RarityFx); the cards after it wait as long.
+		// Each in its place, by tier rising (the order on screen within a tier): the rarest lands last, the deal climbs to
+		// it. A card of a high tier waits a moment before it comes (its charge, RarityFx); the cards after it wait as long.
+		static int TierOf(Control c) => c is OfferCard o ? (int)o.Hand.Rarity : 0;
+		var order = cards.Select((c, k) => (c, k)).OrderBy(p => TierOf(p.c)).ThenBy(p => p.k).Select(p => p.c).ToList();
 		var held = 0.0;
-		for (var i = 0; i < cards.Count; i++)
+		for (var i = 0; i < order.Count; i++)
 		{
-			var card = cards[i];
+			var card = order[i];
 			var rest = card.Modulate;
 			card.Modulate = Ui.A(rest, 0);
 			var t = Start(card);
 			var n = i;
-			var tier = card is OfferCard { } o ? (int)o.Hand.Rarity : 0;
+			var tier = TierOf(card);
 			var start = Kit.DealDelay(i) + held;
 			var wait = held + RarityFx.Hold(tier) / 1000.0;
 			if (Rarity is not null && RarityFx.Plays(tier))
