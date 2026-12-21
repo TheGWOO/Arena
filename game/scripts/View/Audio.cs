@@ -114,6 +114,27 @@ sealed partial class Audio : Node
 	/// <inheritdoc cref="SoundEngine.Stamp"/>
 	public void Stamp(int tier, bool record = false) => engine.Stamp(tier, record);
 
+	// ---- Touch (sound design, Touch): call on the gesture; dwell, throttle and variation are the sound's job ----
+
+	/// <inheritdoc cref="SoundEngine.Hover"/>
+	public void Hover(Thing thing, int slot = 0, int rare = 0, string? who = null) => engine.Hover(thing, slot, rare, who);
+
+	/// <inheritdoc cref="SoundEngine.Unhover"/>
+	public void Unhover() => engine.Unhover();
+
+	/// <inheritdoc cref="SoundEngine.Lift"/>
+	public void Lift(Thing thing, int slot = 0, int rare = 0, string? who = null) => engine.Lift(thing, slot, rare, who);
+
+	/// <inheritdoc cref="SoundEngine.Drop"/>
+	public void Drop(Thing thing, int slot = 0, int rare = 0, bool placed = true, string? who = null) =>
+		engine.Drop(thing, slot, rare, placed, who);
+
+	/// <inheritdoc cref="SoundEngine.Rare"/>
+	public void Rare(int rare) => engine.Rare(rare);
+
+	/// <inheritdoc cref="SoundEngine.Aim"/>
+	public void Aim(string? who, bool lethal = false) => engine.Aim(who, lethal);
+
 	/// <summary>
 	/// After <c>Cue("victory")</c>: in how many milliseconds the music opens with its phrase (on the theme's pulse, so
 	/// it varies, about 330 to 600 ms), output latency included. The picture's light lands on it.
