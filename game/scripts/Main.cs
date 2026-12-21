@@ -17,7 +17,7 @@ namespace Arena.Game;
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>); <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
-/// it); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
+/// it); <c>--hero rodeur</c> with that hero (for this launch); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
 /// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack</c>
 /// plays the first fight out and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
@@ -30,7 +30,7 @@ namespace Arena.Game;
 public partial class Main : Node
 {
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
-	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--kit", "--trace", "--window", "--open"];
+	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open"];
 
 	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
@@ -39,6 +39,12 @@ public partial class Main : Node
 	const double LeaveMenuSeconds = 0.2;
 
 	GameContent content = null!;
+
+	/// <summary>The hero runs start with: the last one chosen, kept between sessions (docs/design/pool.md §7).</summary>
+	HeroDef hero = null!;
+
+	const string RunFile = "user://run.cfg";
+
 	Audio audio = null!;
 	Smoke smoke = null!;
 	Backdrop backdrop = null!;
@@ -60,6 +66,7 @@ public partial class Main : Node
 		AddChild(new Display());
 		Settings.Load();
 		content = GameContent.Load(new GodotContent());
+		hero = LastHero();
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
 
@@ -117,6 +124,8 @@ public partial class Main : Node
 			return;
 		}
 
+		if (Arg(args, "--hero") is { } heroId)
+			hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? throw new ArgumentException($"--hero: no hero '{heroId}'");
 		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1
 			: int.TryParse(Arg(args, "--stage"), out var st) ? Run.StageStart(content, Math.Max(0, st - 1)) : 0;
 		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
@@ -124,7 +133,7 @@ public partial class Main : Node
 		if (open == "pause")
 			Pause();
 		else if (open is "end" or "won")
-			Ended(new FightScreen.RunOutcome(open == "won", open == "won" ? 7 : 4, 7, 12450, 23, seed));
+			Ended(new FightScreen.RunOutcome(open == "won", open == "won" ? 9 : 4, 9, 12450, 23, seed));
 		var play = string.Join(";", new[] { ScreenScript(Arg(args, "--screen")), Arg(args, "--play") }.Where(s => !string.IsNullOrEmpty(s)));
 		_ = Script(screen, play == "" ? null : play, Arg(args, "--shot"));
 	}
@@ -140,7 +149,8 @@ public partial class Main : Node
 
 	void ShowMenu(bool intro)
 	{
-		menu = new Menu { Intro = intro };
+		menu = new Menu { Intro = intro, Heroes = content.Heroes, Hero = hero };
+		menu.HeroChosen += ChooseHero;
 		menu.Play += () => StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
 		menu.OpenSettings += ShowSettings;
 		menu.Quit += Quit;
@@ -155,6 +165,7 @@ public partial class Main : Node
 	{
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
 		screen.Setup(content, tableau, seed, kit, audio);
+		screen.ChosenHero = hero;
 		screen.Ended += Ended;
 		screen.PauseAsked += Pause;
 		screen.ShakeScale = Settings.Shake;
@@ -187,6 +198,27 @@ public partial class Main : Node
 		At();
 		Display.Changed += At;
 		screen.TreeExiting += () => Display.Changed -= At;
+	}
+
+	/// <summary>
+	/// Picks the hero of the next runs and keeps it as the default: the entry point of a hero choice (one click, the
+	/// last hero already chosen for who does not choose).
+	/// </summary>
+	public void ChooseHero(HeroDef chosen)
+	{
+		hero = chosen;
+		var file = new ConfigFile();
+		file.Load(RunFile);
+		file.SetValue("run", "hero", chosen.Id);
+		file.Save(RunFile);
+	}
+
+	/// <summary>The hero chosen last time, or the first hero.</summary>
+	HeroDef LastHero()
+	{
+		var file = new ConfigFile();
+		var id = file.Load(RunFile) == Error.Ok ? (string)file.GetValue("run", "hero", "") : "";
+		return content.Heroes.FirstOrDefault(h => h.Id == id) ?? content.Heroes[0];
 	}
 
 	void Ended(FightScreen.RunOutcome outcome)

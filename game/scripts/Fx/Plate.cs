@@ -65,7 +65,7 @@ public abstract partial class Plate : Control
 		foreach (var s in content.Spells.Values)
 			spell.Measure(s);
 		spell.Free();
-		foreach (var r in content.Relics.Values)
+		foreach (var r in content.Relics.Values.Concat(content.Heroes.Select(h => h.Trait).OfType<RelicDef>()))
 			RelicPlate.Measure(r, content.Rules);
 	}
 

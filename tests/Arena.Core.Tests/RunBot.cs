@@ -18,9 +18,11 @@ static class RunBot
 		IReadOnlyList<string> Fights, IReadOnlyList<string> Picks, bool Victory = false, int Stage = 0);
 
 	/// <param name="endless">How many stages of the endless climb to play after a win (0: stop at the win).</param>
-	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0)
+	/// <param name="hero">The hero (the first by default).</param>
+	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0,
+		HeroDef? hero = null)
 	{
-		var run = Run.Start(content, seed);
+		var run = Run.Start(content, seed, hero: hero);
 		var fights = new List<string>();
 		var picks = new List<string>();
 		Report Done(RunStatus status) => new(focus, seed, status, run.FightIndex, run.BestTurn, fights, picks, run.Victory, run.Stage);

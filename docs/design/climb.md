@@ -74,8 +74,8 @@ in P1's seven (the draft below: ×3 then ×9 won 6 runs of 35). Damage grows slo
 ```
 
 `tableaux.json` (plateau): the notch stays `hp_percent`; the hard door is the one whose `reward` is `rare`; a boss
-without a `reward` gives rare. `shop.json`: `gold_boss`. Until the board's tableaux come, the shipped run is one
-stage of P1's seven steps.
+without a `reward` gives rare. `shop.json`: `gold_boss`. The shipped run climbs the board's tableaux: s1a, s1n | s1h,
+boss1, then s2…, s3….
 
 ## Interactions
 
@@ -85,7 +85,9 @@ stage of P1's seven steps.
   *continue*, the rare reward on a door, abbreviated numbers past 10,000.
 - **Build**: the rare relics; their count must cover 3 bosses + hard doors (≥ 6 rare picks a run).
 - **Garde**: a sound for crossing a stage, for the heart, for the win.
-- Game side (mine): `--stage N` starts at a stage, for everyone's playtests.
+- Game side (mine): `--stage N` starts at a stage, `--hero id` with a hero, for everyone's playtests.
+- **The hero** (team decision, 2026-12-21): a run starts with the hero chosen last (`Main.ChooseHero`, kept in
+  `user://run.cfg`); the Bretteur for who never chose. The choice screen (one click) is the vitrine's.
 
 ## Edge cases
 
@@ -97,21 +99,41 @@ stage of P1's seven steps.
 
 Targets, measured by the bots (`ClimbSim`):
 
-1. **Length:** ≤ 36 bot turns a run (P1 today: 29 for 7 fights); fights 3–5 turns, bosses 5–6.
-2. **Ceilings** (foundations' ladder, power ×1 / ×2.5 / ×6): the starting kit clears stage 1 and dies in stage 2; a
-   coherent build (`RunBot`, one archetype) wins 60–85 % of runs; the endless climb kills most builds by stage 5–6.
+1. **Length:** ≤ 36 bot turns a run; fights 3–5 turns, bosses 5–6.
+2. **Ceilings** (foundations' ladder): the starting kit alone does not clear stage 1; a coherent build (`RunBot`, one
+   archetype) wins **60–75 %** of runs, dying mostly in stage 3 and at the final boss (team decision 2026-12-21: the
+   bots are a floor, a player chains better, and at 96 % the victory weighs nothing); a build holding a growing relic
+   dies in the endless climb's 3rd stage in median.
 3. **Every archetype** wins at least half its runs.
 
-### Today (P1, 2026-12-21, `ClimbSim`, 7 archetypes × 5 seeds)
+### Today (2026-12-21, `ClimbSim`, 9 archetypes × 8 seeds, both heroes, stages 100/100 250/150 600/225)
 
-29 of 35 runs won (rafale 3/5, choc and ombre 5/5). Turns a run: 29 median, 42 max.
+69 of 72 runs won with each hero (artificier 6–7/8, the rest 7–8/8): **too easy**. 34 turns to the final boss's end
+(p50). Stages 1 and 2 cost under 1 HP a fight (s2h 4–14); the 6 deaths of 144 all fall in stage 3. The endless climb
+kills most won runs in its 1st or 2nd stage: the builds stop growing.
 
-| Step | Turns p50 / p90 | HP lost mean / max | Deaths | Best cast p50 / max |
-|------|-----------------|--------------------|--------|---------------------|
-| 1 | 3 / 3 | 0 / 0 | 0 | 38 |
-| 3 | 3 / 7 | 2 / 14 | 0 | 116 / 200 |
-| 5 | 4 / 5 | 5 / 14 | 0 | 236 / 708 |
-| 7 (boss) | 7 / 10 | 12 / 46 | 4 | 286 / 651 |
+| Tableau | Turns p50 / p90 (bretteur, rodeur) |
+|---------|------------------------------------|
+| s1a s1n s1h boss1 | 3/3, 5/5 4/4, 5/5, 5/6 |
+| s2a s2n s2h boss2 | 3/4 3/3, 4/5 3/4, 5/7 6/10, 3/4 |
+| s3a s3n s3h boss3 | 4/7 4/6, 4/7 4/6, 5/8 4/8, 3/5 3/6 |
+
+### Hardening the stages (2026-12-21, bretteur, 9 archetypes × 4 seeds, `ARENA_SIM_STAGES`)
+
+| Stages HP/damage % | Won | Turns p50 | Notes |
+|--------------------|-----|-----------|-------|
+| 130/130 300/175 800/275 | 31 / 36 | 38 | |
+| 130/150 350/200 1000/300 | 24 / 36 | 39 | boss1 6/10 turns; 7 deaths at s3a |
+| 150/150 400/225 1200/325 | 24 / 36 | 43 | boss1 7/10, deaths from stage 1 |
+| 100/175 300/225 850/325 | 28 / 36 | 36 | |
+| 110/200 300/250 800/375 | 28 / 36 | 35 | |
+| 100/200 325/250 900/350 | 27 / 36 | 36 | |
+
+- Enemy HP lengthens fights and runs (boss1 past 6 turns from ×1.3, 43 turns a run at ×1.5); damage kills without
+  lengthening: harden by damage.
+- Stage 1's damage changes nothing (the bots take no hit there): the starting kit needs another check.
+- The deaths gather at s3a (5–7 of 8–12), not at the final boss; rafale falls to 0–1 of 4.
+- The factors are set once the growing relics are in `relics.json` (the bots get stronger with them).
 
 ### The draft (2026-12-21, `ClimbSim.ArcDraft`, today's tableaux)
 

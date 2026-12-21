@@ -39,6 +39,10 @@ sealed partial class Hud : Control
 	GoalBar pool = null!;
 	HeroStats stats = null!;
 	TextureRect portrait = null!;
+
+	/// <summary>The hero's trait, a medallion on the portrait's corner (a relic built in).</summary>
+	Control trait = null!;
+	Texture2D? traitEmblem;
 	Control slots = null!;
 	VBoxContainer queue = null!, relics = null!;
 	Button end = null!, undo = null!, run = null!;
@@ -68,6 +72,24 @@ sealed partial class Hud : Control
 		pool = GetNode<GoalBar>("%Pool");
 		poolValue = GetNode<Label>("%PoolValue");
 		portrait = GetNode<TextureRect>("%Portrait");
+		var portraitBox = portrait.GetParent<Control>();
+		trait = new Control
+		{
+			Position = portraitBox.Position + portraitBox.Size - new Vector2(17, 15),
+			Size = new Vector2(20, 20),
+			MouseFilter = MouseFilterEnum.Stop,
+			Visible = false,
+		};
+		trait.SetMeta("tip", "trait");
+		trait.Draw += () =>
+		{
+			// the hero's blue rim: the trait is the hero's own, not a relic found
+			trait.DrawCircle(new Vector2(10, 10), 10, new Color("4f86c6"));
+			trait.DrawCircle(new Vector2(10, 10), 9, Ui.Panel2);
+			if (traitEmblem is not null)
+				trait.DrawTexture(traitEmblem, new Vector2(1, 1));
+		};
+		portraitBox.AddSibling(trait);
 		stats = GetNode<HeroStats>("%Stats");
 		slots = GetNode<Control>("%Slots");
 		end = GetNode<Button>("%EndButton");
@@ -111,6 +133,9 @@ sealed partial class Hud : Control
 		for (var i = 0; i < held.Count; i++)
 			relics.AddChild(RelicIcon(held[i], i));
 		portrait.Texture = Art.Sprite(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
+		traitEmblem = s.Fight.Loadout.Hero.Trait is { } t ? Art.RelicEmblem(t) : null;
+		trait.Visible = traitEmblem is not null;
+		trait.QueueRedraw();
 	}
 
 	/// <summary>The purse's centre on the canvas: where a victory's gains fly.</summary>
@@ -198,6 +223,7 @@ sealed partial class Hud : Control
 	{
 		var f = s.Fight;
 		(climb.Stages, climb.Steps, climb.Stage, climb.Step) = (s.Run.StageCount, s.Run.StepCount, s.Run.Stage, s.Run.Step);
+		climb.BossHp = s.Run.Endless ? s.Run.StageBossHp : s.Run.FinalBossHp;
 		climb.Modulate = floorPips.Modulate;
 
 		Preview();
