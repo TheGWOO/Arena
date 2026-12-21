@@ -133,10 +133,6 @@ static class Ui
 	public static Texture2D RelicEmblem(Arena.Core.Content.RelicDef relic) =>
 		ResourceLoader.Exists($"res://art/emblems/relics/{relic.Id}.png") ? Held($"res://art/emblems/relics/{relic.Id}.png") : Icon("gem");
 
-	/// <summary>A relic's former white emblem (game/art/relics), or the gem: until the plates and the HUD use <see cref="RelicEmblem"/>.</summary>
-	public static Texture2D RelicIcon(Arena.Core.Content.RelicDef relic) =>
-		ResourceLoader.Exists($"res://art/relics/{relic.Id}.png") ? Held($"res://art/relics/{relic.Id}.png") : Icon("gem");
-
 	public static Color Shade(Color c, float f) => new(Math.Clamp(c.R * f, 0, 1), Math.Clamp(c.G * f, 0, 1), Math.Clamp(c.B * f, 0, 1), c.A);
 
 	public static Color A(Color c, float a) => new(c.R, c.G, c.B, c.A * a);
