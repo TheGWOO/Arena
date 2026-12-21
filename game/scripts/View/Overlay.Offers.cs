@@ -64,7 +64,12 @@ sealed partial class Overlay
 		{
 			foreach (var card in offers.GetChildren().OfType<OfferCard>())
 				if (card.Index < tiers.Length)
+				{
+					// the hand and the plate both: the plate draws the seal and the frame, the hand the light
 					card.Hand.Rarity = (Tactile.Tier)tiers[card.Index];
+					foreach (var plate in Plates(card.Hand))
+						plate.Rarity = card.Hand.Rarity;
+				}
 		}
 		CallDeferred(MethodName.Lay);
 	}
@@ -82,6 +87,18 @@ sealed partial class Overlay
 			dealNext = false;
 			offers.Modulate = Colors.White;
 			s.Flow.Deal(offers.GetChildren().OfType<Control>().ToList());
+		}
+	}
+
+	/// <summary>The plates under <paramref name="node"/> (the hand holds its plate in a viewport).</summary>
+	static IEnumerable<Fx.Plate> Plates(Node node)
+	{
+		foreach (var child in node.GetChildren())
+		{
+			if (child is Fx.Plate plate)
+				yield return plate;
+			foreach (var inner in Plates(child))
+				yield return inner;
 		}
 	}
 

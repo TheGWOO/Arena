@@ -57,7 +57,8 @@ damage (it could reach 110), a kill 90 (was 160); only a Peak hit (3 %) adds its
 cards are dealt between two fights (the loot, the shop, an open pack). **On the card**, its plate's
 ([graphic-grammar.md](graphic-grammar.md), "Rarity"; `Tactile.Reveal`): its flash, ring, halo and short rays, and the
 landing's length, one number (`Tactile.RevealMs`: 350, 520, 900 ms). **Around it**, the room's (`View/RarityFx`): the
-dark, the light gathering, the motes, the sparks thrown beyond the card, the aura and the long rays. The higher the
+dark, the light gathering, the motes, the sparks thrown beyond the card, the light swelling behind it and the long rays,
+all gone once it has landed: at rest the tier stays on the card (its halo, its foil, its seal). The higher the
 tier, the further it goes; commons have none.
 
 The flow alone says when (`Flow.Deal`): it holds a rare or legendary card for its charge (the cards after it wait as
@@ -66,17 +67,16 @@ long), plays the sound's `rare_slowmo` (n = the charge's ms) as the charge start
 cards can be taken as they come. A click hurries it all ×4: the flow's tweens, the plates' reveals (`Hurry`), and the
 sound's `hurry` cuts its tail.
 
-| Tier | Before it comes (charge) | Around it as it lands | At rest, around it |
-|------|--------------------------|-----------------------|--------------------|
-| Common | - | - | - |
-| Uncommon | - | 10 silver sparks | - |
-| Rare | 170 ms: the room darkens around its place, light gathers there, 10 motes drawn in | 20 gold sparks | a still aura |
-| Legendary | 380 ms: the same, darker, 18 motes | at the plate's peak (120 ms): 34 sparks, long rays flaring | the aura, faint long rays turning slowly |
+| Tier | Before it comes (charge) | Around it as it lands |
+|------|--------------------------|-----------------------|
+| Common | - | - |
+| Uncommon | - | 10 silver sparks |
+| Rare | 170 ms: the room darkens around its place, light gathers there, 10 motes drawn in | 20 gold sparks, light swelling behind it |
+| Legendary | 380 ms: the same, darker, 18 motes | at the plate's peak (120 ms): 34 sparks, the light, long rays flaring and turning |
 
 The colours are the plate's (`Tactile.TierColour`). The effects leave the pixel grid on purpose (smooth light, added;
-the owner: « mixer pixel art et effets de rendus plus propres »); only the sparks and motes stay square. The
-legendary's rays turning at rest bend « nothing loops unless the player caused it », as the rare plate's glint already
-does: the pleasure of seeing it, kept faint. A whole deal with a legendary in it lasts about 0.9 s instead of 0.35.
+the owner: « mixer pixel art et effets de rendus plus propres »);
+only the sparks and motes stay square. A whole deal with a legendary in it lasts about 0.9 s instead of 0.35.
 Seen with `--tiers 1,2,3` (the cards dealt wear those tiers by key) and the script step `film:dir/name,count,ms`.
 
 Small, the tier stays the plate's: a held relic's medallion in the HUD wears its rim (silver, then gold) and, astride

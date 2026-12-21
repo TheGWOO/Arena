@@ -7,8 +7,8 @@ namespace Arena.Game.View;
 /// A card's rarity at the screen's scale, around the card as it is dealt between two fights; the card itself is its
 /// plate's (<see cref="Tactile"/>). The higher the tier, the further it goes (docs/design/feel.md, "Rarity's moment"):
 /// an uncommon card throws a few sparks as it lands; from the rare tier on, the room darkens around its place and light
-/// gathers there before it comes, more sparks fly as it lands, an aura stays behind it; the legendary's long rays turn
-/// behind it. The card's own flash, ring, halo and short rays are its plate's (<see cref="Tactile.Reveal"/>), and so is
+/// gathers there before it comes, light swells behind it and more sparks fly as it lands; the legendary's long rays flare
+/// and die away. At rest, nothing of it stays beyond the card: its halo is its plate's. The card's own flash, ring, halo and short rays are its plate's (<see cref="Tactile.Reveal"/>), and so is
 /// the landing's length (<see cref="Tactile.RevealMs"/>). The timeline is the flow's (<see cref="Flow.Deal"/>), so a click hurries it; nothing waits on it.
 /// This node is the layer under the cards (the dark, then the light, added); <see cref="Front"/> the one over them.
 /// </summary>
@@ -26,7 +26,7 @@ sealed partial class RarityFx : Control
 	/// <summary>Sparks as it lands, motes during the charge, by tier.</summary>
 	static readonly int[] Sparks = [0, 10, 20, 34], Motes = [0, 0, 10, 18];
 
-	/// <summary>The aura's light behind the card at rest, by tier.</summary>
+	/// <summary>The light swelling behind the card as it lands, by tier; at rest the card's own halo is its plate's.</summary>
 	static readonly float[] Aura = [0, 0, 0.22f, 0.34f];
 
 	static readonly Texture2D Spot = Radial([0, 1], [Colors.White, new Color(1, 1, 1, 0)]);
@@ -161,7 +161,7 @@ sealed partial class RarityFx : Control
 		}
 	}
 
-	/// <summary>Behind the card: the light gathering during the charge, the legendary's rays, the aura that stays.</summary>
+	/// <summary>Behind the card: the light gathering during the charge, then swelling as it lands, the legendary's rays.</summary>
 	void DrawLight()
 	{
 		var now = (float)Time.GetTicksMsec();
@@ -179,31 +179,20 @@ sealed partial class RarityFx : Control
 				continue;
 			if (Aura[m.Tier] > 0)
 			{
-				// it swells as the card lands, then settles to its rest
+				// it swells as the card lands, then dies away: at rest the halo is the plate's
 				var swell = Math.Max(0, 1 - after / 300) * 0.5f;
-				Disc(light, m.At, 120 + 30 * swell, Ui.A(col, (Aura[m.Tier] + swell) * Math.Max(Smooth(after / 500), 0.4f) * m.Here));
+				var fade = 1 - Smooth(after / Burst(m.Tier));
+				Disc(light, m.At, 120 + 30 * swell, Ui.A(col, (Aura[m.Tier] + swell) * fade * m.Here));
 			}
 			if (m.Tier >= 3)
-				Rays(m.At, Turn(m.Card), col, Math.Max(0, 1 - Math.Abs(after - 120) / 520), m.Here, now);
-		}
-		// at rest: the cards on offer whose moment is over (or that came without one: a shop rebuilt after a purchase)
-		foreach (var card in Offers.GetChildren().OfType<Control>())
-		{
-			var tier = TierOf(card);
-			if (Aura[tier] <= 0 || moments.Any(m => m.Card == card))
-				continue;
-			var col = Colour(tier);
-			var at = Centre(card);
-			Disc(light, at, 120, Ui.A(col, Aura[tier]));
-			if (tier >= 3)
-				Rays(at, Turn(card), col, 0, 1, now);
+				Rays(m.At, Turn(m.Card), col, Math.Max(0, 1 - Math.Abs(after - Peak(m.Tier)) / 520), m.Here * (1 - Smooth(after / Burst(m.Tier))), now);
 		}
 	}
 
-	/// <summary>Where a card's rays start their turn: its place, so they don't jump from its moment to its rest.</summary>
+	/// <summary>Where a card's rays start their turn, by its place.</summary>
 	static float Turn(Control card) => card is OfferCard c ? c.Index * 0.7f : 0;
 
-	/// <summary>The legendary's rays: they flare as it lands, then stay faint, turning slowly.</summary>
+	/// <summary>The legendary's rays: they flare as it lands and die away, turning slowly.</summary>
 	void Rays(Vector2 at, float start, Color col, float flare, float here, float now)
 	{
 		var a = (0.16f + 0.5f * flare) * here;
