@@ -29,6 +29,12 @@ Real ms (the interface's time) unless said; cues are the sound's (`audio.Cue`), 
 | A unit struck | its HP plate blanches and jumps 2 px, then settles | 180 (fight) | - |
 | A Peak hit | white edges, the number on a gold plate, a 300 ms slow-down | 180 + 300 | `slowmo` |
 
+## The board's pieces as tokens
+
+The cards' `Fx.Token` gives the board's pieces their matter: a base is a disc (the unit's colour; white hovered, gold
+aimed at), an HP plate a slab (dark for a foe, bronze for you; lit hovered, gold aimed at, blank when struck), an order
+tag a disc (red and lifting with the pulse when it would hit you).
+
 ## Audit (2026-12-21): what still lacks, by impact
 
 1. **Ranged spells have no travel:** the hit lands with no projectile (lot 2: a streak, 60-90 ms, cue `whoosh`).

@@ -1,3 +1,4 @@
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -57,21 +58,21 @@ sealed partial class HudFx : Node2D
 			var struck = (float)Math.Clamp((S.Clock.Now - u.PlateAt) / PlateMs, 0, 1);
 			var blank = struck < 0.35f;
 			y -= MathF.Round((1 - struck) * 2) * Ui.PX / 2;
-			var rim = S.AimedUnit == u.Id ? Ui.Gold : S.HoveredUnit == u.Id ? Ui.White
-				: u.IsHero ? Ui.Shade(Ui.Gold, 0.7f) : Ui.Line2;
-			Ui.R(this, x - w / 2, y - 5, w, 10, blank ? Ui.Text : Ui.Ink);
-			Ui.R(this, x - w / 2, y - 5, w, 1, rim);
-			Ui.R(this, x - w / 2, y + 4, w, 1, rim);
+			// A slab token (the cards' Fx.Token): dark for a foe, bronze for you, lit when hovered, gold when aimed at.
+			var face = blank ? Ui.Text : S.AimedUnit == u.Id ? Ui.Shade(Ui.Gold, 0.55f) : S.HoveredUnit == u.Id ? Ui.Line2
+				: u.IsHero ? Ui.Shade(Ui.Gold, 0.35f) : Ui.Panel2;
+			Token.Draw(this, Token.Shape.Slab, new Rect2(MathF.Round(x - w / 2), y - 5, MathF.Round(w), 11), face, shadow: 0.7f);
 			Ui.Write(this, text, x, y, 10, blank ? Ui.Ink : Ui.Text);
 			if (u.IsHero || u.Order <= 0)
 				continue;
 			var threat = S.ShowDanger && S.Strikers.Contains(u.Id);
 			var tx = x - Ui.C / 2 + 2;
 			var ty = foot.Y - 33;
-			var back = threat ? Ui.A(Ui.Red, pulse) : new Color("5a2a2e");
-			Ui.R(this, tx, ty, 10, 11, back);
-			Ui.R(this, tx, ty, 10, 1, threat ? Ui.Red : new Color("8a2b33"));
-			Ui.Write(this, u.Order.ToString(), tx + 5, ty + 5, 10, threat ? Ui.Ink : Ui.Text);
+			// The order: a disc token, red and lifting with the pulse when it would hit you.
+			var tag = threat ? Ui.Red : new Color("6a2a30");
+			var lift = threat ? MathF.Round(pulse) : 0;
+			Token.Draw(this, Token.Shape.Disc, new Rect2(tx - 1, ty - 1, 12, 12), tag, lift, shadow: 0.7f);
+			Ui.Write(this, u.Order.ToString(), tx + 5, ty + 5 - lift, 10, threat ? Ui.Ink : Ui.Text);
 		}
 	}
 
