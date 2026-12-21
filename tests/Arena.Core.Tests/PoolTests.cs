@@ -289,4 +289,17 @@ public class PoolTests
 		Assert.Equal((2L, 2), (carried.Mult, carried.Ap));
 		Assert.Equal((2L, 8), (fight.TurnMult, fight.ActionPoints));
 	}
+
+	[Fact]
+	public void A_heros_trait_acts_as_a_relic_without_a_slot()
+	{
+		var content = TestFights.Content();
+		var trait = new RelicDef("hunter", "Instinct", "", [], [Number(EffectKind.Mult, 2, Per.None, "proie")]);
+		var hero = content.Heroes[0] with { Trait = trait };
+		var fight = Fight.Start(content, new TableauDef("pool", Two), new Loadout(hero, [.. All, .. Extra], [], 60));
+		fight.CastAt(MarkSlot, 3, 0);
+
+		Assert.Equal(4L, fight.CastAt(ThrowSlot, 3, 0).Hits()[0].Mult);
+		Assert.Empty(fight.Loadout.Relics);
+	}
 }
