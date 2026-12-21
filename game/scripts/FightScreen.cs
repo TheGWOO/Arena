@@ -490,9 +490,16 @@ public sealed partial class FightScreen : Node2D
 			audio.Play("nope");
 			return;
 		}
+		var was = Pos(hero);
 		Fight.Undo();
 		SyncViews();
-		audio.Play("tap");
+		// Taken back: a puff where the hero was, and it forms again where it stood (as a blink's second half).
+		var now = Pos(hero);
+		Fx.Dust(was.X, was.Y, 6, new Color("b08cff"), Clock.Now);
+		if (now != was)
+			Fx.Dust(now.X, now.Y, 6, new Color("b08cff"), Clock.Now);
+		Clock.Animate(t => hero.Dis = t, 0.9f, 0, UndoMs, Clock.Linear);
+		audio.Cue("undo");
 		Refresh();
 	}
 
@@ -1194,6 +1201,12 @@ public sealed partial class FightScreen : Node2D
 
 	// ---- Playback ----
 
+	/// <summary>How long the hero takes to form again after an undo.</summary>
+	const int UndoMs = 140;
+
+	/// <summary>A spell's flight, by its reach (2 cells: the shortest).</summary>
+	const int FlyMinMs = 60, FlyMaxMs = 90;
+
 	/// <summary>The escalation's table, by the core's hit tier (Quiet, Low, High, Peak): hit-stop and shake.</summary>
 	static readonly int[] HitStopMs = [40, 70, 120, 180];
 
@@ -1219,6 +1232,8 @@ public sealed partial class FightScreen : Node2D
 		heatTarget = Math.Max(heatTarget, 0.15f);
 		await Clock.Wait(140);
 		var gap = 300.0;
+		// A spell that leaves the hand (not a dash, a blink or a placing) flies to its target when it is 2 cells or more away.
+		var flies = !events.Any(e => e is HeroMoved) && castSpell is { Effect: SpellEffect.None or SpellEffect.Push or SpellEffect.Pull };
 		async Task Beat()
 		{
 			await Clock.Wait(gap);
@@ -1236,6 +1251,14 @@ public sealed partial class FightScreen : Node2D
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
 					await Clock.Wait(85);
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 1, 0, 160);
+					var reach = Fight.Hero.Manhattan(cast.Target);
+					if (flies && reach >= 2)
+					{
+						var ms = Math.Clamp(30 + 12 * reach, FlyMinMs, FlyMaxMs);
+						Fx.Fly(Pos(hero), Ui.CellCentre(cast.Target.X, cast.Target.Y), ms, Ui.Gold, cast.Spell.LineOfSight ? 0 : Ui.C * 0.8f, Clock.Now);
+						audio.Cue("whoosh", ms);
+						await Clock.Wait(ms);
+					}
 					break;
 				case HeroMoved moved:
 					if (moved.Leap)

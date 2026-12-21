@@ -63,7 +63,8 @@ public sealed partial class SpellPlate : Control, IHeld
 
 	static readonly Color Ink = new("1a1420"), Box = new("1d1922"), Panel2 = new("29232f"), Rim = new("3b3343"),
 		Rim2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), Gold = new("ffb81c"), Teal = new("3ec7c0"),
-		TealFill = new("173634"), Cell = new("2a2430"), Reach = new("4a4054"), Face = new("3b3343");
+		TealFill = new("173634"), Cell = new("2a2430"), Reach = new("4a4054"), NicheDark = new("17121c"),
+		Glow = new("2c2533"), Glow2 = new("3a3142");
 
 	public override void _Draw()
 	{
@@ -72,26 +73,31 @@ public sealed partial class SpellPlate : Control, IHeld
 		var w = PlateSize.X;
 		var h = height;
 		var tight = IsShort(h);
-		var row = tight ? 48 : 51;
-		// the slab: shadow, lip, face, rim, lit top edge
+		// the slab: shadow, lip, face, rim, lit top edge, an inner bevel
 		if (Shadow)
 			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
 		R(1, 1, w - 2, h - 2, Panel2);
 		R(1, 1, w - 2, 1, new Color(1, 1, 1, 0.08f));
+		R(2, h - 3, w - 4, 1, new Color(0, 0, 0, 0.25f));
 
-		// the emblem
+		// the emblem, big, in a lit niche across the plate (×3 on a tall plate, ×2 in the shop)
 		var upgraded = before is not null;
-		R(20, 5, 42, 42, upgraded ? Gold : Rim2);
-		R(21, 6, 40, 40, Face);
+		var niche = new Rect2(4, 4, w - 8, tight ? 42 : 58);
+		Niche(niche, upgraded ? Gold : Rim2);
+		var zoom = tight ? 2 : 3;
+		var size = 18 * zoom;
+		var at = new Vector2(MathF.Round(niche.GetCenter().X - size / 2f), niche.Position.Y + (tight ? 2 : 1));
 		var emblem = Ui.SpellEmblem(s.Id);
-		DrawTextureRect(emblem, new Rect2(23, 9, 36, 36), false, new Color(0, 0, 0, 0.5f));
-		DrawTextureRect(emblem, new Rect2(23, 7, 36, 36), false);
+		DrawTextureRect(emblem, new Rect2(at + new Vector2(0, zoom), size, size), false, new Color(0, 0, 0, 0.5f));
+		DrawTextureRect(emblem, new Rect2(at, size, size), false);
 		if (upgraded)
 		{
-			R(53, 3, 11, 8, Gold);
-			Glyphs.Draw(this, "chevron", 55, 5, Ink);
+			R(3, 3, 11, 8, Gold);
+			Glyphs.Draw(this, "chevron", 5, 5, Ink);
 		}
+		// the reach: under the niche; lower when there is no area to show, so the face has no hole
+		var row = tight ? 49 : s.IsArea ? 65 : 73;
 
 		// cost and uses, top right
 		var costChanged = upgraded && before!.Cost != s.Cost;
@@ -104,7 +110,7 @@ public sealed partial class SpellPlate : Control, IHeld
 			Pips(w - 4, 13, s.Uses, Text, 3);
 
 		// Dofus-like: the range in numbers, the aiming exceptions as glyphs, then the damage pattern if any
-		var x = Range(s, 4, row);
+		var x = Range(s, 4, row, tight ? 2 : 3);
 		if (s.Pattern is Pattern.Line or Pattern.Diagonal)
 		{
 			Aim(s, x + 3, row);
@@ -115,7 +121,7 @@ public sealed partial class SpellPlate : Control, IHeld
 		if (s.IsArea && tight)
 			AreaPattern(s, w - 28, row, 4, 5);
 		else if (s.IsArea)
-			AreaPattern(s, 21, 72, 7, 8);
+			AreaPattern(s, MathF.Round(w / 2 - 12), 80, 4, 5);
 
 		// the payoff, bottom row
 		x = 4;
@@ -129,22 +135,43 @@ public sealed partial class SpellPlate : Control, IHeld
 			Write(label, x + 3, h - 15, Text);
 			x += tw + 9;
 		}
-		x = Effects(s, x, h - 15);
-		var fx = w - 4;
-		foreach (var figure in s.Figures)
-		{
-			var name = figure switch
-			{
-				Core.Fights.Figure.Dos => "dos",
-				Core.Fights.Figure.Collision => "collision",
-				_ => "explosion",
-			};
-			fx -= Glyphs.Size(name).X + 2;
-			Glyphs.Draw(this, name, fx + 2, h - 14 + (name == "dos" ? 2 : 0), Gold);
-		}
+		// effects and figures as keyword pictograms (mots'), twice the size when the row has room
+		var scale = Effects(s, x, h, 2, false) + FiguresWidth(s, 2) + 4 <= w - 4 ? 2 : 1;
+		Effects(s, x, h, scale, true);
+		var fx = w - 4 - FiguresWidth(s, scale);
+		foreach (var name in Figures(s))
+			fx += Keywords.Chip(this, name, fx, Top(h, scale), scale: scale) + 2;
 
 		// archetypes: the plate's own frame is the enamel (the owner's pick), half and half for two
 		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
+	}
+
+	/// <summary>
+	/// The emblem's niche: a recessed, lamp-lit hollow, its rim lit on top and shaded below, a soft glow behind the
+	/// emblem (dithered rings), so the picture sits in light rather than on a flat face.
+	/// </summary>
+	void Niche(Rect2 r, Color rim)
+	{
+		var (x, y, w, h) = (r.Position.X, r.Position.Y, r.Size.X, r.Size.Y);
+		R(x, y, w, h, rim);
+		R(x + 1, y + 1, w - 2, h - 2, NicheDark);
+		var cx = x + w / 2f;
+		var cy = y + h / 2f + 1;
+		for (var py = 1; py < h - 1; py++)
+		{
+			for (var px = 1; px < w - 1; px++)
+			{
+				var dx = (x + px + 0.5f - cx) / (w * 0.5f);
+				var dy = (y + py + 0.5f - cy) / (h * 0.5f);
+				var d = dx * dx + dy * dy;
+				var even = (px + py) % 2 == 0;
+				Color? c = d < 0.28f ? (d < 0.12f && even ? Glow2 : Glow) : d < 0.5f && even ? Glow : d < 0.75f && even && py % 2 == 0 ? Glow : null;
+				if (c is { } col)
+					R(x + px, y + py, 1, 1, col);
+			}
+		}
+		R(x + 1, y + 1, w - 2, 1, new Color(0, 0, 0, 0.45f));
+		R(x + 1, y + h - 2, w - 2, 1, new Color(1, 1, 1, 0.07f));
 	}
 
 	/// <summary>How the spell is aimed, only when not free: arms (in line) or corners (diagonal), 17×17.</summary>
@@ -203,17 +230,18 @@ public sealed partial class SpellPlate : Control, IHeld
 	}
 
 	/// <summary>The range: "2-5", or a glyph for contact and self; before › after in gold for an upgrade or a bonus.</summary>
-	float Range(SpellDef s, float x, float y)
+	float Range(SpellDef s, float x, float y, int scale)
 	{
+		// contact and self at the size of the numbers they stand for
 		if (s.OnSelf)
 		{
-			Glyphs.Draw(this, "self", x, y, Gold);
-			return x + 6;
+			Glyphs.Draw(this, "self", x, y, Gold, scale);
+			return x + 5 * scale + 1;
 		}
 		if (s.RangeMax <= 1)
 		{
-			Glyphs.Draw(this, "contact", x, y + 2, Text);
-			return x + 8;
+			Glyphs.Draw(this, "contact", x, y + 2 + scale, Text, scale);
+			return x + 7 * scale + 1;
 		}
 		string Span(int lo, int hi) => lo == hi ? $"{hi}" : $"{lo}-{hi}";
 		var now = Span(s.RangeMin, s.RangeMax + rangeBonus);
@@ -225,43 +253,57 @@ public sealed partial class SpellPlate : Control, IHeld
 		return Write(now, x, y - 3, rangeBonus > 0 ? Gold : Text, size: 20);
 	}
 
-	/// <summary>Effects as icon and number: push, pull, turn, teleport, swap, bomb, rock, Saignée's trade.</summary>
-	float Effects(SpellDef s, float x, float y)
+	static IEnumerable<string> Figures(SpellDef s) => s.Figures.Select(f => f switch
 	{
+		Core.Fights.Figure.Dos => "dos",
+		Core.Fights.Figure.Collision => "collision",
+		_ => "explosion",
+	});
+
+	float FiguresWidth(SpellDef s, int scale) => Figures(s).Sum(f => Keywords.GlyphSize(f, scale).X + 2);
+
+	/// <summary>The top of a pictogram centred on the bottom row.</summary>
+	static float Top(float h, int scale) => MathF.Round(h - 11 - 3.5f * scale);
+
+	/// <summary>
+	/// Effects as keyword pictogram and number: push, pull, turn, teleport, swap, bomb, rock; Saignée's trade. Returns
+	/// where they end; draws only when <paramref name="draw"/>.
+	/// </summary>
+	float Effects(SpellDef s, float x, float h, int scale, bool draw)
+	{
+		var top = Top(h, scale);
+		float Kw(string id, float at) => draw ? Keywords.Chip(this, id, at, top, scale: scale) : Keywords.GlyphSize(id, scale).X;
+		float Number(int n, float at) => Write($"{n}", at, h - 16, Text, draw: draw);
 		switch (s.Effect)
 		{
 			case SpellEffect.Push:
-				Glyphs.Draw(this, "arrow", x, y + 1, Text);
-				x = Write($"{s.Amount}", x + 8, y - 1, Text) + 2;
+				x = Number(s.Amount, x + Kw("poussee", x) + 1) + 3;
 				break;
 			case SpellEffect.Pull:
-				Glyphs.Draw(this, "pull", x, y + 1, Text);
-				x = Write($"{s.Amount}", x + 8, y - 1, Text) + 2;
+				x = Number(s.Amount, x + Kw("attraction", x) + 1) + 3;
 				break;
 			case SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.PlaceBomb or SpellEffect.PlaceRock:
-				var icon = s.Effect switch
+				var id = s.Effect switch
 				{
-					SpellEffect.Teleport => "wind",
-					SpellEffect.Swap => "swap",
-					SpellEffect.PlaceBomb => "bomb",
-					_ => "wall",
+					SpellEffect.Teleport => "teleport",
+					SpellEffect.Swap => "echange",
+					SpellEffect.PlaceBomb => "meche",
+					_ => "rocher",
 				};
-				DrawTextureRect(Ui.Icon(icon), new Rect2(x, y - 3, 12, 12), false, Text);
-				x += 14;
+				x += Kw(id, x) + 3;
 				break;
 			case SpellEffect.Bleed:
-				x = Write($"-{s.Amount}", x, y - 1, new Color("ff4a3d"));
-				Glyphs.Draw(this, "heart", x + 1, y + 1, new Color("ff4a3d"));
-				x = Write("›+2", x + 9, y - 1, Text);
-				Glyphs.Draw(this, "gem", x + 1, y, Gold);
+				x = Write($"-{s.Amount}", x, h - 16, new Color("ff4a3d"), draw: draw);
+				if (draw)
+					Glyphs.Draw(this, "heart", x + 1, h - 14, new Color("ff4a3d"));
+				x = Write("›+2", x + 9, h - 16, Text, draw: draw);
+				if (draw)
+					Glyphs.Draw(this, "gem", x + 1, h - 15, Gold);
 				x += 9;
 				break;
 		}
 		if (s.Turns)
-		{
-			Glyphs.Draw(this, "turn", x, y, Gold);
-			x += 9;
-		}
+			x += Kw("tourner", x) + 3;
 		return x;
 	}
 
@@ -276,11 +318,13 @@ public sealed partial class SpellPlate : Control, IHeld
 	}
 
 	/// <summary>A line of the pixel font at size 10, top-left near (x, y); returns where it ends.</summary>
-	float Write(string text, float x, float y, Color c, HorizontalAlignment align = HorizontalAlignment.Left, int size = 10)
+	float Write(string text, float x, float y, Color c, HorizontalAlignment align = HorizontalAlignment.Left, int size = 10, bool draw = true)
 	{
 		var font = Ui.Pixel;
 		var tw = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 		var left = align == HorizontalAlignment.Right ? x - tw : x;
+		if (!draw)
+			return left + tw;
 		var at = new Vector2(MathF.Round(left), MathF.Round(y + size * 0.8f));
 		DrawString(font, at + new Vector2(1, 1), text, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.8f));
 		DrawString(font, at, text, HorizontalAlignment.Left, -1, size, c);

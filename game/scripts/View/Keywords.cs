@@ -205,7 +205,7 @@ static partial class Keywords
 	/// </summary>
 	public static string Rich(string text)
 	{
-		text = Value().Replace(text, m => m.Groups[1].Success ? $"{{{ValueColour(m.Groups[1].Value)}:{m.Value}}}" : m.Value);
+		text = Value().Replace(text, m => m.Groups[1].Success ? $"{{{ValueColour(m.Groups[1].Value)}:{m.Value.Replace(' ', '\u00a0')}}}" : m.Value);
 		return KeywordTag().Replace(text, m =>
 		{
 			var id = m.Groups[1].Value;
@@ -213,7 +213,7 @@ static partial class Keywords
 				return m.Value;
 			var words = m.Groups[2].Success ? m.Groups[2].Value : info.Word.ToLowerInvariant();
 			var c = Colour(info.Family);
-			return $"[color=#{c.ToHtml(false)}][img]{Glyph(id, c).ResourcePath}[/img]\u2009{words}[/color]";
+			return $"[color=#{c.ToHtml(false)}][img]{Glyph(id, c).ResourcePath}[/img]\u00a0{words}[/color]";
 		});
 	}
 

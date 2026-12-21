@@ -95,7 +95,7 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
 - **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,
   a door, a shop card, by rank: a swish and the next chord tone on the music box, so a row plays an arpeggio),
-  `take`, `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `flip` (a reroll),
+  `take` (n = its rarity: a rare one glints as it lands; it stands for `Lift` and `Drop` in the flow's pick), `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `flip` (a reroll),
   `figure_drop`, `select` (pitch by
   slot) / `deselect`, `door`, `shop` (a door bell). The visual kit's names `piece_up`, `piece_down`, `tiles_out`,
   `tiles_in` play `deal`, `leave`, `cover`, `reveal`. `warn` (n = 1 if lethal): the turn ends on a cell in danger, louder if the danger reaches the hero's HP; never on

@@ -95,7 +95,8 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	/// </summary>
 	public void Pick(Control ghost, Vector2? to)
 	{
-		audio.Cue("take");
+		// A rare card glints as it lands (the sound's).
+		audio.Cue("take", ghost is OfferCard { Hand.Rarity: not Tactile.Tier.Common } ? 1 : 0);
 		var t = Start(ghost);
 		Kit.Pick(t, ghost, to);
 		t.Finished += ghost.QueueFree;

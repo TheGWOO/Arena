@@ -77,7 +77,7 @@ on the board".
   or a teal shield when safe). Bottom: the hero (heart and HP bar, AP gems, MP boots), six fixed slots (key, emblem,
   uses, AP pips; empty ones hollow), undo, then FIN, which turns gold when nothing is left to do.
 - **Between fights:** the bottom bar stays in sight. Cards show a big icon on its kind's colour, the Base, the AP and
-  one short line; doors show their enemies and their reward's icon, extra enemy HP in red. The slot a new spell would
+  one short line; doors show their enemies and their reward's token, extra enemy HP in red. The slot a new spell would
   fill pulses. The economy is the shop's (gold), not the mock-up's HP costs.
 - **The bar holds six spells** (`max_spells` 6, prototype default), so no slot stays hollow for good.
 
@@ -128,9 +128,12 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 | Sang | wine, flesh | wine `#a3365a` | a drop |
 
 **Kind is shape, not colour** (silhouettes: team decision, 2026-12-21, the phase 1 idea): spell = a sheet, its
-emblem in a square box; relic = a medal, the plate's corners cut, a round medallion (gold rim if rare); pack = a stack,
+emblem big (×3; ×2 on the shop's short plate) in a lit niche across its top, the reach under it, lower when there is
+no area, so the face has no hole; relic = a medal, the plate's corners cut, a round medallion (gold rim if rare); pack = a stack,
 two sheets peeking behind; pact = a banner, its foot cut in a V, a red rim and medallion; upgrade = a sheet and a gold
-chevron; door = an arch. Emblems are art's, in colour, 36×36 over a shadow; never tinted with a meaning colour.
+chevron; door = an arch, its reward a token of its kind (round relic, square spell, gold square and chevron for an
+upgrade), as a pack shows its contents. Emblems are art's, in colour, over a shadow and a soft glow; never tinted with
+a meaning colour. An offer out of reach stays solid, a little shaded, its price in red: still worth wanting.
 gold chevron; pact = red medallion; pack = stacked plates.
 
 **Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes (`Run.Echo`),
@@ -179,8 +182,9 @@ its picture is rendered at the canvas's resolution and drawn by `shaders/plate.g
 pixel grid broke pips and digits; a 2° turn sampled as fat pixels stays crisp. Only under the hand, never at rest; the
 board, figurines and HUD stay pixel-safe.
 
-**Rarity** is a shape first, read in grey: **four gold studs** on the frame. Then the foil: gold hairlines engraved
-over the face (faint at rest, lit near the band), the band's heart pale gold, glints where it passes; at rest, one
+**Rarity** is a shape first, read in grey: **four gold studs** on the frame. At rest it already
+draws the eye: a gold fillet inside the frame, a warmer face, a gold medallion with a warm glow. Then the foil: gold
+hairlines engraved over the face (only near the band: at rest they read as a dark hatch), the band's heart pale gold, glints where it passes; at rest, one
 glint every ~3 s; a light sweep when the card lands (`OfferCard.Reveal`, called by the flow). Common plates keep a faint
 sheen on their lit pixels. No drag: a click takes the card, the flight is the flow's `Pick`.
 
@@ -202,6 +206,8 @@ would take.
 **slab** (notched corners), baked pixel-true per size and colour. Its rim is lit top-left and shaded bottom-right, it
 has an inner bevel and a glint, and its hard shadow lengthens with its lift. A **sunk** token is a socket, the place
 where a spent one was. Sizes on the HUD: 7-9 px; on the board: up to 22 px. Seen in `plates.tscn --tokens`.
+On the HUD: AP gold gems, MP blue discs (9 px; a spent one is a socket, one about to be spent lifts), the HP a red
+slab in a sunk trough, the floor's fights and the par small slabs.
 
 ### Between fights: the antechamber
 
@@ -267,7 +273,7 @@ note, spark, shake, screen, full, flag.
 | Victory | *decided direction (owner, 2026-12-20): organic, every element moves in its own stylised way.* ~1.3 s on the sound's timeline: the bar bursts; the tiles lift and settle on their own beats outward from the kill; the word lands on the cue; the build bobs and the foil sweeps as the music opens; gains fly to the gold; then the arena slides away left, the HP bar and the queue slide off, the smoke warms and the lamp lights | `Victory`, `Breath`, `Bob`, `Hop`, `Gain`, `Away`, `SlideOut` |
 | Loot | three plates stand up on their shelf; the taken one flies to its slot or relic home, which stamps; the others lie down | `Deal`, `Pick`, `Stamp`, `Leave` |
 | Shop | two shelves; services on the right; coins fly from the purse when buying; reroll flips the plates | `Deal`, `Pick`, `Leave` |
-| Doors | two arches stand up on their sill: reward icon (its kind's shape), enemies on their bases, extra HP in red | `Deal` |
+| Doors | two arches stand up on their sill: reward token (its kind's shape), enemies on their bases, extra HP in red | `Deal` |
 | Next fight | the arches lie down; the next arena slides in from the right, the smoke cools through a short vortex, the HP bar and the queue slide back; foes drop, a beat, the hero lands; the HP bar fills | `Leave`, `Arrive`, `SlideIn`, `Drop` |
 
 ### The Fx kit's timings

@@ -9,7 +9,7 @@ namespace Arena.Game.View;
 /// </summary>
 sealed partial class SpellCard : Button
 {
-	TextureRect icon = null!;
+	TextureRect icon = null!, shade = null!;
 	Label key = null!, uses = null!;
 	Pips cost = null!;
 	bool empty;
@@ -26,6 +26,22 @@ sealed partial class SpellCard : Button
 		key = GetNode<Label>("%Key");
 		uses = GetNode<Label>("%Uses");
 		cost = GetNode<Pips>("%Cost");
+		// under the hand the emblem lifts off its slot a pixel, its shadow staying behind (as the plates do)
+		shade = new TextureRect
+		{
+			ExpandMode = icon.ExpandMode,
+			StretchMode = icon.StretchMode,
+			MouseFilter = MouseFilterEnum.Ignore,
+			Modulate = new Color(0, 0, 0, 0.5f),
+			Visible = false,
+		};
+		AddChild(shade);
+		MoveChild(shade, icon.GetIndex());
+		shade.Size = icon.Size;
+		shade.Position = icon.Position + new Vector2(0, 1);
+		home = icon.Position;
+		MouseEntered += () => Lift(!Disabled);
+		MouseExited += () => Lift(false);
 		// the key and the uses sit on small ink chips over the emblem's corners, like a hotbar's shortcut
 		foreach (var label in new[] { key, uses })
 		{
@@ -36,6 +52,17 @@ sealed partial class SpellCard : Button
 		}
 	}
 
+	Vector2 home;
+
+	void Lift(bool up)
+	{
+		if (shade is null)
+			return;
+		shade.Texture = icon.Texture;
+		shade.Visible = up && icon.Visible;
+		icon.Position = home - new Vector2(0, up && icon.Visible ? 1 : 0);
+	}
+
 	/// <summary>Shrinks a chip to its text, or hides it when empty.</summary>
 	static void Fit(Label label)
 	{
@@ -43,15 +70,14 @@ sealed partial class SpellCard : Button
 		label.Size = Vector2.Zero;
 	}
 
-	public void Setup(int slot, SpellDef spell, string emblem)
+	public void Setup(int slot, SpellDef spell)
 	{
 		Slot = slot;
 		empty = false;
 		SetMeta("tip", $"spell{slot}");
 		zones = spell.Zones;
 		QueueRedraw();
-		// the emblem in colour (art's); the one passed by name is the former white one, kept for the caller's sake
-		_ = emblem;
+		// the emblem in colour (art's)
 		icon.Texture = Ui.SpellEmblem(spell.Id);
 		icon.Visible = cost.Visible = true;
 		key.Text = (slot + 1).ToString();
@@ -76,6 +102,7 @@ sealed partial class SpellCard : Button
 		Fit(key);
 		Fit(uses);
 		Disabled = true;
+		Lift(false);
 		SetPressedNoSignal(false);
 		Modulate = new Color(1, 1, 1, 0.45f);
 	}
@@ -131,6 +158,8 @@ sealed partial class SpellCard : Button
 		uses.Text = !unlimited && usesLeft > 1 ? $"×{usesLeft}" : "";
 		Fit(uses);
 		Disabled = !usable;
+		if (Disabled)
+			Lift(false);
 		SetPressedNoSignal(selected);
 		// Only on a change, so a victory's bob can move the slot meanwhile.
 		if (selected != raised)

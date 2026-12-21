@@ -29,16 +29,23 @@ Real ms (the interface's time) unless said; cues are the sound's (`audio.Cue`), 
 | A unit struck | its HP plate blanches and jumps 2 px, then settles | 180 (fight) | - |
 | A Peak hit | white edges, the number on a gold plate, a 300 ms slow-down | 180 + 300 | `slowmo` |
 
+## Gestures (lot 2)
+
+| Gesture | Answer | ms | Cue |
+|---------|--------|----|-----|
+| A spell that leaves the hand reaches 2 cells or more (no dash, blink or placing) | after the lean, a white head and a gold tail fly to the target, arcing when it needs no line of sight; the hit lands as it arrives | 30 + 12 × cells, 60-90 (fight) | `whoosh` (n = ms) |
+| Undo | a violet puff where the hero was, and it forms again where it stood | 140 (fight) | `undo` |
+
 ## The board's pieces as tokens
 
 The cards' `Fx.Token` gives the board's pieces their matter: a base is a disc (the unit's colour; white hovered, gold
 aimed at), an HP plate a slab (dark for a foe, bronze for you; lit hovered, gold aimed at, blank when struck), an order
-tag a disc (red and lifting with the pulse when it would hit you).
+tag a disc (red and lifting with the pulse when it would hit you). Around the board, the queue's rows wear the same
+place disc and stand each portrait on its base, the turn's number stands on a slab, the purse is a gold disc, and a
+relic is a medallion: a disc in its enamel (two archetypes, half and half), a socket, its emblem.
 
 ## Audit (2026-12-21): what still lacks, by impact
 
-1. **Ranged spells have no travel:** the hit lands with no projectile (lot 2: a streak, 60-90 ms, cue `whoosh`).
-2. **Undo** snaps back silently (lot 2: the hero blinks back, cue `undo`).
-3. **The menus' slabs** do not move under the pointer or the press.
-4. **A push** leaves no trail; **an enemy's strike** has no wind-up beyond its lean.
-5. The run panel, the queue's rows and the HUD's tokens (the HUD's tokens are the cards' work).
+1. **The menus' slabs** do not move under the pointer or the press.
+2. **A push** leaves no trail; **an enemy's strike** has no wind-up beyond its lean.
+3. The run panel; the queue's HP bars and the turn's par pips (`HpBar`, `Pips`: the cards').

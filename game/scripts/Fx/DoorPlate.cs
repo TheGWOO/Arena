@@ -52,42 +52,37 @@ public sealed partial class DoorPlate : Control, IHeld
 		Arch(1, 1, w - 2, h - 2, Panel2);
 		Arch(7, 7, w - 14, h - 7, Doorway);
 
-		// the reward, its kind's shape
-		var c = new Vector2(w / 2, 30);
+		// the reward as a pack shows its contents: a token of its kind, round for a relic, square for a spell, gold with
+		// its chevron for an upgrade
+		var c = new Vector2(MathF.Round(w / 2), 30);
+		var token = new Rect2(c.X - 11, c.Y - 11, 22, 22);
 		switch (d.Reward)
 		{
 			case "relic":
-				DrawCircle(c, 14, Rim2);
-				DrawCircle(c, 13, Box);
-				DrawTextureRect(Ui.Icon("gem"), new Rect2(c.X - 8, c.Y - 8, 16, 16), false, Text);
+				Token.Draw(this, Token.Shape.Disc, token, Text);
 				break;
 			case "spell":
+				Token.Draw(this, Token.Shape.Slab, token, Text);
+				break;
 			case "upgrade":
-				var up = d.Reward == "upgrade";
-				R(c.X - 13, c.Y - 13, 26, 26, up ? Gold : Rim2);
-				R(c.X - 12, c.Y - 12, 24, 24, Box);
-				DrawTextureRect(Ui.Icon(up ? "up" : "sword"), new Rect2(c.X - 8, c.Y - 8, 16, 16), false, Text);
-				if (up)
-				{
-					R(c.X + 8, c.Y - 17, 11, 8, Gold);
-					Glyphs.Draw(this, "chevron", c.X + 10, c.Y - 15, Box);
-				}
+				Token.Draw(this, Token.Shape.Slab, token, Gold);
+				Glyphs.Draw(this, "chevron", c.X - 7, c.Y - 4, Box, 2);
 				break;
 		}
 
-		// the foes on their bases, up to four a row
-		const int size = 16;
+		// the foes on their bases (tokens, as on the board), up to four a row; each figurine at its own size, its feet
+		// on its next-to-last row, standing on the base
+		const int pitch = 17;
 		for (var i = 0; i < foes.Count; i++)
 		{
 			var row = i / 4;
 			var inRow = Math.Min(4, foes.Count - row * 4);
-			var x = w / 2 - inRow * (size + 1) / 2f + (i % 4) * (size + 1);
-			var y = 56 + row * 22;
-			DrawSetTransform(new Vector2(x + size / 2f, y + size - 1), 0, new Vector2(1, 0.35f));
-			DrawCircle(Vector2.Zero, 8, Base);
-			DrawCircle(Vector2.Zero, 6.5f, BaseFill);
-			DrawSetTransform(Vector2.Zero);
-			DrawTextureRect(foes[i], new Rect2(x, y, size, size), false);
+			var cx = MathF.Round(w / 2 - inRow * pitch / 2f + (i % 4) * pitch + pitch / 2f);
+			var baseY = 71 + row * 22;
+			Token.Draw(this, Token.Shape.Disc, new Rect2(cx - 7, baseY - 3, 15, 6), Base);
+			var t = foes[i];
+			var (fw, fh) = (t.GetWidth(), t.GetHeight());
+			DrawTextureRect(t, new Rect2(cx - MathF.Floor(fw / 2f), baseY - (fh - 2), fw, fh), false);
 		}
 
 		// the extra HP
