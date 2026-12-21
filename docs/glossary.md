@@ -47,7 +47,7 @@ prototype default and may change with it.
 | Antechamber *(proposed)* | antichambre | The warm room between two fights, revealed as the arena slides away: loot, shop, pack and doors stand there; the menu is its first visit. |
 | Upgrade *(proposed)* | amélioration | A reward that improves a spell held: +Base, −1 PA, +1 use, +1 range or +1 push. |
 | Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the hero's turn. |
-| Keyword *(proposed)* | mot-clé | A word naming a rule, explained under any tooltip that uses it. |
+| Keyword | mot-clé | A word naming a rule, shown as a pictogram and a word in its family's colour, defined beside the tooltip ([keywords](design/keywords.md)). |
 | Class | classe | The run's hero type: starting deck and passive (Bretteur, Archer, Géomancien, Invocateur, Horloger). |
 | Spell sheet *(proposed)* | fiche de sort | What a spell exposes, at a glance and on hover ([spells](design/spells.md)). |
 | Tier *(proposed)* | palier | How loud a hit or a turn is: quiet, low, high, peak ([significance](design/significance.md)). |
