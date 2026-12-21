@@ -54,6 +54,7 @@ Fields as in `spells.json`. New words in **bold**.
 | **Morsure** | sang, rafale | 2 · 1 | melee | Base 7, heals you 4 PV per enemy hit | **effect drain** | fangs |
 | **Rage** | sang | 0 · 1 | self | pay 8 PV, +2 turn's Mult | **effect rage**, **field mult** | a clenched fist with a drop |
 | **Moulinet** | rafale | 2 · unlimited | self, circle | Base 7 | — | a blade in a circle |
+| **Pétard** | artificier | 2 · 1 | 1–3 | an empty cell explodes (as Éclat, without a rock) | **burst, aim empty** | a red firecracker, fuse lit |
 
 ## 4. Relics (+16)
 
@@ -91,7 +92,7 @@ Each is code in the core (`GameContent` word, rule, a test) and needs its render
 | `aim: prey`, `aim: rock` | spell aim | targets: the prey only; rocks only | — |
 | `rewind` | spell effect | the turn's start cell while aiming; a chip | a leap (existing) |
 | `detonate` | spell effect | your bombs light up while aiming | explosions (existing) |
-| `burst` | spell effect | a chip; the rock breaking | a rock burst, then the explosion |
+| `burst` | spell effect (aim `rock` or `empty`) | a chip; the rock breaking | a rock burst, then the explosion |
 | `drain` | spell effect | a chip (heal amount) | heal (existing gain) |
 | `rage` | spell effect | a chip (HP → Mult) | pay HP, Mult up (existing) |
 | `proie`, `slowed`, `delayed` | relic tags | the trigger glyph | — |
@@ -184,6 +185,11 @@ little Base, and nothing of its own grew. Estoc 4 → 6, Moulinet 4 → 7, Tourb
 In the endless climb (5 seeds), *Affûtage* takes Rafale's best hit from ~1,000 to 3,000–18,000. Plain relics for it
 (+2 Mult and ×2 on area hits, +2 Mult on ranged hits for Tireur) were tried and dropped: they did not help, and
 diluted the offers. Artificier stays the lowest (4–5/8): its runs that fail die early (stage 2).
+
+**Artificier** (team decision, 2026-12-21): the lowest after Rafale. Its runs that fail held *Amorce* or *Éclat*
+without a bomb or a rock to fire, so its explosion relics stayed dead. *Pétard* is its entry: an explosion on any
+empty cell, every turn (a burst aimed at an empty cell). 24 seeds a hero, stages 110/200 300/250 800/375: 34 → 40 won
+of 48 (71 % → 83 %; the others win 7–8 of 8).
 
 ## 9. Next
 
