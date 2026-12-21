@@ -77,6 +77,9 @@ public sealed class Run
 	readonly List<SpellDef> bar;
 	readonly List<RelicDef> relics;
 	readonly Dictionary<int, long> bossHp = [];
+
+	/// <summary>How many times each growing relic held has grown (docs/design/pool.md, « Growth »).</summary>
+	Dictionary<string, int> stacks = [];
 	List<Offer> offers = [];
 	List<Offer?> cards = [];
 	TableauDef tableau = null!;
@@ -189,7 +192,10 @@ public sealed class Run
 
 	public ShopDef ShopRules => content.Shop;
 
-	public Loadout Loadout => new(Grown, bar.ToList(), relics.ToList(), Hp, MaxHpLost);
+	public Loadout Loadout => new(Grown, bar.ToList(), relics.ToList(), Hp, MaxHpLost, new Dictionary<string, int>(stacks));
+
+	/// <summary>How many times this growing relic has grown in the run.</summary>
+	public int StacksOf(RelicDef relic) => stacks.GetValueOrDefault(relic.Id);
 
 	/// <summary>The hero with the hearts' max HP.</summary>
 	HeroDef Grown => Hero with { Hp = Hero.Hp + Hearts * content.Run.Heart };
@@ -305,6 +311,7 @@ public sealed class Run
 			return;
 		}
 		LastClean = Fight.Hp >= Hp;
+		stacks = new Dictionary<string, int>(Fight.Stacks);
 		var shop = content.Shop;
 		LastGold = (tableau.Boss ? shop.GoldBoss : shop.GoldPerFight) + (LastClean ? shop.GoldClean : 0);
 		Gold += LastGold;
@@ -385,7 +392,7 @@ public sealed class Run
 		var newBar = bar.ToList();
 		var newRelics = relics.ToList();
 		Apply(newBar, newRelics, offer, replace);
-		var loadout = new Loadout(Hero, newBar, newRelics, Hp, MaxHpLost);
+		var loadout = new Loadout(Grown, newBar, newRelics, Hp, MaxHpLost, stacks);
 		return loadout with { Hp = Math.Min(Hp, loadout.MaxHp) };
 	}
 
@@ -429,8 +436,12 @@ public sealed class Run
 
 	void Take(Offer offer, int replace)
 	{
+		// A relic given up loses what it grew.
+		var given = offer.IsRelic && NeedsReplace(offer) && replace >= 0 && replace < relics.Count ? relics[replace].Id : null;
 		if (!Apply(bar, relics, offer, replace))
 			throw new InvalidOperationException("Full: name what it replaces.");
+		if (given is not null)
+			stacks.Remove(given);
 		Hp = Math.Min(Hp, MaxHp);
 	}
 
