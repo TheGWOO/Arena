@@ -41,7 +41,7 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 | Growl | The enemy beat | Darker, saturated | — |
 | Danger (overlay, 0–1) | HP at 35 % and below | Darker, deeper tape wow, a little bit-crush | Heartbeat on the pulse, no lead |
 | Boss (**decided**, owner, 2026-12-20: "very cool, keep it") | The Colosse's fight | Saturated, slightly crushed | Bass an octave lower, drum on every pulse |
-| Title (team decision, 2026-12-21) | Splash, menu, settings, the end of a run | Low-pass 2.3 kHz, a big room, more tape wow | The arena at night, empty: pad, lute and the flute alone; no bass, no pulse |
+| Title (team decision, 2026-12-21) | Splash, menu, settings, the end of a run | The antechamber's (the menu is that room before the first fight, look), its lamp crackling | The flute alone plays the tune over pad and lute, a welcome; no bass, no pulse |
 | Antechamber (team decision, 2026-12-21, on look's room between fights) | Loot, pack, shop, doors | Warm and close: low-pass open at 4.2 kHz, a small room, a touch of tape warmth; the lamp's faint oil crackle | The band's breather: the tune plucked on the lute over the pad; no drum, no bass; the shop adds a soft shaker |
 | Pause (team decision, 2026-12-21) | The game paused | Behind a wall (low-pass 650 Hz), quieter | Music box only |
 | Lift (transient) | A record of the run | The low-pass opens toward 12 kHz for about a bar, then settles | — |

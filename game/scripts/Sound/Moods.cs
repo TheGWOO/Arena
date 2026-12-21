@@ -50,7 +50,8 @@ static class Moods
 	/// small room, a touch of tape warmth. Loot, pack, shop and doors all happen there.
 	/// </summary>
 	public static readonly MoodFx Antechamber = new(Cutoff: 4200, Drive: 0.06, Crush: 0, Wow: 0.0022, Room: 0.2, Gain: 0.95);
-	public static readonly MoodFx Title = new(Cutoff: 2300, Drive: 0, Crush: 0, Wow: 0.0025, Room: 0.65, Gain: 0.95);
+	/// <summary>The menu is the antechamber before the first fight (look): the same warm, close room.</summary>
+	public static readonly MoodFx Title = Antechamber;
 	public static readonly MoodFx Pause = new(Cutoff: 650, Drive: 0, Crush: 0, Wow: 0.002, Room: 0.45, Gain: 0.6);
 	public static readonly MoodFx Bright = new(Cutoff: 12000, Drive: 0, Crush: 0, Wow: 0.001, Room: 0.32, Gain: 1);
 
@@ -96,7 +97,8 @@ static class Moods
 				// The band takes a breather in the antechamber: the tune on the lute alone over the pad; no drum, no bass.
 				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: false, MusicBox: false, Heartbeat: false, Heavy: false, LuteTune: true);
 			case Room.Title:
-				// The arena at night, empty: the flute alone over pad and lute in a big room; no bass, no pulse.
+				// The antechamber before the first fight: the flute alone plays the tune over pad and lute (a welcome);
+				// no bass, no pulse.
 				return new Layers(Lead: true, Bass: false, Drum: false, Shaker: false, MusicBox: false, Heartbeat: false, Heavy: false);
 			case Room.Shop:
 				// The same, with the shaker ticking softly like a counter's busy hands.

@@ -210,7 +210,7 @@ sealed class SoundEngine
 	/// </summary>
 	void Lamp(double t, double dt)
 	{
-		if (Context.Heard is not (Room.Choice or Room.Shop or Room.Doors) || t < lampFrom || Quiet)
+		if (Context.Heard is not (Room.Choice or Room.Shop or Room.Doors or Room.Title) || t < lampFrom || Quiet)
 			return;
 		if (rnd.NextDouble() < 7 * dt)
 			Noise(sfx, Rnd(0, dt), f: Rnd(2500, 5500), q: 3, a: 0.001, d: Rnd(0.003, 0.008), v: Rnd(0.006, 0.02));
