@@ -58,8 +58,8 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   twos), on the lute: the exit from the fight is heard at once. Back to a fight, or a run started from the title,
   starts part A with the band. The pause keeps the theme's place.
 - **To the antechamber and back:** `away` as the arena slides out (a long low scrape of the table, then the lamp
-  lighting with a soft whump; its crackle starts), `arrive` as the next one slides in (from the start of Kit.Arrive: the
-  scrape falling, a settle at ArriveLandMs, 310 ms, the smoke's whirl; from the menu too, as a run starts). They replace `cover` / `reveal`, kept for older callers.
+  lighting with a soft whump; its crackle starts), `arrive` as the next one lands (at the kit's ArriveLandMs: a settle,
+  the scrape's tail, the smoke's whirl). They replace `cover` / `reveal`, kept for older callers.
 - **Splash:** a figurine set on the table, then the theme's first three notes on soft bells over a rolled Dm9, about
   1.2 s, the music silent; the theme fades in behind.
 - **Volumes:** master, music, effects, 0 to 1 as sliders read them, heard on a square curve (half is about −12 dB),
