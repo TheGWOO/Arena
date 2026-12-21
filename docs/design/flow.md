@@ -21,7 +21,7 @@ the run in three figures: Espace again, Échap the menu. No bars on any screen. 
 | Screen | Keys | Timing |
 |--------|------|--------|
 | Splash: the menu's intro | any key or click: the finished menu | about 0.85 s (`Menu.IntroMs`) |
-| Menu: settings, ▶ ESPACE, quit | Espace/Entrée: the focused slab (play first); ←/→ | the menu fades off the run in 0.2 s |
+| Menu: settings, ▶ ESPACE, quit | Espace/Entrée: the focused slab (play first); ←/→ | the menu fades off in 0.2 s as the first arena arrives from the right |
 | Run | Échap: cancel what is open, else pause; F11 | the game's own |
 | Pause: ▶ ÉCHAP, settings, menu, quit | Échap: resume; ↑/↓ | instant |
 | Settings, over the menu or the pause | ↑/↓ rows, ←/→ a slider, Entrée a box; Échap closes | changes apply and save at once |
@@ -53,8 +53,8 @@ words:
 | Master volume | speaker | 0–1, 10 steps | 0.8 | sound (`Audio.MasterVolume`; the curve is the sound's) |
 | Music | note | 0–1, 10 steps | 0.8 | sound (`Audio.MusicVolume`) |
 | Effects | spark | 0–1, 10 steps | 0.8 | sound (`Audio.EffectsVolume`; heard on release) |
-| Screen shake | shake | 0–1, 10 steps | 1 | the fight's shake |
-| Screen filter (post-process) | screen | on/off | on | look's post shader |
+| Screen shake | shake | 0–1, 10 steps | 1 | the run (`ShakeScale`) |
+| Screen filter (post-process) | screen | on/off | on | the run (`ScreenFx`) |
 | Full screen | full | on/off | on | shell |
 
 Why these: short roguelikes keep the list short. Balatro, Slay the Spire, Isaac and Into the Breach all offer
@@ -71,11 +71,11 @@ any screen), no key remapping yet.
   `ProcessMode.Disabled`: its input and time stop, its picture stays.
 - **Sound:** one `Audio` under Main from the splash to quit (`ProcessMode.Always`), given to each run. The shell sets
   `Context.Room`: `Title` on the menu and the end card, `Pause` in the pause (the run sets its own room again when it
-  resumes); cues `splash`, `start`, `pause_in`, `pause_out`, `click`, `back`, `toggle`, `slider`, `test`; `hover` on
+  resumes); cues `splash`, `start` (the run plays `arrive`), `pause_in`, `pause_out`, `click`, `back`, `toggle`, `slider`, `test`; `hover` on
   focus.
 - **Look:** the pieces are the look's (`Fx/Wordmark`, `Lamp`, `Shelf`, `Glyphs`, `Kit.Deal`, `Kit.Stamp`; theme
-  `MenuGold`, `MenuButtonSlab`, `MenuPanel`, `Veil`, `HSlider`, `CheckBox`). A full-canvas smoke (the swirl shader) lies
-  behind everything, driven by a `Backdrop`: warm with the lamp in the menu (`Between`), calm in a run.
+  `MenuGold`, `MenuButtonSlab`, `MenuPanel`, `Veil`, `HSlider`, `CheckBox`). The shell's full-window smoke (`Fx.Smoke`) lies
+  behind everything, driven by a `Backdrop`: warm with the lamp in the menu (`Between`); a run covers it with its own.
 
 ## Edge cases
 
@@ -97,8 +97,4 @@ by injected keys.
 
 ## Open questions
 
-- The title is the code name.
-- The first fight enters from the right (`Kit.Arrive`) in the look's direction; today the run opens with its own
-  reveal under the fading menu.
-- The run's smoke still lives in its 320×180 view: off 16:9 the margins show the shell's smoke, which does not heat
-  with the chain.
+- The title is provisional (`Wordmark.CodeName`).
