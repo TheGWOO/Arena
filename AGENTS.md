@@ -15,8 +15,8 @@ with all game logic in an engine-free core library.
 screens) and 2 (look and feel) done 2026-12-21; next, phase 3 (code cleanup).** Read
 `docs/README.md` first, then `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
 
-**The guardrail:** the game must play at once and stay fast. A round is a short score attack, never a slow tactical
-battle; no tutorial screens or long expositions. When a proposal makes rounds longer or slower, say so.
+**The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical
+battle; no tutorial screens or long expositions. When a proposal makes fights longer or slower, say so.
 
 ## Layout
 
@@ -24,9 +24,9 @@ battle; no tutorial screens or long expositions. When a proposal makes rounds lo
 |------|------|
 | `docs/` | Vision, system designs, decisions, roadmap. Start at `docs/README.md`. |
 | `src/Arena.Core/` | Engine-free game logic. No Godot. `Fights/` a fight's rules (`Fight`), `Runs/` the run (`Run`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
-| `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard, and the bots that simulate play (`FightBot`, `RunBot`, `CleanBot`, `SignificanceSim`). |
-| `game/` | The Godot project (`project.godot`, `Arena.csproj`): `scenes/` (the fight and its `ui/`), `scripts/` (`Shell/` the menus, settings and display; `View/` and `FightScreen.cs` the run; `Fx/` the visual kit; `Sound/` the music and effects), `ui/theme.tres`, `shaders/`, `art/` (font, sprites, icons). `scripts/Main.cs` is the entry point and the application's flow, and lists the launch options (they skip the menus). Content is JSON in `game/content/`. |
-| `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play). `art/make_art.py` rebuilds `game/art/` from its pixel grids (needs `fonttools`). |
+| `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard and the reference runs that pin its behaviour (`ReferenceTests`), and the bots that simulate play (`FightBot`, `RunBot`, `CleanBot`, `SignificanceSim`). |
+| `game/` | The Godot project (`project.godot`, `Arena.csproj`): `scenes/` (the fight and its `ui/`), `scripts/` (`Shell/` the menus, settings and display; `FightScreen*.cs` (partial files by concern) and `View/` the run; `Fx/` the visual kit, the plates and the art lookup `Art.cs`; `Sound/` the music and effects), `ui/theme.tres`, `shaders/`, `art/` (font, sprites, emblems, icons). `scripts/Main.cs` is the entry point and the application's flow, and lists the launch options (they skip the menus). Content is JSON in `game/content/`; its `README.md` says how to add some. |
+| `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play), `reference.ps1` (captures, scripted runs and sound renders compared to a reference, before and after a refactor). `art/make_art.py` rebuilds `game/art/` from its pixel grids (needs `fonttools`). |
 
 ## The dependency rule
 
@@ -97,7 +97,7 @@ For the four phases in `docs/roadmap.md`, the work runs without the owner's inte
 - Standard .NET style, enforced by `.editorconfig`: tabs, file-scoped namespaces, nullable enabled.
 - Readable, flat code over clever code: early returns, small focused types, no deep nesting.
 - The core is deterministic: randomness comes from an injected, seedable source (`Random/Pcg32`); no
-  `DateTime.Now`, no hidden static mutable state. A round must be reproducible from its seed and the player's inputs.
+  `DateTime.Now`, no hidden static mutable state. A fight must be reproducible from its seed and the player's inputs.
 - Game content (spells, targets, relics, bosses, rules' numbers) is data in JSON in `game/content/`, loaded and
   validated by the core (`Content/`), not hard-coded in classes. Effects come from a closed vocabulary: an unknown
   kind is a content error, never a silent no-op.
@@ -115,5 +115,5 @@ For the four phases in `docs/roadmap.md`, the work runs without the owner's inte
 - `main` is the integration branch. There is no remote yet: never create one or push unless the owner asks.
 - During a roadmap phase run by a team of sessions, the phase integrates on its own branch; the session that holds
   `main` merges it there once the phase ends with `check.ps1` green.
-- Commit messages: one imperative subject line (e.g. "Add the round's scoring"), plus the attribution trailer.
+- Commit messages: one imperative subject line (e.g. "Add the turn's Mult"), plus the attribution trailer.
 - Run `pwsh tools/check.ps1` before committing code. Remove a short-lived branch once merged.
