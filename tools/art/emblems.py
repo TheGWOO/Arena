@@ -1383,6 +1383,25 @@ RELICS = {
         ................
         ................
     """),
+    # a hero's trait, by the hero's id: the Rôdeur's Instinct, a hunter's hood and eyes in its shadow
+    "rodeur": grid("""
+        ......wwww......
+        ....wwwwwwww....
+        ...wwwwwwwwww...
+        ..wwwwwkkwwwww..
+        ..wwwwkkkkwwww..
+        .wwwwkkkkkkwwww.
+        .wwwkkkkkkkkwww.
+        .wwwkEkkkkEkwww.
+        .wwwkkkkkkkkwww.
+        .wwwwkkkkkkwwww.
+        ..wwwwkkkkwwww..
+        ..wwwwwwwwwwww..
+        .wwwwwwwwwwwwww.
+        wwwwwwwmmwwwwwww
+        wwwwwwwmmwwwwwww
+        wwwwwwwwwwwwwwww
+    """),
 }
 
 
