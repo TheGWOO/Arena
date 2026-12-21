@@ -34,6 +34,9 @@ public enum Attack
 
 	/// <summary>Moves to a cell in range with line of sight, then strikes.</summary>
 	Ranged,
+
+	/// <summary>Aligned with the hero and a clear line: runs straight next to the hero and strikes; else walks into line.</summary>
+	Charge,
 }
 
 public enum Quirk
@@ -43,6 +46,15 @@ public enum Quirk
 
 	/// <summary>Explodes when it dies, hurting its eight neighbours.</summary>
 	Explodes,
+
+	/// <summary>Walks over holes and may stop on one; never falls.</summary>
+	Flies,
+
+	/// <summary>Never falls: a hole stops its push like a wall.</summary>
+	Heavy,
+
+	/// <summary>Spell and rune hits deal nothing until a collision or an explosion opens it, for the rest of the turn.</summary>
+	Carapace,
 }
 
 public sealed record EnemyDef(
@@ -64,8 +76,9 @@ public sealed record EnemyDef(
 }
 
 /// <summary>
-/// One fight's board: one string per row. <c>.</c> floor, <c>#</c> rock, <c>H</c> the hero, any enemy's glyph.
-/// Enemies' HP is scaled by <see cref="HpPercent"/>; <see cref="Reward"/> is what winning it offers (none for the
-/// last fight); <see cref="Par"/> overrides the rules' par if above 0.
+/// One fight's board: one string per row. <c>.</c> floor, <c>#</c> rock, <c>_</c> hole, <c>X</c> crate, <c>H</c> the
+/// hero, any enemy's glyph. Enemies' HP is scaled by <see cref="HpPercent"/>; <see cref="Reward"/> is what winning it
+/// offers (none for the last fight); <see cref="Par"/> overrides the rules' par if above 0; <see cref="Crumble"/> makes
+/// the board's edge collapse each turn (a boss's sentence, docs/design/board.md).
 /// </summary>
-public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0);
+public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0, bool Crumble = false);

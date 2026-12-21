@@ -1,19 +1,19 @@
 # The board
 
-> Status: draft. Every rule and number here is a **team decision (2026-12-21)** unless marked otherwise.
+> Status: implemented (cells, quirks, charge, crumble, scale); content and tableaux in progress. Every rule and number here is a **team decision (2026-12-21)** unless marked otherwise.
 
 ## Purpose
 
-The world the hero fights in: the cells of the 7×7 grid, the enemies and the titans they grow into, each level's boss,
+The world the hero fights in: the cells of the 7×7 grid, the enemies and the titans they grow into, each stage's boss,
 and the final boss that wins the run. It serves *placement is power* (new uses for push and line of sight), *titans*
-(the same enemy, grown and marked) and *clear notches* (each level brings one new thing to the board).
+(the same enemy, grown and marked) and *clear notches* (each stage brings one new thing to the board).
 
 ## Player experience
 
 - **Holes** cut the arena into shapes: an island, a bridge, a pit in the middle. Push an enemy into one and it is gone,
   its remaining HP scored at once.
 - **Crates** are rocks that break: a collision or an explosion opens them, and with them a line of sight.
-- A level's enemies come back **marked**: the brute you know, one or two notches bigger, with its numbers on it.
+- A stage's enemies come back **marked**: the brute you know, one or two notches bigger, with its numbers on it.
 - New enemies answer the new cells: one **flies** over holes, one is too **heavy** to fall, one **charges** in a
   straight line and falls if a hole is in the way.
 - Each boss is one sentence. The last one eats the arena's edge every turn.
@@ -35,14 +35,14 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
   turn's total. It triggers `killed`, not `killed from behind`. A powder-carrier that falls does **not** explode.
   Objects (barrel, bomb) fall without a hit, a figure or an explosion: a bomb in the void is defused.
 - Why a fall kills and scores: Into the Breach's chasms kill outright, Dofus's holes only block. Killing keeps the
-  hole a real tool against titans at every level; scoring the HP keeps the turn's total the one measure, so a fall
+  hole a real tool against titans at every stage; scoring the HP keeps the turn's total the one measure, so a fall
   feels like the biggest hit of the turn, not a way around the numbers.
 - **The hero never falls:** enemies don't push, and no spell may put the hero on a hole (teleport and swap need a cell
   the hero can stand on).
 - **Crate breaks** on a collision against it (the pushed unit takes the collision hit as against a rock) or an
   explosion among its eight neighbours. Spells don't target it; enemies walk around it.
-- Holes and crates are part of the grid, like rocks: line spells stop at a crate, pass over a hole; runes are never
-  left on a hole.
+- Holes and crates are part of the grid, like rocks: line spells stop at a crate, pass over a hole. A crate is held as
+  a rock that breaks (`Fight.Rocks` includes it, `Fight.Crates` says which). A rune on a hole only ever meets a flier.
 
 ### Enemies: the new quirks and attack
 
@@ -51,7 +51,7 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
 | `flies` (*vole*) | quirk | Walks over holes and may stop on one; pushed over a hole, it passes. Never falls. |
 | `heavy` (*lourd*) | quirk | Never falls: a hole stops its push like a wall (a **collision**). Every boss is heavy. |
 | `carapace` | quirk | Spell and rune hits on it deal nothing until a collision or an explosion strikes it; then it is **open** until the hero's turn ends. |
-| `charge` | attack | If aligned with the hero, with no rock, crate or unit between, it runs straight until next to the hero and strikes. A hole on the way: it falls (no score, it is the enemy phase). Not aligned: it walks up to its steps to a cell from which it can charge, and waits. |
+| `charge` | attack | If aligned with the hero, with no rock, crate or unit between, it runs straight until next to the hero and strikes. A hole on the way: it falls (no score, it is the enemy phase). Not aligned: it walks up to its steps to a cell from which it can charge, and waits. Its reach (hover) is its lines from where it stands. |
 
 ### New enemies
 
@@ -65,7 +65,7 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
 
 One sentence each (*foundations* §5.6, key and window). All are heavy.
 
-| Level | Id | Name | Glyph | Sentence | Key → window |
+| Stage | Id | Name | Glyph | Sentence | Key → window |
 |-------|----|------|-------|----------|--------------|
 | 1 | `colosse` | Colosse | `C` | *Garde.* (exists) | its back, or a collision → the turn's burst |
 | 2 | `scarabee` | Scarabée | `S` | *Carapace.* | a collision or a barrel → open for the rest of the turn |
@@ -76,31 +76,31 @@ One sentence each (*foundations* §5.6, key and window). All are heavy.
   cracks: top, right, bottom, left, then the next ring inward. A unit on a collapsing cell falls (enemy phase, no
   score); a heavy unit or the hero keeps its cell cracked until it leaves. Rocks and crates collapse too. It is a clock
   that also feeds the holes: lure an enemy onto a crack.
-- The final boss wins the run (the climb, `climb.md`). In the endless levels after it, the three bosses come back,
+- The final boss wins the run (the climb, `climb.md`). In the endless stages after it, the three bosses come back,
   marked.
 
-### Titans: the level's scale
+### Titans: the stage's scale
 
-A fight starts with a **scale** from the level (`climb.md` sets the numbers):
+A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
 
-`Fight.Start(content, tableau, loadout, scale)`, `scale = Scale(HpPercent, DamagePercent, Mark)`, default
-`(100, 100, 0)`.
+`Fight.Start(content, tableau, loadout, scale)`, `Scale(HpPercent, DamagePercent, Stage)`, default
+`Scale.One = (100, 100, 0)`; the fight keeps it (`Fight.Scale`), a unit its result (`Unit.Damage`, `Unit.Stage`).
 
 - An enemy's HP: `def.Hp × tableau.HpPercent / 100 × scale.HpPercent / 100` (objects keep theirs).
 - An enemy's damage: `def.Damage × scale.DamagePercent / 100`, then the fury.
-- `Mark`: the titan notch shown on every enemy of the fight (0 none, 1, 2, 3+ in the endless). Display only.
-- The tableau's `hp_percent` stays the notch *inside* a level (first fight, hard door, boss).
+- `Stage`: the titan mark shown on every enemy of the fight (0 none, 1, 2, 3+ in the endless). Display only.
+- The tableau's `hp_percent` stays the notch *inside* a stage (opening, door, boss).
 - **Large bodies (2×2) are not built** in this phase: a core addition for pushes, paths and sight, against a gain the
   mark and the numbers already give. Left in `docs/ideas.md`.
 
-### Tableaux by level
+### Tableaux by stage
 
-- **Level 1** (no mark): rocks and, late, crates; the six known enemies; boss Colosse.
-- **Level 2** (mark 1): holes and their shapes (island, bridge, central pit, cut corners); Taureau, Corbeau; boss
+- **Stage 1** (no mark): rocks and, late, crates; the six known enemies; boss Colosse.
+- **Stage 2** (mark 1): holes and their shapes (island, bridge, central pit, cut corners); Taureau, Corbeau; boss
   Scarabée among barrels.
-- **Level 3** (mark 2): everything, plus Golem; boss Béhémoth, crumbling edge.
-- Each tableau: 2 to 4 enemies, playable in 3 to 5 turns by the bots, the hero on the bottom row. How many per level:
-  `climb.md`.
+- **Stage 3** (mark 2): everything, plus Golem; boss Béhémoth, crumbling edge.
+- Each stage: an opening (`s1a`), two doors (`s1n` normal, `s1h` hard), a boss (`boss1`); `climb.md` sets the order.
+  Each tableau: 2 to 4 enemies, playable in 3 to 5 turns by the bots, the hero on the bottom row.
 
 ## Data
 
@@ -110,12 +110,13 @@ A fight starts with a **scale** from the level (`climb.md` sets the numbers):
 
 ## Interactions
 
-- **Cast** (`Fight.Cast.cs`, build): `Displace` steps with the board's `CanEnter(unit, cell)` instead of `IsFree`,
-  calls `Fall(action, unit)` when the unit enters a hole, and `Shatter(cell)` when the collision is against a crate;
-  `Explode` calls `Shatter` on the eight neighbours; `Deal` asks `Shielded(unit)` for the carapace. Swap and teleport
-  keep using `IsFree` (holes aren't free).
-- **Events** (new): `UnitFell(id, cell)`, `CellChanged(cell, terrain)` (a crate breaks, a crack collapses),
-  `Cracked(cells)`; `HitKind.Fall`, `Figure.Fall`.
+- **Cast** (`Fight.Cast.cs`, build), five one-line hooks into the board (`Fight.cs`): `Displace` steps with
+  `CanPush(unit, cell)` and stops when `FallsInto(unit, cell)` (the fall itself happens in `EnterCell`); a collision
+  calls `Shatter(action, against)`; `Explode` calls `Shatter` on the eight neighbours; `Deal` asks
+  `Shielded(unit, kind)` for the carapace; a swap can't aim at a unit on a hole. Teleport and placing keep `IsFree`,
+  which excludes holes.
+- **Events** (new): `UnitFell(id, cell)`, `CellChanged(cell, Terrain)` (a crate breaks, a crack collapses),
+  `Cracked(cells)`; `HitKind.Fall`, `Figure.Fall`. State: `Fight.Holes`, `Crates`, `Cracks`, `Unit.Open` (carapace).
 - **Bots** (`FightBot`, `BotMoves`, the climb's): they read the events and the danger map; a push into a hole is a
   move they find through `Preview`.
 - **Significance:** a fall's hit counts in the turn's total like any hit.
@@ -166,6 +167,6 @@ numbers: the climb.
 
 ## Open questions
 
-- Is the fall too strong at level 2? If the bots clear holed tableaux in one turn, fewer holes next to enemies, or
+- Is the fall too strong at stage 2? If the bots clear holed tableaux in one turn, fewer holes next to enemies, or
   more heavy and flying enemies.
 - A spell that digs or fills a hole (the build).
