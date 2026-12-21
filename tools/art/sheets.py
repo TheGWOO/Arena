@@ -1,7 +1,8 @@
 """Contact sheets for the art: every emblem or figurine at the game's size, in colour, in grey and as a silhouette.
 
-    python tools/art/sheets.py OUT_DIR       writes emblems-spells.png, emblems-relics.png, figurines.png, and
-                                             final.png: everything at once, in colour and in grey
+    python tools/art/sheets.py OUT_DIR       writes palette.png, emblems-spells.png, emblems-relics.png,
+                                             figurines.png (each with its three frames) and final.png
+                                             (everything at once, in colour and in grey)
 
 Sheets are drawn on the canvas's colours at the scale of a 1080p window (one art pixel = 6 screen pixels), so they
 read as in the game. Not part of the game: a tool to judge a batch.
@@ -82,6 +83,39 @@ def stack(images, gap=8, bg=BG):
         px.blit(img, i, gap, y)
         y += px.size(i)[1] + gap
     return img
+
+
+def palette_sheet(k=24):
+    """The palette's 32 colours, in four rows of eight, each with its letter."""
+    from palette import PALETTE
+
+    img = px.blank(8 * k + 9 * 4, 4 * (k + 12) + 8, BG)
+    for n, (letter, hexa) in enumerate(PALETTE.items()):
+        x, y = 4 + (n % 8) * (k + 4), 4 + (n // 8) * (k + 12)
+        px.fill(img, x, y, k, k, px.hex_rgba(hexa))
+        text(img, letter, x, y + k + 2, DIM, 1)
+    return img
+
+
+def anim_sheet(k=6, per_row=6):
+    """Each figurine's three frames (rest, breath, act) on the floor, in rows."""
+    import figurines
+
+    strips = [(n, figurines.strip(n)) for n in figurines.FIGURINES]
+    rows = [strips[i:i + per_row] for i in range(0, len(strips), per_row)]
+    bands = []
+    for row in rows:
+        w = sum(px.size(s)[0] * k + 6 * k for _, s in row) + 6 * k
+        h = max(px.size(s)[1] for _, s in row) * k + 16
+        img = px.blank(w, h, FLOOR)
+        x = 3 * k
+        for name, s in row:
+            sw, sh = px.size(s)
+            px.blit(img, px.scale(s, k), x, h - 14 - sh * k)
+            text(img, name, x, h - 10, DIM, 1)
+            x += sw * k + 6 * k
+        bands.append(img)
+    return stack(bands, gap=6)
 
 
 def figurine_sheet(items, k=6):
@@ -180,7 +214,7 @@ if __name__ == "__main__":
     px.write_png(out / "emblems-spells.png", emblem_sheet(spells, k=4))
     relics = [(n, emblems.render(g)) for n, g in emblems.RELICS.items()]
     px.write_png(out / "emblems-relics.png", emblem_sheet(relics, k=4))
-    figs = [(n, figurines.render(g)) for n, g in figurines.FIGURINES.items()]
-    px.write_png(out / "figurines.png", figurine_sheet(figs, k=4))
+    px.write_png(out / "figurines.png", anim_sheet(k=4))
+    px.write_png(out / "palette.png", palette_sheet())
     px.write_png(out / "final.png", final_sheet())
     print(f"sheets written to {out}")

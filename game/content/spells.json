@@ -13,7 +13,7 @@
       "text": "Frappe une cible."
     },
     {
-      "id": "estoc", "name": "Estoc", "cost": 1, "uses": 0, "base": 4, "zones": ["rafale"],
+      "id": "estoc", "name": "Estoc", "cost": 1, "uses": 0, "base": 6, "zones": ["rafale"],
       "text": "Frappe une cible."
     },
     {
@@ -49,7 +49,7 @@
       "text": "Pose un {rocher}."
     },
     {
-      "id": "tourbillon", "name": "Tourbillon", "cost": 3, "range": [0, 0], "area": "circle", "base": 9,
+      "id": "tourbillon", "name": "Tourbillon", "cost": 3, "range": [0, 0], "area": "circle", "base": 12,
       "zones": ["geomancien", "rafale"], "text": "Frappe la {zone} des 8 cases autour de toi."
     },
     {
@@ -109,12 +109,16 @@
       "text": "Paie 8 PV : +2 {mult|Mult du tour}."
     },
     {
-      "id": "moulinet", "name": "Moulinet", "cost": 2, "uses": 0, "range": [0, 0], "area": "circle", "base": 4, "zones": ["rafale"],
+      "id": "moulinet", "name": "Moulinet", "cost": 2, "uses": 0, "range": [0, 0], "area": "circle", "base": 7, "zones": ["rafale"],
       "text": "Frappe la {zone} des 8 cases autour de toi."
     },
     {
       "id": "retour", "name": "Retour", "cost": 1, "range": [0, 0], "effect": "rewind", "zones": ["horloger", "ombre"],
       "text": "Te ramène où tu as commencé le tour."
+    },
+    {
+      "id": "petard", "name": "Pétard", "cost": 2, "range": [1, 3], "effect": "burst", "aim": "empty", "zones": ["artificier"],
+      "text": "Une case vide {explosion|explose}."
     }
   ]
 }

@@ -5,7 +5,7 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// The game's name as a wordmark, for the menu and its intro (docs/design/graphic-grammar.md, "The shell's
-/// screens"): the pixel font at six times its size, a gold face with a lit top edge, a deep brass extrusion and a
+/// screens"): the pixel font at six times its size, flat: a gold face, one hard drop a tone darker, and a
 /// shadow. <see cref="Intro"/> drops the letters one by one, then a foil glint sweeps them. The name is the code name,
 /// <see cref="CodeName"/>: provisional, the final name is the owner's open decision. Real time.
 /// </summary>
@@ -21,7 +21,7 @@ public sealed partial class Wordmark : Control
 	const int Big = 6, Depth = 4, Gap = 6;
 	const float DropHeight = 36;
 
-	static readonly Color Face = new("ffb81c"), Lit = new("ffe9a8"), Deep = new("6b4510"), Deeper = new("2e1d08"),
+	static readonly Color Face = new("feae34"), Drop = new("733e39"),
 		Shadow = new(0, 0, 0, 0.45f);
 
 	string word = CodeName;
@@ -94,14 +94,8 @@ public sealed partial class Wordmark : Control
 		(Material as ShaderMaterial)?.SetShaderParameter("sweep", -1f);
 	}
 
-	/// <summary>A foil glint sweeps the word after <paramref name="delay"/> seconds (also for the menu, now and then).</summary>
-	public void Glint(Tween t, double delay = 0)
-	{
-		if (Material is not ShaderMaterial m)
-			return;
-		m.SetShaderParameter("width", Size.X);
-		t.TweenMethod(Callable.From((float s) => m.SetShaderParameter("sweep", s)), -0.3f, 1.3f, GlintMs / 1000.0).SetDelay(delay);
-	}
+	/// <summary>The glint's beat, kept for the intro's timing: flat pixel art, nothing sweeps the word any more.</summary>
+	public void Glint(Tween t, double delay = 0) => t.TweenInterval(delay + GlintMs / 1000.0);
 
 	public override void _Draw()
 	{
@@ -115,9 +109,7 @@ public sealed partial class Wordmark : Control
 			var s = word[i].ToString();
 			var y = ascent + drop[i];
 			var a = alpha[i];
-			for (var k = Depth; k >= 1; k--)
-				DrawString(font, new Vector2(x, y + k), s, HorizontalAlignment.Left, -1, Size10, (k == Depth ? Deeper : Deep) with { A = a });
-			DrawString(font, new Vector2(x, y - 1), s, HorizontalAlignment.Left, -1, Size10, Lit with { A = a });
+			DrawString(font, new Vector2(x, y + Depth), s, HorizontalAlignment.Left, -1, Size10, Drop with { A = a });
 			DrawString(font, new Vector2(x, y), s, HorizontalAlignment.Left, -1, Size10, Face with { A = a });
 			x += Advance(word[i]) + Gap;
 		}

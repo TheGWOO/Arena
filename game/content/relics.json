@@ -166,6 +166,35 @@
     {
       "id": "remanence", "name": "Rémanence", "rare": true, "text": "Le {mult|Mult du tour} ne retombe qu'à moitié.",
       "zones": ["horloger", "rafale"], "effects": [ { "kind": "mult_carry", "amount": 50 } ]
+    },
+    {
+      "id": "ossuaire", "name": "Ossuaire", "text": "Chaque ennemi tué : +2 Base, pour toute la run.", "zones": ["sang", "rafale", "ombre"],
+      "effects": [ { "kind": "base", "amount": 0, "grow": { "on": "killed", "by": 2 } } ]
+    },
+    {
+      "id": "belier", "name": "Bélier", "text": "Chaque {collision} : +3 Base aux {collision|collisions}, pour toute la run.", "zones": ["choc"],
+      "effects": [ { "kind": "base", "amount": 0, "tags": ["collision"], "grow": { "on": "collided", "by": 3 } } ]
+    },
+    {
+      "id": "poudriere", "name": "Poudrière", "text": "Chaque {explosion} : +3 Base aux {explosion|explosions}, pour toute la run.",
+      "zones": ["artificier"], "effects": [ { "kind": "base", "amount": 0, "tags": ["explosion"], "grow": { "on": "exploded", "by": 3 } } ]
+    },
+    {
+      "id": "tableau_de_chasse", "name": "Tableau de chasse", "text": "Chaque {proie} tuée : +1 Mult sur la {proie}, pour toute la run.",
+      "zones": ["traque"], "effects": [ { "kind": "mult", "amount": 0, "tags": ["proie"], "grow": { "on": "killed_prey", "by": 1 } } ]
+    },
+    {
+      "id": "veteran", "name": "Vétéran", "text": "Chaque boss vaincu : +3 Mult, pour toute la run.", "zones": ["tireur", "geomancien", "horloger"],
+      "effects": [ { "kind": "mult", "amount": 0, "grow": { "on": "boss", "by": 3 } } ]
+    },
+    {
+      "id": "couronne", "name": "Couronne", "rare": true, "text": "×1 Mult, et +1 à chaque boss vaincu, pour toute la run.",
+      "zones": ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang", "traque", "horloger"],
+      "effects": [ { "kind": "times", "amount": 1, "grow": { "on": "boss", "by": 1 } } ]
+    },
+    {
+      "id": "affutage", "name": "Affûtage", "text": "Chaque sort lancé : +1 Base au corps à corps, pour toute la run.", "zones": ["rafale"],
+      "effects": [ { "kind": "base", "amount": 0, "tags": ["melee"], "grow": { "on": "cast", "by": 1 } } ]
     }
   ]
 }

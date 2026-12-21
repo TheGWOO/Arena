@@ -13,14 +13,19 @@ static class RunBot
 	/// <summary>In a run's log: a fight starts, at this step, against this much enemy HP.</summary>
 	public sealed record FightMarker(int Index, long EnemyHp) : FightEvent;
 
+	/// <summary>The focus that keeps the starting kit: it takes no reward, card or pack, and only rests.</summary>
+	public const string Kit = "kit";
+
 	/// <param name="Victory">The final boss was beaten; <paramref name="Stage"/> is the last stage played, from 0.</param>
 	public sealed record Report(string Focus, ulong Seed, RunStatus Status, int Reached, long BestTurn,
 		IReadOnlyList<string> Fights, IReadOnlyList<string> Picks, bool Victory = false, int Stage = 0);
 
 	/// <param name="endless">How many stages of the endless climb to play after a win (0: stop at the win).</param>
-	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0)
+	/// <param name="hero">The hero (the first by default).</param>
+	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0,
+		HeroDef? hero = null)
 	{
-		var run = Run.Start(content, seed);
+		var run = Run.Start(content, seed, hero: hero);
 		var fights = new List<string>();
 		var picks = new List<string>();
 		Report Done(RunStatus status) => new(focus, seed, status, run.FightIndex, run.BestTurn, fights, picks, run.Victory, run.Stage);
@@ -91,7 +96,7 @@ static class RunBot
 				picks.Add($"${card.Id}");
 			}
 		}
-		if (run.Pack is { } pack && run.CanOpenPack && (pack.Zone == focus || pack.Zone == "" && run.Gold >= pack.Price + 4))
+		if (focus != Kit && run.Pack is { } pack && run.CanOpenPack && (pack.Zone == focus || pack.Zone == "" && run.Gold >= pack.Price + 4))
 		{
 			picks.Add($"pack:{pack.Id}");
 			run.OpenPack();
@@ -104,6 +109,8 @@ static class RunBot
 
 	static int Pick(Run run, IReadOnlyList<Offer> offers, string focus)
 	{
+		if (focus == Kit)
+			return -1;
 		for (var i = 0; i < offers.Count; i++)
 		{
 			if (offers[i].Upgrade is null && offers[i].Zones.Contains(focus) && Wanted(run, offers[i], focus))

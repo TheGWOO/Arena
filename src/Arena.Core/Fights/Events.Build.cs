@@ -19,3 +19,6 @@ public sealed record DelayedLanded(IReadOnlyList<Cell> Cells, SpellDef Spell) : 
 
 /// <summary>What the last turn handed this one: the starting Mult (above 1) and the AP carried over.</summary>
 public sealed record Carried(long Mult, int Ap) : FightEvent;
+
+/// <summary>A growing relic grew during the fight: it has now grown <paramref name="Stacks"/> times in the run.</summary>
+public sealed record Grew(string RelicId, int Stacks) : FightEvent;

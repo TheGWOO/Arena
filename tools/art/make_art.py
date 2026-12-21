@@ -5,20 +5,23 @@
 Writes, under game/art/:
   fonts/arena-pixel.ttf   the 5x7 pixel font (capitals, French accents); one font pixel = 100 units, 1000 per em,
                           so sizes 10, 20, 30... draw it on whole pixels
-  sprites/<kind>.png      the 12x16 figurines (padded to 16x16; the boss 16x22, padded to 20x22), looking right
-                          (tools/art/figurines.py), and the rock
+  sprites/<kind>.png      the figurines' rest frames, 12x16 padded to 16x16 (bosses 16x22, the final boss 22x28),
+                          looking right (tools/art/figurines.py), the rock and the crate
+  sprites/anim/<kind>.png each figurine's three frames side by side: rest, breath, act
   icons/<kind>.png        the 16x16 generic icons (gem, drop, wall), white, tinted in the game
-  emblems/spells/<id>.png the 18x18 emblems of the spells, in colour (tools/art/emblems.py)
-  emblems/relics/<id>.png the 18x18 emblems of the relics, in colour (tools/art/emblems.py)
+  emblems/spells/<id>.png the 18x18 emblems of the spells, flat colour pictograms (tools/art/emblems.py)
+  emblems/relics/<id>.png the 18x18 emblems of the relics (tools/art/emblems.py)
   emblems/things/<id>.png the 18x18 emblems of the shop's things: pack_spell, pack_relic, reroll, rest
   ui/<name>.png           the theme's small pieces (game/ui/theme.tres)
 
 The grids here and in figurines.py and emblems.py are the source of these files; edit them and run the script again.
+Every pixel of the figurines, cells and emblems is a colour of the palette (tools/art/palette.py).
 """
 
 from pathlib import Path
 
 import pixels
+from palette import PALETTE, outline
 
 ROOT = Path(__file__).resolve().parents[2] / "game" / "art"
 
@@ -136,35 +139,37 @@ def build_font(path):
     fb.save(str(path))
 
 
-# ---- The figurines (tools/art/figurines.py) and the rock ----
+# ---- The figurines (tools/art/figurines.py), the rock and the crate ----
 
-ROCK = [  # one cell of the board, 19x19; drawn under the figurines
-    "...................", "...................", "...................", ".....LLLLLLLL......", "...LLLLLLLLLLLLL...",
-    "...LLLLLLLLLLLLL...", "...LLLLLLLLLLLLL...", "...MMMMMMMMMMMMM...", "...MMMMMMDMMMMMM...", "...MMMMMMDMMMMMM...",
-    "...MMMMMMDMMMMMM...", "...MMMMMMDMMMMMM...", "...MMMMMMMMMMMMM...", "...DDDDDDDDDDDDD...", "...DDDDDDDDDDDDD...",
-    "...KKKKKKKKKKKKK...", "...................", "...................", "...................",
+ROCK = [  # one cell of the board, 19x19, drawn under the figurines: a block of stone, its top lit, a crack
+    "...................", "...................", "...................", "....kkkkkkkkkkk....", "...kgggggggggggk...",
+    "...kgggggggggggk...", "...kgggggggggggk...", "...kddddNddddddk...", "...kdddddNdddddk...", "...kdddddNdddddk...",
+    "...kddddddNddddk...", "...kddddddNddddk...", "...kdddddddNdddk...", "...kdddddddddddk...", "...kdddddddddddk...",
+    "...kkkkkkkkkkkkk...", "...................", "...................", "...................",
 ]
 
-ROCK_COLOURS = {"L": "918a96", "M": "6e6874", "D": "55505c", "K": "0e0a14"}
-
-CRATE = [  # a crate (docs/design/board.md): a cell like the rock, wood with iron corners
-    "...................", "...................", "...................", "...IIWWWWWWWWWWI...", "...IWWWWWWWWWWWWi..",
-    "...WwwwwwwwwwwwwW..", "...iWWWWWWWWWWWi...", "...IIMMMMMMMMMII...", "...IMMMMMMMMMMMi...", "...DDDDDDDDDDDDD...",
-    "...MMMMMMMMMMMMM...", "...MMMMMMMMMMMMM...", "...DDDDDDDDDDDDD...", "...IMMMMMMMMMMMi...", "...IiDDDDDDDDDii...",
-    "...KKKKKKKKKKKKK...", "...................", "...................", "...................",
+CRATE = [  # a crate (docs/design/board.md): a cell like the rock, planks of wood held by iron corners
+    "...................", "...................", "...................", "....kkkkkkkkkkk....", "...kOOOOOOOOOOOk...",
+    "...kOOOOOOOOOOOk...", "...kOOOOOOOOOOOk...", "...kgooooooooogk...", "...koooooooooook...", "...khhhhhhhhhhhk...",
+    "...koooooooooook...", "...koooooooooook...", "...khhhhhhhhhhhk...", "...koooooooooook...", "...kgooooooooogk...",
+    "...kkkkkkkkkkkkk...", "...................", "...................", "...................",
 ]
 
-CRATE_COLOURS = {"W": "d6a066", "w": "a8723e", "M": "a06a3c", "D": "6c4426", "I": "a3afc0", "i": "5c6678", "K": "0e0a14"}
+
+def cell(rows):
+    return [[pixels.CLEAR if ch == "." else pixels.hex_rgba(PALETTE[ch]) for ch in row] for row in outline(rows)]
+
 
 def build_sprites(folder):
+    """Each figurine's rest frame (sprites/<kind>.png) and its three frames side by side (sprites/anim/<kind>.png:
+    rest, breath, act), the rock and the crate."""
     import figurines
 
-    rock = [[pixels.CLEAR if ch == "." else pixels.hex_rgba(ROCK_COLOURS[ch]) for ch in row] for row in ROCK]
-    pixels.write_png(folder / "rock.png", rock)
-    crate = [[pixels.CLEAR if ch == "." else pixels.hex_rgba(CRATE_COLOURS[ch]) for ch in row] for row in CRATE]
-    pixels.write_png(folder / "crate.png", crate)
+    pixels.write_png(folder / "rock.png", cell(ROCK))
+    pixels.write_png(folder / "crate.png", cell(CRATE))
     for kind, rows in figurines.FIGURINES.items():
         pixels.write_png(folder / f"{kind}.png", figurines.render(rows))
+        pixels.write_png(folder / "anim" / f"{kind}.png", figurines.strip(kind))
 
 
 # ---- The icons, drawn in a unit square (-1..1) and sampled on 16x16 pixels ----

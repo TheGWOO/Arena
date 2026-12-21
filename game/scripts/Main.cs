@@ -133,7 +133,7 @@ public partial class Main : Node
 		if (open == "pause")
 			Pause();
 		else if (open is "end" or "won")
-			Ended(new FightScreen.RunOutcome(open == "won", open == "won" ? 7 : 4, 7, 12450, 23, seed));
+			Ended(new FightScreen.RunOutcome(open == "won", open == "won" ? 9 : 4, 9, 12450, 23, seed));
 		var play = string.Join(";", new[] { ScreenScript(Arg(args, "--screen")), Arg(args, "--play") }.Where(s => !string.IsNullOrEmpty(s)));
 		_ = Script(screen, play == "" ? null : play, Arg(args, "--shot"));
 	}
@@ -149,7 +149,8 @@ public partial class Main : Node
 
 	void ShowMenu(bool intro)
 	{
-		menu = new Menu { Intro = intro };
+		menu = new Menu { Intro = intro, Heroes = content.Heroes, Hero = hero };
+		menu.HeroChosen += ChooseHero;
 		menu.Play += () => StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
 		menu.OpenSettings += ShowSettings;
 		menu.Quit += Quit;

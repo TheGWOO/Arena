@@ -139,6 +139,37 @@ public class ClimbTests
 	}
 
 	[Fact]
+	public void A_growing_relic_keeps_its_growth_from_fight_to_fight_and_loses_it_when_given_up()
+	{
+		var effect = Shipped.Relics.Values.SelectMany(r => r.Effects).First(e => e.Kind == EffectKind.Mult)
+			with { Amount = 0, Grow = new Growth(GrowOn.Fight, TriggerEvent.Killed, 1) };
+		var veteran = new RelicDef("veteran", "Vétéran", "t", [], [effect]);
+		var content = new GameContent
+		{
+			Rules = Climb.Rules, Spells = Climb.Spells, Enemies = Climb.Enemies, Heroes = Climb.Heroes,
+			Relics = new Dictionary<string, RelicDef>(Climb.Relics) { [veteran.Id] = veteran }, Shop = Climb.Shop,
+			Archetypes = Climb.Archetypes, Tableaux = Climb.Tableaux, Run = Climb.Run,
+		};
+		var run = Run.Start(content, 1);
+		run.Grant(veteran.Id);
+		Won(run);
+		Assert.Equal(1, run.StacksOf(veteran));
+		if (run.Status == RunStatus.Reward)
+			run.Skip();
+		run.Leave();
+		run.ChooseDoor(0);
+		Assert.Equal(1, run.Fight.Loadout.StacksOf(veteran));
+		Won(run);
+		Assert.Equal(2, run.StacksOf(veteran));
+
+		foreach (var other in content.Relics.Values.Where(r => !r.Rare).Take(content.Rules.MaxRelics - 1))
+			run.Grant(other.Id);
+		Assert.True(run.NeedsReplace(run.Offers[0]));
+		run.Choose(0, replace: run.Relics.ToList().IndexOf(veteran));
+		Assert.Equal(0, run.StacksOf(veteran));
+	}
+
+	[Fact]
 	public void Dying_in_the_endless_climb_ends_a_run_still_won()
 	{
 		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 4));

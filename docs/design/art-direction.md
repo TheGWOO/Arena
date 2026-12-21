@@ -22,6 +22,10 @@
   because it feels less abstract and less like a board game. The base under each figurine keeps the Jetons' best idea:
   Godot draws the rules on it (facing, back, HP). The figurines are **small and minimalist** (decided, about 12×16
   pixels), not detailed characters. "Signal" (abstract neon geometry) was the third option.
+- **Decided (owner, 2026-12-21): flat, minimalist pixel art**, after phase 2's shaded redo proved a regression: few
+  pixels, flat colours, no volume anywhere (figurines, emblems, bases, plates, bars, tokens, the whole interface),
+  outlines in a darker tone of their colour rather than black, one palette (Endesga 32), better but still minimal
+  animation. The rules are in the [style sheet](../art/style.md).
 - **Information hierarchy** (the owner's requirement): a clean first glance, details on hover and in a sub-menu,
   fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
 - **Pillars** (decided, 2026-12-20): a pocket arena at night; **two tempos** (cosy at rest, galvanizing in the chain), **tiny
@@ -321,8 +325,9 @@ the feel kit and its timing, the semantic colours, and the rule that Godot draws
 1. **The base carries the rules, the figurine carries the identity.** Each unit stands on a round base drawn by Godot:
    the facing notch, the gold back arc and the HP plate live on the base. The AI paints only the figurine standing on
    it. (The Jetons' best idea, kept: the rim became the base.)
-2. **A figurine never animates frame by frame.** It hops, leans, squashes, flashes, slides and falls over, all by code.
-   Bases are what make a still figurine read as a toy, not as a budget limit.
+2. **Three drawn frames, the motion by code** (team decision, 2026-12-21, when the owner asked for better
+   animation): rest, breath and act ([style sheet](../art/style.md#animation)). It hops, squashes, flashes, slides and
+   falls over by code.
 3. **Two facings for the sprite, four for the rules.** A figurine looks left or right (the same sprite, mirrored); the
    real facing, in four directions, is the notch on its base. One sprite per unit type, never four.
 4. **The floor is flat, the figurines stand.** Cells are seen from straight above, with no perspective; figurines
@@ -355,21 +360,23 @@ the feel kit and its timing, the semantic colours, and the rule that Godot draws
   with the Mult climbing as figures form and the total swelling hit by hit. Empty relic slots, the enemies' total HP
   and the arena's name are left out until they carry something.
 - **Figurines: small and minimalist** (decided, 2026-12-20). About **12×16 pixels**, as in the first mock-up: a
-  silhouette, a few colours, a one-pixel outline, a weapon or a horn that tells the type apart. They stand inside
+  silhouette, a few flat colours, a one-pixel outline, a weapon or a horn that tells the type apart; little legs and no
+  feet (owner, 2026-12-21). They stand inside
   their cell, about half its height, so they hide nothing behind them. Bosses a little larger (about 16×22). The
   owner tried larger, near-complete figures (24×32) and found the minimalist ones better-looking as well as simpler
   to make.
-- **The style sheet** (team decision, 2026-12-21): [docs/art/style.md](../art/style.md) sets the light (top left,
-  three tones a material), the ink outline, the materials and one silhouette per thing, for figurines and emblems.
-  The boss is drawn at 16×22.
-- **Bases.** A pixel ellipse about 22×8 pixels under the feet, drawn by Godot: a coloured rim (brass for the hero,
-  oxblood for enemies, walnut for inert pieces, double gold for a boss), a dark top, the facing notch, the back arc.
+- **The style sheet** ([docs/art/style.md](../art/style.md)): the owner's words (decided, 2026-12-21), then the
+  palette, the sizes, the silhouette rules and the animation (team decision, 2026-12-21). Bosses are 16×22, the
+  final boss 22×28.
+- **Bases.** A flat pixel ellipse under the feet, drawn by Godot, in the side's colour (blue for the hero, red for
+  enemies, dark wood for inert pieces), with a hard shadow and no lit rim (owner, 2026-12-21: no volume).
 - **Post-process** (light, each part can be switched off): soft scanlines on the pixel grid, a faint bloom on what is
   bright (gold, fire, numbers), a slight colour fringe towards the edges, a vignette. No screen curvature or heavy CRT
   effects: they blur the reading and are the most Balatro-like part of that look.
-- **Palette.** One fixed project palette of about 32 colours: warm, neutral charcoals for the world and the interface
-  (a hint of plum, never saturated), warm skin and metal tones for figurines, plus the reserved semantic colours. Every
-  sprite is remapped to it. Colour is spent on meaning only (see [the lessons from Balatro's look](#lessons-from-balatros-look)).
+- **Palette** (team decision, 2026-12-21). Every drawn pixel (figurines, cells, emblems) is one of **Endesga 32**
+  (`tools/art/palette.py`); `make_art.py` refuses any other. The world and the interface keep their warm charcoals (a
+  hint of plum, never saturated), and the semantic colours below. Colour is spent on meaning only (see
+  [the lessons from Balatro's look](#lessons-from-balatros-look)).
 
 | Role | Colour | Hex | Used for |
 |------|--------|-----|----------|
@@ -423,11 +430,10 @@ gold and red differ strongly in lightness.
 - **Relics.** Small pixel plaques in five slots at the top; a relic shakes and rings when it adds to a hit.
 - **Spells.** Square pixel icons in the bar, with the AP cost in a corner.
 - **Emblems** (team decision, 2026-12-21): one per spell, one per relic, and the shop's things (a grimoire for a
-  pack of spells, a chest for a pack of relics, a die to reroll, a campfire to rest), 18×18 in their own material
-  colours, never tinted, at a whole scale ([the style sheet](../art/style.md#emblems-spells-relics-the-shops-things)).
-- **Interface glyphs** (team decision, 2026-12-21): one colour, tinted by the control's state; the solid ones carry
-  a shade from the top-left light. Keyword pictograms are one-colour glyphs of the font's height, tinted by their
-  family.
+  pack of spells, a chest for a pack of relics, a die to reroll, a campfire to rest): flat pictograms in the palette,
+  never tinted, at a whole scale ([the style sheet](../art/style.md#emblems)).
+- **Interface glyphs**: one colour, tinted by the control's state, flat. Keyword pictograms are one-colour glyphs of
+  the font's height, tinted by their family.
 
 ### 3.4 Information hierarchy, UI and typography
 
@@ -795,4 +801,5 @@ Points the owner has agreed to, with the date.
 | 2026-12-20 | **The feel kit goes into the next prototype:** items 1 to 12 of section 4, no paid assets, although the foundations put art out of scope (Q3). | [4](#4-the-first-step-for-the-next-prototype) |
 | 2026-12-20 | **The semantic colours:** gold for the player's opportunities and Mult, red for threats, teal for Base (Q4). | [3.2](#32-resolution-view-and-palette) |
 | 2026-12-20 | **The sound:** toy foley and warm music in one key, as in the mock-up, to tune by ear in the game (Q5). | [3.6](#36-sound-and-music) |
+| 2026-12-21 | **Flat, minimalist pixel art:** phase 2's shaded figurines and emblems were "a clear regression". Modern, flat, minimal pixel art (Celeste, Fez as examples), few pixels; small figurines with little legs and no feet; a hero a bit more singular and appealing; better but minimal animation; simple pictograms with cleaner silhouettes; a tasteful, coherent palette. The art before phase 2 was "not bad at all". Then: flatten every other asset with volume too (the HP plate, the base, the board's corners, the HP bar, the turn-order token, the level's progress pips, etc.), and draw modern outlines in the colours of what they surround, not in black. | [style sheet](../art/style.md) |
 | 2026-12-20 | **The numbers live on the board (layout B2):** no Base × Mult meter; Base and Mult on the aimed cell, each hit on its target, the Mult as a stamp, the total swelling over the chain into the enemies' HP bar; a bottom bar with fixed spell slots. Pillar 4 renamed. The owner: Balatro shows its score because the score is the goal; Arena's goal is the enemies' HP. | [graphic-grammar.md](graphic-grammar.md) |

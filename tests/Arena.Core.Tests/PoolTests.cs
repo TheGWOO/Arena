@@ -22,11 +22,12 @@ public class PoolTests
 	static readonly SpellDef Hunt = Spell("hunt", SpellEffect.None, @base: 10, min: 1, max: 7, aim: Aim.Prey);
 	static readonly SpellDef Knell = Spell("knell", SpellEffect.None, @base: 10, min: 1, max: 4, delay: true, area: Area.Cross);
 	static readonly SpellDef Rewind = Spell("rewind", SpellEffect.Rewind);
+	static readonly SpellDef Firecracker = Spell("firecracker", SpellEffect.Burst, min: 1, max: 4, aim: Aim.Empty);
 
 	// After the test bar, so its slots keep their numbers.
-	static readonly SpellDef[] Extra = [Detonate, Burst, Drain, Rage, Mark, Slow, Hunt, Knell, Rewind];
+	static readonly SpellDef[] Extra = [Detonate, Burst, Drain, Rage, Mark, Slow, Hunt, Knell, Rewind, Firecracker];
 	const int DetonateSlot = 16, BurstSlot = 17, DrainSlot = 18, RageSlot = 19, MarkSlot = 20, SlowSlot = 21, HuntSlot = 22,
-		KnellSlot = 23, RewindSlot = 24;
+		KnellSlot = 23, RewindSlot = 24, FirecrackerSlot = 25;
 
 	static RelicEffect Kind(EffectKind kind, int amount = 0) => Rule(kind, amount);
 
@@ -71,6 +72,20 @@ public class PoolTests
 		var hit = Assert.Single(events.Hits());
 		Assert.Equal((HitKind.Explosion, 20L, 2L), (hit.Kind, hit.Base, hit.Mult));
 		Assert.Equal(52, fight.Hp);
+	}
+
+	[Fact]
+	public void A_burst_on_an_empty_cell_explodes_there()
+	{
+		var fight = MakePool([".......", ".......", "..M....", "...H...", ".......", ".......", "......."]);
+
+		Assert.DoesNotContain(new Cell(2, 2), fight.CastTargets(FirecrackerSlot));
+		var events = fight.CastAt(FirecrackerSlot, 1, 2);
+
+		Assert.Empty(events.OfType<RockBurst>());
+		var hit = Assert.Single(events.Hits());
+		Assert.Equal((HitKind.Explosion, 20L, 2L), (hit.Kind, hit.Base, hit.Mult));
+		Assert.Equal(60, fight.Hp);
 	}
 
 	[Fact]

@@ -10,6 +10,12 @@ static class Art
 
 	public static bool HasSprite(string kind) => ResourceLoader.Exists($"res://art/sprites/{kind}.png");
 
+	/// <summary>
+	/// A figurine's poses, if drawn (tools/art): three frames side by side, each the sprite's size: rest, breath, lunge.
+	/// </summary>
+	public static Texture2D? Poses(string kind) =>
+		ResourceLoader.Exists($"res://art/sprites/anim/{kind}.png") ? Held($"res://art/sprites/anim/{kind}.png") : null;
+
 	/// <summary>The figurine of an enemy or object of the content, by its id.</summary>
 	public static string SpriteOf(string id) => HasSprite(id) ? id : "dummy";
 
@@ -67,6 +73,7 @@ static class Art
 			.Concat(things.Where(id => !HasEmblem("things", id)).Select(id => $"thing {id}"))
 			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
 			.Concat(content.Heroes.Skip(1).Where(h => !HasSprite(h.Id)).Select(h => $"hero {h.Id}"))
+			.Concat(content.Heroes.Where(h => h.Trait is { } t && !HasEmblem("relics", t.Id)).Select(h => $"trait {h.Id}"))
 			.Concat(Arena.Game.View.Keywords.Lacking(content.Rules).Select(id => $"keyword {id}"))
 			.ToList();
 		Plate.Survey(content);

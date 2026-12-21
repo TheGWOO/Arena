@@ -61,6 +61,7 @@ public sealed partial class FightScreen
 					if (d.X != 0)
 						hero.LookLeft = d.X < 0;
 					audio.Play("tap");
+					hero.LungeUntil = Clock.Now + LungeMs;
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
 					await Clock.Wait(85);
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 1, 0, 160);
@@ -299,7 +300,7 @@ public sealed partial class FightScreen
 		{
 			// Mid-run, the kit's victory plays the cue on its word; the run's last win keeps its stamp.
 			if (run.Status == RunStatus.Won)
-				audio.Cue("victory");
+				audio.Cue("run_won");
 			Fx.EmberAt(Ui.LBX + Ui.N * Ui.CS / 2f, Ui.LBY + Ui.N * Ui.CS / 2f, 40, 40, Clock.Now);
 		}
 		else if (Fight.Status == FightStatus.Lost)
@@ -703,6 +704,9 @@ public sealed partial class FightScreen
 		hero.PlateAt = Clock.Now;
 	}
 
+	/// <summary>How long a figurine holds its lunge pose as it strikes or casts.</summary>
+	const double LungeMs = 150;
+
 	async Task Strike(EnemyStruck strike)
 	{
 		var u = units[strike.UnitId];
@@ -710,6 +714,7 @@ public sealed partial class FightScreen
 		var d = new Vector2(Math.Sign(target.X - u.X), Math.Sign(target.Y - u.Y));
 		if (d.X != 0)
 			u.LookLeft = d.X < 0;
+		u.LungeUntil = Clock.Now + LungeMs;
 		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 6 * t, d.Y * 6 * t), 0, 1, 70);
 		await Clock.Wait(75);
 		foreach (var cell in strike.Cells)

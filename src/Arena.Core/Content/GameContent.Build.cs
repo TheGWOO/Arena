@@ -186,8 +186,9 @@ public sealed partial class GameContent
 			f.Error("amount", "only push, pull, bleed, drain and rage have an amount");
 		if (spell.Effect == SpellEffect.Rage != spell.Mult > 0)
 			f.Error("mult", "a rage, and only a rage, raises the turn's Mult (mult above 0)");
-		if (spell.Effect == SpellEffect.Burst != (spell.Aim == Aim.Rock) || spell.Aim == Aim.Rock && (spell.Area != Area.Cell || spell.OnSelf))
-			f.Error("aim", "a burst, and only a burst, aims at one rock");
+		if (spell.Aim == Aim.Rock && spell.Effect != SpellEffect.Burst
+			|| spell.Effect == SpellEffect.Burst && (spell.Aim is not (Aim.Rock or Aim.Empty) || spell.Area != Area.Cell || spell.OnSelf))
+			f.Error("aim", "a burst aims at one rock or one empty cell, and only a burst aims at a rock");
 		if (spell.Effect == SpellEffect.Drain && spell.Base == 0)
 			f.Error("base", "a drain heals on its hits: it needs a base");
 		return spell;
@@ -230,12 +231,13 @@ public sealed partial class GameContent
 				e.Choice("per", Pers, Per.None),
 				kind == EffectKind.Stat ? e.Choice("stat", Stats) ?? Stat.ActionPoints : Stat.ActionPoints,
 				kind == EffectKind.On ? e.Choice("event", Events) ?? TriggerEvent.Killed : TriggerEvent.Killed,
-				kind == EffectKind.On ? e.Choice("do", Actions) ?? TriggerAction.GainAp : TriggerAction.GainAp);
+				kind == EffectKind.On ? e.Choice("do", Actions) ?? TriggerAction.GainAp : TriggerAction.GainAp,
+				e.Has("grow") ? ReadGrowth(e, kind) : null);
 			if (kind is EffectKind.Base or EffectKind.Mult or EffectKind.Stat or EffectKind.CollisionFigure or EffectKind.Runes
-				&& effect.Amount == 0)
+				&& effect.Amount == 0 && effect.Grow is null)
 				e.Error("amount", "this effect needs a non-zero amount");
-			if (kind is EffectKind.Times && effect.Amount < 2)
-				e.Error("amount", "a ×Mult needs an amount of at least 2");
+			if (kind is EffectKind.Times && effect.Amount < (effect.Grow is null ? 2 : 1))
+				e.Error("amount", effect.Grow is null ? "a ×Mult needs an amount of at least 2" : "a growing ×Mult starts at 1 or more");
 			if (kind is not (EffectKind.Base or EffectKind.Mult) && effect.Per != Per.None)
 				e.Error("per", "only base and mult scale with a stat");
 			if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times) && tags.Count > 0)
@@ -257,6 +259,27 @@ public sealed partial class GameContent
 		return effects;
 	}
 
+	/// <summary>A growing effect's <c>grow</c>: <c>on</c> a trigger's event, <c>fight</c> or <c>boss</c>; <c>by</c> how much.</summary>
+	static Growth ReadGrowth(Fields e, EffectKind kind)
+	{
+		var g = e.Object("grow");
+		var on = g.String("on");
+		var growth = on switch
+		{
+			"fight" => new Growth(GrowOn.Fight, TriggerEvent.Killed, 0),
+			"boss" => new Growth(GrowOn.Boss, TriggerEvent.Killed, 0),
+			_ when Events.TryGetValue(on, out var @event) => new Growth(GrowOn.Event, @event, 0),
+			_ => null,
+		};
+		if (growth is null)
+			g.Error("on", $"unknown growth '{on}' (expected fight, boss or one of: {string.Join(", ", Events.Keys)})");
+		var by = g.Int("by", 1, 1000, fallback: 1);
+		g.RejectUnknown();
+		if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times))
+			e.Error("grow", "only base, mult and times grow");
+		return (growth ?? new Growth(GrowOn.Fight, TriggerEvent.Killed, 0)) with { By = by };
+	}
+
 	static void CheckBuild(GameContent content, List<ContentError> problems)
 	{
 		// The archetypes (zones) things carry must be ones archetypes.json knows.
@@ -269,7 +292,12 @@ public sealed partial class GameContent
 		foreach (var spell in content.Spells.Values)
 			Zones(SpellsFile, spell.Id, "zones", spell.Zones);
 		foreach (var relic in content.Relics.Values)
+		{
 			Zones(RelicsFile, relic.Id, "zones", relic.Zones);
+			// A relic's stacks count one thing: its growing effects grow on the same.
+			if (relic.Effects.Select(e => e.Grow).OfType<Growth>().Select(g => (g.On, g.Event)).Distinct().Count() > 1)
+				problems.Add(new ContentError(RelicsFile, relic.Id, "effects", "a relic's effects grow on one same thing"));
+		}
 		foreach (var pack in content.Shop.Packs.Where(p => p.Zone != ""))
 			Zones(ShopFile, pack.Id, "zone", [pack.Zone]);
 

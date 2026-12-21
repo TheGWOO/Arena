@@ -14,7 +14,49 @@ public sealed partial class Fight
 	/// <summary>The delayed spells that land at the start of the hero's next turn, in cast order.</summary>
 	public IReadOnlyList<DelayedStrike> Delayed => delayed;
 
-	partial void CopyBuild(Fight other) => delayed.AddRange(other.delayed);
+	/// <summary>The growing relics' stacks, once one grew in this fight (until then, the loadout's).</summary>
+	Dictionary<string, int>? stacks;
+
+	/// <summary>The effects held at their grown amounts; rebuilt when a relic grows.</summary>
+	List<RelicEffect>? held;
+
+	partial void CopyBuild(Fight other)
+	{
+		delayed.AddRange(other.delayed);
+		if (other.stacks is not null)
+			stacks = new Dictionary<string, int>(other.stacks);
+	}
+
+	/// <summary>
+	/// The growing relics' stacks to carry into the run: the loadout's, what grew in this fight and, once it is won,
+	/// a growth for the fight and one for a boss (docs/design/pool.md, « Growth »).
+	/// </summary>
+	public IReadOnlyDictionary<string, int> Stacks
+	{
+		get
+		{
+			var after = new Dictionary<string, int>(stacks ?? Loadout.Stacks ?? new Dictionary<string, int>());
+			if (Status != FightStatus.Won)
+				return after;
+			foreach (var relic in Loadout.Held.Where(r => GrowsOn(r, g => g.On == GrowOn.Fight || g.On == GrowOn.Boss && Tableau.Boss)))
+				after[relic.Id] = after.GetValueOrDefault(relic.Id) + 1;
+			return after;
+		}
+	}
+
+	static bool GrowsOn(RelicDef relic, Func<Growth, bool> when) => relic.Effects.Any(e => e.Grow is { } g && when(g));
+
+	/// <summary>Each relic that grows on this event grows once.</summary>
+	void Grow(Action action, TriggerEvent @event)
+	{
+		foreach (var relic in Loadout.Held.Where(r => GrowsOn(r, g => g.On == GrowOn.Event && g.Event == @event)))
+		{
+			stacks ??= new Dictionary<string, int>(Loadout.Stacks ?? new Dictionary<string, int>());
+			stacks[relic.Id] = stacks.GetValueOrDefault(relic.Id) + 1;
+			held = null;
+			action.Events.Add(new Grew(relic.Id, stacks[relic.Id]));
+		}
+	}
 
 	/// <summary>
 	/// The hero's turn begins: the Mult and AP carried over (their relics), then the delayed spells land, in the new
@@ -192,8 +234,9 @@ public sealed partial class Fight
 				Trigger(action, TriggerEvent.Teleported, null, default);
 				break;
 			case SpellEffect.Burst:
-				rocks.Remove(target);
-				action.Events.Add(new RockBurst(target));
+				// a rock bursts, or an empty cell (a firecracker): either way an explosion there
+				if (rocks.Remove(target))
+					action.Events.Add(new RockBurst(target));
 				Blast(action, target);
 				Explode(action);
 				break;
@@ -230,7 +273,8 @@ public sealed partial class Fight
 		return mult;
 	}
 
-	IEnumerable<RelicEffect> Effects(EffectKind kind) => Loadout.Effects.Where(e => e.Kind == kind);
+	IEnumerable<RelicEffect> Effects(EffectKind kind) =>
+		(held ??= Loadout.EffectsWith(stacks ?? Loadout.Stacks).ToList()).Where(e => e.Kind == kind);
 
 	/// <summary>The +Base or +Mult the relics give a hit with these tags, at this distance from the hero.</summary>
 	long Bonus(EffectKind kind, IReadOnlyCollection<string> tags, int distance) =>
@@ -432,6 +476,7 @@ public sealed partial class Fight
 	/// <summary>Runs every relic trigger for an event.</summary>
 	void Trigger(Action action, TriggerEvent @event, Unit? subject, Direction direction)
 	{
+		Grow(action, @event);
 		foreach (var effect in Effects(EffectKind.On).Where(e => e.Event == @event))
 		{
 			switch (effect.Do)

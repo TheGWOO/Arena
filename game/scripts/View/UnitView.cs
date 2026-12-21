@@ -32,6 +32,9 @@ sealed class UnitView(int id, string kind, bool hero)
 	public float Dis { get; set; }
 	public double FlashUntil { get; set; } = -1;
 
+	/// <summary>Until when it holds its lunge pose (a strike's or a cast's anticipation), in the fight's ms.</summary>
+	public double LungeUntil { get; set; } = -1;
+
 	/// <summary>When its HP plate was last struck (the fight's ms), for the plate's jump.</summary>
 	public double PlateAt { get; set; } = double.NegativeInfinity;
 	public bool Dead { get; set; }
