@@ -44,6 +44,11 @@ players (red, ember and gold blur together for deuteranopes).
   - each keyword appears once, at most 3 (`Overlay.MaxDefinitions`);
   - no nested panels: inside a definition, keywords are plain words.
 - **Numbers** in the definitions come from the rules (`Rules`), never written by hand.
+- **Nothing that belongs together splits across lines:** a keyword's words, a value and its unit (`+1 Mult`), a
+  number and its `%`. A number before `{mult}` is gold like the turn's Mult.
+- **Every surface speaks the same way.** That covers tooltips (units, relics in the HUD, offers, packs, pacts,
+  doors) and the run panel (Tab), whose keyword titles are chips (pictogram and word in colour). A pact states its
+  trade in values: `-15 PV › une relique`.
 
 ## Data
 
@@ -63,7 +68,7 @@ resource cache (`TakeOverPath`).
 
 - **Cards** (plates, medallions) draw keywords with `Keywords.Chip` / `Keywords.Glyph`, so the icon on a plate and the
   pictogram in the text are the same drawing.
-- **The run panel** (Tab) lists the main keywords with the same definitions (`Keywords.Define`).
+- **The run panel** (Tab) lists the main keywords as chips with the same definitions (`Overlay.KeywordGrid`).
 - **The spell sheet** ([spells.md](spells.md) §2): what the plate shows by code needs no sentence. The definitions
   explain the plate's icons.
 
@@ -99,6 +104,13 @@ way:
 - colour for the family, an icon for identity, the word kept (Cobalt Core's icons alone are opaque at first);
 - definitions anchored to the side, automatic and capped (Slay the Spire, Balatro);
 - no nesting.
+
+## Team decisions (2026-12-21)
+
+1. Pictogram and word in the family's colour, four families. Values are coloured by what they count.
+2. Definitions anchored beside the tooltip: at most 3, the keyword as a title, no nesting. An offer's tooltip
+   stands beside its plate.
+3. A closed vocabulary checked by the core. The texts name keywords and never repeat their definitions.
 
 ## Open questions
 

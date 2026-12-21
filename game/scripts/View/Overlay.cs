@@ -597,12 +597,11 @@ sealed partial class Overlay : Control
 		var left = Column(columns);
 		var right = Column(columns);
 		into = left;
-		Line("Vide la barre des ennemis pour gagner. Chaque coup : {teal:Base} × {gold:Mult du tour}.");
+		Line("Vide la barre des ennemis pour gagner. Chaque coup : {teal:Base} × {mult|Mult du tour}.");
 		Line("Les ennemis avancent puis frappent. {red:Rouge} : ce que coûte une case si tu finis ton tour dessus.");
 		Gap();
 		Title("Mots-clés", "Pixel", Ui.Gold);
-		Grid(new[] { "mult", "dos", "tourner", "collision", "explosion", "meche", "vue", "garde", "fureur" }
-			.Select(k => (Keywords.Word(k), Keywords.Define(k, f.Rules))).ToArray());
+		KeywordGrid(f.Rules, "mult", "dos", "tourner", "collision", "explosion", "meche", "vue", "garde", "fureur");
 		into = right;
 		Title("Sorts", "Pixel", Ui.Teal);
 		Grid(s.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", $"{Ui.Reach(sp)} · {SpellLine(sp)}")).ToArray());

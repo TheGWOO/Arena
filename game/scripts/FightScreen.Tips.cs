@@ -42,7 +42,7 @@ public sealed partial class FightScreen
 			case "pack" when run.Pack is { } pack:
 				return [pack.Name, pack.Zone != "" ? $"Choisis 1 parmi {pack.Size}, {Ui.ZoneName(pack.Zone)}." : $"Choisis 1 parmi {pack.Size}."];
 			case "pact" when run.Pact is { } pact:
-				return [pact.Name, "Un sacrifice, jamais obligatoire."];
+				return [pact.Name, PactLine(pact), "Jamais obligatoire."];
 			case { } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count:
 				return [run.Doors[door].Reward switch { "spell" => "Un sort", "relic" => "Une relique", _ => "Une amélioration" },
 					run.Doors[door].HpPercent > 100 ? $"{{red:PV ennemis +{run.Doors[door].HpPercent - 100} %}}" : "Ennemis de base"];
@@ -96,6 +96,26 @@ public sealed partial class FightScreen
 			var bonus = run.Loadout.RangeBonus;
 			return HoverSlot is { } slot ? (Bar[slot], null, bonus) : null;
 		}
+	}
+
+	/// <summary>A pact's trade in its values' colours: what it costs › what it gives.</summary>
+	static string PactLine(PactDef p)
+	{
+		var costs = new List<string>();
+		if (p.Hp > 0)
+			costs.Add($"-{p.Hp} PV");
+		if (p.MaxHp > 0)
+			costs.Add($"-{p.MaxHp} PV max");
+		if (p.EnemyHp > 0)
+			costs.Add($"{{red:combat suivant +{p.EnemyHp} % PV}}");
+		var gains = new List<string>();
+		if (p.Gold > 0)
+			gains.Add($"{{gold:+{p.Gold} or}}");
+		if (p.Gain == "relic")
+			gains.Add("{gold:une relique}");
+		else if (p.Gain == "upgrade")
+			gains.Add("{gold:une amélioration}");
+		return $"{string.Join(", ", costs)} › {string.Join(", ", gains)}";
 	}
 
 	/// <summary>An offer's tooltip: its name and kind, then what it does.</summary>
