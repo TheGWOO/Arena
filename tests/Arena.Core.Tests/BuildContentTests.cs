@@ -61,4 +61,26 @@ public class BuildContentTests
 
 		Assert.Contains(problems, p => p.Record == "x" && p.Field == field);
 	}
+
+	[Fact]
+	public void A_heros_trait_is_read_but_never_offered()
+	{
+		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
+
+		var rodeur = content.Heroes.Single(h => h.Id == "rodeur");
+		Assert.NotNull(rodeur.Trait);
+		Assert.False(content.Relics.ContainsKey(rodeur.Trait!.Id));
+	}
+
+	[Fact]
+	public void A_traits_text_and_effects_are_checked()
+	{
+		var problems = ProblemsWith(GameContent.HeroesFile, """
+			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille"],
+			  "trait": { "name": "T", "text": "{nope}", "effects": [ { "kind": "fly" } ] } } ] }
+			""");
+
+		Assert.Contains(problems, p => p.Record == "h" && p.Field == "trait.text");
+		Assert.Contains(problems, p => p.Field == "kind");
+	}
 }

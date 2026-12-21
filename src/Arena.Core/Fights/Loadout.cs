@@ -17,7 +17,8 @@ public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnl
 		return new Loadout(hero, bar, [], hero.Hp);
 	}
 
-	public IEnumerable<RelicEffect> Effects => Relics.SelectMany(r => r.Effects);
+	/// <summary>Every modifier held: the relics', then the hero's trait.</summary>
+	public IEnumerable<RelicEffect> Effects => Relics.SelectMany(r => r.Effects).Concat(Hero.Trait?.Effects ?? []);
 
 	int StatBonus(Stat stat) => Effects.Where(e => e.Kind == EffectKind.Stat && e.Stat == stat).Sum(e => e.Amount);
 

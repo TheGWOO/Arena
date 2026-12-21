@@ -162,7 +162,12 @@ public sealed record SpellDef(
 /// <summary>An archetype: a zone of the synergy map, its name and its colour (<c>rrggbb</c>).</summary>
 public sealed record ArchetypeDef(string Id, string Name, string Colour);
 
-public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, int MovementPoints, IReadOnlyList<string> Bar);
+/// <summary>
+/// A hero: a stat shape, a start bar and, maybe, a trait: a relic built in, which takes no slot and is never offered
+/// (docs/design/pool.md §7).
+/// </summary>
+public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, int MovementPoints, IReadOnlyList<string> Bar,
+	RelicDef? Trait = null);
 
 /// <summary>One modifier's effect, from a closed vocabulary (docs/design/mechanics.md, « Three shapes »).</summary>
 public enum EffectKind
