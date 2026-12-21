@@ -54,7 +54,7 @@ public sealed partial class SpellPlate : Plate
 		Niche(niche, upgraded ? Gold : Rim2);
 		var zoom = tight ? 2 : 3;
 		var at = new Vector2(MathF.Round(niche.GetCenter().X - 18 * zoom / 2f), niche.Position.Y + (tight ? 2 : 1));
-		Emblem(this, Ui.SpellEmblem(s.Id), at, zoom);
+		Emblem(this, Art.SpellEmblem(s.Id), at, zoom);
 		if (upgraded)
 		{
 			R(3, 3, 11, 8, Gold);

@@ -55,7 +55,7 @@ sealed partial class QueueRow : PanelContainer
 		SetMeta("unit", view.Id);
 		badge.Text = view.IsHero ? "" : view.Order.ToString();
 		badge.Visible = !view.IsHero;
-		sprite.Texture = Ui.Sprite(view.Kind);
+		sprite.Texture = Art.Sprite(view.Kind);
 		(this.threat, hero) = (threat, view.IsHero);
 		badge.AddThemeColorOverride("font_color", threat ? Ui.Ink : Ui.Text);
 		row.QueueRedraw();

@@ -1,4 +1,5 @@
 using Arena.Core.Content;
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -78,7 +79,7 @@ sealed partial class SpellCard : Button
 		zones = spell.Zones;
 		QueueRedraw();
 		// the emblem in colour (art's)
-		icon.Texture = Ui.SpellEmblem(spell.Id);
+		icon.Texture = Art.SpellEmblem(spell.Id);
 		icon.Visible = cost.Visible = true;
 		key.Text = (slot + 1).ToString();
 		Fit(key);

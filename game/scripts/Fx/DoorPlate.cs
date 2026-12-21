@@ -22,7 +22,7 @@ public sealed partial class DoorPlate : Plate
 		foreach (var glyph in string.Concat(d.Layout))
 		{
 			if (content.EnemyByGlyph(glyph) is { IsObject: false } enemy)
-				foes.Add(Ui.Sprite(Ui.SpriteOf(enemy.Id)));
+				foes.Add(Art.Sprite(Art.SpriteOf(enemy.Id)));
 		}
 		Changed();
 	}

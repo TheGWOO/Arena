@@ -1,3 +1,4 @@
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -71,7 +72,7 @@ sealed partial class Figurines : Node2D
 			{
 				sprite = new Sprite2D
 				{
-					Texture = Ui.Sprite(u.Kind),
+					Texture = Art.Sprite(u.Kind),
 					Centered = false,
 					Material = new ShaderMaterial { Shader = Effect },
 				};

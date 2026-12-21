@@ -55,7 +55,7 @@ public sealed partial class RelicPlate : Plate
 				// a medal: the plate's corners cut, the medallion and its emblem in colour
 				Body(Medal, r.Zones, rare: r.Rare);
 				Medallion(r.Rare ? Gold : Rim2, Face, r.Rare);
-				Emblem(Ui.RelicEmblem(r));
+				Emblem(Art.RelicEmblem(r));
 				Code(Lines(r));
 				if (r.Rare)
 					Tactile.Studs(this, new Rect2(0, 0, w, h), 3);
@@ -65,7 +65,7 @@ public sealed partial class RelicPlate : Plate
 				Body(Banner, [], new Color("6b2a2e"));
 				Medallion(Red, RedFill);
 				var (dc, _, dz) = Disc;
-				DrawTextureRect(Ui.Icon("drop"), new Rect2(dc - new Vector2(8, 8) * dz, new Vector2(16, 16) * dz), false, Red);
+				DrawTextureRect(Art.Icon("drop"), new Rect2(dc - new Vector2(8, 8) * dz, new Vector2(16, 16) * dz), false, Red);
 				Code([PactLine(p)]);
 				break;
 			case Shown.Pack when pack is { } k:
@@ -192,7 +192,7 @@ public sealed partial class RelicPlate : Plate
 		var zoom = tight ? 2 : 3;
 		var size = 18 * zoom;
 		var at = new Vector2(centre - size / 2f, tight ? 10 : 12);
-		Emblem(this, Ui.PackEmblem(k), at, zoom);
+		Emblem(this, Art.PackEmblem(k), at, zoom);
 
 		var n = Math.Max(1, k.Size);
 		var label = $"1/{n}";
@@ -425,7 +425,7 @@ public sealed partial class RelicPlate : Plate
 	float DrawIcon(string name, float x, float y, bool draw)
 	{
 		if (draw)
-			DrawTextureRect(Ui.Icon(name), new Rect2(x, y, 10, 10), false, Dim);
+			DrawTextureRect(Art.Icon(name), new Rect2(x, y, 10, 10), false, Dim);
 		return 10;
 	}
 

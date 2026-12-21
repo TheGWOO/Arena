@@ -56,7 +56,7 @@ public sealed partial class FightScreen
 		Refresh();
 	}
 
-	static UnitView ViewOf(Unit u) => new(u.Id, Ui.SpriteOf(u.Def.Id), hero: false)
+	static UnitView ViewOf(Unit u) => new(u.Id, Art.SpriteOf(u.Def.Id), hero: false)
 	{
 		Inert = u.IsObject,
 		Order = u.Order,

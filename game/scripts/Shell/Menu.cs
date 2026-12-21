@@ -40,7 +40,7 @@ public partial class Menu : Control
 		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), 46);
 
 		// The hero on its pedestal, in the lamp's pool.
-		var sprite = Ui.Sprite("hero");
+		var sprite = Art.Sprite("hero");
 		area.AddChild(new TextureRect
 		{
 			Texture = sprite,

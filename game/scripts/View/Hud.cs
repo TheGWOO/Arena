@@ -1,5 +1,6 @@
 using Arena.Core.Content;
 using Arena.Core.Fights;
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -104,7 +105,7 @@ sealed partial class Hud : Control
 			child.QueueFree();
 		for (var i = 0; i < held.Count; i++)
 			relics.AddChild(RelicIcon(held[i], i));
-		portrait.Texture = Ui.Sprite("hero");
+		portrait.Texture = Art.Sprite("hero");
 	}
 
 	/// <summary>The purse's centre on the canvas: where a victory's gains fly.</summary>
@@ -166,7 +167,7 @@ sealed partial class Hud : Control
 		box.AddChild(new TextureRect
 		{
 			// Art's emblem carries its own colour: no tint.
-			Texture = Ui.RelicEmblem(relic),
+			Texture = Art.RelicEmblem(relic),
 			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
 			MouseFilter = MouseFilterEnum.Ignore,
 		});
