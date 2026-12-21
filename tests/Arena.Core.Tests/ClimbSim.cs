@@ -52,7 +52,11 @@ public class ClimbSim(ITestOutputHelper output)
 		// ARENA_SIM_HERO picks the hero (the first by default); every archetype of the content is a focus.
 		var heroId = Environment.GetEnvironmentVariable("ARENA_SIM_HERO");
 		var hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? content.Heroes[0];
-		var focuses = content.Archetypes.Keys.Order(StringComparer.Ordinal).ToList();
+		// ARENA_SIM_FOCUS="kit" (or a list of archetypes) replaces the focuses: kit keeps the starting kit (RunBot.Kit).
+		var focusList = Environment.GetEnvironmentVariable("ARENA_SIM_FOCUS");
+		var focuses = string.IsNullOrWhiteSpace(focusList)
+			? content.Archetypes.Keys.Order(StringComparer.Ordinal).ToList()
+			: focusList.Split(',').ToList();
 		output.WriteLine($"hero {hero.Id}, stages {string.Join(" ", content.Run.Stages.Select(s => $"{s.HpPercent}/{s.DamagePercent}"))}");
 		var reports = new List<RunBot.Report>();
 		foreach (var focus in focuses)

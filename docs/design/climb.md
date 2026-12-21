@@ -100,7 +100,8 @@ boss1, then s2…, s3….
 Targets, measured by the bots (`ClimbSim`):
 
 1. **Length:** ≤ 36 bot turns a run; fights 3–5 turns, bosses 5–6.
-2. **Ceilings** (foundations' ladder): the starting kit alone does not clear stage 1; a coherent build (`RunBot`, one
+2. **Ceilings** (foundations §5.6): the starting kit alone (`RunBot.Kit`: no reward, card or pack) clears stage 1,
+   loses HP in stage 2 and dies there or in stage 3; a coherent build (`RunBot`, one
    archetype) wins **60–75 %** of runs, dying mostly in stage 3 and at the final boss (team decision 2026-12-21: the
    bots are a floor, a player chains better, and at 96 % the victory weighs nothing); a build holding a growing relic
    dies in the endless climb's 3rd stage in median.
@@ -131,7 +132,10 @@ kills most won runs in its 1st or 2nd stage: the builds stop growing.
 
 - Enemy HP lengthens fights and runs (boss1 past 6 turns from ×1.3, 43 turns a run at ×1.5); damage kills without
   lengthening: harden by damage.
-- Stage 1's damage changes nothing (the bots take no hit there): the starting kit needs another check.
+- Stage 1's damage changes nothing: the bots take no hit there.
+- The starting kit (`ARENA_SIM_FOCUS=kit`, 20 seeds a hero) wins no run under either the shipped factors or
+  110/200 300/250 800/375: it clears stage 1 in 3–6 turns a fight, loses 10–80 HP a fight in stage 2, and dies at
+  s3h or boss3 (bretteur) or boss2 or s3h (rodeur); with the harder factors, at s3a (bretteur) or in stage 2 (rodeur).
 - The deaths gather at s3a (5–7 of 8–12), not at the final boss; rafale falls to 0–1 of 4.
 - The factors are set once the growing relics are in `relics.json` (the bots get stronger with them).
 
