@@ -43,6 +43,21 @@ public enum Aim
 
 	/// <summary>A rock (a burst).</summary>
 	Rock,
+
+	/// <summary>The prey, wherever it stands in range.</summary>
+	Prey,
+}
+
+/// <summary>A state a spell leaves on the enemies it hits (docs/design/pool.md §2).</summary>
+public enum SpellStatus
+{
+	None,
+
+	/// <summary>It becomes the prey, the only one: its spell hits get +<see cref="Rules.PreyMult"/> Mult.</summary>
+	Prey,
+
+	/// <summary>It takes no step in the next enemy phase.</summary>
+	Slowed,
 }
 
 /// <summary>The verb a spell adds to its strike (if it has a Base).</summary>
@@ -70,6 +85,9 @@ public enum SpellEffect
 
 	/// <summary>Pay <see cref="SpellDef.Amount"/> HP, raise the turn's Mult by <see cref="SpellDef.Mult"/>.</summary>
 	Rage,
+
+	/// <summary>The hero leaps back to the cell where the turn began.</summary>
+	Rewind,
 }
 
 /// <summary>
@@ -94,10 +112,13 @@ public sealed record SpellDef(
 	IReadOnlyList<string> Zones,
 	string Text,
 	bool Rare = false,
-	int Mult = 0)
+	int Mult = 0,
+	SpellStatus Status = SpellStatus.None,
+	bool Delay = false)
 {
 	/// <summary>Effects cast on the hero alone (range [0, 0], one cell).</summary>
-	public static bool IsSelfEffect(SpellEffect effect) => effect is SpellEffect.Bleed or SpellEffect.Detonate or SpellEffect.Rage;
+	public static bool IsSelfEffect(SpellEffect effect) => effect is SpellEffect.Bleed or SpellEffect.Detonate or SpellEffect.Rage
+		or SpellEffect.Rewind;
 
 	/// <summary>Cast on the hero's own cell (range 0): an area around the hero, or a spell on the hero.</summary>
 	public bool OnSelf => RangeMax == 0;
@@ -178,6 +199,18 @@ public enum EffectKind
 
 	/// <summary>Rule: a ranged spell that only strikes pushes what it hits <see cref="RelicEffect.Amount"/> cells away.</summary>
 	RangedPush,
+
+	/// <summary>Rule: when the prey dies, the nearest enemy becomes the prey.</summary>
+	PreyPasses,
+
+	/// <summary>Rule: every hit on the prey counts as from its back.</summary>
+	PreyExposed,
+
+	/// <summary>Rule: the turn's Mult starts the next turn at <see cref="RelicEffect.Amount"/> % of where it ended.</summary>
+	MultCarry,
+
+	/// <summary>Rule: AP left unspent come back next turn, at most <see cref="RelicEffect.Amount"/>.</summary>
+	ApCarry,
 }
 
 /// <summary>A stat a number can scale with.</summary>
@@ -209,6 +242,9 @@ public enum TriggerEvent
 
 	/// <summary>A rune strikes.</summary>
 	Rune,
+
+	/// <summary>The prey is killed.</summary>
+	KilledPrey,
 }
 
 public enum TriggerAction
