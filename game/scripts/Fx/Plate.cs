@@ -111,4 +111,51 @@ public abstract partial class Plate : Control
 	}
 
 	protected void R(float x, float y, float w, float h, Color c) => DrawRect(new Rect2(x, y, w, h), c);
+
+	// ---- the kinds' codes (graphic-grammar.md, "Reading at a glance"): shape first, then the face, then one mark ----
+
+	/// <summary>What a thing between two fights is; each has its silhouette, its face and its token.</summary>
+	public enum Kind { Spell, Relic, Upgrade, Pack, Pact }
+
+	/// <summary>
+	/// Each kind's face, flat: a spell cool slate, a relic warm bronze, an upgrade dark gold, a pact wine. The frame stays
+	/// the archetype's enamel; the face says the kind, behind the silhouette.
+	/// </summary>
+	public static Color Face(Kind k) => k switch
+	{
+		Kind.Spell => SpellFace,
+		Kind.Relic => RelicFace,
+		Kind.Upgrade => UpgradeFace,
+		Kind.Pact => PactFace,
+		_ => SpellFace,
+	};
+
+	protected static readonly Color SpellFace = new("252a3c"), RelicFace = new("3a2a2a"), UpgradeFace = new("3a2f17"),
+		PactFace = new("3d1a22"), SpellToken = new("c0cbdc"), RelicToken = new("e4a672");
+
+	/// <summary>
+	/// A kind's token, the same everywhere (a door's reward, a tooltip's header, a pack's fan): an upright slab for a
+	/// spell, a bronze disc for a relic, a gold slab and its chevron for an upgrade.
+	/// </summary>
+	public static void KindToken(CanvasItem g, Kind k, Rect2 at, float shadow = 0.5f)
+	{
+		switch (k)
+		{
+			case Kind.Relic:
+				Token.Draw(g, Token.Shape.Disc, at, RelicToken, shadow: shadow);
+				break;
+			case Kind.Upgrade:
+				Token.Draw(g, Token.Shape.Slab, at, Gold, shadow: shadow);
+				var scale = at.Size.Y >= 18 ? 2 : 1;
+				var gs = Glyphs.Size("chevron", scale);
+				Glyphs.Draw(g, "chevron", MathF.Round(at.GetCenter().X - gs.X / 2), MathF.Round(at.GetCenter().Y - gs.Y / 2), Ink, scale);
+				break;
+			case Kind.Pact:
+				Token.Draw(g, Token.Shape.Disc, at, Red, shadow: shadow);
+				break;
+			default:
+				Token.Draw(g, Token.Shape.Slab, at, SpellToken, shadow: shadow);
+				break;
+		}
+	}
 }

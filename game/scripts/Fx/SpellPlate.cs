@@ -6,11 +6,12 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// A spell's plate, the same everywhere (the bar's hover, a loot card, the shop, the replace prompt), in the order of
-/// docs/design/spells.md §2. At a glance, no words: its emblem in a niche; AP pips; uses (∞, or pips); the range as
-/// numbers, or a glyph for contact and self; arms or corners when cast in line or diagonal; an arc when it needs no line
-/// of sight; the damage pattern if it has an area. Then the payoff: the Base in its teal box, the effects and the
-/// figures it can form as keyword pictograms. Its frame is its archetypes' enamel. An upgrade shows what it changes,
-/// before › after, in gold. The shop's plates are shorter, with the area beside the range instead of under it.
+/// docs/design/graphic-grammar.md, "Reading at a glance". At a glance, no words: the slate face (a spell), its emblem in
+/// a niche, the AP cost as gold gems top left, the Base big in its teal box. Then: uses (∞, or pips); the range as
+/// numbers, or the self glyph; arms or corners when cast in line or diagonal; an arc when it needs no line of sight;
+/// the damage pattern at the right if it has an area; the effects and figures as keyword pictograms. Its frame is its
+/// archetypes' enamel. An upgrade is another drawing: a gold bookmark, the held spell's emblem, and only what changes,
+/// before › after. The shop's plates are shorter.
 /// </summary>
 [GlobalClass]
 public sealed partial class SpellPlate : Plate
@@ -40,79 +41,151 @@ public sealed partial class SpellPlate : Plate
 		var w = PlateSize.X;
 		var h = Height;
 		var tight = Short;
-		// the slab, flat: a hard shadow, the rim, the face
+		// the slab, flat: a hard shadow, the rim, the face (a spell's cool slate, an upgrade's dark gold)
+		var upgraded = before is not null;
 		if (Shadow)
 			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
-		R(1, 1, w - 2, h - 2, Panel2);
+		R(1, 1, w - 2, h - 2, upgraded ? UpgradeFace : SpellFace);
+		if (upgraded)
+		{
+			Upgrade(s, before!, w, h, tight);
+			Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
+			return;
+		}
 
 		// the emblem, big, in a niche across the plate (×3 on a tall plate, ×2 in the shop)
-		var upgraded = before is not null;
 		var niche = new Rect2(4, 4, w - 8, tight ? 42 : 58);
-		Niche(niche, upgraded ? Gold : Rim2);
+		Niche(niche, Rim2);
 		var zoom = tight ? 2 : 3;
 		var at = new Vector2(MathF.Round(niche.GetCenter().X - 18 * zoom / 2f), niche.Position.Y + (tight ? 2 : 1));
 		Emblem(this, Art.SpellEmblem(s.Id), at, zoom);
-		if (upgraded)
-		{
-			R(3, 3, 11, 8, Gold);
-			Glyphs.Draw(this, "chevron", 5, 5, Ink);
-		}
-		// the reach: under the niche; lower when there is no area to show, so the face has no hole
-		var row = tight ? 49 : s.IsArea ? 65 : 73;
+		// the reach, under the niche
+		var row = tight ? 49 : 68;
 
-		// cost and uses, top right
-		var costChanged = upgraded && before!.Cost != s.Cost;
-		Pips(w - 4, 6, s.Cost, Gold, 3);
-		if (costChanged)
-			Write($"{before!.Cost}›", w - 6 - s.Cost * 4, 4, Dim, align: HorizontalAlignment.Right);
+		// the cost, top left where every card game puts it: gold gems on a dark tab across the niche's corner
+		Cost(s.Cost);
+		// the uses, top right: ∞, or pips
 		if (s.Unlimited)
-			Glyphs.Draw(this, "inf", w - 11, 13, Text);
+			Glyphs.Draw(this, "inf", w - 13, 6, Text);
 		else if (s.Uses > 1)
-			Pips(w - 4, 13, s.Uses, Text, 3);
+			Pips(w - 6, 6, s.Uses, Text, 3);
 
-		// Dofus-like: the range in numbers, the aiming exceptions as glyphs, then the damage pattern if any
-		var x = Range(s, 4, row, tight ? 2 : 3);
-		if (s.Pattern is Pattern.Line or Pattern.Diagonal)
-		{
-			Aim(s, x + 3, row);
-			x += 20;
-		}
-		if (s.RangeMax > 1 && !s.LineOfSight)
-		{
-			Glyphs.Draw(this, "lob", x + 3, row + 5, Text);
-			x += 10;
-		}
-		// what it must aim at, when that is a rule of its own: only the prey
-		if (AimGlyph(s) is { } aim)
-			Keywords.Chip(this, aim, x + 3, row + 4);
-		if (s.IsArea && tight)
-			AreaPattern(s, w - 28, row, 4, 5);
-		else if (s.IsArea)
-			AreaPattern(s, MathF.Round(w / 2 - 12), 80, 4, 5);
+		// Dofus-like: the range in numbers, the aiming exceptions as glyphs, then the damage pattern if any, at the right;
+		// the range smaller only when all of it would not fit
+		var room = s.IsArea ? w - 6 - AreaSize : w - 4;
+		var size = ReachRow(s, 4, row, 20, false) <= room ? 20 : 10;
+		ReachRow(s, 4, row, size, true);
+		if (s.IsArea)
+			AreaPattern(s, w - 4 - AreaSize, row + 1, 3, 4);
 
-		// the payoff, bottom row
-		x = 4;
+		// the payoff, bottom row: the Base, the one big number of the face, in its teal box
+		var x = 4f;
 		if (s.Base > 0)
-		{
-			var baseChanged = upgraded && before!.Base != s.Base;
-			var label = s.Base.ToString();
-			var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 10).X;
-			R(x, h - 18, tw + 6, 14, baseChanged ? Gold : Teal);
-			R(x + 1, h - 17, tw + 4, 12, TealFill);
-			Write(label, x + 3, h - 15, Text);
-			x += tw + 9;
-		}
-		// effects and figures as keyword pictograms (mots'), twice the size when the row has room
-		var scale = Effects(s, x, h, 2, false) + FiguresWidth(s, 2) + 4 <= w - 4 ? 2 : 1;
-		Effects(s, x, h, scale, true);
+			x += BaseBox(s.Base.ToString(), x, h - 26, Teal) + 3;
+		// effects and figures as keyword pictograms (mots'), twice the size when the row has room; centred on the Base
+		var row2 = h - 4;
+		var scale = Effects(s, x, row2, 2, false) + FiguresWidth(s, 2) + 4 <= w - 4 ? 2 : 1;
+		Effects(s, x, row2, scale, true);
 		var fx = w - 4 - FiguresWidth(s, scale);
 		foreach (var name in Figures(s))
-			fx += Keywords.Chip(this, name, fx, Top(h, scale), scale: scale) + 2;
+			fx += Keywords.Chip(this, name, fx, Top(row2, scale), scale: scale) + 2;
 
 		// archetypes: the plate's own frame is the enamel (the owner's pick), half and half for two
 		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
 	}
+
+	/// <summary>The cost, top left: <paramref name="n"/> gold gems on a dark tab, over the niche's corner.</summary>
+	void Cost(int n)
+	{
+		const int step = 7;
+		R(2, 2, n * step + 3, 11, Ink);
+		for (var i = 0; i < n; i++)
+			Token.Draw(this, Token.Shape.Gem, new Rect2(4 + i * step, 4, 7, 7), Gold, shadow: 0);
+	}
+
+	/// <summary>The Base in its box (20 px, teal fill), top-left at (x, y), the rim in <paramref name="rim"/>; returns its width.</summary>
+	float BaseBox(string label, float x, float y, Color rim, Color? ink = null)
+	{
+		var tw = Write(label, 0, 0, Text, 20, draw: false);
+		R(x, y, tw + 7, 22, rim);
+		R(x + 1, y + 1, tw + 5, 20, TealFill);
+		Write(label, x + 4, y + 1, ink ?? Text, 20);
+		return tw + 7;
+	}
+
+	/// <summary>
+	/// An upgrade: not a new spell, so not its sheet. A gold bookmark on the top edge with its chevron, the held
+	/// spell's emblem (×2) so you know which, then only what changes, big: its property, before › after in gold.
+	/// </summary>
+	void Upgrade(SpellDef s, SpellDef b, float w, float h, bool tight)
+	{
+		var niche = new Rect2(4, 4, w - 8, 42);
+		Niche(niche, Gold);
+		Emblem(this, Art.SpellEmblem(s.Id), new Vector2(MathF.Round(niche.GetCenter().X - 18), niche.Position.Y + 2), 2);
+		// the bookmark: a gold strip hanging from the top edge, its foot cut in a V, the chevron on it
+		R(4, 0, 17, 21, Gold);
+		DrawColoredPolygon([new(4, 21), new(12.5f, 15), new(21, 21)], NicheDark);
+		Glyphs.Draw(this, "chevron", 12.5f - MathF.Round(Glyphs.Size("chevron", 2).X / 2), 4, Ink, 2);
+
+		// what changes, centred in what the emblem leaves
+		var y = MathF.Round(niche.End.Y + (h - niche.End.Y - 22) / 2) - 1;
+		var width = Change(s, b, 0, y, false);
+		Change(s, b, MathF.Round((w - width) / 2), y, true);
+	}
+
+	/// <summary>The changed property, before › after, 20 px; returns its width, draws only when <paramref name="draw"/>.</summary>
+	float Change(SpellDef s, SpellDef b, float x, float y, bool draw)
+	{
+		var start = x;
+		float Arrow(float at) => at + Write("›", at + 2, y + 6, Dim, draw: draw) + 4;
+		float Big(string t, float at, Color c) => at + Write(t, at, y + 1, c, 20, draw);
+		if (b.Base != s.Base)
+		{
+			if (!draw)
+				return BaseWidth(b.Base) + BaseWidth(s.Base) + 14;
+			x += BaseBox(b.Base.ToString(), x, y, Rim2, Dim);
+			x = Arrow(x);
+			x += BaseBox(s.Base.ToString(), x, y, Gold, Gold);
+			return x - start;
+		}
+		// an icon of the property, ×2, then before › after; the uses as "×N"
+		if (b.Uses != s.Uses)
+		{
+			x = Big($"×{b.Uses}", x, Dim);
+			x = Arrow(x);
+			return Big($"×{s.Uses}", x, Gold) - start;
+		}
+		var (icon, was, now) = b.Cost != s.Cost ? ("gem", b.Cost, s.Cost)
+			: b.RangeMax != s.RangeMax ? ("range", b.RangeMax, s.RangeMax)
+			: (EffectKeyword(s), b.Amount, s.Amount);
+		var keyword = Core.Content.KeywordText.IsKeyword(icon);
+		var size = keyword ? Keywords.GlyphSize(icon, 2) : Glyphs.Size(icon, 2);
+		if (draw)
+		{
+			var top = MathF.Round(y + 11 - size.Y / 2);
+			if (keyword)
+				Keywords.Chip(this, icon, x, top, scale: 2);
+			else
+				Glyphs.Draw(this, icon, x, top, icon == "gem" ? Gold : icon == "heart" ? Red : Text, 2);
+		}
+		x += size.X + 3;
+		x = Big(was.ToString(), x, Dim);
+		x = Arrow(x);
+		x = Big(now.ToString(), x, Gold);
+		return x - start;
+	}
+
+	float BaseWidth(int n) => Write(n.ToString(), 0, 0, Text, 20, draw: false) + 7;
+
+	/// <summary>The pictogram of an effect whose amount an upgrade raises: its keyword (push, pull), or a glyph.</summary>
+	static string EffectKeyword(SpellDef s) => s.Effect switch
+	{
+		SpellEffect.Push => "poussee",
+		SpellEffect.Pull => "attraction",
+		SpellEffect.Drain or SpellEffect.Bleed or SpellEffect.Rage => "heart",
+		_ => "arrow",
+	};
 
 	/// <summary>
 	/// The emblem's niche, flat: a dark hollow in its rim, one flat disc of glow behind the emblem (no falloff), so the
@@ -186,28 +259,48 @@ public sealed partial class SpellPlate : Plate
 		}
 	}
 
-	/// <summary>The range: "2-5", or a glyph for contact and self; before › after in gold for an upgrade or a bonus.</summary>
-	float Range(SpellDef s, float x, float y, int scale)
+	/// <summary>The damage pattern's width: 5 cells of 3 pixels, a pixel apart.</summary>
+	const int AreaSize = 19;
+
+	/// <summary>
+	/// The reach from (x, y): the range, then how it is aimed when not free (arms, corners), no line of sight needed,
+	/// only the prey. Returns where it ends; draws only when <paramref name="draw"/>.
+	/// </summary>
+	float ReachRow(SpellDef s, float x, float y, int size, bool draw)
 	{
-		// contact and self at the size of the numbers they stand for
+		x = Range(s, x, y, size, draw);
+		if (s.Pattern is Pattern.Line or Pattern.Diagonal)
+		{
+			if (draw)
+				Aim(s, x + 3, y);
+			x += 20;
+		}
+		if (s.RangeMax > 1 && !s.LineOfSight)
+		{
+			if (draw)
+				Glyphs.Draw(this, "lob", x + 3, y + 5, Text);
+			x += 10;
+		}
+		// what it must aim at, when that is a rule of its own: only the prey
+		if (AimGlyph(s) is { } aim)
+			x += 3 + (draw ? Keywords.Chip(this, aim, x + 3, y + 4) : Keywords.GlyphSize(aim).X);
+		return x;
+	}
+
+	/// <summary>The range: "2-5", contact "1", or the self glyph; in gold with the build's bonus.</summary>
+	float Range(SpellDef s, float x, float y, int size, bool draw)
+	{
 		if (s.OnSelf)
 		{
-			Glyphs.Draw(this, "self", x, y, Gold, scale);
+			var scale = size == 20 ? 3 : 2;
+			if (draw)
+				Glyphs.Draw(this, "self", x, y, Gold, scale);
 			return x + 5 * scale + 1;
 		}
-		if (s.RangeMax <= 1)
-		{
-			Glyphs.Draw(this, "contact", x, y + 2 + scale, Text, scale);
-			return x + 7 * scale + 1;
-		}
 		string Span(int lo, int hi) => lo == hi ? $"{hi}" : $"{lo}-{hi}";
-		var now = Span(s.RangeMin, s.RangeMax + rangeBonus);
-		if (before is { } b && (b.RangeMin != s.RangeMin || b.RangeMax != s.RangeMax))
-		{
-			x += Write(Span(b.RangeMin, b.RangeMax) + "›", x, y + 2, Dim);
-			return x + Write(now, x, y + 2, Gold);
-		}
-		return x + Write(now, x, y - 3, rangeBonus > 0 ? Gold : Text, size: 20);
+		var now = s.RangeMax <= 1 ? "1" : Span(s.RangeMin, s.RangeMax + rangeBonus);
+		var top = size == 20 ? y - 3 : y + 2;
+		return x + Write(now, x, top, rangeBonus > 0 ? Gold : Text, size, draw);
 	}
 
 	static readonly string[] LineRows = ["00100", "00100", "00100", "00h00", "00000"];

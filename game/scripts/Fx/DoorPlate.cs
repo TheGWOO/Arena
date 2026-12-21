@@ -41,26 +41,26 @@ public sealed partial class DoorPlate : Plate
 		Arch(1, 1, w - 2, h - 2, Panel2);
 		Arch(7, 7, w - 14, h - 7, Doorway);
 
-		// the reward as a pack shows its contents: a token of its kind, round for a relic, square for a spell, gold with
-		// its chevron for an upgrade
+		// the reward as a pack shows its contents: its kind's token (Plate.KindToken), a bronze disc for a relic, an
+		// upright slate sheet for a spell, gold with its chevron for an upgrade
 		var c = new Vector2(MathF.Round(w / 2), 30);
 		var token = new Rect2(c.X - 11, c.Y - 11, 22, 22);
 		switch (d.Reward)
 		{
 			case Reward.Relic:
-				Token.Draw(this, Token.Shape.Disc, token, Text);
+				KindToken(this, Kind.Relic, token);
 				break;
 			case Reward.Spell:
-				Token.Draw(this, Token.Shape.Slab, token, Text);
+				// a spell's token stands upright, a sheet
+				KindToken(this, Kind.Spell, new Rect2(c.X - 8, c.Y - 11, 16, 22));
 				break;
 			case Reward.Upgrade:
-				Token.Draw(this, Token.Shape.Slab, token, Gold);
-				Glyphs.Draw(this, "chevron", c.X - 7, c.Y - 4, Box, 2);
+				KindToken(this, Kind.Upgrade, new Rect2(c.X - 9, c.Y - 11, 18, 22));
 				break;
 			case Reward.Rare:
 				// a rare relic: the relic's disc in a gold ring, with the rare plates' four gold studs
 				Token.Draw(this, Token.Shape.Disc, token.Grow(2), Gold);
-				Token.Draw(this, Token.Shape.Disc, token.Grow(-1), Text, shadow: 0);
+				KindToken(this, Kind.Relic, token.Grow(-1), shadow: 0);
 				foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
 					Token.Draw(this, Token.Shape.Slab, new Rect2(c.X + sx * 13 - 2, c.Y + sy * 13 - 2, 4, 4), Gold, shadow: 0.6f);
 				break;

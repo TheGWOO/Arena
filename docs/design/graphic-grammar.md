@@ -126,7 +126,8 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 | Tireur | air, a pale horizon | pale sage `#cfe8c0` |
 | Sang | wine, flesh | wine `#a3365a` |
 
-**Kind is shape, not colour** (silhouettes: team decision, 2026-12-21, the phase 1 idea): spell = a sheet, its
+**Kind is shape first** (silhouettes: team decision, 2026-12-21, the phase 1 idea; phase 5 adds a face per kind and
+reworks the anatomy, see [Reading at a glance](#reading-at-a-glance-phase-5-2026-12-21)): spell = a sheet, its
 emblem big (×3; ×2 on the shop's short plate) in a lit niche across its top (*team decision, 2026-12-21*: ×3 bends
 art's one-scale rule, `docs/art/style.md` rule 1, for the reward's pull; one screen never mixes ×3 and ×2 plates), the reach under it, lower when there is
 no area, so the face has no hole; relic = a medal, the plate's corners cut, a big round medallion (gold rim if rare), the emblem ×3 breaking out of
@@ -143,6 +144,9 @@ pulses the slot it would fill, and shows the hero's stats before › after (`Run
 in red).
 
 ### Spells, à la Dofus
+
+*Phase 5 moved the cost top left and made the Base the face's big number: see
+[Reading at a glance](#reading-at-a-glance-phase-5-2026-12-21).*
 
 The hierarchy is the design's ([spells §2](spells.md)). One **plate** everywhere: the bar's hover, a loot card, the
 shop, the replace prompt.
@@ -324,6 +328,50 @@ the fight's timeline at 0.4 for 300 ms of real time after its hit-stop (`Clock.S
 | Low | 20 + the figure's stamp | 70 ms | 0.1 | a brief gold glint |
 | High | 30, flames | 120 ms | 0.3 | braziers up, embers, bloom |
 | Peak | 30 × 1.5, foil | 180 ms | 0.6 | white edges, shockwave, 0.3 s slow-down |
+
+## Reading at a glance (phase 5, 2026-12-21)
+
+*Team decision (2026-12-21)*, after a short reference study (Slay the Spire, Balatro, Monster Train, Hearthstone,
+Wildfrost, Dofus, Into the Breach) and captures compared in colour and in grey (`plates.tscn --kinds`,
+[art/reading/](../art/reading/)). Answers the owner's note of 2026-12-21: cards hard to read, kinds not told apart.
+
+![One of each kind](../art/reading/kinds.png) ![The same in grey](../art/reading/kinds-grey.png)
+
+### The kinds
+
+**Shape first** (reads in grey and as a thumbnail), **then the face**, then one mark in a fixed place. The frame stays the
+archetype's enamel; **rare** is the four gold studs, never a kind's shape.
+
+| Kind | Silhouette | Face | Mark | Token |
+|------|-----------|------|------|-------|
+| Spell | upright sheet, a square window at the top | cool slate | AP gems top left: only spells cost AP | upright pale slab |
+| Upgrade | the sheet with a gold bookmark on its top edge | dark gold | the chevron on the bookmark; only what changes, before › after | gold slab, chevron |
+| Relic | medal, big cut corners, a round medallion | warm bronze | the medallion | bronze disc |
+| Pack | a stack | its content's face | its sealed fan, `1/N` | - |
+| Pact | banner, its foot cut in a V | wine | red medallion | red disc |
+| Door | arch | the void | its reward's token | - |
+| Service | landscape slab | stone | icon, coin price, key | - |
+
+A kind's token is the same drawing everywhere (`Plate.KindToken`): a door's reward, what a pact gives, a tooltip's header.
+
+### A plate's anatomy
+
+| When | Spell | Relic | Upgrade |
+|------|-------|-------|---------|
+| 0.5 s | kind (shape, face), emblem, **cost** top left, **Base** big in its teal box | kind, emblem, the result chip, ×2 | kind, the held spell's emblem, the change big in gold |
+| 2 s | range (big; smaller only when the row is full), aim exceptions, the area at the right; effects and figures by the Base | trigger › result in colour, ×2 when the row fits | - |
+| Hover | the tooltip | the tooltip | the tooltip |
+
+One big number a face, the payoff; the cost where every card game has it. Contact reads `1`, like any range.
+
+### The tooltip's anatomy
+
+Where it stands: [flow.md §Tooltips](flow.md#tooltips). What it says, top to bottom, ≤156 px:
+
+1. The kind's token (9 px), then the name, warm white. No kind word.
+2. A spell's glance line, lilac grey: `3 PA · 2–5 · en vue · 2×/tour`. An upgrade's: the change, `Base 12 › 16`, gold.
+3. At most two short lines, keywords in colour; nothing the plate already says by code.
+4. Beside it, the definitions, at most 3.
 
 ## Phase 4: the new things (vitrine, 2026-12-21)
 
