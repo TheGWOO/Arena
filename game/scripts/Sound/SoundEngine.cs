@@ -155,13 +155,14 @@ sealed partial class SoundEngine
 		var breath = breathDepth * Envelope(t - breathAt, 0.015, 0.35);
 		var stamp = stampDepth * Envelope(t - stampAt, 0.01, 0.4);
 		var lift = liftDepth * Envelope(t - liftAt, 0.25, 3.2);
-		var f = cutoff.Step(target.Cutoff, dt, 0.25) * (1 - 0.75 * breath);
+		var hold = ChargeHold(t);
+		var f = cutoff.Step(target.Cutoff, dt, 0.25) * (1 - 0.75 * breath) * (1 - 0.6 * hold);
 		f += (12000 - f) * lift;
 		var dr = drive.Step(target.Drive, dt, 0.3);
 		var cr = crush.Step(target.Crush, dt, 0.4);
 		var w = wow.Step(target.Wow, dt, 0.6);
 		var rm = room.Step(target.Room, dt, 0.5);
-		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - stamp) * (1 + 0.1 * lift) * Math.Max(0.6, side)
+		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - 0.35 * hold) * (1 - stamp) * (1 + 0.1 * lift) * Math.Max(0.6, side)
 			* level.Step(MusicOn && t >= hushUntil ? 1 : 0, dt, 0.8) * musicVol.Step(Curve(MusicVolume), dt, 0.05);
 		var fxVol = effectsVol.Step(Curve(EffectsVolume), dt, 0.05);
 		var sinceSilence = t - silencedAt;
@@ -780,7 +781,7 @@ sealed partial class SoundEngine
 				Knock("hero", 0.16, 0.26, 0.8);
 				Lute(tones, LadderF(0), tones.Now + 0.27, 0.2, false);
 				Lute(tones, LadderF(2), tones.Now + 0.295, 0.15, false);
-				// n: its rarity (0 common to 4 legendary): it glints as it lands.
+				// n: its rarity (0 common to 3 legendary): it glints as it lands.
 				TakeShine(n);
 				break;
 			case "leave":

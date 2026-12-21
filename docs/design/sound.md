@@ -140,37 +140,38 @@ near −7, the stamp near −5, a rare's glint −18.
 The owner (2026-12-21): a player must tell the rarities apart, and the pleasure of seeing one grows with it. The
 sound is a ladder, one rung per level, each richer than the last, every note on the chord the music is playing.
 `Rare(level)` strikes as the plate's light does (`Tactile.Touch.Reveal`), so the flash and the sound land together.
-Levels (`Sound/Rarity.cs`): 0 common, 1 uncommon, 2 rare, 3 epic, 4 legendary; a plate's tier maps by its name
-(`Audio.Level`), so the tiers may grow or be renamed without the sound changing. The plates have four
-(`Tactile.Tier`: common, uncommon, rare, legendary); the epic rung is a second legendary's, and a tier's to come.
+Levels (`Sound/Rarity.cs`) are the core's tiers (`Content.Rarity`, `Tactile.Tier`): 0 common, 1 uncommon, 2 rare,
+3 legendary; a plate's tier also maps by its name (`Audio.Level`).
 
-| Level | Arrival | Dry peak, over the deal's −28 dB |
-|-------|---------|------|
-| Common | Nothing: its deal (swish and a music-box tone) is enough | −28 |
-| Uncommon | One high tine and a breath of air along the silver sweep (350 ms) | −28, a tine above |
-| Rare | Three tines climbing the chord along the gold sweep (520 ms), a sparkle | −26, a 0.8 s tail |
-| Epic | A felt thump and two bells with the light, five tines along it, a bell to close, a lute fifth; the music bows a little | −22, a 2 s tail |
-| Legendary | **The moment**, about 1.4 s (the plate's arrival, 900 ms): a breath of air rising to the white flash (120 ms in, `Tactile.LegendaryPeakMs`); with it a deep thump, a chord of bells and a bright lute strum over a warm swell, the music bowing; then on its next pulse three bells leap up the chord (the splash's signature shape), the last held in a roll of tines, while the music opens and its tune rests | −15 (a hit is −7, a stamp −5) |
+| Tier | Before it lands (`rare_slowmo`) | As it lands | Dry, alone: peak, length |
+|------|------|------|------|
+| Common | - | Nothing: its deal (swish and a music-box tone) is enough | - |
+| Uncommon | - | One high tine and a breath of air along the silver sweep (350 ms) | −35 dB, 0.4 s |
+| Rare | 170 ms + the deal's 180: air rising, three tines quickening up the chord; the music darkens and holds its breath | A soft thump and a bell, three tines along the gold sweep (520 ms), a sparkle | −27 dB, 1.1 s |
+| Legendary | 380 + 180 ms: the same, deeper, six tines and a low swell rising | **The moment**, about 1.4 s: air rising to the white flash (120 ms in, `Tactile.LegendaryPeakMs`); with it a deep thump, a chord of bells and a bright lute strum over a warm swell, the music bowing; then on its next pulse three bells leap up the chord (the splash's signature shape), the last held in a roll of tines, while the music opens and its tune rests | −15 dB, 2.8 s (a hit is −7, a stamp −5) |
 
-- **A click cuts it:** `Cue("hurry")` fades the moment's whole bus (air, thump, bells, lute, swell, roll) in 80 ms
-  and gives the tune back; only the room's tail remains (−8 dB in 0.1 s, gone in 0.7 s).
-- **Never twice:** a second legendary while the moment plays sounds as an epic one; repeats within 120 ms soften.
+The charge follows the screen's (feel, "Rarity's moment": the room darkens, light gathers at the card's place); the
+sound reads its length from `n`, so it follows the flow's numbers.
+
+- **A click cuts it:** the flow's `skip` fades the charge or the moment (air, thump, bells, lute, swell, roll) in
+  80 ms, lets the music's breath go and gives the tune back; only the room's tail remains (−8 dB in 0.1 s). A
+  legendary landing hurried, or a second one while the moment plays, sounds **gilt**: a thump and two bells, five
+  tines, a bell and a lute fifth (−22 dB), as short as its hurried light.
 - **Distinct from the victory**, which comes a second before the loot: the victory is the flute's phrase, the
-  legendary the bells' leap.
-- **Hover:** from rare up, a tine per level above uncommon (rare 1, epic 2, legendary 3) at a third of the
-  reveal's level; common and uncommon hovers stay plain. **Rest:** silent at every level (a plate's idle twinkle is
-  the picture's alone: nothing loops unless the player caused it). **Take** (`Cue("take", level)`): it glints as
-  it lands, 1, 3 or 5 tines; epic adds a bell, legendary a strum.
+  legendary the bells' leap. The legendary comes from bosses only, about once a run (butin): it is the event.
+- **Hover:** a rare one, a tine at a third of a reveal's level; a legendary, three; plainer tiers stay plain.
+  **Rest:** silent at every tier (the plates' idle glints and the legendary's turning rays are the picture's alone).
+  **Take** (`Cue("take", tier)`): it glints as it lands, 1, 3 or 5 tines; a legendary adds a bell and a strum.
 
-**Who owns each timing:** the flow (écran, `View/Flow.cs`) owns *when*: it deals, calls the plate's Reveal, and
-hurries it on a click; the light (éclat, `Fx/`) owns the arrival's shape and length, and the flash's instant
-(`LegendaryPeakMs`, mirrored in `Rarity.cs`); the sound starts on the Reveal, puts its accent on that flash, and
-only its leap waits for the music's pulse
-(at most an eighth, 263 ms), as the victory's phrase does. A slow-down, if the flow ever adds one to the moment, is
-the flow's, and the sound dresses it with `slowmo`.
+**Who owns each timing:** the flow (écran, `View/Flow.cs`) owns *when*: it holds a high tier's charge and plays
+`rare_slowmo` (n = its ms) as it starts, calls the plate's Reveal as it lands, and plays `skip` when a click hurries a
+moment; the light (éclat, `Fx/`, and écran's `View/RarityFx`) owns the shapes and lengths, and the flash's instant
+(`LegendaryPeakMs`, mirrored in `Rarity.cs`); the sound owns no delay: it follows those cues, puts its accent on the
+flash, and only its leap waits for the music's pulse (at most an eighth, 263 ms; it falls on the halo's rise, which
+peaks at 450 ms), as the victory's phrase does.
 
-Renders: `25-rarity` (the ladder over the antechamber), `26-rarity-dry` (without music, to measure), `27-legendary-cut`,
-`28-rarity-touch` (hover and take), `29-won-then-legendary` (a victory, then a legendary in the loot).
+Renders: `25-rarity` (the ladder over the antechamber), `26-rarity-dry` (without music, to measure), `27-legendary-cut` (cut
+after it lands, cut in its charge, whole, two in a row), `28-rarity-touch` (hover and take), `29-won-then-legendary` (a victory, then a legendary in the loot).
 
 ### Layering
 
@@ -207,7 +208,7 @@ Godot, to listen to and compare. `15` to `23` render the touch layer; `22-run` p
 2. **To try:** the chain plays *the theme's own tune* (each hit the next note of the melody, transposed up as the
    chain grows) instead of an arpeggio: more singular, less obvious as "higher = bigger".
 3. A spell's own sound signature (lance, hook, wind, swap) once spells settle.
-4. **To hear in play:** whether the legendary's moment stays a treat at its fifth sight, and whether uncommon's
-   single tine is enough over the deal.
+4. **To hear in play:** whether uncommon's single tine is enough over the deal; whether the rare's charge, met
+   about five times a run, stays a pleasure.
 5. **To hear in play:** whether the 35 ms dwell feels instant on a hover; whether the rare's glint, at every reveal,
    stays a treat or grows into a « ding »; whether a slab's knock on the press and note on the release read as one key.
