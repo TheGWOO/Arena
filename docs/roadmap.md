@@ -42,7 +42,7 @@ Run one at a time, each by its own orchestrator and team, under the
 
 Three milestones, each playable with `pwsh tools/play.ps1`.
 
-1. **The fight** ([fight.md](design/fight.md)): five tableaux, the chain, enemies with shown intents, the pixel
+1. **The fight** ([mechanics.md §7](design/mechanics.md#7-p1s-run-third-pass)): five tableaux, the chain, enemies with shown intents, the pixel
    board, the cast sequencer and hit kit. **Played.**
 2. **The run** ([mechanics.md §7](design/mechanics.md#7-p1s-run-third-pass)): carried PV, doors, the Colosse, the
    turn's Mult, spells in layers, seven archetypes, gold, the shop, packs, pacts. The fight screen follows layout B2

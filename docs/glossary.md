@@ -9,31 +9,27 @@ prototype default and may change with it.
 | Core | | `src/Arena.Core`, the engine-free library holding all game rules and state. |
 | Game | | `game/`, the Godot project that presents the core. |
 | Run | partie, run | One attempt, from the class choice to the end (victory or defeat). |
-| Round | tableau | One arena with a damage threshold to reach in a few turns. Balatro's blind. |
-| Stage *(proposed)* | étage | A group of rounds ending with a boss round. Balatro's ante. |
-| Boss round | tableau de boss | A round that announces one rule change before it starts. |
-| Turn | tour | One cycle in a round: the hero acts, then the targets act. |
+| Tableau | tableau | One fight's board: layout, enemies, reward, par (`tableaux.json`). |
+| Stage *(proposed)* | étage | A group of fights ending with a boss. Balatro's ante. |
+| Boss | boss | A tableau marked `boss`: the run's last fight. |
+| Turn | tour | One cycle in a fight: the hero acts, then the enemies act. |
 | Action points (AP) | points d'action (PA) | The hero's budget per turn; every spell costs AP. |
 | Movement points (MP) *(proposed)* | points de mouvement (PM) | The hero's steps per turn, separate from AP. |
-| Spell | sort | A card in the hand: AP cost, range, shape, base damage, effects. |
-| Deck, hand, discard | paquet, main, défausse | Where spells are drawn from, held and put after casting. |
+| Spell | sort | One slot of the hero's bar: AP cost, range, pattern, area, base damage, effects, uses. |
 | Hero | héros | The player's figure on the grid. |
-| Target | cible | Anything on the grid that can be hit for score: dummies, simple monsters, bosses. |
 | Facing | orientation | The direction a unit faces; its back side is the « from behind » side. |
 | Hit | coup | One damage instance; it scores Base × Mult. |
 | Base, Mult | base, mult | The two halves of a hit's score, as in Balatro. |
 | Placement multiplier | multiplicateur de placement | What placement adds to Mult: from behind, collisions, explosions. |
 | Turn Mult | Mult du tour | The Mult every hit of a turn shares: ×1 at its start, +1 for each *dos*, collision or explosion, back to ×1 when the turn ends. Decided. |
-| Turn *(proposed)* | tourner | A verb: the target pivots so its back faces the hero. |
+| Turn *(proposed)* | tourner | A verb: an enemy pivots so its back faces the hero. |
 | Pattern, aim, area *(proposed)* | portée en ligne / diagonale, cible, zone | A spell's layers: which cells of its range it can target, what must stand there, and what it covers. |
 | Par, fury *(proposed)* | par, fureur | A fight's turns before enemies grow: past par, each turn they take +1 step and deal +50 %. |
 | Record *(proposed)* | record | The run's best turn total. |
-| Impact *(proposed)* | impact | The hit a push deals when stopped by a wall, an obstacle or another target. |
-| Threshold | seuil | The score a round requires. |
-| Hearts *(proposed)* | cœurs (PV) | The hero's margin of error across rounds. |
+| Impact *(proposed)* | impact | The hit a push deals when stopped by a wall, an obstacle or another unit. |
 | Relic | relique | A passive modifier that bends a rule; bought in the shop, held in limited slots. |
 | Shop | boutique | Between fights: cards, a pack, a pact, rest and rerolls, for gold. |
-| Fight *(proposed)* | combat | One board to clear: every enemy down. Replaces the round in P1. |
+| Fight *(proposed)* | combat | One board to clear: every enemy down. |
 | Danger *(proposed)* | danger | What a cell would cost the hero in PV if the turn ended there; shown in red. |
 | Reach *(proposed)* | portée | The cells from which one enemy could strike the hero next phase. |
 | Object *(proposed)* | objet | A unit that doesn't act and doesn't count for victory: the barrel, the bomb. |
@@ -48,7 +44,7 @@ prototype default and may change with it.
 | Upgrade *(proposed)* | amélioration | A reward that improves a spell held: +Base, −1 PA, +1 use, +1 range or +1 push. |
 | Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the hero's turn. |
 | Keyword | mot-clé | A word naming a rule, shown as a pictogram and a word in its family's colour, defined beside the tooltip ([keywords](design/keywords.md)). |
-| Class | classe | The run's hero type: starting deck and passive (Bretteur, Archer, Géomancien, Invocateur, Horloger). |
+| Class | classe | The run's hero: HP, AP, MP and starting bar (`heroes.json`); one for now, the Bretteur. |
 | Spell sheet *(proposed)* | fiche de sort | What a spell exposes, at a glance and on hover ([spells](design/spells.md)). |
 | Tier *(proposed)* | palier | How loud a hit or a turn is: quiet, low, high, peak ([significance](design/significance.md)). |
 | Plate *(proposed)* | plaque | The one card for a spell, relic, pack or door, wherever it is offered or shown; its silhouette says its kind ([graphic grammar](design/graphic-grammar.md)). |

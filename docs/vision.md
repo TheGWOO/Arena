@@ -72,8 +72,8 @@ score; then bend the rules in the shop and go again.*
 ### The numbers (prototype defaults)
 
 6 AP per turn, a 7×7 grid, 3 turns per round. They come from the concept and live in `game/content/rules.json`;
-playtests will tune them. The round's other proposals (movement, the draw, scoring, hearts, how a round is lost) are in
-[design/arena-round.md](design/arena-round.md).
+playtests will tune them. The first prototype's round was dropped for finite fights
+([foundations](design/foundations.md)); its design doc was removed in phase 3, git keeps it.
 
 ### The classes (working names, original)
 
