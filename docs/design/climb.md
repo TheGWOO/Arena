@@ -36,13 +36,13 @@ on top of the tableau's notch.
 
 | | Stage 1 | Stage 2 | Stage 3 (final) | Endless, each stage after |
 |---|---|---|---|---|
-| Enemy HP | ×1 | ×3 | ×9 | ×4 |
+| Enemy HP | ×1 | ×2.5 | ×6 | ×4 |
 | Enemy damage | ×1 | ×1.5 | ×2.25 | ×1.5 |
-| A tableau's total HP: opener / door / hard / boss | ~70 / 110 / 150 / 250 | ~210 / 330 / 450 / 750 | ~630 / 1,000 / 1,350 / 2,250 | ×4 |
+| A tableau's total HP: opener / door / hard / boss | ~70 / 110 / 150 / 180 | ~175 / 275 / 375 / 450 | ~420 / 660 / 900 / 1,080 | ×4 |
 | Hero's max HP (start 60, +30 per heart) | 60 | 90 | 120 | +30 per boss |
 
-Foundations' ×5 per stage is cut to ×3: with three fights a stage, the build grows less between two notches than in
-P1's seven. Damage grows slower than HP (×1.5 against ×3): *kill before you are worn down*.
+Foundations' ×5 per stage is cut to ×2.5: with three fights a stage, the build grows less between two notches than
+in P1's seven (the draft below: ×3 then ×9 won 6 runs of 35). Damage grows slower than HP (×1.5 against ×3): *kill before you are worn down*.
 
 ### Rewards
 
@@ -65,8 +65,8 @@ P1's seven. Damage grows slower than HP (×1.5 against ×3): *kill before you ar
 {
   "stages": [
     { "hp_percent": 100, "damage_percent": 100, "steps": [["s1a"], ["s1b", "s1c"], ["boss1"]] },
-    { "hp_percent": 300, "damage_percent": 150, "steps": [["s2a"], ["s2b", "s2c"], ["boss2"]] },
-    { "hp_percent": 900, "damage_percent": 225, "steps": [["s3a"], ["s3b", "s3c"], ["boss3"]] }
+    { "hp_percent": 250, "damage_percent": 150, "steps": [["s2a"], ["s2b", "s2c"], ["boss2"]] },
+    { "hp_percent": 600, "damage_percent": 225, "steps": [["s3a"], ["s3b", "s3c"], ["boss3"]] }
   ],
   "endless": { "hp_percent": 400, "damage_percent": 150 },
   "heart": 30
@@ -97,7 +97,7 @@ gets `"reward": "rare"` too.
 Targets, measured by the bots (`ClimbSim`):
 
 1. **Length:** ≤ 36 bot turns a run (P1 today: 29 for 7 fights); fights 3–5 turns, bosses 5–6.
-2. **Ceilings** (foundations' ladder, power ×1 / ×3 / ×9): the starting kit clears stage 1 and dies in stage 2; a
+2. **Ceilings** (foundations' ladder, power ×1 / ×2.5 / ×6): the starting kit clears stage 1 and dies in stage 2; a
    coherent build (`RunBot`, one archetype) wins 60–85 % of runs; the endless climb kills most builds by stage 5–6.
 3. **Every archetype** wins at least half its runs.
 
@@ -111,6 +111,22 @@ Targets, measured by the bots (`ClimbSim`):
 | 3 | 3 / 7 | 2 / 14 | 0 | 116 / 200 |
 | 5 | 4 / 5 | 5 / 14 | 0 | 236 / 708 |
 | 7 (boss) | 7 / 10 | 12 / 46 | 4 | 286 / 651 |
+
+### The draft (2026-12-21, `ClimbSim.ArcDraft`, today's tableaux)
+
+Three stages of P1's tableaux (f1 f2|f3b boss, f3 f4b|f4 boss, f5 f5b|f6 boss), enemy HP only: no damage scaling,
+no heart, no rare reward yet.
+
+| Stage HP | Boss notch | Won | Turns a run p50 | Final boss turns p50 / deaths |
+|----------|-----------|-----|-----------------|-------------------------------|
+| ×1 ×3 ×9 | 250 | 6 / 35 | 39 | 9 / 14 |
+| ×1 ×2 ×4 | 250 | 25 / 35 | 38 | 8 / 6 |
+| ×1 ×2 ×4 | 180 | 32 / 35 | | 6 / 2 |
+| **×1 ×2.5 ×6** | **180** | **24 / 35** | **41** | **9 / 9** |
+
+- The bosses make the run long: P1's Colosse, guarded, takes 9 turns at ×6. The new bosses must end in 5–6
+  (a key-and-window boss, foundations §5.6), and the doors in 3–4: then a run is ~36 bot turns.
+- Sang and geomancien lag (1 and 3 wins of 5).
 
 ## Verification
 

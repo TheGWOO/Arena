@@ -16,6 +16,7 @@ public sealed partial class GameContent
 	public const string RelicsFile = "relics.json";
 	public const string RunFile = "run.json";
 	public const string ShopFile = "shop.json";
+	public const string ArchetypesFile = "archetypes.json";
 
 	public required Rules Rules { get; init; }
 	public required IReadOnlyDictionary<string, SpellDef> Spells { get; init; }
@@ -25,6 +26,9 @@ public sealed partial class GameContent
 	public IReadOnlyDictionary<string, RelicDef> Relics { get; init; } = new Dictionary<string, RelicDef>();
 	public RunDef Run { get; init; } = new([]);
 	public ShopDef Shop { get; init; } = ShopDef.None;
+
+	/// <summary>The archetypes, as zones of the synergy map, in their file's order.</summary>
+	public IReadOnlyDictionary<string, ArchetypeDef> Archetypes { get; init; } = new Dictionary<string, ArchetypeDef>();
 
 	public IReadOnlyList<ContentError> Problems { get; init; } = [];
 
@@ -45,6 +49,7 @@ public sealed partial class GameContent
 		var relics = Records(RelicsFile, "relics", source, problems, ReadRelic);
 		var run = ReadRun(Read(RunFile, "run"));
 		var shop = ReadShop(Read(ShopFile, "shop"));
+		var archetypes = Records(ArchetypesFile, "archetypes", source, problems, ReadArchetype);
 
 		var content = new GameContent
 		{
@@ -56,6 +61,7 @@ public sealed partial class GameContent
 			Relics = ById(relics, r => r.Id),
 			Run = run,
 			Shop = shop,
+			Archetypes = ById(archetypes, a => a.Id),
 			Problems = problems,
 		};
 		CheckReferences(content, enemies, problems);

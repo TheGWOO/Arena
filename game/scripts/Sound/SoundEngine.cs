@@ -484,6 +484,37 @@ sealed partial class SoundEngine
 				for (var g = 0.03; g < 0.3; g += Rnd(0.02, 0.05))
 					Knock("rock", 0.12 * Rnd(0.5, 1) * (1 - g * 2.5), g);
 				break;
+			case "fall":
+				// A unit falls into a hole (UnitFell): a falling whistle of air, then its knock far below, muffled.
+				Noise(sfx, ft: "bandpass", f: 1400, f2: 300, q: 2, a: 0.02, d: 0.45, v: 0.35);
+				Tone(sfx, type: "triangle", f: 520, f2: 140, a: 0.01, d: 0.45, v: 0.12);
+				Knock(who, 0.16, 0.5, 1);
+				Noise(sfx, 0.5, "lowpass", 300, a: 0.002, d: 0.25, v: 0.35);
+				break;
+			case "crate":
+				// A crate breaks (CellChanged to floor): a wooden crack, then splinters.
+				Knock("caisse", 0.55, hard: 1);
+				Noise(sfx, f: 2200 * Rnd(0.9, 1.1), q: 1.5, a: 0.001, d: 0.05, v: 0.5);
+				for (var g = 0.04; g < 0.32; g += Rnd(0.03, 0.06))
+					Knock("caisse", 0.14 * Rnd(0.5, 1) * (1 - g * 2.5), g);
+				break;
+			case "crack":
+				// The edge cracks or gives way (Cracked; n = 1 when it collapses into holes): a low rumble, grit on top.
+				Noise(sfx, ft: "lowpass", f: 260, a: 0.05, d: n > 0 ? 0.9 : 0.5, v: n > 0 ? 0.7 : 0.4);
+				Tone(sfx, type: "triangle", f: 55, f2: 38, a: 0.04, d: n > 0 ? 0.8 : 0.4, v: n > 0 ? 0.5 : 0.25);
+				for (var g = 0.05; g < (n > 0 ? 0.7 : 0.35); g += Rnd(0.04, 0.08))
+					Knock("rock", 0.08 * Rnd(0.5, 1), g);
+				if (n > 0)
+					Breath(3);
+				break;
+			case "charge":
+				// A charging enemy's run (n = cells): hooves, a thud per cell, quickening.
+				for (var i = 0; i < Math.Max(1, n); i++)
+				{
+					Knock(who, 0.22, i * 0.09, 0.5);
+					Noise(sfx, i * 0.09, "lowpass", 400, a: 0.002, d: 0.05, v: 0.2);
+				}
+				break;
 			case "kill":
 				Topple(who);
 				int[] fall = [6, 4];

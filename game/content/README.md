@@ -11,6 +11,7 @@ exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/ch
 | An enemy or object | a record in `enemies.json`, with a glyph of its own | its figurine, `game/art/sprites/<id>.png`; its material in `game/scripts/Sound/Foley.cs` (resin if none) |
 | A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `H` the hero, enemy glyphs), its `reward`, `hp_percent`, `par`, `boss` | a door in a step of `run.json` |
 | A pack or a pact | a record in `shop.json` | |
+| An archetype | a record in `archetypes.json` (id, name, colour); spells, relics and packs name it in `zones` | its emblem (vitrine) |
 | A number | `rules.json` (fight), `shop.json` (economy, upgrades) | |
 
 Texts name keywords as `{dos}` or `{dos|de dos}`; the vocabulary is `Content/KeywordText.cs`.
@@ -28,4 +29,3 @@ how the game shows it.
 | Cell of a layout | `Floor`, `Rock`, `HeroGlyph` (`.Board`) | `Fight.Start` | `View/Stage.cs` |
 | Reward | `Rewards`, `PactGains` (`.Run`) | `Runs/Run.cs` (`MakeOffers`, `TakePact`) | `Fx/DoorPlate.cs`, `FightScreen.Tips.cs` |
 | Pack kind | `PackKinds` (`.Run`) | `Run.PackOffers` | `Fx/RelicPlate.cs`, `Fx/Art.cs` (`PackEmblem`) |
-| Archetype (`zones`) | `Zones` | `Run.ZoneOffers` | `View/Ui.cs` (`ZoneName`), `Fx/Glyphs.cs` (`Archetypes.Colour`) |

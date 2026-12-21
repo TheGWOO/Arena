@@ -1,11 +1,18 @@
 {
-  "steps": [
-    { "doors": ["f1"] },
-    { "doors": ["f2", "f2b"] },
-    { "doors": ["f3", "f3b"] },
-    { "doors": ["f4", "f4b"] },
-    { "doors": ["f5", "f5b"] },
-    { "doors": ["f6", "f6b"] },
-    { "doors": ["boss"] }
-  ]
+  "stages": [
+    {
+      "hp_percent": 100, "damage_percent": 100,
+      "steps": [
+        { "doors": ["f1"] },
+        { "doors": ["f2", "f2b"] },
+        { "doors": ["f3", "f3b"] },
+        { "doors": ["f4", "f4b"] },
+        { "doors": ["f5", "f5b"] },
+        { "doors": ["f6", "f6b"] },
+        { "doors": ["boss"] }
+      ]
+    }
+  ],
+  "endless": { "hp_percent": 400, "damage_percent": 150 },
+  "heart": 30
 }
