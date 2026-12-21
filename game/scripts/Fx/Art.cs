@@ -65,6 +65,8 @@ static class Art
 			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
 			.Concat(Arena.Game.View.Keywords.Lacking(content.Rules).Select(id => $"keyword {id}"))
 			.ToList();
+		Plate.Survey(content);
+		missing.AddRange(Plate.Unknown.Select(word => $"plate {word}"));
 		foreach (var m in missing)
 			GD.Print($"art missing: {m}");
 		return missing.Count;

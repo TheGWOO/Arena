@@ -161,13 +161,7 @@ public sealed partial class SpellPlate : Plate
 	/// </summary>
 	void AreaPattern(SpellDef s, float x0, float y0, int cell, int pitch)
 	{
-		string[] rows = s.Area switch
-		{
-			Area.Cross => ["00000", "00100", "01110", "00100", "00000"],
-			Area.Circle when s.OnSelf => ["00000", "01110", "01h10", "01110", "00000"],
-			Area.Circle => ["00000", "01110", "01110", "01110", "00000"],
-			_ => ["00100", "00100", "00100", "00h00", "00000"],
-		};
+		var rows = AreaRows(s);
 		for (var y = 0; y < 5; y++)
 		{
 			for (var x = 0; x < 5; x++)
@@ -217,12 +211,33 @@ public sealed partial class SpellPlate : Plate
 		return x + Write(now, x, y - 3, rangeBonus > 0 ? Gold : Text, size: 20);
 	}
 
+	static readonly string[] LineRows = ["00100", "00100", "00100", "00h00", "00000"];
+
+	static string[] AreaRows(SpellDef s) => s.Area switch
+	{
+		Area.Cross => ["00000", "00100", "01110", "00100", "00000"],
+		Area.Circle when s.OnSelf => ["00000", "01110", "01h10", "01110", "00000"],
+		Area.Circle => ["00000", "01110", "01110", "01110", "00000"],
+		Area.Line => LineRows,
+		var a => Missed($"area {a}", LineRows),
+	};
+
 	static IEnumerable<string> Figures(SpellDef s) => s.Figures.Select(f => f switch
 	{
 		Core.Fights.Figure.Dos => "dos",
 		Core.Fights.Figure.Collision => "collision",
-		_ => "explosion",
+		Core.Fights.Figure.Explosion => "explosion",
+		var other => Missed($"figure {other}", "explosion"),
 	});
+
+	/// <summary>Lays out <paramref name="s"/>'s plate without drawing it (<see cref="Plate.Survey"/>).</summary>
+	public void Measure(SpellDef s)
+	{
+		Effects(s, 0, 60, 1, false);
+		_ = FiguresWidth(s, 1);
+		if (s.IsArea)
+			_ = AreaRows(s);
+	}
 
 	float FiguresWidth(SpellDef s, int scale) => Figures(s).Sum(f => Keywords.GlyphSize(f, scale).X + 2);
 
@@ -256,6 +271,35 @@ public sealed partial class SpellPlate : Plate
 				};
 				x += Kw(id, x) + 3;
 				break;
+			case SpellEffect.Detonate:
+				// your bombs, all at once: the fuse › the explosion
+				x += Kw("meche", x) + 1;
+				x += Write("›", x, h - 16, Dim, draw: draw);
+				x += Kw("explosion", x) + 3;
+				break;
+			case SpellEffect.Burst:
+				// the aimed rock bursts
+				x += Kw("rocher", x) + 1;
+				x += Write("›", x, h - 16, Dim, draw: draw);
+				x += Kw("explosion", x) + 3;
+				break;
+			case SpellEffect.Drain:
+				// heals per enemy struck
+				x += Write($"+{s.Amount}", x, h - 16, Heal, draw: draw);
+				if (draw)
+					Glyphs.Draw(this, "heart", x + 1, h - 14, Heal);
+				x += 9;
+				break;
+			case SpellEffect.Rage:
+				// pay HP, the turn's Mult rises
+				x += Write($"-{s.Amount}", x, h - 16, Red, draw: draw);
+				if (draw)
+					Glyphs.Draw(this, "heart", x + 1, h - 14, Red);
+				x += 9;
+				x += Write("›", x, h - 16, Dim, draw: draw);
+				x += Write($"+{s.Mult}", x, h - 16, Gold, draw: draw) + 1;
+				x += Kw("mult", x) + 3;
+				break;
 			case SpellEffect.Bleed:
 				x += Write($"-{s.Amount}", x, h - 16, Red, draw: draw);
 				if (draw)
@@ -265,6 +309,11 @@ public sealed partial class SpellPlate : Plate
 				if (draw)
 					Glyphs.Draw(this, "gem", x + 1, h - 15, Gold);
 				x += 9;
+				break;
+			case SpellEffect.None:
+				break;
+			default:
+				Missed($"spell effect {s.Effect}", 0);
 				break;
 		}
 		if (s.Turns)
