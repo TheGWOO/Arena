@@ -88,7 +88,7 @@ static class Scenes
 		new("3-enemy-then-danger.wav", 24, s =>
 		{
 			s.Set(2, c => c.EnemyTurn = true);
-			string[] strikers = ["brute", "lancer", "shield"];
+			string[] strikers = ["brute", "lanceur", "garde"];
 			for (var i = 0; i < 3; i++)
 			{
 				s.Play(2.15 + i * 0.3, "tap", who: strikers[i]);
@@ -121,7 +121,7 @@ static class Scenes
 		new("7-foley.wav", 22, s =>
 		{
 			s.At(0, e => e.MusicOn = false);
-			string[] who = ["hero", "chien", "brute", "shield", "colosse", "poudrier", "keg", "bomb", "dummy"];
+			string[] who = ["hero", "chien", "brute", "garde", "colosse", "poudrier", "tonneau", "bomb", "dummy"];
 			for (var i = 0; i < who.Length; i++)
 			{
 				var t = 1 + i * 2.2;
@@ -138,8 +138,8 @@ static class Scenes
 			var t = s.Cast(2, 3);
 			t = s.Cast(t + 1.5, 4, [2]);
 			t = s.Cast(t + 1.5, 3, [0], who: "chien");
-			t = s.Cast(t + 2.5, 5, [1, 2, 3], turn: 1, who: "shield");
-			t = s.Cast(t + 2.5, 6, [1, 2, 3], turn: 2, who: "lancer", raiseBy: 2);
+			t = s.Cast(t + 2.5, 5, [1, 2, 3], turn: 1, who: "garde");
+			t = s.Cast(t + 2.5, 6, [1, 2, 3], turn: 2, who: "lanceur", raiseBy: 2);
 			s.Cast(t + 2.5, 7, [0, 1, 2, 4], turn: 3, who: "colosse", kill: true, record: true, raiseBy: 2);
 		}),
 		new("9-rooms.wav", 46, s =>
@@ -288,7 +288,7 @@ static class Scenes
 				s.At(t + 1.3, e => e.Unhover());
 				t += 1.8;
 			}
-			string[] figurines = ["hero", "brute", "shield", "colosse", "poudrier", "dummy"];
+			string[] figurines = ["hero", "brute", "garde", "colosse", "poudrier", "dummy"];
 			for (var i = 0; i < figurines.Length; i++)
 			{
 				var who = figurines[i];
@@ -356,7 +356,7 @@ static class Scenes
 			// Aiming at three figurines (the last a lethal aim), then feel's small cues: pop by size, swish by flight,
 			// thud by weight, a counter's ticks.
 			s.At(0, e => e.MusicOn = false);
-			string[] aimed = ["brute", "shield", "colosse"];
+			string[] aimed = ["brute", "garde", "colosse"];
 			for (var i = 0; i < 3; i++)
 			{
 				var who = aimed[i];
@@ -417,7 +417,7 @@ static class Scenes
 			s.At(5.5, e => e.Cue("figure_drop", 1));
 
 			// Turn 1: the pointer looks around, arms a spell, aims, casts.
-			string[] board = ["hero", "brute", "lancer", "shield"];
+			string[] board = ["hero", "brute", "lanceur", "garde"];
 			for (var i = 0; i < board.Length; i++)
 			{
 				var who = board[i];
@@ -432,9 +432,9 @@ static class Scenes
 			s.At(9.95, e => e.Cue("select", 2));
 			s.At(10.5, e => e.Cue("aim_lock", 0));
 			s.At(10.8, e => e.Aim("brute"));
-			s.At(11.1, e => e.Aim("shield"));
+			s.At(11.1, e => e.Aim("garde"));
 			s.Play(11.4, "cell_press", 1);
-			var t = s.Cast(11.4, 5, [1, 3], turn: 1, who: "shield");
+			var t = s.Cast(11.4, 5, [1, 3], turn: 1, who: "garde");
 			// The pointer keeps wandering during the cast: it must stay behind.
 			for (var k = 0; k < 6; k++)
 			{

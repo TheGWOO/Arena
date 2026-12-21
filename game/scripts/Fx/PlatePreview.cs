@@ -5,13 +5,15 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// A sheet of every spell's plate, plus an upgrade and a range bonus, for the visual to judge them at the game's own
-/// scale: <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits; <c>--short</c> draws
-/// the shop's shorter plates. Not part of the game.
+/// A sheet of every plate at the game's own scale, all at once, which no screen of the game shows:
+/// <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits. By default every spell, an
+/// upgrade and a range bonus; <c>--relics N</c> page N of the relics, pacts and packs; <c>--doors</c>;
+/// <c>--services</c>; <c>--tokens</c>; <c>--tactile</c> the hand. <c>--short</c> draws the shop's shorter plates.
+/// Not part of the game.
 /// </summary>
 public partial class PlatePreview : Node2D
 {
-	float height = SpellPlate.PlateSize.Y;
+	float height = Plate.PlateSize.Y;
 
 	public override async void _Ready()
 	{
@@ -104,11 +106,10 @@ public partial class PlatePreview : Node2D
 		}
 	}
 
-	T Place<T>(T plate, int i) where T : Control
+	T Place<T>(T plate, int i) where T : Plate
 	{
 		plate.Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132);
-		if (plate is RelicPlate r)
-			r.Height = height;
+		plate.Height = height;
 		AddChild(plate);
 		return plate;
 	}

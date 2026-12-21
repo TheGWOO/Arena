@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mg2ogkx6y30w"
-path="res://.godot/imported/shield.png-ef1a3077415a95e8f9a52afeb80a496c.ctex"
+uid="uid://dje443xwb8ql0"
+path="res://.godot/imported/garde.png-ac7188445c973cf491fa3a5060318b95.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/shield.png"
-dest_files=["res://.godot/imported/shield.png-ef1a3077415a95e8f9a52afeb80a496c.ctex"]
+source_file="res://art/sprites/garde.png"
+dest_files=["res://.godot/imported/garde.png-ac7188445c973cf491fa3a5060318b95.ctex"]
 
 [params]
 

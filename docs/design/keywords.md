@@ -60,8 +60,7 @@ players (red, ember and gold blur together for deuteranopes).
 - The tooltip: `View/Tips.cs` (its panel and the definitions) and `FightScreen.Tips.cs` (its lines).
 
 **The pictograms** are drawn by art as `kw_<id>` grids in `Fx/Glyphs.cs`: white, 1 bit, at most 7×7, one bit per
-canvas pixel in the text and ×2 on the plates. Until each one lands, a stand-in from `Keywords.Stubs` takes its
-place. Inline, they go through BBCode `[img]`: a texture made by code takes a `res://keywords/…` path in the
+canvas pixel in the text and ×2 on the plates. A new keyword needs its grid there. Inline, they go through BBCode `[img]`: a texture made by code takes a `res://keywords/…` path in the
 resource cache (`TakeOverPath`).
 
 ## Interactions

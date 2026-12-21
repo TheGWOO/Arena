@@ -6,47 +6,17 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// A spell's plate, the same everywhere (the bar's hover, a loot card, the shop, the replace prompt), in the order of
-/// docs/design/spells.md §2. At a glance, no words: AP pips; uses (∞, or pips); one targeting glyph (the area's cells,
-/// the pattern as arms or corners); the range as numbers, or a glyph for contact and self; "through" only when it
-/// needs no line of sight; a mini-grid of the reach with the area on one example target. Then the payoff: the Base in
-/// its teal box, the effects as icon and number, the figures it can form in gold. Archetype chips on the top edge.
-/// An upgrade shows what it changes, before › after, in gold. Drawn by code on the 640×360 canvas, 82×122 pixels;
-/// the shop's plates are shorter (<see cref="Height"/> 100), with the area beside the range instead of under it.
+/// docs/design/spells.md §2. At a glance, no words: its emblem in a lit niche; AP pips; uses (∞, or pips); the range as
+/// numbers, or a glyph for contact and self; arms or corners when cast in line or diagonal; an arc when it needs no line
+/// of sight; the damage pattern if it has an area. Then the payoff: the Base in its teal box, the effects and the
+/// figures it can form as keyword pictograms. Its frame is its archetypes' enamel. An upgrade shows what it changes,
+/// before › after, in gold. The shop's plates are shorter, with the area beside the range instead of under it.
 /// </summary>
 [GlobalClass]
-public sealed partial class SpellPlate : Control, IHeld
+public sealed partial class SpellPlate : Plate
 {
-	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
-	public bool Shadow { get; set; } = true;
-
-	public static readonly Vector2 PlateSize = new(82, 122);
-
 	SpellDef? spell, before;
 	int rangeBonus;
-	float height = PlateSize.Y;
-
-	/// <summary>The plate's height: 122, or less in the shop, where the area moves up beside the range.</summary>
-	public float Height
-	{
-		get => height;
-		set
-		{
-			height = value;
-			CustomMinimumSize = Footprint;
-			QueueRedraw();
-		}
-	}
-
-	Vector2 Footprint => new(PlateSize.X, height);
-
-	/// <summary>Too short for the area under the range.</summary>
-	public static bool IsShort(float h) => h < PlateSize.Y - 10;
-
-	public override void _Ready()
-	{
-		CustomMinimumSize = Footprint;
-		MouseFilter = MouseFilterEnum.Ignore;
-	}
 
 	/// <summary>
 	/// Shows <paramref name="s"/>. <paramref name="was"/>: the spell before an upgrade, whose changes show in gold.
@@ -57,22 +27,19 @@ public sealed partial class SpellPlate : Control, IHeld
 		spell = s;
 		before = was;
 		rangeBonus = s.RangeBoostable ? bonus : 0;
-		CustomMinimumSize = Footprint;
-		QueueRedraw();
+		Changed();
 	}
 
-	static readonly Color Ink = new("1a1420"), Box = new("1d1922"), Panel2 = new("29232f"), Rim = new("3b3343"),
-		Rim2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), Gold = new("ffb81c"), Teal = new("3ec7c0"),
-		TealFill = new("173634"), Cell = new("2a2430"), Reach = new("4a4054"), NicheDark = new("17121c"),
-		Glow = new("2c2533"), Glow2 = new("3a3142");
+	static readonly Color Cell = new("2a2430"), Reach = new("4a4054"), NicheDark = new("17121c"), Glow = new("2c2533"),
+		Glow2 = new("3a3142");
 
 	public override void _Draw()
 	{
 		if (spell is not { } s)
 			return;
 		var w = PlateSize.X;
-		var h = height;
-		var tight = IsShort(h);
+		var h = Height;
+		var tight = Short;
 		// the slab: shadow, lip, face, rim, lit top edge, an inner bevel
 		if (Shadow)
 			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
@@ -86,11 +53,8 @@ public sealed partial class SpellPlate : Control, IHeld
 		var niche = new Rect2(4, 4, w - 8, tight ? 42 : 58);
 		Niche(niche, upgraded ? Gold : Rim2);
 		var zoom = tight ? 2 : 3;
-		var size = 18 * zoom;
-		var at = new Vector2(MathF.Round(niche.GetCenter().X - size / 2f), niche.Position.Y + (tight ? 2 : 1));
-		var emblem = Ui.SpellEmblem(s.Id);
-		DrawTextureRect(emblem, new Rect2(at + new Vector2(0, zoom), size, size), false, new Color(0, 0, 0, 0.5f));
-		DrawTextureRect(emblem, new Rect2(at, size, size), false);
+		var at = new Vector2(MathF.Round(niche.GetCenter().X - 18 * zoom / 2f), niche.Position.Y + (tight ? 2 : 1));
+		Emblem(this, Ui.SpellEmblem(s.Id), at, zoom);
 		if (upgraded)
 		{
 			R(3, 3, 11, 8, Gold);
@@ -101,9 +65,9 @@ public sealed partial class SpellPlate : Control, IHeld
 
 		// cost and uses, top right
 		var costChanged = upgraded && before!.Cost != s.Cost;
-		Pips(w - 4, 6, s.Cost, costChanged ? Gold : Gold, 3);
+		Pips(w - 4, 6, s.Cost, Gold, 3);
 		if (costChanged)
-			Write($"{before!.Cost}›", w - 6 - s.Cost * 4, 4, Dim, HorizontalAlignment.Right);
+			Write($"{before!.Cost}›", w - 6 - s.Cost * 4, 4, Dim, align: HorizontalAlignment.Right);
 		if (s.Unlimited)
 			Glyphs.Draw(this, "inf", w - 11, 13, Text);
 		else if (s.Uses > 1)
@@ -247,10 +211,10 @@ public sealed partial class SpellPlate : Control, IHeld
 		var now = Span(s.RangeMin, s.RangeMax + rangeBonus);
 		if (before is { } b && (b.RangeMin != s.RangeMin || b.RangeMax != s.RangeMax))
 		{
-			x = Write(Span(b.RangeMin, b.RangeMax) + "›", x, y + 2, Dim);
-			return Write(now, x, y + 2, Gold);
+			x += Write(Span(b.RangeMin, b.RangeMax) + "›", x, y + 2, Dim);
+			return x + Write(now, x, y + 2, Gold);
 		}
-		return Write(now, x, y - 3, rangeBonus > 0 ? Gold : Text, size: 20);
+		return x + Write(now, x, y - 3, rangeBonus > 0 ? Gold : Text, size: 20);
 	}
 
 	static IEnumerable<string> Figures(SpellDef s) => s.Figures.Select(f => f switch
@@ -273,7 +237,7 @@ public sealed partial class SpellPlate : Control, IHeld
 	{
 		var top = Top(h, scale);
 		float Kw(string id, float at) => draw ? Keywords.Chip(this, id, at, top, scale: scale) : Keywords.GlyphSize(id, scale).X;
-		float Number(int n, float at) => Write($"{n}", at, h - 16, Text, draw: draw);
+		float Number(int n, float at) => at + Write($"{n}", at, h - 16, Text, draw: draw);
 		switch (s.Effect)
 		{
 			case SpellEffect.Push:
@@ -293,10 +257,11 @@ public sealed partial class SpellPlate : Control, IHeld
 				x += Kw(id, x) + 3;
 				break;
 			case SpellEffect.Bleed:
-				x = Write($"-{s.Amount}", x, h - 16, new Color("ff4a3d"), draw: draw);
+				x += Write($"-{s.Amount}", x, h - 16, Red, draw: draw);
 				if (draw)
-					Glyphs.Draw(this, "heart", x + 1, h - 14, new Color("ff4a3d"));
-				x = Write("›+2", x + 9, h - 16, Text, draw: draw);
+					Glyphs.Draw(this, "heart", x + 1, h - 14, Red);
+				x += 9;
+				x += Write("›+2", x, h - 16, Text, draw: draw);
 				if (draw)
 					Glyphs.Draw(this, "gem", x + 1, h - 15, Gold);
 				x += 9;
@@ -317,19 +282,4 @@ public sealed partial class SpellPlate : Control, IHeld
 		}
 	}
 
-	/// <summary>A line of the pixel font at size 10, top-left near (x, y); returns where it ends.</summary>
-	float Write(string text, float x, float y, Color c, HorizontalAlignment align = HorizontalAlignment.Left, int size = 10, bool draw = true)
-	{
-		var font = Ui.Pixel;
-		var tw = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-		var left = align == HorizontalAlignment.Right ? x - tw : x;
-		if (!draw)
-			return left + tw;
-		var at = new Vector2(MathF.Round(left), MathF.Round(y + size * 0.8f));
-		DrawString(font, at + new Vector2(1, 1), text, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.8f));
-		DrawString(font, at, text, HorizontalAlignment.Left, -1, size, c);
-		return left + tw;
-	}
-
-	void R(float x, float y, float w, float h, Color c) => DrawRect(new Rect2(x, y, w, h), c);
 }

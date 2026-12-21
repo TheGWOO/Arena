@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://21cbgtcd8qe5"
-path="res://.godot/imported/sword.png-fe417538d0f6a30c6dd84b8bcd896257.ctex"
+uid="uid://d4hxpyepa6f55"
+path="res://.godot/imported/tonneau.png-c335047269fc199843ff54429695c630.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/sword.png"
-dest_files=["res://.godot/imported/sword.png-fe417538d0f6a30c6dd84b8bcd896257.ctex"]
+source_file="res://art/sprites/tonneau.png"
+dest_files=["res://.godot/imported/tonneau.png-c335047269fc199843ff54429695c630.ctex"]
 
 [params]
 

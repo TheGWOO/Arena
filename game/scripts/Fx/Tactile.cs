@@ -2,12 +2,6 @@ using Godot;
 
 namespace Arena.Game.Fx;
 
-/// <summary>A plate that can be held: it drops its own shadow, the hand draws one.</summary>
-public interface IHeld
-{
-	bool Shadow { set; }
-}
-
 /// <summary>
 /// A plate held in the hand: a spell's, a relic's, a pack's, a pact's, a door's. Its picture is rendered at the canvas's
 /// own resolution (a SubViewport) and drawn on the pixel grid by <c>shaders/plate.gdshader</c>, so every motion stays
@@ -111,11 +105,10 @@ public sealed partial class Tactile : Control
 		}
 	}
 
-	/// <summary>Takes <paramref name="p"/> into the hand: it is drawn here from now on.</summary>
-	public T Hold<T>(T p) where T : Control
+	/// <summary>Takes <paramref name="p"/> into the hand: it is drawn here from now on, its shadow the hand's.</summary>
+	public T Hold<T>(T p) where T : Plate
 	{
-		if (p is IHeld held)
-			held.Shadow = false;
+		p.Shadow = false;
 		plate?.QueueFree();
 		plate = p;
 		p.Position = new Vector2(Margin, Margin);
