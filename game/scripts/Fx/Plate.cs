@@ -136,6 +136,21 @@ public abstract partial class Plate : Control
 	/// the kind's silhouette in small, art's <c>art/kinds/&lt;kind&gt;.png</c> (11×14) at the biggest whole zoom that fits
 	/// <paramref name="at"/>, centred; drawn by code while art has none.
 	/// </summary>
+	static readonly Dictionary<string, Texture2D?> tokens = [];
+
+	/// <summary>
+	/// Art's token, baked into an <see cref="ImageTexture"/> as the code's tokens are: the imported texture, drawn small
+	/// inside a held plate's viewport, came out white.
+	/// </summary>
+	static Texture2D? Baked(string path)
+	{
+		if (tokens.TryGetValue(path, out var tex))
+			return tex;
+		tex = ResourceLoader.Exists(path) && GD.Load<Texture2D>(path).GetImage() is { } img ? ImageTexture.CreateFromImage(img) : null;
+		tokens[path] = tex;
+		return tex;
+	}
+
 	public static void KindToken(CanvasItem g, Kind k, Rect2 at, bool rare = false, float shadow = 0.5f)
 	{
 		var name = k switch
@@ -147,9 +162,8 @@ public abstract partial class Plate : Control
 			_ => "spell",
 		};
 		var path = $"res://art/kinds/{name}.png";
-		if (ResourceLoader.Exists(path))
+		if (Baked(path) is { } tex)
 		{
-			var tex = GD.Load<Texture2D>(path);
 			var size = tex.GetSize();
 			var zoom = Math.Max(1, (int)MathF.Floor(MathF.Min(at.Size.X / size.X, at.Size.Y / size.Y)));
 			var drawn = size * zoom;
