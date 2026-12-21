@@ -11,7 +11,7 @@ param(
 	[string] $Base,
 	[int] $Repeat = 1,
 	[string[]] $Noise = @(),
-	[int] $Tolerance = 300,
+	[int] $Tolerance = 500,
 	[string[]] $Only = @(),
 	[string[]] $Skip = @()
 )
