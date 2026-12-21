@@ -269,15 +269,21 @@ sealed partial class SoundEngine
 		Glint(level, 0.35, 0.02, 0.1, level >= Rarity.Legendary ? 3 : 1);
 	}
 
-	/// <summary>A thing taken lands in its slot (the kit's lift and flight, 260 ms): it glints by its rarity.</summary>
+	/// <summary>
+	/// A thing taken lands in its slot (the kit's lift and flight, 260 ms, where its catch flashes): it glints by its
+	/// rarity, and from rare up its flight's trail is heard.
+	/// </summary>
 	void TakeShine(int level)
 	{
 		if (level <= Rarity.Common)
 			return;
+		// From rare up, its trail of light in flight is heard as a thin, rising air.
+		if (level >= Rarity.Rare)
+			Noise(sfx, 0.06, ft: "highpass", f: 4000, f2: 8000, a: 0.18, d: 0.03, v: 0.012 * (level - 1));
 		Glint(level, 0.7, 0.27, 0.12, Math.Min(level * 2 - 1, 5));
 		if (level >= Rarity.Legendary)
 		{
-			Glock(LadderF(12), 0.035, 0.3, 0.8);
+			Glock(LadderF(12), 0.035, 0.265, 0.8);
 			Strum(4, 0.28, 0.08);
 		}
 	}
