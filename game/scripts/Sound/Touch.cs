@@ -47,7 +47,7 @@ sealed partial class SoundEngine
 
 	/// <summary>
 	/// The pointer reaches a thing. <paramref name="slot"/> (its place in a row, 0 on) sets its pitch so a row reads
-	/// left to right; <paramref name="rare"/> (0 common, 1 rare, 2 above) adds a glint; <paramref name="who"/> names a
+	/// left to right; <paramref name="rare"/> (its rarity, 0 common to 4 legendary) adds a glint from rare up; <paramref name="who"/> names a
 	/// figurine by sprite. It sounds after the pointer rests 35 ms; a newer hover replaces it.
 	/// </summary>
 	public void Hover(Thing thing, int slot = 0, int rare = 0, string? who = null)
@@ -149,8 +149,7 @@ sealed partial class SoundEngine
 				Noise(sfx, f: 4200, q: 1.8, a: 0.001, d: 0.006, v: 0.03);
 				break;
 		}
-		if (rare > 0)
-			Glint(rare, 0.35, 0.02);
+		HoverShine(rare);
 	}
 
 	/// <summary>A figurine aimed at: its knock and a muted mallet on the chord; a lethal aim adds a low fifth.</summary>
@@ -176,34 +175,6 @@ sealed partial class SoundEngine
 		Tone(sfx, f: 520 * low * Rnd(0.97, 1.03), f2: 380 * low, a: 0.001, d: 0.035, v: 0.07);
 		Noise(sfx, ft: "lowpass", f: 1500, a: 0.001, d: 0.012, v: 0.06);
 		voiceGain = 1;
-	}
-
-	/// <summary>
-	/// A rare thing shows itself (it lands dealt, a pack opens): its glint, at once, spread along the plate's light
-	/// sweep (420 ms). 1: three music-box tines up the chord and a breath of sparkle; 2: five tines, a bell, a longer tail.
-	/// </summary>
-	public void Rare(int rare)
-	{
-		if (Quiet || rare <= 0)
-			return;
-		voiceGain = Repeat("rare") * (Now < foregroundUntil ? 0.5 : 1);
-		Glint(rare, 1, 0, 0.38);
-		voiceGain = 1;
-	}
-
-	/// <summary>
-	/// The rarity's glint, at a level (<paramref name="v"/>, 0 to 1), a delay and a span in seconds (its tines spread
-	/// across it: short on a hover, the light sweep's length on a reveal).
-	/// </summary>
-	void Glint(int rare, double v, double at, double span = 0.1)
-	{
-		var tines = rare >= 2 ? 5 : 3;
-		var top = rare >= 2 ? 9 : 7;
-		for (var i = 0; i < tines; i++)
-			MusicBoxTone(LadderF(top + i) * 2, 0.03 * v * (1 - 0.1 * i), at + i * span / tines * Rnd(0.9, 1.1));
-		Noise(sfx, at, ft: "highpass", f: 6000, f2: 9000, a: span * 0.4, d: span * 0.6 + 0.1 * rare, v: 0.02 * v);
-		if (rare >= 2)
-			Glock(LadderF(top + tines) * 2, 0.04 * v, at + span + 0.02, 0.9);
 	}
 
 	/// <summary>The cues of feel's moments and the menus' slabs, by name.</summary>
@@ -242,6 +213,10 @@ sealed partial class SoundEngine
 				// A ranged spell's trail (60–90 ms, n = its flight in ms): a short, rising air cut that lands with the hit.
 				var fly = Math.Clamp(n > 0 ? n / 1000.0 : 0.075, 0.04, 0.2);
 				Noise(sfx, f: 1600 * Rnd(0.9, 1.1), f2: 4200, q: 1.3, a: fly * 0.8, d: 0.03, v: 0.06);
+				break;
+			case "hurry":
+				// A click hurries the flow: the top rarity's moment, if it plays, fades out in 80 ms.
+				Hurry();
 				break;
 			case "undo":
 				// The hero forms again on the key (140 ms, from a ghost): a reversed shimmer, two tines falling, a soft
