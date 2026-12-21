@@ -521,6 +521,8 @@ static class Scenes
 			s.Play(12, "stage", 2);
 			s.Play(12.8, "toll");
 			s.Play(13.1, "carry", 3);
+			s.Play(13.6, "grew", 1);
+			s.Play(13.8, "grew", 2);
 			s.Play(14.2, "heart");
 			s.Play(15.5, "run_won");
 			s.Set(18.5, c => c.Won = true);
