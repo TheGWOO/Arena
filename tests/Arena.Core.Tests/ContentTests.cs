@@ -10,7 +10,9 @@ public class ContentTests
 	{
 		[GameContent.RulesFile] = """
 			{ "grid_size": 7, "figure_mult": 1, "collision_base": 5, "explosion_base": 20,
-			  "explosion_hero_damage": 8, "heal_after_fight": 8, "max_spells": 5, "max_relics": 5 }
+			  "explosion_hero_damage": 8, "heal_after_fight": 8, "max_spells": 5, "max_relics": 5,
+			  "par": 4, "fury_damage": 50, "chain_mult": 4, "blaze_mult": 7,
+			  "good_turn": 25, "big_turn": 50, "huge_turn": 100, "record_gain": 150 }
 			""",
 		[GameContent.SpellsFile] = """
 			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t" } ] }
@@ -20,7 +22,16 @@ public class ContentTests
 			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["strike"] } ] }
 			""",
 		[GameContent.TableauxFile] = Tableau(["...M...", Row, Row, "...H...", Row, Row, Row]),
+		[GameContent.RelicsFile] = """{ "relics": [] }""",
+		[GameContent.RunFile] = """{ "steps": [ { "doors": ["t"] } ] }""",
+		[GameContent.ShopFile] = Shop("[]"),
 	};
+
+	static string Shop(string pacts) => $$"""
+		{ "gold_start": 0, "gold_per_fight": 5, "gold_clean": 2, "spell_price": 4, "relic_price": 6, "rare_price": 9,
+		  "reroll_price": 1, "reroll_step": 1, "rest_price": 3, "rest_heal": 15, "cards": 3, "packs": [],
+		  "pacts": {{pacts}} }
+		""";
 
 	static string Tableau(string[] rows) =>
 		$$"""{ "tableaux": [ { "id": "t", "layout": [{{string.Join(", ", rows.Select(r => $"\"{r}\""))}}] } ] }""";
@@ -104,7 +115,7 @@ public class ContentTests
 	{
 		var content = GameContent.Load(new MemorySource(new Dictionary<string, string>()));
 
-		Assert.Equal(5, content.Problems.Count(p => p.Reason == "missing file"));
+		Assert.Equal(8, content.Problems.Count(p => p.Reason == "missing file"));
 	}
 
 	[Theory]
@@ -129,6 +140,14 @@ public class ContentTests
 			""");
 
 		Assert.Equal("zones", Assert.Single(problems).Field);
+	}
+
+	[Fact]
+	public void A_run_without_a_step_is_an_error()
+	{
+		var problems = ProblemsWith(GameContent.RunFile, """{ "steps": [] }""");
+
+		Assert.Equal("steps", Assert.Single(problems).Field);
 	}
 
 	[Fact]
@@ -163,15 +182,8 @@ public class ContentTests
 	[Fact]
 	public void A_pact_that_costs_nothing_is_an_error()
 	{
-		var files = new Dictionary<string, string>(Valid)
-		{
-			[GameContent.ShopFile] = """
-				{ "gold_start": 0, "gold_per_fight": 5, "gold_clean": 2, "spell_price": 4, "relic_price": 6, "rare_price": 9,
-				  "reroll_price": 1, "reroll_step": 1, "rest_price": 3, "rest_heal": 15, "cards": 3, "packs": [],
-				  "pacts": [ { "id": "free", "name": "F", "gold": 99 } ] }
-				""",
-		};
+		var problems = ProblemsWith(GameContent.ShopFile, Shop("""[ { "id": "free", "name": "F", "gold": 99 } ]"""));
 
-		Assert.Equal("hp", Assert.Single(GameContent.Load(new MemorySource(files)).Problems).Field);
+		Assert.Equal("hp", Assert.Single(problems).Field);
 	}
 }

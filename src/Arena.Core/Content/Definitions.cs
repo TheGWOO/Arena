@@ -10,14 +10,14 @@ public sealed record Rules(
 	int HealAfterFight,
 	int MaxSpells,
 	int MaxRelics,
-	int Par = 4,
-	int FuryDamage = 50,
-	int ChainMult = 4,
-	int BlazeMult = 7,
-	int GoodTurn = 25,
-	int BigTurn = 50,
-	int HugeTurn = 100,
-	int RecordGain = 150);
+	int Par,
+	int FuryDamage,
+	int ChainMult,
+	int BlazeMult,
+	int GoodTurn,
+	int BigTurn,
+	int HugeTurn,
+	int RecordGain);
 
 /// <summary>Where a spell can be cast from: the cells within its range it may aim at (docs/design/mechanics.md §3).</summary>
 public enum Pattern

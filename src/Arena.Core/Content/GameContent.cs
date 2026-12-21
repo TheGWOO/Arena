@@ -154,65 +154,19 @@ public sealed class GameContent
 	{
 		var problems = new List<ContentError>();
 
-		var rules = new Rules(7, 1, 5, 20, 8, 8, 5, 5);
-		if (Root(RulesFile, source, problems) is { } rulesRoot)
-		{
-			var f = new Fields(RulesFile, "rules", rulesRoot, problems);
-			rules = new Rules(
-				GridSize: f.Int("grid_size", 3, 15),
-				FigureMult: f.Int("figure_mult", 0, 100),
-				CollisionBase: f.Int("collision_base", 0, 10_000),
-				ExplosionBase: f.Int("explosion_base", 0, 10_000),
-				ExplosionHeroDamage: f.Int("explosion_hero_damage", 0, 1000),
-				HealAfterFight: f.Int("heal_after_fight", 0, 1000),
-				MaxSpells: f.Int("max_spells", 1, 8),
-				MaxRelics: f.Int("max_relics", 0, 10),
-				Par: f.Int("par", 1, 50, fallback: 4),
-				FuryDamage: f.Int("fury_damage", 0, 1000, fallback: 50),
-				ChainMult: f.Int("chain_mult", 2, 1000, fallback: 4),
-				BlazeMult: f.Int("blaze_mult", 2, 1000, fallback: 7),
-				GoodTurn: f.Int("good_turn", 1, 10_000, fallback: 25),
-				BigTurn: f.Int("big_turn", 1, 10_000, fallback: 50),
-				HugeTurn: f.Int("huge_turn", 1, 10_000, fallback: 100),
-				RecordGain: f.Int("record_gain", 100, 10_000, fallback: 150));
-			if (rules.ChainMult > rules.BlazeMult)
-				f.Error("blaze_mult", "must be at least chain_mult");
-			if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
-				f.Error("huge_turn", "good_turn, big_turn and huge_turn must rise");
-			f.RejectUnknown();
-		}
+		// A missing file is one problem, not one per field: its record is read from nothing, its errors dropped.
+		Fields Read(string file, string record) => Root(file, source, problems) is { } root
+			? new Fields(file, record, root, problems)
+			: new Fields(file, record, Empty, []);
 
+		var rules = ReadRules(Read(RulesFile, "rules"));
 		var spells = Records(SpellsFile, "spells", source, problems, ReadSpell);
 		var enemies = Records(EnemiesFile, "enemies", source, problems, ReadEnemy);
 		var heroes = Records(HeroesFile, "heroes", source, problems, ReadHero);
 		var tableaux = Records(TableauxFile, "tableaux", source, problems, ReadTableau);
-		// The relics and the run are optional: a content set without them is a single fight (tests, tools).
-		var relics = source.Read(RelicsFile) is null ? [] : Records(RelicsFile, "relics", source, problems, ReadRelic);
-
-		var run = new RunDef([]);
-		if (source.Read(RunFile) is not null && Root(RunFile, source, problems) is { } runRoot)
-		{
-			var f = new Fields(RunFile, "run", runRoot, problems);
-			var steps = new List<IReadOnlyList<string>>();
-			foreach (var step in f.Objects("steps", required: true))
-			{
-				var doors = step.StringList("doors");
-				if (doors.Count == 0)
-					step.Error("doors", "a step needs at least one door");
-				step.RejectUnknown();
-				steps.Add(doors);
-			}
-			run = new RunDef(steps);
-			f.RejectUnknown();
-		}
-
-		var shop = ShopDef.None;
-		if (source.Read(ShopFile) is not null && Root(ShopFile, source, problems) is { } shopRoot)
-		{
-			var f = new Fields(ShopFile, "shop", shopRoot, problems);
-			shop = ReadShop(f);
-			f.RejectUnknown();
-		}
+		var relics = Records(RelicsFile, "relics", source, problems, ReadRelic);
+		var run = ReadRun(Read(RunFile, "run"));
+		var shop = ReadShop(Read(ShopFile, "shop"));
 
 		var content = new GameContent
 		{
@@ -230,6 +184,52 @@ public sealed class GameContent
 		// A keyword the texts name must be one the vocabulary knows, as an effect must be.
 		problems.AddRange(KeywordText.Check(content));
 		return content;
+	}
+
+	static readonly JsonElement Empty = JsonDocument.Parse("{}").RootElement.Clone();
+
+	static Rules ReadRules(Fields f)
+	{
+		var rules = new Rules(
+			GridSize: f.Int("grid_size", 3, 15),
+			FigureMult: f.Int("figure_mult", 0, 100),
+			CollisionBase: f.Int("collision_base", 0, 10_000),
+			ExplosionBase: f.Int("explosion_base", 0, 10_000),
+			ExplosionHeroDamage: f.Int("explosion_hero_damage", 0, 1000),
+			HealAfterFight: f.Int("heal_after_fight", 0, 1000),
+			MaxSpells: f.Int("max_spells", 1, 8),
+			MaxRelics: f.Int("max_relics", 0, 10),
+			Par: f.Int("par", 1, 50),
+			FuryDamage: f.Int("fury_damage", 0, 1000),
+			ChainMult: f.Int("chain_mult", 2, 1000),
+			BlazeMult: f.Int("blaze_mult", 2, 1000),
+			GoodTurn: f.Int("good_turn", 1, 10_000),
+			BigTurn: f.Int("big_turn", 1, 10_000),
+			HugeTurn: f.Int("huge_turn", 1, 10_000),
+			RecordGain: f.Int("record_gain", 100, 10_000));
+		if (rules.ChainMult > rules.BlazeMult)
+			f.Error("blaze_mult", "must be at least chain_mult");
+		if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
+			f.Error("huge_turn", "good_turn, big_turn and huge_turn must rise");
+		f.RejectUnknown();
+		return rules;
+	}
+
+	static RunDef ReadRun(Fields f)
+	{
+		var steps = new List<IReadOnlyList<string>>();
+		foreach (var step in f.Objects("steps", required: true))
+		{
+			var doors = step.StringList("doors");
+			if (doors.Count == 0)
+				step.Error("doors", "a step needs at least one door");
+			step.RejectUnknown();
+			steps.Add(doors);
+		}
+		if (steps.Count == 0)
+			f.Error("steps", "a run needs at least one step");
+		f.RejectUnknown();
+		return new RunDef(steps);
 	}
 
 	static IReadOnlyList<string> ReadZones(Fields f)
@@ -393,7 +393,7 @@ public sealed class GameContent
 			pacts.Add(pact);
 			p.RejectUnknown();
 		}
-		return new ShopDef(
+		var shop = new ShopDef(
 			f.Int("gold_start", 0, 100),
 			f.Int("gold_per_fight", 0, 100),
 			f.Int("gold_clean", 0, 100),
@@ -407,6 +407,8 @@ public sealed class GameContent
 			f.Int("cards", 0, 5),
 			packs,
 			pacts);
+		f.RejectUnknown();
+		return shop;
 	}
 
 	static void CheckReferences(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)
