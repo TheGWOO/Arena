@@ -23,6 +23,22 @@ public abstract partial class Plate : Control
 
 	float height = PlateSize.Y;
 
+	Tactile.Tier? rarity;
+
+	/// <summary>Its rarity, shown on its frame (<see cref="Tactile.Seal"/>); unset, the content's.</summary>
+	public Tactile.Tier? Rarity
+	{
+		get => rarity;
+		set
+		{
+			rarity = value;
+			Changed();
+		}
+	}
+
+	/// <summary>The tier it shows: <see cref="Rarity"/> if set, else rare or common as the content says.</summary>
+	protected Tactile.Tier TierOf(bool rare) => rarity ?? (rare ? Tactile.Tier.Rare : Tactile.Tier.Common);
+
 	/// <summary>The plate's height: 122, or less in the shop.</summary>
 	public float Height
 	{

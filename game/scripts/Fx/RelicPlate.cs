@@ -56,12 +56,13 @@ public sealed partial class RelicPlate : Plate
 		{
 			case Shown.Relic when relic is { } r:
 				// a medal: the plate's corners cut, the medallion and its emblem in colour
-				Body(Medal, r.Zones, rare: r.Rare, face: r.Rare ? RareFace : RelicFace);
-				Medallion(r.Rare ? Gold : Ring, Face, r.Rare);
+				var tier = TierOf(r.Rare);
+				var rare = tier >= Tactile.Tier.Rare;
+				Body(Medal, r.Zones, rare: rare, face: rare ? RareFace : RelicFace, fillet: tier == Tactile.Tier.Uncommon ? Silver : null);
+				Medallion(rare ? Gold : tier == Tactile.Tier.Uncommon ? Silver : Ring, Face, rare);
 				Emblem(Art.RelicEmblem(r));
 				Code(Lines(r, Rules, stacks));
-				if (r.Rare)
-					Tactile.Studs(this, new Rect2(0, Shoulder, w, h - Shoulder), 3);
+				Tactile.Seal(this, w / 2, h, tier);
 				break;
 			case Shown.Pact when pact is { } p:
 				// a contract: a banner, its foot cut in a V
@@ -74,22 +75,22 @@ public sealed partial class RelicPlate : Plate
 				break;
 			case Shown.Pack when pack is { } k:
 				// a stack: two sheets behind the front one
-				Body(Stack, k.Zone == "" ? [] : [k.Zone], rare: k.Rare, face: k.Kind switch
+				var kt = TierOf(k.Rare);
+				Body(Stack, k.Zone == "" ? [] : [k.Zone], rare: kt >= Tactile.Tier.Rare, face: k.Kind switch
 				{
 					PackKind.Spell => SpellFace,
 					PackKind.Relic => RelicFace,
 					_ => Panel2,
 				});
 				Pack(k);
-				if (k.Rare)
-					Tactile.Studs(this, new Rect2(0, StackStep * 2, w - StackStep * 2, h - StackStep * 2));
+				Tactile.Seal(this, (w - StackStep * 2) / 2, h, kt);
 				break;
 		}
 	}
 
 	const float Notch = 9, StackStep = 3, RodH = 4;
 
-	static readonly Color Face = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"),
+	static readonly Color Face = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"), Silver = new("8b9bb4"),
 		PactRim = new("a22633");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
@@ -148,7 +149,7 @@ public sealed partial class RelicPlate : Plate
 	/// two split left and right), the face, flat. A rare one has a gold fillet inside the enamel and a warmer
 	/// face, so it draws the eye before the hand comes.
 	/// </summary>
-	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false, Color? face = null)
+	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false, Color? face = null, Color? fillet = null)
 	{
 		var front = face ?? Panel2;
 		var (w, h) = (PlateSize.X, Height);
@@ -175,9 +176,9 @@ public sealed partial class RelicPlate : Plate
 				Poly(left, a);
 			inner = 2;
 		}
-		if (rare)
+		if (rare || fillet is not null)
 		{
-			Poly(shape(w, h, inner), Gold);
+			Poly(shape(w, h, inner), fillet ?? Gold);
 			inner++;
 		}
 		Poly(shape(w, h, inner), front);

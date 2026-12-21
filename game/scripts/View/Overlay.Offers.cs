@@ -60,6 +60,12 @@ sealed partial class Overlay
 		else
 			Loot(run);
 		s.PulseSlot(NewSpellSlot(run));
+		if (ForcedTiers is { } tiers)
+		{
+			foreach (var card in offers.GetChildren().OfType<OfferCard>())
+				if (card.Index < tiers.Length)
+					card.Hand.Rarity = (Tactile.Tier)tiers[card.Index];
+		}
 		CallDeferred(MethodName.Lay);
 	}
 

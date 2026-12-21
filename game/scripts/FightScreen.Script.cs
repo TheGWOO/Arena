@@ -16,7 +16,8 @@ public sealed partial class FightScreen
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
 	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>win</c> (end it as won at once, and open its loot), <c>pack</c> (open
 	/// the shop's pack), <c>tips</c> (hover every tooltip on screen and check where it stands; quits, non-zero on a
-	/// problem), <c>at:x,y</c> (place the screen there on the canvas, as the shell may) and <c>shot:file.png</c>.
+	/// problem), <c>at:x,y</c> (place the screen there on the canvas, as the shell may), <c>shot:file.png</c> and
+	/// <c>film:dir/name,count,ms</c> (that many shots, name-00.png on, one every ms: a moment frame by frame).
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -63,6 +64,9 @@ public sealed partial class FightScreen
 					Position = ParseVector(arg);
 					break;
 				case "win":
+					// not while the arena still slides in: it must be there to go away
+					while (Flow.Covering)
+						await Frames(1);
 					WinNow();
 					break;
 				case "pack":
@@ -85,12 +89,33 @@ public sealed partial class FightScreen
 					GetViewport().GetTexture().GetImage().SavePng(arg);
 					GD.Print($"shot: {arg}");
 					break;
+				case "film":
+					await Film(arg);
+					break;
 				default:
 					GD.PrintErr($"--play: unknown step '{step}'");
 					break;
 			}
 			await Frames(1);
 		}
+	}
+
+	/// <summary>Shots one after the other (<c>film:dir/name,count,ms</c>): name-00.png, name-01.png…, every ms of real time.</summary>
+	async Task Film(string arg)
+	{
+		var parts = arg.Split(',');
+		var count = int.Parse(parts[1]);
+		var every = double.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) / 1000;
+		var start = Time.GetTicksMsec() / 1000.0;
+		for (var i = 0; i < count; i++)
+		{
+			// on the beat: a slow capture never drags the next one along
+			while (Time.GetTicksMsec() / 1000.0 - start < i * every)
+				await Frames(1);
+			await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+			GetViewport().GetTexture().GetImage().SavePng($"{parts[0]}-{i:00}.png");
+		}
+		GD.Print($"film: {parts[0]} ×{count}");
 	}
 
 	/// <summary>
@@ -153,6 +178,8 @@ public sealed partial class FightScreen
 		SyncViews();
 		Refresh();
 		Continue();
+		// as after a victory: the arena goes, its loot or shop stands in the antechamber
+		Flow.Away();
 	}
 
 	/// <summary>

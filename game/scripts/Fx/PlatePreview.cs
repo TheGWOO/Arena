@@ -8,7 +8,7 @@ namespace Arena.Game.Fx;
 /// A sheet of every plate at the game's own scale, all at once, which no screen of the game shows:
 /// <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits. By default every spell, an
 /// upgrade and a range bonus; <c>--relics N</c> page N of the relics, pacts and packs; <c>--kinds</c> one of each kind; <c>--doors</c>;
-/// <c>--services</c>; <c>--tokens</c>; <c>--tactile</c> the hand. <c>--short</c> draws the shop's shorter plates.
+/// <c>--services</c>; <c>--tokens</c>; <c>--tactile</c> the hand; <c>--rarity</c> the tiers (rarity's bench). <c>--short</c> draws the shop's shorter plates.
 /// Not part of the game.
 /// </summary>
 public partial class PlatePreview : Node2D
@@ -29,6 +29,8 @@ public partial class PlatePreview : Node2D
 			AddChild(new TokenSheet());
 		else if (args.Contains("--tactile"))
 			Tactile(content, args);
+		else if (args.Contains("--rarity"))
+			Rarity(content, args);
 		else if (args.Contains("--relics"))
 		{
 			// 14 a page: --relics N shows page N (relics, then pacts, then packs)
@@ -111,6 +113,35 @@ public partial class PlatePreview : Node2D
 	}
 
 	/// <summary>
+	/// The rarity's bench: one plate of each tier, common to legendary, left to right; at rest above, under the hand
+	/// below. <c>--spells</c> a spell's sheet rather than a relic's medal; <c>--crisp</c> the light on the texel grid;
+	/// <c>--reveal</c> lands them all; <c>--wait S</c> shoots after S seconds.
+	/// </summary>
+	void Rarity(GameContent content, string[] args)
+	{
+		var spell = content.Spells["javelot"];
+		var relic = content.Relics.Values.First(r => !r.Rare);
+		var tiers = Enum.GetValues<Fx.Tactile.Tier>();
+		for (var row = 0; row < 2; row++)
+		{
+			for (var col = 0; col < tiers.Length; col++)
+			{
+				var hand = new Tactile { Position = new Vector2(46 + col * 150, 24 + row * 172), Crisp = args.Contains("--crisp") };
+				AddChild(hand);
+				Plate plate = args.Contains("--spells")
+					? hand.Hold(new SpellPlate { Rules = rules }).Also(p => p.Setup(spell))
+					: hand.Hold(new RelicPlate { Rules = rules }).Also(p => p.Setup(relic));
+				plate.Rarity = tiers[col];
+				hand.Rarity = tiers[col];
+				if (row == 1)
+					hand.Pointer = new Vector2(0.3f, 0.35f);
+				if (args.Contains("--reveal"))
+					hand.Reveal();
+			}
+		}
+	}
+
+	/// <summary>
 	/// One of each kind, side by side, to read them apart (graphic-grammar.md, "Reading at a glance"): spells, the four
 	/// upgrades, relics common and rare, a pact, packs, doors.
 	/// </summary>
@@ -175,5 +206,14 @@ public partial class PlatePreview : Node2D
 				Token.Draw(this, Token.Shape.Disc, new Rect2(x, 34 + c * 52, 24, 10), Ui.Shade(colours[c], 0.6f));
 			}
 		}
+	}
+}
+
+static class PreviewExtensions
+{
+	public static T Also<T>(this T t, Action<T> act)
+	{
+		act(t);
+		return t;
 	}
 }

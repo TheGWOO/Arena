@@ -61,8 +61,6 @@ public sealed partial class SpellPlate : Plate
 		// the reach, under the niche
 		var row = tight ? 49 : 68;
 
-		// the cost, top left where every card game puts it: a gold gem and its number, over the niche's corner
-		Cost(s.Cost);
 		// the uses, top right: ∞, or pips
 		if (s.Unlimited)
 			Glyphs.Draw(this, "inf", w - 13, 6, Text);
@@ -91,6 +89,12 @@ public sealed partial class SpellPlate : Plate
 
 		// archetypes: the plate's own frame is the enamel (the owner's pick), half and half for two
 		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
+		// its rarity: a fillet inside the frame, its seal astride the foot; the cost,
+		// top left where every card game puts it: a gold gem and its number, over the niche's corner
+		var tier = TierOf(s.Rare);
+		Tactile.Fillet(this, new Rect2(2, 2, w - 4, h - 4), tier);
+		Tactile.Seal(this, w / 2, h, tier);
+		Cost(s.Cost);
 	}
 
 	/// <summary>The cost, top left over the niche's corner: a gold gem with its number.</summary>

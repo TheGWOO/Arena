@@ -301,7 +301,7 @@ public sealed partial class FightScreen : Node2D
 		// The smoke behind the stage stirs for the flow's moments (a victory, the turn back to the next fight).
 		var backdrop = new Backdrop { Smoke = swirl };
 		AddChild(backdrop);
-		Flow = new Flow(audio, backdrop);
+		Flow = new Flow(audio, backdrop) { Rarity = overlay.Rarity };
 		// The antechamber's lamp hangs at the top centre, out of sight until the arena goes away.
 		var lamp = new Lamp { Position = new Vector2(Ui.W / 2 - 7, 0), Modulate = Colors.Transparent };
 		hud.AddChild(lamp);

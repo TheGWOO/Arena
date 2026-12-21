@@ -25,13 +25,14 @@ namespace Arena.Game;
 /// quits; <c>--window 1920x1200</c> sets the window's size (<c>full</c>: full screen), to check another ratio;
 /// <c>--open menu|settings|pause|end|won</c> opens a screen of the shell instead (<c>menu</c> with its splash; the end
 /// card with made-up figures, <c>won</c> with what the last boss of <c>--unlock</c> opened); <c>--unlock N|all</c> opens what N bosses beaten
-/// open (dev launches default to all and never save the player's progress).
+/// open (dev launches default to all and never save the player's progress); <c>--tiers 0,1,2,3</c> dresses the cards
+/// dealt between two fights in those tiers by their key (common 0 up), to see each tier's moment.
 /// </para>
 /// </summary>
 public partial class Main : Node
 {
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
-	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock"];
+	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock", "--tiers"];
 
 	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
@@ -155,6 +156,8 @@ public partial class Main : Node
 			Pause();
 		else if (open is "end" or "won")
 			Ended(new FightScreen.RunOutcome(open == "won", open == "won" ? 9 : 4, 9, 12450, 23, seed));
+		if (Arg(args, "--tiers") is { } tiers)
+			Overlay.ForcedTiers = tiers.Split(',').Select(int.Parse).ToArray();
 		var play = string.Join(";", new[] { ScreenScript(Arg(args, "--screen")), Arg(args, "--play") }.Where(s => !string.IsNullOrEmpty(s)));
 		_ = Script(screen, play == "" ? null : play, Arg(args, "--shot"));
 	}

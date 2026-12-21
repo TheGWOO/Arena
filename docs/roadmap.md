@@ -68,6 +68,13 @@ the autonomy mandate.
 
 Team decisions, for the owner to review.
 
+## Phase 6: rarity (owner's note, 2026-12-21)
+
+More tiers of rarity, each told apart at a glance, with a pleasure in seeing them that grows with the tier
+([vision](vision.md#rarity-2026-12-21)). The top tier gets a real moment, short and skipped by a click; commons stay
+quiet; the difficulty holds. Run by its own team under the autonomy mandate, up to the integrated playable.
+**In progress.**
+
 ## P1
 
 Three milestones, each playable with `pwsh tools/play.ps1`.
