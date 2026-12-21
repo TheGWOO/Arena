@@ -38,7 +38,11 @@ static class Look
 		// It answers the hand as the plates do: up a pixel when focused, down one while pressed.
 		slab.FocusEntered += () => Nudge(slab, -1, LiftMs);
 		slab.FocusExited += () => Nudge(slab, 0, LiftMs);
-		slab.ButtonDown += () => Nudge(slab, 1, PressMs);
+		slab.ButtonDown += () =>
+		{
+			Nudge(slab, 1, PressMs);
+			Audio?.Cue("slab_down", PressMs);
+		};
 		slab.ButtonUp += () => Nudge(slab, slab.HasFocus() ? -1 : 0, PressMs);
 		slab.Pressed += () =>
 		{

@@ -1361,7 +1361,7 @@ public sealed partial class FightScreen : Node2D
 					Gain(gained);
 					break;
 				case UnitMoved { Pushed: true } push:
-					audio.Play("slide", 70);
+					audio.Play("slide", 70 * Math.Max(1, push.From.Manhattan(push.To)));
 					await Slide(units[push.UnitId], push.To, 70, lift: true);
 					break;
 				case EnemyStruck strike:
