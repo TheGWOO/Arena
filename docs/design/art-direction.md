@@ -1,11 +1,10 @@
 # Art direction and game feel
 
-> Status: **direction decided, details proposed** (2026-12-20). The owner chose direction B, **Figurines**, after
-> playing the mock-up; the details of how to carry it out ([section 3](#3-the-chosen-direction-figurines)) are Claude's
-> proposals until the owner agrees, and agreed points move to the [decision log](#decision-log) at the end. Every number is a *prototype default*. The game's rules it builds on are
-> those of the [foundations](foundations.md) under discussion (move, then strike; Base × Mult from placement figures;
-> pushes and impacts; finite fights; shown intents; modifier layers), read as a direction, not as fixed. (The
-> foundations live on the branch `claude/design-foundations-66cdbd` until merged; links to them resolve after that.)
+> Status: **direction decided, details proposed** (2026-12-21). The owner chose direction B, **Figurines**, after
+> playing the mock-up, then (2026-12-21) flat, minimalist pixel art for the drawn sprites and assets. The details of how
+> to carry it out ([section 3](#3-the-chosen-direction-figurines)) are proposals or team decisions until the owner
+> agrees; agreed points move to the [decision log](#decision-log) at the end. Every number is a *prototype default*.
+> The game's rules it builds on are those of the [foundations](foundations.md), read as a direction, not as fixed.
 >
 > A playable mock-up of the chosen direction, with its [pillars](#pillars), its musical theme and its shader kit:
 > [docs/art/mockup.html](../art/mockup.html) (open it in a browser; no install, no network). The earlier mock-up that
@@ -23,9 +22,10 @@
   Godot draws the rules on it (facing, back, HP). The figurines are **small and minimalist** (decided, about 12×16
   pixels), not detailed characters. "Signal" (abstract neon geometry) was the third option.
 - **Decided (owner, 2026-12-21): flat, minimalist pixel art**, after phase 2's shaded redo proved a regression: few
-  pixels, flat colours, no volume anywhere (figurines, emblems, bases, plates, bars, tokens, the whole interface),
-  outlines in a darker tone of their colour rather than black, one palette (Endesga 32), better but still minimal
-  animation. The rules are in the [style sheet](../art/style.md).
+  pixels and flat colours for the drawn sprites and assets (figurines, emblems, pictograms), plus the bases and HP
+  plates; the interface may keep justified gradients, short of real volume, and the board and its lights stay as they
+  were. Outlines in a darker tone of their colour rather than black, one palette (Endesga 32), better but still
+  minimal animation. The rules are in the [style sheet](../art/style.md).
 - **Information hierarchy** (the owner's requirement): a clean first glance, details on hover and in a sub-menu,
   fixed places for everything, as in Balatro ([3.4](#34-information-hierarchy-ui-and-typography)).
 - **Pillars** (decided, 2026-12-20): a pocket arena at night; **two tempos** (cosy at rest, galvanizing in the chain), **tiny
