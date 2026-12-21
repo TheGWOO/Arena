@@ -10,8 +10,9 @@
 Modern, flat, minimalist pixel art (Celeste, Fez as examples), efficient with as few pixels as possible. Small simple
 figurines, little legs, no feet. A hero a bit more singular and appealing. Better animation, still minimal. Spells,
 relics and items as simple pictograms with cleaner silhouettes, never more volume. A tasteful, coherent palette. No
-volume anywhere: the HP plate, the base under the figurines, the board's corners, the HP bars, the turn-order tokens,
-the level's progress pips. Modern outlines follow the colours of what they surround, not a black ink.
+volume anywhere: the HP plate, the base under the figurines, the corners, the HP bars, the turn-order tokens, the
+level's progress pips. Modern outlines follow the colours of what they surround, not a black ink. The board and its
+lights stay as they were: they needed no change.
 
 ![Before phase 2, phase 2, now](style/before-after.png)
 
@@ -20,7 +21,7 @@ the level's progress pips. Modern outlines follow the colours of what they surro
 **Endesga 32**, whole ([palette.png](style/palette.png)), one letter per colour in every grid. Nothing else is drawn:
 `make_art.py` knows no other colour. The board and the interface keep their warm charcoals.
 
-The code-drawn pieces (bases, plates, tokens, bars, pips, corners) follow the same rules: one flat colour a zone, an
+The code-drawn pieces (bases, plates, tokens, bars, pips) follow the same rules: one flat colour a zone, an
 outline a tone darker, no lit rim, bevel or glint; only hard flat shadows.
 
 - The hero alone wears blue (`0099db`, `124e89`). Enemies wear dark red (`a22633`), lighter red (`e43b44`) only for
