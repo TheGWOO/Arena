@@ -139,8 +139,8 @@ public abstract partial class Plate : Control
 	static readonly Dictionary<string, Texture2D?> tokens = [];
 
 	/// <summary>
-	/// Art's token, baked into an <see cref="ImageTexture"/> as the code's tokens are: the imported texture, drawn small
-	/// inside a held plate's viewport, came out white.
+	/// Art's token, kept for good (with "none" for a missing file) and baked as the code's tokens are: a texture loaded
+	/// in the draw and not held is freed after it, and the drawing points at a dead texture (white).
 	/// </summary>
 	static Texture2D? Baked(string path)
 	{
