@@ -61,7 +61,7 @@ public sealed partial class SpellPlate : Plate
 		// the reach, under the niche
 		var row = tight ? 49 : 68;
 
-		// the cost, top left where every card game puts it: gold gems on a dark tab across the niche's corner
+		// the cost, top left where every card game puts it: a gold gem and its number, over the niche's corner
 		Cost(s.Cost);
 		// the uses, top right: ∞, or pips
 		if (s.Unlimited)
@@ -93,13 +93,14 @@ public sealed partial class SpellPlate : Plate
 		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
 	}
 
-	/// <summary>The cost, top left: <paramref name="n"/> gold gems on a dark tab, over the niche's corner.</summary>
+	/// <summary>The cost, top left over the niche's corner: a gold gem with its number.</summary>
 	void Cost(int n)
 	{
-		const int step = 7;
-		R(2, 2, n * step + 3, 11, Ink);
-		for (var i = 0; i < n; i++)
-			Token.Draw(this, Token.Shape.Gem, new Rect2(4 + i * step, 4, 7, 7), Gold, shadow: 0);
+		// one gold gem, the HUD's AP, big enough to hold its number
+		Token.Draw(this, Token.Shape.Gem, new Rect2(1, 1, 21, 21), Gold, shadow: 0.6f);
+		var label = n.ToString();
+		var tw = Write(label, 0, 0, Ink, draw: false);
+		Write(label, MathF.Round(11.5f - tw / 2), 7, Ink, shadow: false);
 	}
 
 	/// <summary>The Base in its box (20 px, teal fill), top-left at (x, y), the rim in <paramref name="rim"/>; returns its width.</summary>

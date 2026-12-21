@@ -360,7 +360,7 @@ read as a zero (`-15♥ › O`).
 
 | When | Spell | Relic | Upgrade |
 |------|-------|-------|---------|
-| 0.5 s | kind, emblem, **cost** top left, **Base** big in its teal box | kind, emblem, the result chip, ×2 | kind, the held spell's emblem, the change big in gold |
+| 0.5 s | kind, emblem, **cost** top left (a gold gem and its number), **Base** big in its teal box | kind, emblem, the result chip, ×2 | kind, the held spell's emblem, the change big in gold |
 | 2 s | range (big; smaller only when the row is full), aim exceptions, the area at the right; effects and figures by the Base | trigger › result in colour, ×2 a row when it fits; a growing one says by what (`↑/☠` a boss) | - |
 | Hover | the tooltip | the tooltip | the tooltip |
 
