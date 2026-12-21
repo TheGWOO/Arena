@@ -151,7 +151,7 @@ sealed partial class Audio : Node
 		}
 	}
 
-	/// <summary>A plate's tier as the sound's rarity level (0 common to 4 legendary), by its name: <c>Cue("take", Level(…))</c>.</summary>
+	/// <summary>A plate's tier as the sound's rarity level (0 common to 3 legendary), by its name: <c>Cue("take", Level(…))</c>.</summary>
 	public static int Level(Tactile.Tier tier) => Rarity.Of(tier.ToString());
 
 	/// <inheritdoc cref="SoundEngine.Aim"/>

@@ -47,7 +47,7 @@ sealed partial class SoundEngine
 
 	/// <summary>
 	/// The pointer reaches a thing. <paramref name="slot"/> (its place in a row, 0 on) sets its pitch so a row reads
-	/// left to right; <paramref name="rare"/> (its rarity, 0 common to 4 legendary) adds a glint from rare up; <paramref name="who"/> names a
+	/// left to right; <paramref name="rare"/> (its rarity, 0 common to 3 legendary) adds a glint from rare up; <paramref name="who"/> names a
 	/// figurine by sprite. It sounds after the pointer rests 35 ms; a newer hover replaces it.
 	/// </summary>
 	public void Hover(Thing thing, int slot = 0, int rare = 0, string? who = null)
@@ -214,8 +214,12 @@ sealed partial class SoundEngine
 				var fly = Math.Clamp(n > 0 ? n / 1000.0 : 0.075, 0.04, 0.2);
 				Noise(sfx, f: 1600 * Rnd(0.9, 1.1), f2: 4200, q: 1.3, a: fly * 0.8, d: 0.03, v: 0.06);
 				break;
-			case "hurry":
-				// A click hurries the flow: the top rarity's moment, if it plays, fades out in 80 ms.
+			case "rare_slowmo":
+				// A high tier's charge before it lands (the flow's wait, n ms; the deal's flight follows): drawn in.
+				Charge(n);
+				break;
+			case "skip" or "hurry":
+				// A click hurries a rarity's moment (the flow): its charge or its moment fades out in 80 ms.
 				Hurry();
 				break;
 			case "undo":

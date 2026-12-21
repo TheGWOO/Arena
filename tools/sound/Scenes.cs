@@ -532,13 +532,15 @@ static class Scenes
 		new("26-rarity-dry.wav", 16, s => Ladder(s, false)),
 		new("27-legendary-cut.wav", 9, s =>
 		{
-			// A legendary dealt and cut by a click 300 ms in; then one heard whole; then two in a row (the second is epic).
+			// A legendary cut by a click 300 ms after it lands; one cut in its charge (it lands hurried, gilt); one heard
+			// whole; then two in a row (the second is gilt).
 			s.Set(0, c => c.Room = Room.Choice);
-			Row(s, 1, 1, Rarity.Legendary);
-			s.At(1 + Kit(1) + 0.3, e => e.Cue("hurry"));
-			Row(s, 3, 1, Rarity.Legendary);
-			Row(s, 6.5, 0, Rarity.Legendary);
-			s.At(6.5 + Kit(2), e => e.Rare(Rarity.Legendary));
+			var land = Row(s, 0.5, 1, Rarity.Legendary);
+			s.At(land + 0.3, e => e.Cue("skip"));
+			Row(s, 2.5, 1, Rarity.Legendary, skipAt: 0.2);
+			Row(s, 4.5, 1, Rarity.Legendary);
+			Row(s, 7.5, 0, Rarity.Legendary);
+			s.At(7.5 + 0.38 + Kit(1), e => e.Rare(Rarity.Legendary));
 		}),
 		new("28-rarity-touch.wav", 13, s =>
 		{
@@ -574,12 +576,37 @@ static class Scenes
 			Row(s, 1 + 3 * l, 1, l);
 	}
 
-	/// <summary>A row of three cards dealt at <paramref name="t"/> as the flow does; the one at <paramref name="slot"/> has <paramref name="level"/>.</summary>
-	static void Row(Score s, double t, int slot, int level)
+	/// <summary>
+	/// A row of three cards dealt at <paramref name="t"/> as the flow does (View/Flow.Deal): the one at
+	/// <paramref name="slot"/> has <paramref name="level"/>; a rare or legendary one waits its charge first
+	/// (<c>rare_slowmo</c>, 170 or 380 ms, RarityFx.Hold), and the cards after it wait as long. A click at
+	/// <paramref name="skipAt"/> seconds into the charge hurries it ×4. Returns when the tiered card lands.
+	/// </summary>
+	static double Row(Score s, double t, int slot, int level, double skipAt = -1)
 	{
+		var hold = level switch { Rarity.Rare => 0.17, Rarity.Legendary => 0.38, _ => 0 };
+		var land = 0.0;
 		for (var i = 0; i < 3; i++)
-			s.Play(t + Kit(i) - 0.18, "deal", i);
-		s.At(t + Kit(slot), e => e.Rare(level));
+		{
+			var start = t + 0.06 + 0.05 * i + (i > slot ? hold : 0);
+			var wait = i == slot ? hold : 0;
+			if (i == slot && hold > 0)
+			{
+				var ms = (int)(hold * 1000);
+				s.At(start, e => e.Cue("rare_slowmo", ms));
+				if (skipAt >= 0)
+				{
+					s.At(start + skipAt, e => e.Cue("skip"));
+					wait = skipAt + (hold - skipAt) / 4;
+				}
+			}
+			s.Play(start + wait, "deal", i);
+			if (i == slot)
+				land = start + wait + (skipAt >= 0 && i == slot ? 0.045 : 0.18);
+		}
+		var lv = level;
+		s.At(land, e => e.Rare(lv));
+		return land;
 	}
 
 	/// <summary>When card <paramref name="i"/> lands, from the deal's start (Kit.DealDelay + Kit.DealMs).</summary>
