@@ -211,4 +211,15 @@ public class BoardTests
 		Assert.Contains(new Cell(0, 0), fight.Cracks);
 		Assert.Contains(events.OfType<Cracked>(), c => c.Cells.All(x => x.X == 6));
 	}
+
+	[Fact]
+	public void The_turn_remembers_where_the_hero_stood_when_it_began()
+	{
+		var fight = Make([".......", "...M...", ".......", ".......", ".......", ".......", "...H..."]);
+
+		fight.Move(new Cell(3, 4));
+		Assert.Equal(new Cell(3, 6), fight.TurnStartCell);
+		fight.EndTurn();
+		Assert.Equal(new Cell(3, 4), fight.TurnStartCell);
+	}
 }

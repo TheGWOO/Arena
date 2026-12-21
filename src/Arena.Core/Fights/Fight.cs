@@ -63,6 +63,7 @@ public sealed partial class Fight
 		BestTurn = other.BestTurn;
 		StartEnemyHp = other.StartEnemyHp;
 		Hero = other.Hero;
+		TurnStartCell = other.TurnStartCell;
 		Hp = other.Hp;
 		ActionPoints = other.ActionPoints;
 		MovementPoints = other.MovementPoints;
@@ -81,6 +82,9 @@ public sealed partial class Fight
 	public Rules Rules => content.Rules;
 	public int Size => content.Rules.GridSize;
 	public Cell Hero { get; private set; }
+
+	/// <summary>Where the hero stood when this turn began (a spell can send them back there).</summary>
+	public Cell TurnStartCell { get; private set; }
 	public int Hp { get; private set; }
 	public int MaxHp => Loadout.MaxHp;
 	public int ActionPoints { get; private set; }
@@ -501,6 +505,7 @@ public sealed partial class Fight
 	{
 		foreach (var unit in units)
 			unit.Open = false;
+		TurnStartCell = Hero;
 		ActionPoints = Loadout.ActionPoints;
 		MovementPoints = Loadout.MovementPoints;
 		uses.Clear();
