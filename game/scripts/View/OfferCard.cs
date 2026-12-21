@@ -6,7 +6,7 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// One choice between two fights (scenes/ui/offer_card.tscn): the visual's plate of 82×122 for it (a spell's sheet, a
+/// One choice between two fights (scenes/ui/offer_card.tscn): the visual's plate of 82×122 (or shorter) for it (a spell's sheet, a
 /// relic's medallion, the pact, the pack, a door's arch), with its key and its price under it. Names and full texts
 /// are in the tooltip. Pressed, it is taken.
 /// </summary>
@@ -14,6 +14,23 @@ sealed partial class OfferCard : Button
 {
 	Label key = null!, priceValue = null!;
 	HBoxContainer price = null!;
+
+	/// <summary>
+	/// Its plate's height: the visual's 122, or shorter where the screen is full (the shop's two rows). Set it before
+	/// <c>Setup</c>; the key row stays under the plate.
+	/// </summary>
+	public float Height
+	{
+		get => height;
+		set
+		{
+			height = value;
+			CustomMinimumSize = new Vector2(SpellPlate.PlateSize.X, value + 14);
+			Size = CustomMinimumSize;
+		}
+	}
+
+	float height = SpellPlate.PlateSize.Y;
 
 	/// <summary>Its place among what is on screen, as the screen's choices count it (key 1 is 0).</summary>
 	public int Index { get; private set; }
@@ -88,6 +105,10 @@ sealed partial class OfferCard : Button
 	T Lay<T>() where T : Control, new()
 	{
 		var plate = new T { MouseFilter = MouseFilterEnum.Ignore };
+		if (plate is SpellPlate spell)
+			spell.Height = height;
+		else if (plate is RelicPlate relic)
+			relic.Height = height;
 		AddChild(plate);
 		MoveChild(plate, 0);
 		return plate;
@@ -102,7 +123,8 @@ sealed partial class OfferCard : Button
 		priceValue.Text = amount.ToString();
 		priceValue.Modulate = enabled ? Ui.Gold : Ui.Red;
 		price.ResetSize();
-		price.Position = new Vector2(SpellPlate.PlateSize.X - price.GetCombinedMinimumSize().X - 2, 124);
+		price.Position = new Vector2(SpellPlate.PlateSize.X - price.GetCombinedMinimumSize().X - 2, height + 2);
+		key.Position = key.Position with { Y = height + 2 };
 		Disabled = !enabled;
 		Modulate = enabled ? Colors.White : new Color(1, 1, 1, 0.5f);
 	}

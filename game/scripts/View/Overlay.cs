@@ -362,17 +362,17 @@ sealed partial class Overlay : Control
 			if (run.Cards[i] is not { } offer)
 				continue;
 			var index = i;
-			Card().Setup(i, offer, run.CanBuy(i), run.Loadout.RangeBonus);
+			Card(ShopHeight).Setup(i, offer, run.CanBuy(i), run.Loadout.RangeBonus);
 			lastCard.Pressed += () => s.Choose(index);
 		}
 		if (run.Pack is { } pack)
 		{
-			Card().Setup(run.Cards.Count, pack, run.CanOpenPack);
+			Card(ShopHeight).Setup(run.Cards.Count, pack, run.CanOpenPack);
 			lastCard.Pressed += () => s.Choose(run.Cards.Count);
 		}
 		if (run.Pact is { } pact)
 		{
-			Card().Setup(run.Cards.Count + 1, pact, run.CanTakePact);
+			Card(ShopHeight).Setup(run.Cards.Count + 1, pact, run.CanTakePact);
 			lastCard.Pressed += () => s.Choose(run.Cards.Count + 1);
 		}
 		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
@@ -482,10 +482,15 @@ sealed partial class Overlay : Control
 
 	OfferCard lastCard = null!;
 
-	OfferCard Card()
+	/// <summary>The shop's plates are shorter: its two rows breathe under the lamp and over the bottom bar.</summary>
+	const float ShopHeight = 100;
+
+	OfferCard Card(float height = 0)
 	{
 		var card = lastCard = OfferScene.Instantiate<OfferCard>();
 		offers.AddChild(card);
+		if (height > 0)
+			card.Height = height;
 		card.MouseEntered += () => s.Flow.Hover(card, true);
 		card.MouseExited += () => s.Flow.Hover(card, false);
 		return card;
@@ -551,8 +556,9 @@ sealed partial class Overlay : Control
 			Row(top, top.Count, 218, 14, c => top.IndexOf(c));
 			return;
 		}
-		Row(top, split, 150, 14, c => c.Index);
-		Row(under, under.Count, 290, 14, c => under.IndexOf(c));
+		var shop = run.Status == RunStatus.Shop && s.Pending is null;
+		Row(top, split, shop ? 140 : 150, 14, c => c.Index);
+		Row(under, under.Count, shop ? 280 : 290, 14, c => under.IndexOf(c));
 	}
 
 	/// <summary>A shelf of <paramref name="slots"/> places with its top at <paramref name="foot"/>, and the cards in them.</summary>
@@ -567,7 +573,7 @@ sealed partial class Overlay : Control
 		foreach (var card in cards)
 		{
 			card.Size = card.GetCombinedMinimumSize();
-			card.Position = new Vector2(x + slot(card) * (size.X + gap), foot - size.Y);
+			card.Position = new Vector2(x + slot(card) * (size.X + gap), foot - card.Height);
 		}
 	}
 
