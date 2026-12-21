@@ -18,7 +18,7 @@ sealed partial class HudFx : Node2D
 
 	public override void _Draw()
 	{
-		DrawSetTransform(S.ShakeNow);
+		DrawSetTransform(S.ShakeNow + S.WorldShift);
 		Plates();
 		Danger();
 		AimTags();

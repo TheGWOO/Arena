@@ -14,10 +14,10 @@ sealed partial class Overlay : Control
 {
 	static readonly PackedScene OfferScene = GD.Load<PackedScene>("res://scenes/ui/offer_card.tscn");
 
-	PanelContainer reward = null!;
+	Control reward = null!;
 	Label rewardTitle = null!;
-	HBoxContainer offers = null!, stats = null!, buttons = null!;
-	Button rest = null!, reroll = null!, skip = null!;
+	Control offers = null!, stats = null!, buttons = null!;
+	Button rest = null!, reroll = null!;
 	string builtFor = "";
 	TextureRect edge = null!;
 	PanelContainer toast = null!, runPanel = null!, tooltip = null!;
@@ -44,11 +44,6 @@ sealed partial class Overlay : Control
 	/// <summary>Cards out of their container: taken or leaving, over the panels.</summary>
 	Control ghosts = null!;
 
-	/// <summary>
-	/// The cut between two fights covers the board with it; from a victory to the door, the board's turned backs and
-	/// the table beside them. Over the board, under the word and the choices laid on it.
-	/// </summary>
-	public ColorRect Wipe { get; private set; } = null!;
 
 	public FightScreen Screen { get => s; set => s = value; }
 
@@ -64,18 +59,16 @@ sealed partial class Overlay : Control
 		tooltip = GetNode<PanelContainer>("%Tooltip");
 		tipTitle = GetNode<Label>("%TipTitle");
 		tipBody = GetNode<RichTextLabel>("%TipBody");
-		reward = GetNode<PanelContainer>("%Reward");
+		reward = GetNode<Control>("%Reward");
 		rewardTitle = GetNode<Label>("%RewardTitle");
-		offers = GetNode<HBoxContainer>("%Offers");
+		offers = GetNode<Control>("%Offers");
 		stats = GetNode<HBoxContainer>("%Stats");
-		buttons = GetNode<HBoxContainer>("%Buttons");
+		buttons = GetNode<VBoxContainer>("%Services");
 		rest = GetNode<Button>("%RestButton");
 		rest.Pressed += () => s.Rest();
 		reroll = GetNode<Button>("%RerollButton");
 		reroll.Pressed += () => s.Reroll();
-		skip = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 24), SizeFlagsHorizontal = SizeFlags.ExpandFill };
-		skip.Pressed += () => s.SkipOrCancel();
-		buttons.AddChild(skip);
+		shelves = GetNode<Control>("%Shelves");
 		// A spell's sheet: its plate under the name and the glance line, then one line where no code says it.
 		var column = tipBody.GetParent();
 		plate = new SpellPlate { Visible = false };
@@ -85,14 +78,10 @@ sealed partial class Overlay : Control
 		ghosts = new Control { MouseFilter = MouseFilterEnum.Ignore };
 		AddChild(ghosts);
 		MoveChild(ghosts, tooltip.GetIndex());
-		Wipe = new ColorRect { MouseFilter = MouseFilterEnum.Ignore, Visible = false, Size = new Vector2(Ui.W, Ui.H) };
-		AddChild(Wipe);
-		MoveChild(Wipe, toast.GetIndex());
-		bare = new StyleBoxEmpty { ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 6, ContentMarginBottom = 6 };
 	}
 
-	/// <summary>The offers' panel without its plate: on the turned board, the backs are its surface.</summary>
-	StyleBoxEmpty bare = null!;
+	/// <summary>The antechamber's stone shelves, under the offers.</summary>
+	Control shelves = null!;
 
 	public override void _Process(double delta)
 	{
@@ -101,13 +90,11 @@ sealed partial class Overlay : Control
 		Reward();
 		for (var i = 0; i < relicIcons.Count; i++)
 			relicIcons[i].SelfModulate = Ui.A(Colors.White, s.Hud.RelicEchoed(i) == false ? 0.3f : 1);
-		// Only the run panel dims the screen: between fights the board is turned over instead, and the build around it
-		// stays in sight.
-		var dimmed = s.RunOpen || s.Modal && !s.Flow.Turned;
+		// Only the run panel dims the screen: between fights the arena is away instead, and the build stays in sight.
+		var dimmed = s.RunOpen;
 		dimA += ((dimmed ? 1 : 0) - dimA) * Math.Min(1, 16 * (float)delta);
 		dim.Visible = dimA > 0.01f;
 		dim.Modulate = Ui.A(Colors.White, dimA);
-		dim.OffsetBottom = s.RunOpen ? 0 : 300 - Ui.H;
 		RunPanel();
 		Tooltip();
 	}
@@ -188,7 +175,7 @@ sealed partial class Overlay : Control
 		var hero = Ui.CellCentre(s.Fight.Hero.X, s.Fight.Hero.Y);
 		var tokens = gains.Select((g, i) => Token(g, hero + new Vector2((i - (gains.Count - 1) / 2f) * 30, -44))).ToList();
 		s.BeginVictory();
-		s.Flow.Victory(toast, s.HeroStandIn, s.Hud.VictoryPieces(), tokens, s.Hud.PurseCentre, Wipe, s.GoldLanded, s.VictoryDone);
+		s.Flow.Victory(toast, s.HeroStandIn, s.Hud.VictoryPieces(), tokens, s.Hud.PurseCentre, s.GoldLanded, s.VictoryDone);
 	}
 
 	/// <summary>Sizes a panel to its content and centres it over the board.</summary>
@@ -257,16 +244,10 @@ sealed partial class Overlay : Control
 		Clear(offers);
 		Stats(run);
 		buttons.Visible = !s.PathOpen;
-		// The table says what it is, and the run's dots where it stands; only a pack and a replacement keep a title.
+		// Only a pack and a replacement say what they are, in the right column; the shop's services stand there.
 		rewardTitle.Visible = !s.PathOpen && (s.Pending is not null || run.Status == RunStatus.Pack);
 		stats.Visible = false;
 		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
-		if (s.Pending is not null)
-			Face(skip, Glyph("cross", Ui.Dim), KeyChip("Échap"));
-		else if (run.Status == RunStatus.Shop)
-			Face(skip, Glyph("door", Ui.Text), KeyChip("Espace"));
-		else
-			Face(skip, Glyph("skip", Ui.Text), KeyChip("Espace"));
 		if (s.PathOpen)
 			Doors(run);
 		else if (s.Pending is { } p)
@@ -276,8 +257,7 @@ sealed partial class Overlay : Control
 		else
 			Loot(run);
 		s.PulseSlot(NewSpellSlot(run));
-		reward.ResetSize();
-		CallDeferred(MethodName.CentreReward);
+		CallDeferred(MethodName.Lay);
 	}
 
 	/// <summary>The frame after a build, once laid out: the panel opens, the cards are dealt.</summary>
@@ -513,22 +493,46 @@ sealed partial class Overlay : Control
 		}
 	}
 
-	void CentreReward()
+	/// <summary>
+	/// The offers on the antechamber's shelves, centred on the screen: one row (doors on their sill), or the shop's
+	/// three cards over its pack and pact. A shop card bought leaves its place empty.
+	/// </summary>
+	void Lay()
 	{
-		// On the turned board the offers lie on its backs and table, centred there; else in a panel of their own.
-		if (s.Flow.Turned)
-			reward.AddThemeStyleboxOverride("panel", bare);
-		else
-			reward.RemoveThemeStyleboxOverride("panel");
-		var size = reward.GetCombinedMinimumSize();
-		reward.Size = size;
-		if (s.Flow.Turned)
+		Clear(shelves);
+		var cards = offers.GetChildren().OfType<OfferCard>().ToList();
+		var run = s.Run;
+		if (s.PathOpen)
 		{
-			var table = Flow.Table;
-			reward.Position = (table.GetCenter() - size / 2).Round();
+			Row(cards, cards.Count, 236, 30, c => cards.IndexOf(c));
 			return;
 		}
-		reward.Position = new Vector2(MathF.Round((Ui.W - size.X) / 2), MathF.Round(Math.Max(4, (300 - size.Y) / 2)));
+		var split = run.Status == RunStatus.Shop && s.Pending is null ? run.Cards.Count : cards.Count > 3 ? 3 : cards.Count;
+		var top = cards.Where(c => c.Index < split).ToList();
+		var under = cards.Where(c => c.Index >= split).ToList();
+		if (under.Count == 0 && run.Status != RunStatus.Shop)
+		{
+			Row(top, top.Count, 218, 14, c => top.IndexOf(c));
+			return;
+		}
+		Row(top, split, 146, 14, c => c.Index);
+		Row(under, under.Count, 290, 14, c => under.IndexOf(c));
+	}
+
+	/// <summary>A shelf of <paramref name="slots"/> places with its top at <paramref name="foot"/>, and the cards in them.</summary>
+	void Row(List<OfferCard> cards, int slots, float foot, float gap, Func<OfferCard, int> slot)
+	{
+		if (slots == 0)
+			return;
+		var size = SpellPlate.PlateSize;
+		var row = slots * size.X + gap * (slots - 1);
+		var x = MathF.Round((Ui.W - row) / 2);
+		shelves.AddChild(new Shelf { Position = new Vector2(x - 12, foot), Size = new Vector2(row + 24, Shelf.Height) });
+		foreach (var card in cards)
+		{
+			card.Size = card.GetCombinedMinimumSize();
+			card.Position = new Vector2(x + slot(card) * (size.X + gap), foot - size.Y);
+		}
 	}
 
 	// ---- The run panel: the rules in one place, built from the content ----
@@ -632,7 +636,10 @@ sealed partial class Overlay : Control
 		if (key != tipKey)
 		{
 			tipKey = key;
-			tipTitle.Text = info[0];
+			// The title is a plain label: its tags go, the first one's colour stays.
+			var (title, colour) = Ui.Plain(info[0]);
+			tipTitle.Text = title;
+			tipTitle.Modulate = colour ?? Colors.White;
 			var spell = s.HoverSpell;
 			plate.Visible = spell is not null;
 			if (spell is { } sp)

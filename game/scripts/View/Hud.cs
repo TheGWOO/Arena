@@ -44,6 +44,11 @@ sealed partial class Hud : Control
 	/// <summary>The enemies' HP bar on the canvas, where a cast's total crashes.</summary>
 	public Rect2 GoalRect => pool.GetGlobalRect();
 
+	/// <summary>The fight's own pieces, which leave between two fights: the enemies' HP bar, the queue, the turn's count.</summary>
+	public Control GoalPiece => GetNode<Control>("%Goal");
+	public Control QueuePanel => GetNode<Control>("QueuePanel");
+	public IReadOnlyList<Control> TurnParts => [GetNode<Control>("TurnPanel/TurnIcon"), turn, par, fury];
+
 	public override void _Ready()
 	{
 		floorPips = GetNode<Pips>("%FloorPips");
@@ -173,16 +178,19 @@ sealed partial class Hud : Control
 		Queue();
 
 		turn.Text = f.Turn.ToString();
-		turn.Modulate = f.Fury > 0 ? Ui.Red : Colors.White;
+		// Its alpha is the flow's (it fades between two fights).
+		turn.Modulate = (f.Fury > 0 ? Ui.Red : Colors.White) with { A = turn.Modulate.A };
 		par.Count = f.Par;
 		par.Full = Math.Min(f.Turn, f.Par);
 		fury.Colour = f.Fury > 0 ? Ui.Red : new Color("5a2a2e");
 		gold.Text = (s.Run.Gold - s.GoldInFlight).ToString();
 
 		var playing = f.Status == FightStatus.Playing;
-		end.Disabled = s.Busy || s.RewardOpen;
-		end.Text = playing ? "FIN" : ">>";
-		var ready = !playing || s.Planning && NothingLeft(f);
+		// Between two fights the end slot goes on (Espace), or gives up a replacement (Échap); at the doors, a door does.
+		end.Disabled = s.Busy || s.PathOpen;
+		end.Text = s.RewardOpen ? s.Pending is null ? ">> ESPACE" : "X ÉCHAP" : playing ? "FIN" : ">>";
+		end.AddThemeFontSizeOverride("font_size", s.RewardOpen ? 10 : 20);
+		var ready = (!playing || s.Planning && NothingLeft(f)) && s.Pending is null && !s.PathOpen;
 		end.ThemeTypeVariation = ready ? "GoldButton" : "";
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
 	}

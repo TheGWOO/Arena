@@ -25,7 +25,7 @@ sealed partial class Glow : Node2D
 	public override void _Draw()
 	{
 		var s = Screen;
-		DrawSetTransform(s.ShakeNow);
+		DrawSetTransform(s.ShakeNow + s.WorldShift);
 		var i = 0;
 		foreach (var (x, y) in Stage.BrazierSpots)
 		{

@@ -103,67 +103,61 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="Reward" type="PanelContainer" parent="."]
+[node name="Reward" type="Control" parent="."]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 120.0
-offset_top = 70.0
-offset_right = 520.0
-offset_bottom = 290.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
 
-[node name="Margin" type="MarginContainer" parent="Reward"]
-layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+[node name="Shelves" type="Control" parent="Reward"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
 
-[node name="Column" type="VBoxContainer" parent="Reward/Margin"]
-layout_mode = 2
+[node name="Offers" type="Control" parent="Reward"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Services" type="VBoxContainer" parent="Reward"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 472.0
+offset_top = 120.0
+offset_right = 632.0
+offset_bottom = 300.0
+mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="RewardTitle" type="Label" parent="Reward/Margin/Column"]
+[node name="RewardTitle" type="Label" parent="Reward/Services"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PixelBig"
 text = "Un sort"
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="Stats" type="HBoxContainer" parent="Reward/Margin/Column"]
+[node name="RestButton" type="Button" parent="Reward/Services"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="Offers" type="HBoxContainer" parent="Reward/Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="Buttons" type="HBoxContainer" parent="Reward/Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="RestButton" type="Button" parent="Reward/Margin/Column/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
-size_flags_horizontal = 3
 focus_mode = 0
-text = "4  Repos"
 metadata/tip = "rest"
 
-[node name="RerollButton" type="Button" parent="Reward/Margin/Column/Buttons"]
+[node name="RerollButton" type="Button" parent="Reward/Services"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
-size_flags_horizontal = 3
 focus_mode = 0
-text = "5  Relancer"
 metadata/tip = "reroll"
+
+[node name="Stats" type="HBoxContainer" parent="Reward"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
 
 [node name="Tooltip" type="PanelContainer" parent="."]
 unique_name_in_owner = true

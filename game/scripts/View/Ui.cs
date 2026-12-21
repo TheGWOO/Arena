@@ -226,4 +226,12 @@ static class Ui
 	/// <summary>Turns <c>{gold:+1 Mult}</c> tags into BBCode: the words that matter, in the colour of their meaning.</summary>
 	public static string Rich(string line) =>
 		System.Text.RegularExpressions.Regex.Replace(line, @"\{(\w+):([^}]+)\}", m => $"[color=#{Tags[m.Groups[1].Value]}]{m.Groups[2].Value}[/color]");
+
+	/// <summary>A line without its colour tags, for a plain label; and the colour of the tag it opens with, if any.</summary>
+	public static (string Text, Color? Colour) Plain(string line)
+	{
+		var first = System.Text.RegularExpressions.Regex.Match(line, @"^\{(\w+):");
+		var text = System.Text.RegularExpressions.Regex.Replace(line, @"\{(\w+):([^}]+)\}", m => m.Groups[2].Value);
+		return (text, first.Success ? new Color(Tags[first.Groups[1].Value]) : null);
+	}
 }

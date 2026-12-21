@@ -16,10 +16,23 @@ namespace Arena.Game;
 /// Mouse: click a blue cell to walk; click a spell (or press 1–5) then a gold cell to cast; right click drops the
 /// spell. Space ends the turn, Z undoes a step, R restarts the fight, Tab opens the run panel. During a resolution, a
 /// click skips to its end. Between fights, 1–5 take a card, R rerolls the shop, Space skips or goes on.
+/// One screen plays one run: the shell makes a new one for each run and frees it after (<see cref="Ended"/>).
 /// </summary>
 public sealed partial class FightScreen : Node2D
 {
 	internal const int HeroId = 0;
+
+	/// <summary>How a run ended: won or lost, how far it went, its best turn.</summary>
+	public sealed record RunOutcome(bool Won, int FightsWon, int Fights, long BestTurn, int Gold, ulong Seed);
+
+	/// <summary>
+	/// The run is over and the player goes on (Space or a click after the last fight's end). Without a listener, a new
+	/// run starts in place.
+	/// </summary>
+	public event Action<RunOutcome>? Ended;
+
+	/// <summary>Escape with nothing left to cancel (no spell, no pending pick, no run panel): the shell's pause.</summary>
+	public event Action? PauseAsked;
 
 	/// <summary>The turn's meter: one total that swells through the turn's casts and resets when the next turn starts.</summary>
 	internal sealed class MeterState
@@ -57,9 +70,12 @@ public sealed partial class FightScreen : Node2D
 	Fight? dangerFight;
 	UnitView hero = null!;
 	Audio audio = null!;
+	Audio? givenAudio;
 	Control stageView = null!;
 	ShaderMaterial swirl = null!;
 	ShaderMaterial post = null!;
+	ColorRect postRect = null!;
+	Smoke smoke = null!;
 	Hud hud = null!;
 	Figurines figurines = null!;
 	Overlay overlay = null!;
@@ -177,6 +193,21 @@ public sealed partial class FightScreen : Node2D
 	internal bool RunOpen { get; private set; }
 	internal Vector2 ShakeNow { get; private set; }
 
+	/// <summary>How much the board shakes, from the settings (0 none, 1 full); the shell sets it.</summary>
+	internal float ShakeScale { get; set; } = 1;
+
+	/// <summary>
+	/// The arena's world (board, figurines, effects, the numbers on the board): a stand-in node whose position the
+	/// flow moves (the arena leaving for the antechamber, the next one arriving), in canvas pixels. The smoke behind
+	/// stays; the frame (columns, bar) never moves.
+	/// </summary>
+	internal Node2D World { get; private set; } = null!;
+
+	/// <summary>Where the world stands this frame, in canvas pixels, snapped to whole stage pixels.</summary>
+	internal Vector2 WorldShift { get; private set; }
+
+	Node2D[] worldNodes = [];
+
 	SpellDef? castSpell;
 
 	/// <summary>The enemies' beat is playing (the music growls).</summary>
@@ -186,8 +217,11 @@ public sealed partial class FightScreen : Node2D
 	Vector2? pointer;
 
 	/// <summary>Sets what the screen plays; call before adding it to the tree.</summary>
-	public void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit)
+	/// <paramref name="sharedAudio"/>: the shell's audio, which outlives the run (the music plays from the menu on);
+	/// without it, the screen uses <see cref="Audio.Instance"/>, or makes its own.
+	internal void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit, Audio? sharedAudio = null)
 	{
+		givenAudio = sharedAudio;
 		content = gameContent;
 		kit = startKit;
 		startAt = Math.Clamp(fightIndex, 0, gameContent.Run.Steps.Count - 1);
@@ -197,10 +231,15 @@ public sealed partial class FightScreen : Node2D
 	public override void _Ready()
 	{
 		stageView = GetNode<Control>("StageView");
-		swirl = (ShaderMaterial)GetNode<CanvasItem>("StageView/Viewport/Smoke").Material;
-		post = (ShaderMaterial)GetNode<CanvasItem>("Post").Material;
+		smoke = GetNode<Smoke>("Smoke");
+		swirl = smoke.Material;
+		postRect = GetNode<ColorRect>("Post");
+		post = (ShaderMaterial)postRect.Material;
 		GetNode<Stage>("StageView/Viewport/Stage").Screen = this;
 		figurines = GetNode<Figurines>("StageView/Viewport/Figurines");
+		World = new Node2D { Name = "World", Visible = false };
+		AddChild(World);
+		worldNodes = [GetNode<Node2D>("StageView/Viewport/Stage"), figurines, GetNode<Node2D>("StageView/Viewport/StageFx")];
 		figurines.Screen = this;
 		GetNode<StageFx>("StageView/Viewport/StageFx").Screen = this;
 		GetNode<Glow>("Glow").Screen = this;
@@ -209,13 +248,41 @@ public sealed partial class FightScreen : Node2D
 		hud.GetNode<HudFx>("%Fx").Screen = this;
 		overlay = GetNode<Overlay>("Overlay");
 		overlay.Screen = this;
-		audio = GetNode<Audio>("Audio");
+		// The game's one Audio (the shell's, which outlives the run), else one of the screen's own.
+		givenAudio ??= Audio.Instance;
+		if (givenAudio is null || !IsInstanceValid(givenAudio))
+		{
+			givenAudio = new Audio { Name = "Audio" };
+			AddChild(givenAudio);
+		}
+		audio = givenAudio;
 		// The smoke behind the stage stirs for the flow's moments (a victory, the turn back to the next fight).
 		var backdrop = new Backdrop { Smoke = swirl };
 		AddChild(backdrop);
 		Flow = new Flow(audio, backdrop);
+		// The antechamber's lamp hangs at the top centre, out of sight until the arena goes away.
+		var lamp = new Lamp { Position = new Vector2(Ui.W / 2 - 7, 0), Modulate = Colors.Transparent };
+		hud.AddChild(lamp);
+		Flow.Pieces = new Flow.Room(World, () => Kit.CanvasShift - Seen.Position.X, hud.GoalPiece, hud.QueuePanel, hud.TurnParts, lamp);
 		NewRun(startAt);
-		Flow.Reveal(overlay.Wipe);
+		Flow.Arrive();
+	}
+
+	/// <summary>The window's visible rect in the screen's own pixels: the shell may centre the screen on a wider canvas.</summary>
+	internal Rect2 Seen
+	{
+		get
+		{
+			var rect = GetViewport().GetVisibleRect();
+			return new Rect2(GetGlobalTransformWithCanvas().AffineInverse() * rect.Position, rect.Size);
+		}
+	}
+
+	/// <summary>The run's screen leaves (back to the menu, a run abandoned): what it still had to say is dropped.</summary>
+	public override void _ExitTree()
+	{
+		if (IsInstanceValid(audio) && audio != GetNodeOrNull<Audio>("Audio"))
+			audio.Silence();
 	}
 
 	// ---- The run and its fights ----
@@ -485,7 +552,11 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>The gold button: ends the turn, or once the fight is over, goes on (the offers, or a new run).</summary>
 	public void OnEndButton()
 	{
-		if (Fight.Status == FightStatus.Playing)
+		if (PathOpen)
+			return;
+		if (RewardOpen)
+			SkipOrCancel();
+		else if (Fight.Status == FightStatus.Playing)
 			_ = EndTurn();
 		else
 			Continue();
@@ -503,8 +574,12 @@ public sealed partial class FightScreen : Node2D
 				RewardOpen = true;
 				Refresh();
 				break;
+			case RunStatus.Won or RunStatus.Lost when Ended is { } ended:
+				ended(new RunOutcome(run.Status == RunStatus.Won, run.Status == RunStatus.Won ? run.FightCount : run.FightIndex,
+					run.FightCount, run.BestTurn, run.Gold, run.Seed));
+				break;
 			case RunStatus.Won or RunStatus.Lost:
-				_ = Flow.Cut(overlay.Wipe, () => NewRun(0));
+				Flow.Cut(() => NewRun(0));
 				break;
 		}
 	}
@@ -645,7 +720,7 @@ public sealed partial class FightScreen : Node2D
 			return;
 		overlay.Take(index, null);
 		audio.Cue("door");
-		_ = Flow.Cut(overlay.Wipe, () =>
+		Flow.Cut(() =>
 		{
 			run.ChooseDoor(index);
 			ShowFight();
@@ -676,7 +751,7 @@ public sealed partial class FightScreen : Node2D
 		if (PathOpen)
 			Refresh();
 		else
-			_ = Flow.Cut(overlay.Wipe, ShowFight);
+			Flow.Cut(ShowFight);
 	}
 
 	/// <summary>Pays gold to heal, in the shop.</summary>
@@ -697,7 +772,7 @@ public sealed partial class FightScreen : Node2D
 	{
 		if (Busy || run.Status != RunStatus.Fighting)
 			return;
-		_ = Flow.Cut(overlay.Wipe, () =>
+		Flow.Cut(() =>
 		{
 			run.RetryFight();
 			ShowFight();
@@ -723,6 +798,13 @@ public sealed partial class FightScreen : Node2D
 		swirl.SetShaderParameter("t", swirlT);
 		swirl.SetShaderParameter("heat", Heat);
 		post.SetShaderParameter("heat", Heat);
+		// The screen effect covers the whole window, margins included.
+		var seen = Seen;
+		postRect.Position = seen.Position;
+		postRect.Size = seen.Size;
+		post.SetShaderParameter("canvas", seen.Size);
+		// The smoke sizes itself to the window; it stays centred on it wherever the shell puts the screen.
+		smoke.Position = (seen.Position + (seen.Size - smoke.Size) / 2).Round();
 		Listen();
 		audio.Quiet = skipping;
 
@@ -731,8 +813,12 @@ public sealed partial class FightScreen : Node2D
 		foreach (var v in AllViews())
 			v.Ride = TileBreath((int)MathF.Round(v.X), (int)MathF.Round(v.Y)).Lift;
 
-		ShakeNow = Fx.ShakeOffset(Clock.Real);
+		ShakeNow = (Fx.ShakeOffset(Clock.Real) * ShakeScale / Ui.PX).Round() * Ui.PX;
 		stageView.Position = ShakeNow;
+		var stagePx = (World.Position / Ui.PX).Round();
+		WorldShift = stagePx * Ui.PX;
+		foreach (var node in worldNodes)
+			node.Position = stagePx;
 		var burn = MeterOn > 0.5f ? Heat * 1.1f + (Meter.Done ? 0.4f : 0) : 0;
 		if (!Clock.Frozen)
 		{
@@ -795,10 +881,12 @@ public sealed partial class FightScreen : Node2D
 			}
 			// A menu on screen: only the build (bar, relics, stats) and the menu itself answer; the board and the
 			// fight's own panels sleep under it.
-			if (Modal && (unit is not null || ui is not null && !BuildTip(ui)))
+			// Between two fights the arena is away: the same, with the fight's own pieces gone too.
+			var away = Modal || Flow.Between || Flow.Covering;
+			if (away && (unit is not null || ui is not null && !BuildTip(ui)))
 				(unit, ui) = (null, null);
 			var c = new Cell((int)Math.Floor((at.X - Ui.BX) / Ui.C), (int)Math.Floor((at.Y - Ui.BY) / Ui.C));
-			if (hovered is null && !Modal && Fight.InBounds(c))
+			if (hovered is null && !away && Fight.InBounds(c))
 			{
 				cell = c;
 				unit = c == Fight.Hero ? HeroId : Fight.UnitAt(c)?.Id;
@@ -893,7 +981,8 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
 	public override void _Input(InputEvent e)
 	{
-		if (e is InputEventMouse mouse)
+		// The pointer in the screen's own pixels: the shell may place the screen anywhere on a wider canvas.
+		if (MakeInputLocal(e) is InputEventMouse mouse)
 			pointer = mouse.Position;
 		if (e is InputEventMouseButton { Pressed: true } or InputEventKey { Pressed: true, Echo: false })
 			Flow.Hurry();
@@ -998,8 +1087,10 @@ public sealed partial class FightScreen : Node2D
 					RunOpen = false;
 				else if (Pending is not null)
 					CancelReplace();
-				else
+				else if (Selected is not null)
 					Select(null);
+				else
+					PauseAsked?.Invoke();
 				break;
 			case Key.Z or Key.Backspace:
 				Undo();
@@ -1009,9 +1100,6 @@ public sealed partial class FightScreen : Node2D
 				break;
 			case Key.R when !Busy && !PathOpen:
 				Retry();
-				break;
-			case Key.M:
-				audio.ToggleMusic();
 				break;
 		}
 	}
@@ -1581,7 +1669,7 @@ public sealed partial class FightScreen : Node2D
 		if (Hovered is { } rune && Fight.IsRune(rune) && Fight.UnitAt(rune) is null)
 			return ["Rune", $"{{teal:{Fight.Loadout.Effects.Where(e => e.Kind == EffectKind.Runes).Sum(e => e.Amount)} Base}} à l'ennemi qui y entre."];
 		if (Hovered is { } danger && HoverUi is null && Selected is null && DangerMap.GetValueOrDefault(danger) is > 0 and var hurt)
-			return [$"Finir ici : {{red:-{hurt} PV}}"];
+			return ["Finir ici", $"{{red:-{hurt} PV}}"];
 		switch (HoverUi)
 		{
 			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Bar.Count:
@@ -1684,7 +1772,8 @@ public sealed partial class FightScreen : Node2D
 	/// Runs scripted steps through the same input path as the player, each step after the previous one's playback:
 	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
-	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end) and <c>shot:file.png</c>.
+	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>pack</c> (open
+	/// the shop's pack), <c>at:x,y</c> (place the screen there on the canvas, as the shell may) and <c>shot:file.png</c>.
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -1726,6 +1815,15 @@ public sealed partial class FightScreen : Node2D
 					break;
 				case "auto":
 					await AutoFight();
+					break;
+				case "at":
+					Position = ParseVector(arg);
+					break;
+				case "pack":
+					if (run.CanOpenPack)
+						Choose(run.Cards.Count);
+					else
+						GD.PrintErr("pack: no pack to open here");
 					break;
 				case "idle":
 					await Frames(3);
@@ -1802,8 +1900,8 @@ public sealed partial class FightScreen : Node2D
 		return Gap(to) < here ? to : null;
 	}
 
-	/// <summary>A canvas point in the window's pixels, where real mouse events happen.</summary>
-	Vector2 ToWindow(Vector2 canvas) => GetViewport().GetScreenTransform() * canvas;
+	/// <summary>A point of the screen (its own 640×360 pixels) in the window's pixels, where real mouse events happen.</summary>
+	Vector2 ToWindow(Vector2 canvas) => GetViewport().GetScreenTransform() * (GetGlobalTransformWithCanvas() * canvas);
 
 	void MoveMouse(Vector2 canvas)
 	{
