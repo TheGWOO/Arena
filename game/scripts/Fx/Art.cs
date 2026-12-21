@@ -32,12 +32,10 @@ static class Art
 	/// A spell's emblem in colour (game/art/emblems/spells, docs/art/style.md): 18×18 with its ink outline, drawn at a
 	/// whole scale (×2 on a plate, ×1 in small places) and not tinted. The gem if the spell has none.
 	/// </summary>
-	public static Texture2D SpellEmblem(string spellId) =>
-		ResourceLoader.Exists($"res://art/emblems/spells/{spellId}.png") ? Held($"res://art/emblems/spells/{spellId}.png") : Icon("gem");
+	public static Texture2D SpellEmblem(string spellId) => Emblem("spells", spellId);
 
 	/// <summary>A relic's emblem in colour (game/art/emblems/relics), as <see cref="SpellEmblem"/>.</summary>
-	public static Texture2D RelicEmblem(Arena.Core.Content.RelicDef relic) =>
-		ResourceLoader.Exists($"res://art/emblems/relics/{relic.Id}.png") ? Held($"res://art/emblems/relics/{relic.Id}.png") : Icon("gem");
+	public static Texture2D RelicEmblem(Arena.Core.Content.RelicDef relic) => Emblem("relics", relic.Id);
 
 	/// <summary>
 	/// A pack's emblem by what it holds (game/art/emblems/things): a grimoire for spells, a chest for relics or both.
@@ -46,6 +44,28 @@ static class Art
 		ThingEmblem(pack.Kind == Arena.Core.Content.PackKind.Spell ? "pack_spell" : "pack_relic");
 
 	/// <summary>The shop's other things in colour (game/art/emblems/things): <c>reroll</c> a die, <c>rest</c> a campfire.</summary>
-	public static Texture2D ThingEmblem(string id) =>
-		ResourceLoader.Exists($"res://art/emblems/things/{id}.png") ? Held($"res://art/emblems/things/{id}.png") : Icon("gem");
+	public static Texture2D ThingEmblem(string id) => Emblem("things", id);
+
+	static string EmblemPath(string kind, string id) => $"res://art/emblems/{kind}/{id}.png";
+
+	static bool HasEmblem(string kind, string id) => ResourceLoader.Exists(EmblemPath(kind, id));
+
+	static Texture2D Emblem(string kind, string id) => HasEmblem(kind, id) ? Held(EmblemPath(kind, id)) : Icon("gem");
+
+	/// <summary>
+	/// Prints each spell, relic, shop thing and enemy of the content that has no art of its own (it would show the gem
+	/// or the dummy) and returns how many. The smoke check fails on any.
+	/// </summary>
+	public static int Missing(Arena.Core.Content.GameContent content)
+	{
+		string[] things = ["pack_spell", "pack_relic", "reroll", "rest"];
+		var missing = content.Spells.Keys.Where(id => !HasEmblem("spells", id)).Select(id => $"spell {id}")
+			.Concat(content.Relics.Keys.Where(id => !HasEmblem("relics", id)).Select(id => $"relic {id}"))
+			.Concat(things.Where(id => !HasEmblem("things", id)).Select(id => $"thing {id}"))
+			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
+			.ToList();
+		foreach (var m in missing)
+			GD.Print($"art missing: {m}");
+		return missing.Count;
+	}
 }
