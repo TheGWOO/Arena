@@ -74,8 +74,8 @@ in P1's seven (the draft below: ×3 then ×9 won 6 runs of 35). Damage grows slo
 ```
 
 `tableaux.json` (plateau): the notch stays `hp_percent`; the hard door is the one whose `reward` is `rare`; a boss
-without a `reward` gives rare. `shop.json`: `gold_boss`. Until the board's tableaux come, the shipped run is one
-stage of P1's seven steps.
+without a `reward` gives rare. `shop.json`: `gold_boss`. The shipped run climbs the board's tableaux: s1a, s1n | s1h,
+boss1, then s2…, s3….
 
 ## Interactions
 
@@ -85,7 +85,9 @@ stage of P1's seven steps.
   *continue*, the rare reward on a door, abbreviated numbers past 10,000.
 - **Build**: the rare relics; their count must cover 3 bosses + hard doors (≥ 6 rare picks a run).
 - **Garde**: a sound for crossing a stage, for the heart, for the win.
-- Game side (mine): `--stage N` starts at a stage, for everyone's playtests.
+- Game side (mine): `--stage N` starts at a stage, `--hero id` with a hero, for everyone's playtests.
+- **The hero** (team decision, 2026-12-21): a run starts with the hero chosen last (`Main.ChooseHero`, kept in
+  `user://run.cfg`); the Bretteur for who never chose. The choice screen (one click) is the vitrine's.
 
 ## Edge cases
 

@@ -299,7 +299,7 @@ public sealed partial class FightScreen
 		{
 			// Mid-run, the kit's victory plays the cue on its word; the run's last win keeps its stamp.
 			if (run.Status == RunStatus.Won)
-				audio.Cue("victory");
+				audio.Cue("run_won");
 			Fx.EmberAt(Ui.LBX + Ui.N * Ui.CS / 2f, Ui.LBY + Ui.N * Ui.CS / 2f, 40, 40, Clock.Now);
 		}
 		else if (Fight.Status == FightStatus.Lost)
