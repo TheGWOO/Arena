@@ -56,6 +56,15 @@ minimal assets made alive by shader effects; **everything answers** the player; 
 that swells over the chain into the enemies' HP bar. Decided details and the remaining proposals are in
 [design/art-direction.md](design/art-direction.md).
 
+**2026-12-21:** phase 2's shaded redraw was a clear regression for the owner. The art is now **flat, minimalist pixel
+art** (in the spirit of Celeste or Fez): simple pictograms, flat sprites and drawn assets, outlines in a tone of each
+asset's own colour rather than black. The board and its lights stay as they were. The rules: [art/style.md](art/style.md).
+
+### The run's end (2026-12-21)
+
+The run climbs through levels up to a somewhat « final » boss; beating it wins the run, and the player may go on in an
+endless climb, as in Balatro (the owner's brief for phase 4). Built in [design/climb.md](design/climb.md).
+
 ## Proposed, not decided
 
 Everything below is Claude's proposal, to confirm, change or drop.
@@ -79,7 +88,8 @@ playtests will tune them. The first prototype's round was dropped for finite fig
 
 The *Bretteur* (melee, pushes), the *Archer* (lines, damage growing with distance), the *Géomancien* (lays glyphs that
 trigger later), the *Invocateur* (allied pawns strike with you), the *Horloger* (replays or delays spells). The
-prototype needs one; the first proposed is the Bretteur.
+prototype needs one; the first proposed is the Bretteur. Phase 4 added a second hero, the *Rôdeur* (team decision,
+2026-12-21, [design/pool.md](design/pool.md)), chosen on the menu.
 
 ### The engine
 

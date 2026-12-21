@@ -1,14 +1,14 @@
 # Roadmap
 
-> Updated 2026-12-21, after phase 3.
+> Updated 2026-12-21, after phase 4.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
-| 3. P1 to a full prototype | The four phases below, one at a time. | **In progress:** phases 1 to 3 done (2026-12-21) |
-| 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Later |
+| 3. P1 to a full prototype | The four phases below, one at a time. | Done (2026-12-21); to be played by the owner |
+| 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
 
 ## The four phases (owner's notes, 2026-12-21)
 
@@ -42,6 +42,12 @@ Run one at a time, each by its own orchestrator and team, under the
 4. **Content.** More archetypes, spells and relics; board layouts (holes, blockers in the same grid); levels and
    escalation up to a final boss whose defeat wins the run, then endless, as in Balatro; new rewards and new ways to
    earn them.
+   **Done (2026-12-21):** a run of three stages up to a final boss, the Béhémoth, whose defeat wins it, then an endless
+   climb; a heart and a rare relic after each boss ([climb](design/climb.md)). Boards with holes, crates, cracked cells
+   and a crumbling edge; new enemies and a boss per stage ([board](design/board.md)). Two archetypes (Traque,
+   Horloger), a second hero (the Rôdeur, chosen on the menu), relics that grow, Pétard ([pool](design/pool.md)). The
+   owner rejected phase 2's shaded art: it is redrawn flat and minimal ([style](art/style.md)). Bots win about 7 runs
+   in 10. Team decisions, for the owner to review.
 
 ## P1
 

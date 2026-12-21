@@ -68,10 +68,27 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
   have; phase 3 removed them, git keeps them.
 - **Loud stand-ins** (plates): a spell effect, area or relic trigger with no case in `SpellPlate` or `RelicPlate`
   draws a stand-in glyph; failing the `--smoke` check instead, as missing art does, would catch it.
-- **Archetypes as content** (phase 4): an `archetypes.json` (id, name, colour) in place of three lists in code
-  (`GameContent.Zones`, `Ui.ZoneName`, `Archetypes.Colour`), once more archetypes come.
 - **Labels from the content**: the run panel's keyword list (`Overlay.BuildRunPanel`) and the figures' and gains'
   labels (« De dos +1 », PA/PM/PV in `FightScreen.Preview` and `Playback`) are written in code.
-- **Choosing the class**: `Run.Start` always takes the first hero of `heroes.json`.
 - **Frozen-clock captures** (tools): a fixed delta and seeded cosmetic randomness (torches, sparks) would make
   `tools/reference.ps1` exact to the pixel, with no noise mask.
+
+## Left by phase 4 (2026-12-21)
+
+- **Offers that know prerequisites** (pool): a spell's `needs` (Amorce needs a bomb source, Éclat a rock source), so
+  offers and bots skip a dead pick.
+- **More growth** (pool): on `rune`, `teleported`, a delayed hit landing, overkill; a trait that grows (Instinct per
+  prey killed); a rare ×Mult that doubles, for the endless climb or as a pact's price.
+- **A third hero** (pool), leaning to Horloger or Artificier; the menu's choice already takes any number.
+- **Pétard variants** (pool): a rare one that leaves a bomb; a relic that lays a rune on each explosion.
+- **Growth on the plates** (look): a growing relic's current amount on its plate and in the run panel
+  (`RelicPlate.Setup(r, stacks)` is ready); today only the HUD medallion and the tooltip show it.
+- **Delayed cells under danger** (look): the gold speckle vanishes under the red hatching; draw it on top, or a 1 px
+  gold outline.
+- **Theme colours** (look): `Ui.Gold` and some panels predate the palette; align them with Endesga 32 in one pass.
+- **Richer poses** (art): a step frame, a hit-taken frame, the hero's raised rapier, the plume moved by code; drawn
+  action frames for the three bosses in place of the 1 px shift.
+- **Emblems to watch** (art): `reaction_en_chaine`, `mise_a_nu`, `remanence`, `grappin` (reads as an anchor),
+  `mortier`; `encercle` and `rodeur` share red cross marks. The keyword pictograms, drawn by code, were not reviewed.
+- **Bloom on the board only** (art): it covers the whole window, interface included; separate layers would keep the
+  interface's flat colours crisp.

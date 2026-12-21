@@ -22,7 +22,9 @@ follows them, not the other way around.
   and screens,** done 2026-12-21: full screen, splash, menu, pause, settings, and the antechamber between fights.
   **Phase 2, look and feel,** done 2026-12-21: figures and emblems, keywords, plates and rarity, feedback, touch
   sounds. **Phase 3, code cleanup,** done 2026-12-21: legacy removed, large files split, content errors
-  and missing art fail the check, the game unchanged. Next: phase 4, content.
+  and missing art fail the check, the game unchanged. **Phase 4, content,** done 2026-12-21: three stages up to a
+  final boss that wins the run, then endless; boards with holes and crates; two archetypes, a second hero, growing
+  relics; the art redrawn flat and minimal at the owner's word. Next: the owner plays the full prototype.
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
@@ -36,12 +38,15 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [design/mechanics.md](design/mechanics.md) | Draft after P1's playtest: the core's verbs, events and tags; four families of modifiers; the next slice. |
 | [design/spells.md](design/spells.md) | The spell sheet: what a spell exposes, the hierarchy, the crit verdict. |
 | [design/significance.md](design/significance.md) | When a hit, a turn or a record deserves a celebration, from simulated runs. |
-| [design/art-direction.md](design/art-direction.md) | Proposal: art direction, sound and game feel, with a playable [mock-up](art/mockup.html). |
+| [design/climb.md](design/climb.md) | Team decision: the run's arc, three stages up to a final boss, the won run, the endless climb, the stages' factors tuned by bots. |
+| [design/board.md](design/board.md) | Team decision: board layouts (holes, crates, cracked cells, crumbling edge), enemies' quirks, the tableaux and bosses per stage. |
+| [design/pool.md](design/pool.md) | Team decision: phase 4's archetypes (Traque, Horloger), spells, relics that grow, the second hero and its trait. |
+| [design/art-direction.md](design/art-direction.md) | Art direction (Figurines; flat, minimal pixel art decided by the owner 2026-12-21), sound and game feel, with a [mock-up](art/mockup.html). |
 | [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html); the antechamber between fights ([art/between.html](art/between.html)) and the shell's screens. |
 | [design/sound.md](design/sound.md) | Agreed for the prototype: the sound as game feel; one theme, many moods; toy foley by material. |
 | [design/keywords.md](design/keywords.md) | Team decision: the keyword grammar (pictogram, family colour, definitions beside the tooltip) and its closed vocabulary. |
 | [design/feel.md](design/feel.md) | Team decision: how the game answers the player (hover, aim, hits that escalate with significance), with its timings. |
-| [art/style.md](art/style.md) | Team decision: the pixel style sheet of figures, emblems and pictograms, with contact sheets. |
+| [art/style.md](art/style.md) | The flat pixel style sheet (owner's words decided, the rest team decision): palette, figurines and their poses, emblems, with contact sheets. |
 | [design/flow.md](design/flow.md) | Team decision: the application around the runs (splash, menu, pause, settings, end card) and how the picture fills any screen. |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
