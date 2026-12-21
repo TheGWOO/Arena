@@ -21,16 +21,23 @@ Invoke-Step 'Godot boot' {
 }
 
 Invoke-Step 'Tooltips' {
-	# Every tooltip on each screen against its placement rule (docs/design/flow.md, "Tooltips").
-	# The full kit: ten relics, the most a run may hold, two abreast.
-	$full = 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne'
-	foreach ($screen in 'fight', 'full', 'loot', 'shop', 'doors', 'pack') {
-		$where = if ($screen -in 'fight', 'full') { @() } else { @('--screen', $screen) }
-		$kit = if ($screen -eq 'full') { $full } else { 'couronne,bombe' }
-		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' --seed 7 --kit $kit @where --play 'wait:0.5;tips' 2>&1 | Out-String
+	# Every tooltip on each screen against its placement rule (docs/design/flow.md, "Tooltips"): the fight, the fight
+	# with ten relics (the most a run may hold, two abreast), the opener's loot, shop, doors and pack, and the forge.
+	$small = @('--seed', '7', '--kit', 'couronne,bombe')
+	$cases = [ordered]@{
+		fight = $small
+		full  = @('--seed', '7', '--kit', 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne')
+		loot  = $small + @('--screen', 'loot')
+		shop  = $small + @('--screen', 'shop')
+		doors = $small + @('--screen', 'doors')
+		pack  = $small + @('--screen', 'pack')
+		forge = @('--seed', '3', '--tableau', '2', '--hero', 'rodeur', '--kit', 'onde,vampire,fievre,frenesie,crescendo', '--screen', 'shop')
+	}
+	foreach ($case in $cases.GetEnumerator()) {
+		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' @($case.Value) --play 'wait:0.5;tips' 2>&1 | Out-String
 		if ($LASTEXITCODE -ne 0 -or $output -notmatch 'tips: \d+ shown, 0 problems') {
 			Write-Host $output
-			throw "Tooltips break their rule on the $screen screen."
+			throw "Tooltips break their rule on the $($case.Key) screen."
 		}
 	}
 }

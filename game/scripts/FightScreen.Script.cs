@@ -130,7 +130,7 @@ public sealed partial class FightScreen
 				GD.PrintErr($"tips: {name}: {problem}");
 			}
 		}
-		GD.Print($"tips: {shown} shown, {problems} problems");
+		GD.Print($"tips: {shown} shown, {problems} problems ({run.Status}, {run.Phase})");
 		GetTree().Quit(problems == 0 ? 0 : 1);
 	}
 
