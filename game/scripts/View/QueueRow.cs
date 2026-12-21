@@ -60,7 +60,7 @@ sealed partial class QueueRow : PanelContainer
 		badge.AddThemeColorOverride("font_color", threat ? Ui.Ink : Ui.Text);
 		row.QueueRedraw();
 		hp.Ratio = health;
-		this.damage.Text = view.Dead || view.IsHero ? "" : damage.ToString();
+		this.damage.Text = view.Dead || view.IsHero ? "" : Ui.Badge(damage);
 		this.damage.Modulate = threat ? Ui.Red : Ui.Line2;
 		Modulate = new Color(1, 1, 1, view.Dead ? 0.35f : 1);
 		SelfModulate = new Color(1, 1, 1, hovered && !view.Dead ? 1 : 0);
