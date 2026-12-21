@@ -114,7 +114,7 @@ public partial class PlatePreview : Node2D
 
 	/// <summary>
 	/// The rarity's bench: one plate of each tier, common to legendary, left to right; at rest above, under the hand
-	/// below. <c>--spells</c> a spell's sheet rather than a relic's medal; <c>--crisp</c> the light on the texel grid;
+	/// below. <c>--spells</c> a spell's sheet rather than a relic's medal, <c>--packs</c> a pack (<c>--short</c> the shop's); <c>--crisp</c> the light on the texel grid;
 	/// <c>--reveal</c> lands them all; <c>--wait S</c> shoots after S seconds.
 	/// </summary>
 	void Rarity(GameContent content, string[] args)
@@ -128,7 +128,9 @@ public partial class PlatePreview : Node2D
 			{
 				var hand = new Tactile { Position = new Vector2(46 + col * 150, 24 + row * 172), Crisp = args.Contains("--crisp") };
 				AddChild(hand);
-				Plate plate = args.Contains("--spells")
+				Plate plate = args.Contains("--packs")
+					? hand.Hold(new RelicPlate { Rules = rules, Height = args.Contains("--short") ? 100 : Plate.PlateSize.Y }).Also(p => p.SetupPack(content.Shop.Packs[0]))
+					: args.Contains("--spells")
 					? hand.Hold(new SpellPlate { Rules = rules }).Also(p => p.Setup(spell))
 					: hand.Hold(new RelicPlate { Rules = rules }).Also(p => p.Setup(relic));
 				plate.Rarity = tiers[col];

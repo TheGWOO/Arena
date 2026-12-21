@@ -77,7 +77,7 @@ public sealed partial class RelicPlate : Plate
 			case Shown.Pack when pack is { } k:
 				// a stack: two sheets behind the front one
 				var kt = TierOf(k.Rare);
-				Body(Stack, k.Zone == "" ? [] : [k.Zone], rare: kt >= Tactile.Tier.Rare, face: k.Kind switch
+				Body(Stack, k.Zone == "" ? [] : [k.Zone], rare: kt >= Tactile.Tier.Rare, fillet: kt == Tactile.Tier.Uncommon ? Steel : null, face: k.Kind switch
 				{
 					PackKind.Spell => SpellFace,
 					PackKind.Relic => RelicFace,
@@ -244,7 +244,8 @@ public sealed partial class RelicPlate : Plate
 		var mid = (n - 1) / 2f;
 		var step = n > 1 ? MathF.Min(13, 56f / (n - 1)) : 0;
 		var x0 = MathF.Round(centre - (cw + step * (n - 1)) / 2);
-		var y0 = Height - ch - 8;
+		// a legendary's crowned seal rises into the foot: the fan stands clear of it
+		var y0 = Height - ch - (TierOf(k.Rare) == Tactile.Tier.Legendary ? 15 : 8);
 		// the outer cards first, the raised middle one on top
 		foreach (var i in Enumerable.Range(0, n).OrderByDescending(i => MathF.Abs(i - mid)))
 		{
