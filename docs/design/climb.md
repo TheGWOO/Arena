@@ -36,9 +36,9 @@ on top of the tableau's notch.
 
 | | Stage 1 | Stage 2 | Stage 3 (final) | Endless, each stage after |
 |---|---|---|---|---|
-| Enemy HP | ×1 | ×2.5 | ×6 | ×4 |
-| Enemy damage | ×1 | ×1.5 | ×2.25 | ×1.5 |
-| A tableau's total HP: opener / door / hard / boss | ~70 / 110 / 150 / 180 | ~175 / 275 / 375 / 450 | ~420 / 660 / 900 / 1,080 | ×4 |
+| Enemy HP | ×1 | ×2.5 | ×6 | ×3 |
+| Enemy damage | ×1 | ×1.5 | ×2.25 | ×1.25 |
+| A tableau's total HP: opener / door / hard / boss | ~70 / 110 / 150 / 180 | ~175 / 275 / 375 / 450 | ~420 / 660 / 900 / 1,080 | ×3 |
 | Hero's max HP (start 60, +30 per heart) | 60 | 90 | 120 | +30 per boss |
 
 Foundations' ×5 per stage is cut to ×2.5: with three fights a stage, the build grows less between two notches than
@@ -68,13 +68,14 @@ in P1's seven (the draft below: ×3 then ×9 won 6 runs of 35). Damage grows slo
     { "hp_percent": 250, "damage_percent": 150, "steps": [["s2a"], ["s2b", "s2c"], ["boss2"]] },
     { "hp_percent": 600, "damage_percent": 225, "steps": [["s3a"], ["s3b", "s3c"], ["boss3"]] }
   ],
-  "endless": { "hp_percent": 400, "damage_percent": 150 },
+  "endless": { "hp_percent": 300, "damage_percent": 125 },
   "heart": 30
 }
 ```
 
 `tableaux.json` (plateau): the notch stays `hp_percent`; the hard door is the one whose `reward` is `rare`; a boss
-gets `"reward": "rare"` too.
+without a `reward` gives rare. `shop.json`: `gold_boss`. Until the board's tableaux come, the shipped run is one
+stage of P1's seven steps.
 
 ## Interactions
 
@@ -123,10 +124,15 @@ no heart, no rare reward yet.
 | ×1 ×2 ×4 | 250 | 25 / 35 | 38 | 8 / 6 |
 | ×1 ×2 ×4 | 180 | 32 / 35 | | 6 / 2 |
 | **×1 ×2.5 ×6** | **180** | **24 / 35** | **41** | **9 / 9** |
+| the same, with damage ×1 ×1.5 ×2.25 and the hearts | 180 | 31 / 35 | 34 | 6 / 4 |
 
 - The bosses make the run long: P1's Colosse, guarded, takes 9 turns at ×6. The new bosses must end in 5–6
   (a key-and-window boss, foundations §5.6), and the doors in 3–4: then a run is ~36 bot turns.
-- Sang and geomancien lag (1 and 3 wins of 5).
+- Sang and geomancien lag (1 and 3 wins of 5) before the hearts; all reach 4 of 5 with them.
+- **The endless climb** (`ARENA_SIM_ENDLESS=5`): at ×4 HP and ×1.5 damage a stage, 29 of 31 won runs die in its first
+  stage; at ×3 and ×1.25, 23 die there and 8 in the second. The cliff is the bots' build, which stops growing once
+  the slots are full: the endless climb needs sources of growth (rare relics, figure levels), not only gentler
+  numbers.
 
 ## Verification
 

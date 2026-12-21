@@ -13,6 +13,6 @@
       ]
     }
   ],
-  "endless": { "hp_percent": 400, "damage_percent": 150 },
+  "endless": { "hp_percent": 300, "damage_percent": 125 },
   "heart": 30
 }
