@@ -11,7 +11,7 @@ namespace Arena.Game;
 /// <summary>
 /// Entry point and the application's flow (docs/design/flow.md): the splash opening into the menu, a run, the pause,
 /// the settings, back to the menu. How the canvas fills the screen: <see cref="Display"/>; the settings:
-/// <see cref="Settings"/>. F11 toggles full screen.
+/// <see cref="Settings"/>. F11 toggles full screen, M the music.
 /// <para>
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and quits (non-zero on any problem; used by <c>tools/check.ps1</c>); <c>--tableau N</c>
@@ -38,7 +38,7 @@ public partial class Main : Node
 
 	GameContent content = null!;
 	Audio audio = null!;
-	ColorRect smoke = null!;
+	Smoke smoke = null!;
 	Backdrop backdrop = null!;
 	CanvasLayer layer = null!;
 	Menu? menu;
@@ -49,6 +49,7 @@ public partial class Main : Node
 	ColorRect veil = null!;
 	bool cutting;
 	float smokeTime;
+	float musicLevel = 0.8f;
 
 	public override void _Ready()
 	{
@@ -77,12 +78,11 @@ public partial class Main : Node
 		audio = new Audio();
 		AddChild(audio);
 		Look.Audio = audio;
-		smoke = new ColorRect { MouseFilter = Control.MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/swirl.gdshader") } };
 		var back = new CanvasLayer { Layer = -10 };
 		AddChild(back);
+		smoke = new Smoke();
 		back.AddChild(smoke);
-		smoke.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-		backdrop = new Backdrop { Smoke = (ShaderMaterial)smoke.Material };
+		backdrop = new Backdrop { Smoke = smoke.Material };
 		AddChild(backdrop);
 		layer = new CanvasLayer { Layer = 50 };
 		AddChild(layer);
@@ -125,7 +125,7 @@ public partial class Main : Node
 	{
 		// The shell's smoke turns slowly; a run drives its own over the safe area.
 		smokeTime += (float)delta * 0.25f;
-		((ShaderMaterial)smoke.Material).SetShaderParameter("t", smokeTime);
+		smoke.Material.SetShaderParameter("t", smokeTime);
 	}
 
 	// ---- The screens ----
@@ -149,6 +149,7 @@ public partial class Main : Node
 		screen.Setup(content, tableau, seed, kit, audio);
 		screen.Ended += Ended;
 		screen.PauseAsked += Pause;
+		screen.ShakeScale = Settings.Shake;
 		AddChild(screen);
 		Place(screen);
 		run = screen;
@@ -301,6 +302,20 @@ public partial class Main : Node
 		audio.MasterVolume = Settings.Master;
 		audio.MusicVolume = Settings.Music;
 		audio.EffectsVolume = Settings.Effects;
+		if (run is not null)
+			run.ShakeScale = Settings.Shake;
+	}
+
+	/// <summary>M: the music off, or back to its last level.</summary>
+	void ToggleMusic()
+	{
+		if (Settings.Music > 0)
+		{
+			musicLevel = Settings.Music;
+			Settings.Set("music", 0f);
+		}
+		else
+			Settings.Set("music", musicLevel);
 	}
 
 	public override void _UnhandledInput(InputEvent e)
@@ -309,6 +324,12 @@ public partial class Main : Node
 		{
 			Display.FullScreen = !Display.FullScreen;
 			Settings.Set("full_screen", Display.FullScreen);
+			GetViewport().SetInputAsHandled();
+			return;
+		}
+		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.M })
+		{
+			ToggleMusic();
 			GetViewport().SetInputAsHandled();
 			return;
 		}
