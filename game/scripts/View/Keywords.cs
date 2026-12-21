@@ -213,7 +213,7 @@ static partial class Keywords
 				return m.Value;
 			var words = m.Groups[2].Success ? m.Groups[2].Value : info.Word.ToLowerInvariant();
 			var c = Colour(info.Family);
-			return $"[color=#{c.ToHtml(false)}][img]{Glyph(id, c).ResourcePath}[/img]\u2009{words}[/color]";
+			return $"[color=#{c.ToHtml(false)}][img]{Glyph(id, c).ResourcePath}[/img]\u00a0{words}[/color]";
 		});
 	}
 
