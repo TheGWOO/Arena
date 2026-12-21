@@ -22,12 +22,6 @@ MATERIALS = {
     "v": ("e2779a", "a3365a", "5e1d36"),  # wine, blood (the Sang archetype)
     "u": ("a59cf0", "6a5fd0", "362f80"),  # umbra (the Ombre archetype)
     "g": ("b5d77e", "79a24a", "44622a"),  # moss (the Géomancien archetype)
-    # figurines only: the hero is the one in blue, the enemies wear red (their side)
-    "p": ("f6d2aa", "d9a477", "9a6a48"),  # skin
-    "a": ("8cbcf0", "4f86c6", "2c5590"),  # the hero's blue
-    "c": ("4f86c6", "2c5590", "1c3666"),  # the hero's cape, a darker blue
-    "r": ("e8676a", "b03a44", "6e1f2c"),  # the enemies' red
-    "f": ("d6a066", "a8723e", "6a4424"),  # fur
 }
 
 
