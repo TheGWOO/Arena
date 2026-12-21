@@ -8,8 +8,7 @@ instance uniform vec4 shape;  // top width, bottom width, shear, height
 instance uniform vec4 stone;  // grain origin, wall depth, seed
 instance uniform vec3 motion; // lift, prism enabled, void
 instance uniform vec4 rim;
-instance uniform vec4 bounds; // sides touching a different set of attackers, clockwise from left
-instance uniform vec4 zone;
+instance uniform float hatch;
 
 varying vec2 point;
 
@@ -74,13 +73,11 @@ vec4 tile(vec2 p, vec4 color) {
 	top = mix(bevel, top, coverage(face + 1.46, aa));
 	float bright = coverage(abs(face + 0.48) - 0.25, aa);
 	top += vec3(0.155, 0.168, 0.146) * (light + 0.22 * flash) * bright;
-	// Only the edge of a continuous danger field is lit; the joints inside remain quiet.
-	vec2 local = vec2(p.x - shape.z * clamp(v, 0.0, 1.0), p.y);
-	vec2 extent = vec2(mix(shape.x, shape.y, clamp(v, 0.0, 1.0)), shape.w);
-	vec4 adj = vec4(local, extent - local) + (1.0 - bounds) * 32.0;
-	float border = max(0.0, min(min(adj.x, adj.y), min(adj.z, adj.w)));
-	float line = 0.45 * coverage(border - 0.98, aa) + 0.15 * exp(-border * 0.32);
-	top = mix(top, zone.rgb, zone.a * line);
+	// Continuous diagonals make a danger zone a single shape, even across seams.
+	float slash = abs(fract(dot(stone.xy + p, vec2(1.0 / 12.0))) - 0.5) * 12.0;
+	float stripe = coverage(slash - 1.19, 0.8 * pixel);
+	float fade = smoothstep(0.0, 3.0, -face);
+	top = mix(top, vec3(1.0, 0.34, 0.29), hatch * fade * 0.25 * stripe);
 	top = mix(top, rim.rgb, rim.a * (1.0 - coverage(face + 1.54, aa)));
 
 	// Cut side facets meet a darker strip of translucent jade above the contact shadow.

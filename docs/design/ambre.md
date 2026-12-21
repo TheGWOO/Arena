@@ -9,9 +9,9 @@ Keep the rules, short turns, immediate input, escalating chain, rarity and shop 
 - The board is a cooler, quieter part of this material. Draw a shallow frontal perspective in the 640×360
   stage. Project grid corners, feet, status marks, aim, trajectories and impact particles together. Invert
   the resting projection for picking so a press or a wave cannot move an input boundary.
-- Mint dots mean safe walks, rings mean risky walks, gold corners mean a legal cast. Keep distant threats
-  even on a full floor. Raise contrast on the walkable ones. Separate facing, rear, guard, marks, delayed
-  strikes, cracks, voids and blast previews. Preserve the visibility of the next action during playback.
+- Dots mark walks, coral hatching signals a risky walk and gold corners mean a legal cast. Inspect an
+  enemy to see its threat on the full floor. Separate facing, rear, guard, marks, delayed strikes, cracks,
+  voids and blast previews. Preserve the visibility of the next action during playback.
 - Compress at the caster, rebound along the path and carry bodies with their tiles. A brief spectral edge
   lives under a rising tile during a strong hit. Reuse playback clocks and victory breath. Add no input delay.
 - Faces, hands and silhouettes carry class identity. Use the same portraits from selection to combat.
@@ -59,6 +59,8 @@ wall, edge and prism belong to the floor. Keep all 49 areas transparent to point
 
 ## Clarté
 
+The at-rest threat display in this pass is superseded by [A quieter board](#a-quieter-board).
+
 **Team decision (2026-12-21), after the owner's second review.** Make threats attributable without
 hover. A single simulation per legal cell supplies both the existing net HP loss and the actual
 attacker IDs from EndTurn. Record a separate environmental source for non-strike damage. Map IDs
@@ -96,3 +98,26 @@ derivative-based edge coverage. Confirm the opener and crossing lines in a crowd
 
 During playback leave a dash in place of the unavailable end-turn forecast. A green zero
 means a verified safe position.
+
+## A quieter board
+
+**Team decision (2026-12-21), following the owner's review of Clarté.** Restore the reading
+order of the first prototype. At rest mark just the destination cells of this walk. All steps
+share a dot. Dangerous steps carry one coral field with a restrained diagonal hatch. Leave
+unreachable stones alone. The total on the hero and the loss on the inspected destination
+are the only numeric forecasts. No per-cell initiative cuts, stacking bars or losses. The
+full simulation remains available. Inspecting a unit shows its threat over the whole floor.
+During targeting the spell has priority, including the actual post-cast landing forecast.
+Compare the same start, a crowded position, an inspection and a cast before settling the
+balance. Keep the relief, the character kit and the combat rules unchanged.
+
+Inspecting an enemy isolates that unit's actual strikes from the cached initiative orders.
+Retire the separate reach calculation in the view. A light wash shows spell range. Reserve
+corner brackets for occupied targets and the aimed tile. Aiming clears the hatching, so the
+spell label can also use an empty threatened cell while still avoiding units, rocks and the
+hero's landing.
+
+**Team decision (2026-12-21), after comparing explosion previews.** Trace the exposed edges
+of the simulated blast area as one outline. Leave tile centres clear and preserve excluded
+cells, including all three centres in the Bourrade chain. Check a hovered bomb, an exploding
+enemy and the transition from a chain preview to a swap.

@@ -26,8 +26,6 @@ public sealed partial class FightScreen
 		// In a swap the destination is still occupied on the live board. Forecast the phase after the cast.
 		LandingDanger = Preview?.HeroTo is { } to && to != Fight.Hero
 			? Fight.DangerAfterCast(Selected!.Value, Hovered!.Value) : 0;
-		HoverReach = playing && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { IsObject: false } foe
-			? Fight.Reach(foe) : new HashSet<Cell>();
 		if (!playing)
 		{
 			(DangerMap, Strikers, IncomingDamage) = (new Dictionary<Cell, int>(), new HashSet<int>(), 0);

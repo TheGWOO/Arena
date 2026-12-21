@@ -16,7 +16,7 @@ sealed partial class Stage : Node2D
 	// Include the largest lateral shear plus a pixel of coverage at the smallest scale.
 	const float Pad = 5;
 	const float WallRoom = 16; // even the front wall plus the peak of a ripple
-	static readonly StringName Bounds = "bounds", Zone = "zone", Motion = "motion", Rim = "rim", Flow = "flow";
+	static readonly StringName Hatch = "hatch", Motion = "motion", Rim = "rim", Flow = "flow";
 
 	public override void _Ready()
 	{
@@ -84,10 +84,12 @@ sealed partial class Stage : Node2D
 	{
 		var aiming = S.Selected != null || S.HoverSlot is not null && S.HoverTargets.Count > 0;
 		var targets = S.Selected == null ? S.HoverTargets : S.Targets;
+		int? inspected = !aiming && S.ShowDanger && S.HoveredUnit is { } id && S.Fight.UnitById(id) is { IsObject: false } foe
+			? foe.Order : null;
 		for (int y = 0; y < Ui.N; y++) for (int x = 0; x < Ui.N; x++)
 		{
 			var c = new Cell(x, y);
-			DrawTile(c, aiming, targets.Contains(c));
+			DrawTile(c, aiming, targets.Contains(c), inspected);
 		}
 		if (S.Planning)
 		{
@@ -96,10 +98,7 @@ sealed partial class Stage : Node2D
 			{
 				Vector2 a = Centre(from), b = Centre(step);
 				var dir = (b - a).Normalized();
-				// Leave room for the cost below the movement pip on both sides of the step.
-				float start = dir.Y > .5f && S.DangerMap.ContainsKey(from) ? 16 : 9;
-				float end = dir.Y < -.5f && S.DangerMap.ContainsKey(step) ? 16 : 9;
-				DrawDashedLine(a + dir * start, b - dir * end, Mint, 1.25f, 3.6f);
+				DrawDashedLine(a + dir * 8, b - dir * 8, Mint, 1.25f, 3.6f);
 				from = step;
 			}
 			if (S.Aimed is { } hit && hit != S.Fight.Hero)
@@ -107,14 +106,7 @@ sealed partial class Stage : Node2D
 				var a = Centre(S.Fight.Hero);
 				var b = Centre(hit);
 				var dir = (b - a).Normalized();
-				for (float offset = 16; offset < a.DistanceTo(b) - 13; offset += 7)
-				{
-					var dot = a + dir * offset;
-					var cell = AmberGrid.Hit(dot);
-					if (S.DangerMap.ContainsKey(cell) && Math.Abs(dot.Y + dir.Y * 1.5f - Centre(cell).Y - 11) < 5)
-						continue;
-					DrawLine(dot, dot + dir * 3, Gold, 1.5f, true);
-				}
+				DrawDashedLine(a + dir * 16, b - dir * 13, Gold, 1.5f, 3.5f);
 			}
 		}
 
@@ -123,6 +115,7 @@ sealed partial class Stage : Node2D
 			var sprite = Art.Sprite(S.ShownCrates.Contains(cell) ? "crate" : "rock");
 			DrawTexture(sprite, (Centre(cell) - sprite.GetSize() / 2).Round());
 		}
+		DrawBlast();
 		DrawForecast();
 		foreach (var u in S.AllViews())
 		{
@@ -158,7 +151,7 @@ sealed partial class Stage : Node2D
 	}
 
 	void Rect(Vector2 c, float w, float h, Color col) => DrawRect(new Rect2(c - new Vector2(w, h) * .5f, new Vector2(w, h)), col);
-	void DrawTile(Cell c, bool aiming, bool target)
+	void DrawTile(Cell c, bool aiming, bool target, int? inspected)
 	{
 		int x = c.X, y = c.Y;
 		float h = S.FloorHeight(x, y);
@@ -178,40 +171,24 @@ sealed partial class Stage : Node2D
 		bool focus = S.Hovered == c && S.Planning;
 		bool hero = c == S.Fight.Hero;
 		bool preview = S.PreviewArea.Contains(c);
-		int[] orders = danger && S.DangerOrders.TryGetValue(c, out var group) && group.Length > 0 ? group : Terrain;
-		var zone = Colors.Transparent;
-		var bounds = Vector4.Zero;
-		var col = walk && !aiming ? OpenStone : Jade;
-		var enemy = S.Planning && S.Selected is null && S.HoveredUnit is { } uid ? S.Fight.UnitById(uid) : null;
-		if (danger)
-		{
-			var tone = orders.Length > 1 ? Overlap(orders) : Field(orders[0]);
-			col = col.Lerp(tone, aiming ? .49f : .88f);
-			if (walk && !aiming) col = col.Lerp(ThreatInk.For(orders[0]), .05f);
-			zone = Ui.A(orders.Length > 1 ? new Color("ff9179") : ThreatInk.For(orders[0]), aiming ? .49f : .96f);
-			float Edge(int dx, int dy) => S.DangerOrders.TryGetValue(new Cell(x + dx, y + dy), out var next)
-				&& next.AsSpan().SequenceEqual(orders) ? 0 : 1;
-			bounds = new Vector4(Edge(-1, 0), Edge(0, -1), Edge(1, 0), Edge(0, 1));
-			if (enemy is { IsObject: false } foe)
-				col = orders.Contains(foe.Order) ? col.Lerp(ThreatInk.For(foe.Order), walk ? .09f : .22f) : col.Darkened(.22f);
-		}
-		else if (!aiming && S.HoverReach.Contains(c)) col = col.Lerp(new Color("875964"), .26f);
-		if (enemy is { IsObject: false })
-		{
-			var facing = enemy.Facing.Offset();
-			var dot = (x - enemy.Cell.X) * facing.X + (y - enemy.Cell.Y) * facing.Y;
-			if (dot < 0) col = col.Lerp(Gold, .12f);
-			if (dot > 0 && enemy.Def.Has(Arena.Core.Content.Quirk.FrontGuard)) col = col.Lerp(Ui.Blue, danger ? .055f : .18f);
-		}
+		// At rest the only question on the floor is whether a step is safe.
+		// Inspecting one foe reveals its reach without the other attackers' fields.
+		bool shade = inspected is { } order
+			? S.DangerOrders.TryGetValue(c, out var sources) && sources.Contains(order)
+			: danger && walk && !aiming;
+		var col = shade ? Risk : Jade;
+		bool bracket = target && (focus || S.Fight.UnitAt(c) is not null || hero);
+		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
+			col = col.Lerp(Gold, .086f);
 		col = col.Darkened(.14f * MathF.Abs(x - 3) / 3f);
-		if (target) col = col.Lerp(new Color("947033"), .48f);
+		if (target) col = col.Lerp(new Color("b58933"), bracket ? .51f : .32f);
+		if (S.Blast.Contains(c)) col = col.Lerp(new Color("db5c25"), .46f);
 		if (preview || S.StrikeFlashes.Any(p => p.Cell == c && S.Clock.Now - p.Start < 160)) col = col.Lerp(new Color("e77735"), .5f);
 		if (focus) col = col.Lerp(target ? Gold : walk && !danger ? Mint : Ice, .2f);
 		col = col.Lerp(new Color("f58235"), hot * .32f);
-		var rim = focus ? (target ? Gold : walk && !danger ? Mint : Ice) : hero ? (danger ? Coral : Mint) : target ? Gold : Colors.Transparent;
+		var rim = focus ? (target ? Gold : walk && !danger ? Mint : Ice) : hero ? (danger ? Coral : Mint) : bracket ? Gold : Colors.Transparent;
 		block.SelfModulate = col;
-		block.SetInstanceShaderParameter(Bounds, bounds);
-		block.SetInstanceShaderParameter(Zone, new Vector4(zone.R, zone.G, zone.B, zone.A));
+		block.SetInstanceShaderParameter(Hatch, shade ? 1f : 0f);
 		block.SetInstanceShaderParameter(Rim, new Vector4(rim.R, rim.G, rim.B, rim.A));
 		if (S.ShownCracks.Contains(c))
 		{
@@ -226,28 +203,12 @@ sealed partial class Stage : Node2D
 		{
 			var r = new Vector2(10, 0);
 			var u = new Vector2(0, 8);
-			var center = danger && walk && !aiming ? m + Vector2.Up * 4 : m;
-			DrawPolyline([center - r, center - u, center + r, center + u, center - r], new Color("bf9aff"), 1.6f, true);
+			DrawPolyline([m - r, m - u, m + r, m + u, m - r], new Color("bf9aff"), 1.6f, true);
 		}
-		if (S.Blast.Contains(c))
-		{
-			// A threatened cell needs its lower strip even when a blast covers the whole row.
-			bool share = danger && !hero;
-			DrawArc(share ? m + Vector2.Up * 5 : m, share ? 8 : 12, 0, Mathf.Tau, 32, Ui.Ember, 1.5f, true);
-		}
-		if (danger && !hero)
-			Inlay(c, m, aiming, walk, orders, focus);
 		if (!S.Planning) return;
-		if (walk && !aiming)
-		{
-			var pip = danger ? m + Vector2.Up * 3.65f : m;
-			if (danger) DrawArc(pip, 2.45f, 0, Mathf.Tau, 22, Ice, 1.15f, true);
-			else DrawCircle(m, focus ? 4 : 3.2f, Mint, true, -1, true);
-			if (focus) DrawArc(pip, 6, 0, Mathf.Tau, 24, Mint, 1, true);
-		}
-		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
-			DrawCircle(m, 1.55f, new Color("dda15a95"), true, -1, true);
-		if (target)
+		if (walk && !aiming && inspected is null)
+			DrawCircle(m, focus ? 3.3f : 2.55f, danger ? Ice : Mint, true, -1, true);
+		if (bracket)
 		{
 			float snap = S.Aimed == c ? 3f * (1 - Clock.Out((float)Math.Clamp((S.Clock.Real - S.AimAt) / FightScreen.AimMs, 0, 1))) : 0;
 			var inset = 4 - snap;
@@ -260,69 +221,23 @@ sealed partial class Stage : Node2D
 		}
 	}
 
-	// Use a single shared strip per cell. A step always leaves the cost visible, except
-	// underneath the pointer where HudFx already prints it in full.
-	void Inlay(Cell c, Vector2 m, bool aiming, bool walk, int[] orders, bool focus)
+	static readonly Color Jade = new("103d42"), Risk = new("522739");
+
+	// The perimeter follows the projected cells, so adjacent blasts share one footprint.
+	void DrawBlast()
 	{
-		bool split = S.ShownCracks.Contains(c);
-		bool covered = S.Preview != null && S.Aimed == new Cell(c.X, c.Y + 1);
-		bool arrow = S.Preview is { } preview && (preview.Pushes.Any(p => Crosses(p.From, p.To, c))
-			|| preview.HeroTo is { } landing && Crosses(S.Fight.Hero, landing, c));
-		bool rune = S.ShownRunes.Contains(c);
-		bool splash = S.Blast.Contains(c);
-		bool cost = walk && !aiming && !focus;
-		float y = covered ? -11 : cost || rune || splash ? 13 : 10;
-		float x = split || arrow ? -11 : covered ? 12 : 0;
-		var at = m + new Vector2(x, y);
-		float strength = aiming ? .80f : walk || focus ? 1f : .91f;
-		float room = split || arrow || covered ? 17 : 33;
-		if (cost)
+		foreach (var cell in S.Blast)
 		{
-			var value = "-" + Ui.Badge(S.DangerMap[c]);
-			var text = orders.Length == 1 ? ThreatInk.For(orders[0]).Lerp(Ice, .16f) : new Color("ffeaca");
-			Ui.Write(this, value, at.X, at.Y - 5.65f, split && value.Length > 3 ? 7 : 9, text);
-			if (orders.Length == 1) return;
+			int x = cell.X, y = cell.Y;
+			var a = AmberGrid.At(x, y);
+			var b = AmberGrid.At(x + 1, y);
+			var d = AmberGrid.At(x, y + 1);
+			var e = AmberGrid.At(x + 1, y + 1);
+			if (!S.Blast.Contains(new Cell(x, y - 1))) DrawLine(a, b, Ui.Ember, 1.35f, true);
+			if (!S.Blast.Contains(new Cell(x, y + 1))) DrawLine(d, e, Ui.Ember, 1.35f, true);
+			if (!S.Blast.Contains(new Cell(x - 1, y))) DrawLine(a, d, Ui.Ember, 1.35f, true);
+			if (!S.Blast.Contains(new Cell(x + 1, y))) DrawLine(b, e, Ui.Ember, 1.35f, true);
 		}
-		float step = Math.Min(orders.Length > 2 || cost ? 8 : 10, room / orders.Length);
-		for (int i = 0; i < orders.Length; i++)
-		{
-			var p = at + new Vector2((i - (orders.Length - 1) * .5f) * step, 0);
-			var color = Ui.A(ThreatInk.For(orders[i]), strength);
-			if (cost)
-			{
-				DrawLine(p + Vector2.Left * step * .39f, p + Vector2.Right * step * .39f, color, 1.25f, true);
-				continue;
-			}
-			if (orders[i] == 0)
-			{
-				DrawArc(p, 1.95f, 0, Mathf.Tau, 6, color, 1, true);
-				continue;
-			}
-			int cuts = Math.Clamp(orders[i], 1, 4);
-			var pitch = Math.Min(2.96f, (step - 1) / cuts);
-			for (int j = 0; j < cuts; j++)
-			{
-				var a = p + new Vector2((j - .5f * (cuts - 1)) * pitch, 0);
-				DrawLine(a + new Vector2(-1.3f, 1.6f), a + new Vector2(1.3f, -1.6f), color, cuts == 1 ? 1.75f : 1.32f, true);
-			}
-		}
-	}
-
-	// Keep the foot of a vertical push or dash free for the arrow.
-	static bool Crosses(Cell from, Cell to, Cell c) => from.X == c.X && to.X == c.X
-		&& c.Y >= Math.Min(from.Y, to.Y) && c.Y <= Math.Max(from.Y, to.Y);
-
-	static readonly int[] Terrain = [0];
-	static readonly Color Jade = new("0d3d47"), OpenStone = new("0c6756");
-	static readonly Color[] DangerStone = [new("513036"), new("533439"), new("501f40"), new("3b2959"), new("253e64")];
-	static Color Field(int order) => DangerStone[order >= 0 && order < DangerStone.Length ? order : 0];
-
-	static Color Overlap(int[] orders)
-	{
-		var color = Field(orders[0]);
-		for (int i = 1; i < orders.Length; i++)
-			color = color.Lerp(Field(orders[i]), 1f / (i + 1));
-		return color.Lerp(new Color("b82834"), orders.Length > 2 ? .4f : .2f);
 	}
 
 	void DrawForecast()
