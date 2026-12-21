@@ -324,3 +324,49 @@ the fight's timeline at 0.4 for 300 ms of real time after its hit-stop (`Clock.S
 | Low | 20 + the figure's stamp | 70 ms | 0.1 | a brief gold glint |
 | High | 30, flames | 120 ms | 0.3 | braziers up, embers, bloom |
 | Peak | 30 × 1.5, foil | 180 ms | 0.6 | white edges, shockwave, 0.3 s slow-down |
+
+## Phase 4: the new things (vitrine, 2026-12-21)
+
+*Team decision (2026-12-21)*, from a pixel mock-up on a real capture, read in colour and in grey. The rules are the
+board's ([board.md](board.md)) and the climb's ([climb.md](climb.md)); this is how they show.
+
+**Cells: height says what blocks.** Below the floor lets the eyes through, a tall block stops them.
+
+| Cell | Shows |
+|------|-------|
+| Hole | No tile: the pit's far wall in courses of stone, lit from above, then the smoke the arena floats on, a slow violet wisp in the deep. Holes side by side make one pit, without joints. |
+| Crate | A wooden crate with iron corners on the rock's footprint; it bursts into planks when it breaks. |
+| Cracked | The floor split by a zigzag whose lip catches a pulsing light: it goes next. |
+
+Material says what a cell is; red hatching still says what hurts now. No cell borrows a meaning colour.
+
+**A titan** (an enemy of a later stage, `Fight.Scale.Stage`): an iron drum under its red disc, its HP slab wider and
+dark red, and one red chevron per stage above its order tag (past three, one chevron and the number). The figurines
+stay the same: a size between two whole scales breaks the pixel rule, and gold is the player's colour. Compared and
+dropped: the sprite at ×2 (double pixels, a thick outline, it dwarfs the boss), a red aura and a crown of horns (noise
+that reads as threat). A titan figurine drawn a size up is left as a track.
+
+**The climb, top left** (`View/Climb`): a group of slabs per stage, the boss's skull last; behind you pale gold, the
+current fight gold and raised, the fights ahead sockets, the final boss's skull always lit (the promise). In the
+endless climb, the stage's number in gold, then its fights.
+
+**Big numbers.** A badge (an HP plate, the queue, an aimed cell's tags) shows four glyphs at most: `54`, `1.2K`,
+`312K`, `3.1M` (`Ui.Badge`, rounded down). Where there is room (the goal bar, a hit, the total, a hover), exact and
+grouped below 100 000, then three figures: `25 240`, `312K`, `47.8M` (`Ui.Number`).
+
+**A fall** sinks the figurine into the hole and fades it, a puff at the rim; its hit pops « Chute ». A crate bursts
+into planks and iron; a collapse leaves dust and one rumble per side.
+A charger runs in low, quick strides, its hooves heard at once for the whole run; a
+burst rock flies apart before its explosion.
+
+**The build's marks.** The prey wears a hunter's sight: gold corner brackets round its base, breathing (gold: it is
+your mark). A slowed unit has an iron chain on the left of its base, clear of its HP plate. A delayed strike's cells
+wait in a still gold speckle with an hourglass on its target, under the danger's hatching; the bell rings and the
+cells ring out when it lands. The Mult and AP carried into a turn pop over the hero. On the plates: the prey, the
+shackle and the hourglass are keyword chips after the effect; « only the prey » sits by the range; Retour is the back
+arrow; on the relics, the hourglass reads « next turn » (the Mult kept in %, the AP carried).
+
+**Bosses** are drawn a size up: the colosse and the scarabée 16×22, the béhémoth, the final boss, 22×28.
+
+**Nothing undrawn passes.** A plate's stand-in for a word it cannot draw is recorded (`Plate.Unknown`), and the smoke
+check fails on it, as on a missing emblem, figurine or keyword.

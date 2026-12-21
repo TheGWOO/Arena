@@ -68,6 +68,8 @@ public sealed partial class FightScreen
 			return "Bloqué de face";
 		if (first is not null && first.Figures.Contains(Arena.Core.Fights.Figure.Dos))
 			return $"De dos +{plus}";
+		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Fall)))
+			return $"Chute +{plus}";
 		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Collision)))
 			return $"Collision +{plus}";
 		return preview.Hits.Any(h => h.Kind == HitKind.Explosion) ? $"Explosion +{plus}" : null;

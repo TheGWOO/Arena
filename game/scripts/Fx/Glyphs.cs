@@ -116,22 +116,21 @@ public static class Glyphs
 }
 
 /// <summary>
-/// The seven archetypes' identity: an enamel colour, shown only on what makes the build (cards, slots, relics), never
-/// on the board. Away from the six meaning colours (gold, red, blue, teal, violet, heal green).
+/// The archetypes' identity (game/content/archetypes.json): an enamel colour, shown only on what makes the build (cards,
+/// slots, relics), never on the board. Away from the six meaning colours (gold, red, blue, teal, violet, heal green).
 /// </summary>
 public static class Archetypes
 {
-	public static Color Colour(string id) => id switch
-	{
-		"choc" => new Color("9c8466"),
-		"ombre" => new Color("5d54c4"),
-		"rafale" => new Color("b7c1cc"),
-		"artificier" => new Color("ec6b2d"),
-		"geomancien" => new Color("79a24a"),
-		"tireur" => new Color("cfe8c0"),
-		"sang" => new Color("a3365a"),
-		_ => new Color("a197a8"),
-	};
+	static IReadOnlyDictionary<string, Arena.Core.Content.ArchetypeDef> known =
+		new Dictionary<string, Arena.Core.Content.ArchetypeDef>();
+
+	/// <summary>Takes the content's archetypes, once it is loaded.</summary>
+	public static void Use(IReadOnlyDictionary<string, Arena.Core.Content.ArchetypeDef> archetypes) => known = archetypes;
+
+	public static Color Colour(string id) =>
+		known.TryGetValue(id, out var a) ? new Color(a.Colour) : new Color("a197a8");
+
+	public static string Name(string id) => known.TryGetValue(id, out var a) ? a.Name : id;
 
 	/// <summary>
 	/// An object's frame in enamel, <paramref name="width"/> pixels inside <paramref name="frame"/>: one archetype all
