@@ -1,38 +1,38 @@
 {
   "relics": [
     {
-      "id": "elan", "name": "Élan", "text": "Poussées et attractions : +1 case.", "zones": ["choc"],
+      "id": "elan", "name": "Élan", "text": "{poussee|Poussées} et {attraction|attractions} : +1 case.", "zones": ["choc"],
       "effects": [ { "kind": "stat", "stat": "push", "amount": 1 } ]
     },
     {
-      "id": "mur_porteur", "name": "Mur porteur", "text": "Collision : 15 Base par case perdue, et +2 Mult au lieu de +1.",
+      "id": "mur_porteur", "name": "Mur porteur", "text": "{collision} : 15 Base par case perdue, et +2 Mult au lieu de +1.",
       "zones": ["choc"], "effects": [ { "kind": "collision_figure", "amount": 15 } ]
     },
     {
-      "id": "quilles", "name": "Quilles", "text": "Ce qu'une collision heurte part 1 case plus loin.", "zones": ["choc"],
+      "id": "quilles", "name": "Quilles", "text": "Ce qu'une {collision} heurte part 1 case plus loin.", "zones": ["choc"],
       "effects": [ { "kind": "on", "event": "collided", "do": "push_on", "amount": 1 } ]
     },
     {
-      "id": "bousculade", "name": "Bousculade", "text": "Une cible poussée se tourne dans le sens du choc : son dos te fait face.",
+      "id": "bousculade", "name": "Bousculade", "text": "Une cible {poussee|poussée} se {tourner|tourne} : son {dos} te fait face.",
       "zones": ["choc", "ombre"], "effects": [ { "kind": "push_turns" } ]
     },
     {
-      "id": "dague", "name": "Dague", "text": "+2 Mult aux coups de dos.", "zones": ["ombre"],
+      "id": "dague", "name": "Dague", "text": "+2 Mult aux coups de {dos}.", "zones": ["ombre"],
       "effects": [ { "kind": "mult", "amount": 2, "tags": ["dos"] } ]
     },
     {
-      "id": "voile", "name": "Voile", "text": "+1 PM après chaque téléportation.", "zones": ["ombre"],
+      "id": "voile", "name": "Voile", "text": "+1 PM après chaque {teleport|téléport}.", "zones": ["ombre"],
       "effects": [ { "kind": "on", "event": "teleported", "do": "gain_mp", "amount": 1 } ]
     },
     {
-      "id": "execution", "name": "Exécution", "text": "Un ennemi tué de dos rend 2 PA et 1 PM.", "zones": ["ombre", "rafale"],
+      "id": "execution", "name": "Exécution", "text": "Un ennemi tué de {dos} rend 2 PA et 1 PM.", "zones": ["ombre", "rafale"],
       "effects": [
         { "kind": "on", "event": "killed_dos", "do": "gain_ap", "amount": 2 },
         { "kind": "on", "event": "killed_dos", "do": "gain_mp", "amount": 1 }
       ]
     },
     {
-      "id": "assassin", "name": "Assassin", "rare": true, "text": "×2 Mult aux coups de dos.", "zones": ["ombre"],
+      "id": "assassin", "name": "Assassin", "rare": true, "text": "×2 Mult aux coups de {dos}.", "zones": ["ombre"],
       "effects": [ { "kind": "times", "amount": 2, "tags": ["dos"] } ]
     },
     {
@@ -40,11 +40,11 @@
       "effects": [ { "kind": "on", "event": "killed", "do": "gain_ap", "amount": 1 } ]
     },
     {
-      "id": "frenesie", "name": "Frénésie", "text": "Chaque ennemi tué : +1 Mult pour la suite du tour.", "zones": ["rafale", "sang"],
+      "id": "frenesie", "name": "Frénésie", "text": "Chaque ennemi tué : +1 {mult|Mult du tour}.", "zones": ["rafale", "sang"],
       "effects": [ { "kind": "on", "event": "killed", "do": "add_mult", "amount": 1 } ]
     },
     {
-      "id": "crescendo", "name": "Crescendo", "rare": true, "text": "Chaque sort lancé : +1 Mult pour la suite du tour.",
+      "id": "crescendo", "name": "Crescendo", "rare": true, "text": "Chaque sort lancé : +1 {mult|Mult du tour}.",
       "zones": ["rafale"], "effects": [ { "kind": "on", "event": "cast", "do": "add_mult", "amount": 1 } ]
     },
     {
@@ -52,27 +52,27 @@
       "effects": [ { "kind": "base", "amount": 5, "tags": ["melee"] } ]
     },
     {
-      "id": "meche_courte", "name": "Mèche courte", "text": "+20 Base aux explosions.", "zones": ["artificier"],
+      "id": "meche_courte", "name": "Mèche courte", "text": "+20 Base aux {explosion|explosions}.", "zones": ["artificier"],
       "effects": [ { "kind": "base", "amount": 20, "tags": ["explosion"] } ]
     },
     {
-      "id": "poudre_noire", "name": "Poudre noire", "text": "Chaque explosion : +1 Mult de plus pour la suite du tour.",
+      "id": "poudre_noire", "name": "Poudre noire", "text": "Chaque {explosion} : +1 {mult|Mult du tour} de plus.",
       "zones": ["artificier"], "effects": [ { "kind": "on", "event": "exploded", "do": "add_mult", "amount": 1 } ]
     },
     {
-      "id": "detonateur", "name": "Détonateur", "text": "+1 PA par explosion.", "zones": ["artificier"],
+      "id": "detonateur", "name": "Détonateur", "text": "+1 PA par {explosion}.", "zones": ["artificier"],
       "effects": [ { "kind": "on", "event": "exploded", "do": "gain_ap", "amount": 1 } ]
     },
     {
-      "id": "runes", "name": "Runes", "text": "Tes sorts de zone laissent des runes : 15 Base à l'ennemi qui y entre.",
+      "id": "runes", "name": "Runes", "text": "Tes sorts de {zone} laissent des {rune|runes} de 15 Base.",
       "zones": ["geomancien"], "effects": [ { "kind": "runes", "amount": 15 } ]
     },
     {
-      "id": "sol_vivant", "name": "Sol vivant", "text": "Chaque rune qui frappe : +1 Mult pour la suite du tour.",
+      "id": "sol_vivant", "name": "Sol vivant", "text": "Chaque {rune} qui frappe : +1 {mult|Mult du tour}.",
       "zones": ["geomancien"], "effects": [ { "kind": "on", "event": "rune", "do": "add_mult", "amount": 1 } ]
     },
     {
-      "id": "eboulis", "name": "Éboulis", "text": "Un ennemi tué laisse un rocher.", "zones": ["geomancien", "choc"],
+      "id": "eboulis", "name": "Éboulis", "text": "Un ennemi tué laisse un {rocher}.", "zones": ["geomancien", "choc"],
       "effects": [ { "kind": "on", "event": "killed", "do": "place_rock" } ]
     },
     {
