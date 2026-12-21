@@ -10,8 +10,11 @@ namespace Arena.Game.Fx;
 /// their red bases, and the extra HP in red. A boss's arch has a red rim. No words.
 /// </summary>
 [GlobalClass]
-public sealed partial class DoorPlate : Control
+public sealed partial class DoorPlate : Control, IHeld
 {
+	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
+	public bool Shadow { get; set; } = true;
+
 	TableauDef? door;
 	readonly List<Texture2D> foes = [];
 
@@ -43,7 +46,8 @@ public sealed partial class DoorPlate : Control
 			return;
 		var (w, h) = (SpellPlate.PlateSize.X, SpellPlate.PlateSize.Y);
 		var rim = d.Boss ? Red : Rim2;
-		Arch(0, 3, w, h, new Color(0, 0, 0, 0.45f));
+		if (Shadow)
+			Arch(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		Arch(0, 0, w, h, rim);
 		Arch(1, 1, w - 2, h - 2, Panel2);
 		Arch(7, 7, w - 14, h - 7, Doorway);

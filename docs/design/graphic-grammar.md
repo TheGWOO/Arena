@@ -160,6 +160,27 @@ Chips: +Base teal, +Mult gold, +AP gold gem, +MP blue boot; **×Mult**, the rare
 bigger and solid gold. "Per" reads `/` + what it counts: `/range` for Tir tendu, `/10 ♥` for Sang chaud. The full sentence stays in the hover. Each relic
 also needs its own emblem (art, to come).
 
+### Held in the hand
+
+*Team decision (2026-12-21), after a short study (Balatro, Slay the Spire, Inscryption, Wildfrost) and a prototype
+compared in captures (`scripts/Fx/plates.tscn`, `--tactile`).* A plate on the shelf answers the hand (`Fx/Tactile`):
+its picture is rendered at the canvas's resolution and drawn by `shaders/plate.gdshader`.
+
+| Hand | What moves | Time |
+|------|------------|------|
+| Hover | lifts 3 px (a spring, a pixel of overshoot), its hard shadow stays on the shelf; turns toward the pointer up to 2°, follows it by 1 px; the rim on the pointer's side lights, the far rim shades; a light band follows the pointer | lift 70 ms, lean 120 ms, from the next frame |
+| Press | sinks to 1 px, the lean flattens | ~40 ms |
+| Leave | back to rest | 70 / 120 ms |
+
+**The turn bends the art direction's pixel-safe rule** (tilts as a skew, never a rotation), checked: a skew on the
+pixel grid broke pips and digits; a 2° turn sampled as fat pixels stays crisp. Only under the hand, never at rest; the
+board, figurines and HUD stay pixel-safe.
+
+**Rarity** is a shape first, read in grey: **four gold studs** on the frame. Then the foil: gold hairlines engraved
+over the face (faint at rest, lit near the band), the band's heart pale gold, glints where it passes; at rest, one
+glint every ~3 s; a light sweep when the card lands (`OfferCard.Reveal`, called by the flow). Common plates keep a faint
+sheen on their lit pixels. Tiers: common, rare (relics, packs). No drag: a click takes the card, the flight is the flow's `Pick`.
+
 ### Between fights: the antechamber
 
 *Team decision (2026-12-21), replacing the board turned over, which did not convince the owner (choices still laid
