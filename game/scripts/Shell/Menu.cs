@@ -1,18 +1,17 @@
+using Arena.Game.Fx;
 using Arena.Game.View;
 using Godot;
 
 namespace Arena.Game.Shell;
 
 /// <summary>
-/// The title and the main menu, one screen. At launch it opens as the splash: the smoke, the title and the hero rise
-/// out of the dark, then the buttons slide in (<see cref="IntroMs"/> in all; any key or click skips to the end). Espace
-/// or Entrée plays: the focus starts on "Jouer".
+/// The main menu, the antechamber before the first fight (graphic-grammar.md, "The shell's screens"): the warm smoke
+/// and the lamp (Main's backdrop), the wordmark, the hero on its pedestal, one row of slabs: settings, play (Espace,
+/// focused), quit. At launch it opens as the splash: the wordmark's letters drop in, the glint, the slabs stand up
+/// (about <see cref="IntroMs"/>); any key or click lands on the end.
 /// </summary>
 public partial class Menu : Control
 {
-	/// <summary>From the first frame to the menu answering keys.</summary>
-	public const int IntroMs = 1100;
-
 	public event Action? Play;
 	public event Action? OpenSettings;
 	public event Action? Quit;
@@ -20,96 +19,84 @@ public partial class Menu : Control
 	/// <summary>Whether the menu opens as the splash (at launch), or at once (back from a run).</summary>
 	public bool Intro { get; init; }
 
-	ColorRect smoke = null!;
-	Control title = null!;
-	VBoxContainer buttons = null!;
+	/// <summary>From the first frame to the slabs standing.</summary>
+	public static int IntroMs => (int)(Wordmark.IntroMs(Wordmark.CodeName.Length) * 0.55) + Kit.DealLeadMs + 2 * Kit.DealStaggerMs + Kit.DealMs;
+
+	Wordmark mark = null!;
 	Button play = null!;
-	Tween? intro;
-	float t;
+	readonly List<Tween> intro = [];
 
 	public override void _Ready()
 	{
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		MouseFilter = MouseFilterEnum.Ignore;
-		smoke = Look.Smoke();
-		AddChild(smoke);
+		var area = Look.SafeArea();
+		AddChild(area);
+		area.AddChild(new Lamp { Position = new Vector2(Display.Base.X / 2 - 7, 0) });
+		mark = new Wordmark();
+		area.AddChild(mark);
+		mark.Size = mark.GetCombinedMinimumSize();
+		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), 46);
 
-		title = Look.Column(0, 10);
-		title.MouseFilter = MouseFilterEnum.Ignore;
-		var name = new Label { Text = "ARENA", ThemeTypeVariation = "PixelHuge", HorizontalAlignment = HorizontalAlignment.Center };
-		name.AddThemeColorOverride("font_color", Ui.Gold);
-		name.AddThemeColorOverride("font_shadow_color", new Color("5a2a12"));
-		name.AddThemeConstantOverride("shadow_offset_y", 3);
-		title.AddChild(name);
-		var hero = new TextureRect
+		// The hero on its pedestal, in the lamp's pool.
+		var sprite = Ui.Sprite("hero");
+		area.AddChild(new TextureRect
 		{
-			Texture = Ui.Sprite("hero"),
-			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-			CustomMinimumSize = new Vector2(48, 64),
-		};
-		title.AddChild(hero);
-		AddChild(title);
-		Look.Keep(title, 58);
+			Texture = sprite,
+			Scale = new Vector2(3, 3),
+			MouseFilter = MouseFilterEnum.Ignore,
+			Position = new Vector2(Mathf.Round(Display.Base.X / 2f - sprite.GetWidth() * 1.5f), 214 - sprite.GetHeight() * 3),
+		});
+		area.AddChild(new Shelf { Position = new Vector2(Display.Base.X / 2 - 40, 214), Size = new Vector2(80, Shelf.Height) });
 
-		buttons = Look.Column(0, 5);
-		play = Look.Button("JOUER", () => Play?.Invoke(), gold: true, key: "ESPACE");
-		buttons.AddChild(play);
-		buttons.AddChild(Look.Button("RÉGLAGES", () => OpenSettings?.Invoke()));
-		buttons.AddChild(Look.Button("QUITTER", () => Quit?.Invoke()));
-		AddChild(buttons);
-		Look.Keep(buttons, 206);
-
+		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		row.AddThemeConstantOverride("separation", 8);
+		var settings = Look.Slab("gear", "", () => OpenSettings?.Invoke());
+		play = Look.Slab("play", "ESPACE", () => Play?.Invoke(), gold: true);
+		play.CustomMinimumSize = new Vector2(150, Look.SlabHeight);
+		var quit = Look.Slab("power", "", () => Quit?.Invoke(), back: true);
+		row.AddChild(settings);
+		row.AddChild(play);
+		row.AddChild(quit);
+		area.AddChild(row);
+		row.Size = row.GetCombinedMinimumSize();
+		row.Position = new Vector2(Mathf.Round((Display.Base.X - row.Size.X) / 2), 252);
+		Look.Focus(play);
 		if (Intro)
-			RunIntro();
-		else
-			play.GrabFocus();
+			RunIntro(settings, play, quit);
 	}
 
-	void RunIntro()
+	async void RunIntro(params Control[] slabs)
 	{
-		smoke.Modulate = Colors.Black;
-		title.Modulate = Colors.Transparent;
-		buttons.Modulate = Colors.Transparent;
-		buttons.Position += new Vector2(0, 12);
-		buttons.MouseFilter = MouseFilterEnum.Ignore;
-		intro = CreateTween();
-		intro.TweenProperty(smoke, "modulate", Colors.White, 0.5);
-		intro.Parallel().TweenProperty(title, "modulate", Colors.White, 0.4).SetDelay(0.15);
-		intro.Parallel().TweenProperty(title, "position:y", title.Position.Y, 0.5).From(title.Position.Y + 8)
-			.SetDelay(0.15).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-		intro.TweenInterval(0.25);
-		intro.TweenProperty(buttons, "modulate", Colors.White, 0.2);
-		intro.Parallel().TweenProperty(buttons, "position:y", buttons.Position.Y - 12, 0.2)
-			.SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-		intro.TweenCallback(Callable.From(EndIntro));
+		Look.Audio?.Cue("splash");
+		var word = CreateTween().SetParallel(true);
+		mark.Intro(word);
+		intro.Add(word);
+		// The deal starts from where the row lays the slabs out, on the next frame.
+		foreach (var slab in slabs)
+			slab.Modulate = Colors.Transparent;
+		await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		var deal = CreateTween().SetParallel(true);
+		deal.TweenInterval(Wordmark.IntroMs(Wordmark.CodeName.Length) * 0.55 / 1000);
+		deal.Chain();
+		for (var i = 0; i < slabs.Length; i++)
+			Kit.Deal(deal, slabs[i], i, slabs.Length, Colors.White);
+		intro.Add(deal);
 	}
 
-	void EndIntro()
-	{
-		if (intro is null)
-			return;
-		intro = null;
-		buttons.MouseFilter = MouseFilterEnum.Pass;
-		play.GrabFocus();
-	}
-
-	/// <summary>Gives the keys back to the menu (after the settings closed).</summary>
-	public void GrabPlay() => play.GrabFocus();
+	bool Introducing => intro.Any(t => t.IsValid() && t.IsRunning());
 
 	/// <summary>The splash's skip: any key or click lands on the finished menu (without pressing anything).</summary>
 	public override void _Input(InputEvent e)
 	{
-		if (intro is null || e is not (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true }))
+		if (!Introducing || e is not (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true }))
 			return;
-		intro.CustomStep(10);
-		EndIntro();
+		foreach (var t in intro.Where(t => t.IsValid()))
+			t.CustomStep(10);
+		mark.Skip();
 		GetViewport().SetInputAsHandled();
 	}
 
-	public override void _Process(double delta)
-	{
-		t += (float)delta * 0.25f;
-		((ShaderMaterial)smoke.Material).SetShaderParameter("t", t);
-	}
+	/// <summary>Gives the keys back to the menu (after the settings closed).</summary>
+	public void Focus() => Look.Focus(play);
 }

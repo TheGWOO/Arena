@@ -1,12 +1,13 @@
+using Arena.Game.Fx;
 using Arena.Game.View;
 using Godot;
 
 namespace Arena.Game.Shell;
 
 /// <summary>
-/// The run's end, over its last picture: the tableaux reached as pips (gold when won, red where it fell), then play
-/// again (Espace) or back to the menu (Échap). It answers keys after <see cref="LockMs"/>, so a key held from the
-/// last fight does not skip it.
+/// The run's end, over its last picture: the word stamped (gold VICTOIRE or red DÉFAITE), the run in three figures
+/// (fights, best turn, gold), then again (Espace) or the menu (Échap). Keys answer after <see cref="LockMs"/>, so a
+/// key held from the last fight does not skip it.
 /// </summary>
 public partial class EndCard : Control
 {
@@ -15,11 +16,7 @@ public partial class EndCard : Control
 	public event Action? Again;
 	public event Action? ToMenu;
 
-	public bool Won { get; init; }
-
-	/// <summary>The tableaux in the run, and how many were cleared.</summary>
-	public int Tableaux { get; init; }
-	public int Cleared { get; init; }
+	public required FightScreen.RunOutcome Outcome { get; init; }
 
 	Button again = null!;
 	ulong openedAt;
@@ -29,20 +26,48 @@ public partial class EndCard : Control
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		ProcessMode = ProcessModeEnum.Always;
 		openedAt = Time.GetTicksMsec();
-		var veil = Look.Veil(0.55f);
-		AddChild(veil);
-		var column = Look.Column(0, 5);
-		var track = new Track { Tableaux = Tableaux, Cleared = Cleared, Won = Won, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
-		column.AddChild(track);
-		column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 14) });
-		again = Look.Button("REJOUER", () => Press(Again), gold: true, key: "ESPACE");
-		column.AddChild(again);
-		column.AddChild(Look.Button("MENU", () => Press(ToMenu), key: "ÉCHAP"));
-		AddChild(column);
-		Look.Keep(column, 120);
-		Modulate = Colors.Transparent;
-		CreateTween().TweenProperty(this, "modulate", Colors.White, 0.2);
-		again.GrabFocus();
+		AddChild(Look.Veil());
+		var area = Look.SafeArea();
+		AddChild(area);
+
+		var won = Outcome.Won;
+		var word = new Label { Text = won ? "VICTOIRE" : "DÉFAITE", ThemeTypeVariation = "PixelHuge", HorizontalAlignment = HorizontalAlignment.Center };
+		word.AddThemeColorOverride("font_color", won ? Ui.Gold : Ui.Red);
+		word.AddThemeColorOverride("font_shadow_color", Colors.Black);
+		word.AddThemeConstantOverride("shadow_offset_y", 3);
+		var column = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		column.AddThemeConstantOverride("separation", 14);
+		column.AddChild(word);
+		var stats = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		stats.AddThemeConstantOverride("separation", 18);
+		stats.AddChild(Stat("flag", $"{Outcome.FightsWon}/{Outcome.Fights}", Ui.Text));
+		if (Outcome.BestTurn > 0)
+			stats.AddChild(Stat("explosion", Ui.Number(Outcome.BestTurn), Ui.Gold));
+		stats.AddChild(Stat("coin", Outcome.Gold.ToString(), Ui.Gold));
+		column.AddChild(stats);
+		var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		actions.AddThemeConstantOverride("separation", 8);
+		again = Look.Slab("play", "ESPACE", () => Press(Again), gold: true);
+		again.CustomMinimumSize = new Vector2(150, Look.SlabHeight);
+		actions.AddChild(again);
+		actions.AddChild(Look.Slab("home", "ÉCHAP", () => Press(ToMenu), back: true));
+		column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+		column.AddChild(actions);
+		area.AddChild(column);
+		Look.Middle(column);
+		Look.Focus(again);
+		Kit.Stamp(CreateTween(), word);
+	}
+
+	static HBoxContainer Stat(string glyph, string value, Color colour)
+	{
+		var box = new HBoxContainer();
+		box.AddThemeConstantOverride("separation", 5);
+		box.AddChild(new TextureRect { Texture = Glyphs.Texture(glyph, colour), StretchMode = TextureRect.StretchModeEnum.KeepCentered, CustomMinimumSize = new Vector2(14, 20) });
+		var label = new Label { Text = value, ThemeTypeVariation = "PixelBig" };
+		label.AddThemeColorOverride("font_color", colour);
+		box.AddChild(label);
+		return box;
 	}
 
 	void Press(Action? action)
@@ -56,32 +81,8 @@ public partial class EndCard : Control
 	{
 		if (!e.IsActionPressed("ui_cancel"))
 			return;
+		Look.Audio?.Cue("back");
 		Press(ToMenu);
 		GetViewport().SetInputAsHandled();
-	}
-
-	/// <summary>The run's path: a pip per tableau, the cleared ones gold, the one it fell on red.</summary>
-	sealed partial class Track : Control
-	{
-		const int Pip = 10, Gap = 6;
-
-		public int Tableaux, Cleared;
-		public bool Won;
-
-		public override void _Ready() => CustomMinimumSize = new Vector2(Tableaux * (Pip + Gap) - Gap, Pip);
-
-		public override void _Draw()
-		{
-			for (var i = 0; i < Tableaux; i++)
-			{
-				var r = new Rect2(i * (Pip + Gap), 0, Pip, Pip);
-				if (i < Cleared)
-					DrawRect(r, Ui.Gold);
-				else if (i == Cleared && !Won)
-					DrawRect(r, Ui.Red);
-				else
-					DrawRect(r.Grow(-0.5f), new Color("4a4256"), filled: false, width: 1);
-			}
-		}
 	}
 }

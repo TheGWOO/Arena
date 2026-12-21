@@ -1,86 +1,100 @@
+using Arena.Game.Fx;
 using Arena.Game.View;
 using Godot;
 
 namespace Arena.Game.Shell;
 
-/// <summary>The shell's building blocks, on the game's theme: the smoke behind the menus, a dim, a button, a column.</summary>
+/// <summary>
+/// The shell's building blocks, on the look's direction (graphic-grammar.md, "The shell's screens"): slabs with a glyph
+/// and a key, the menu panel, the veil; and the sounds every control makes (focus, press, back).
+/// </summary>
 static class Look
 {
-	public const int ButtonWidth = 132, ButtonHeight = 22;
+	public const int SlabHeight = 32;
 
-	/// <summary>The arena's smoke over the whole canvas, slowly turning (shaders/swirl.gdshader).</summary>
-	public static ColorRect Smoke()
+	/// <summary>Panels and columns centre on the safe area above the bottom bar (its top 304 rows).</summary>
+	public const float Mid = 152;
+
+	/// <summary>The shell's one sound, set by Main at launch.</summary>
+	public static Audio? Audio { get; set; }
+
+	/// <summary>No focus sound while a screen gives its first focus.</summary>
+	static bool quiet;
+
+	/// <summary>A slab: a glyph and, if any, its key; gold for the way forward. Sounds on focus and press.</summary>
+	public static Button Slab(string glyph, string key, Action pressed, bool gold = false, bool back = false)
 	{
-		var smoke = new ColorRect
+		var slab = new Button
 		{
-			MouseFilter = Control.MouseFilterEnum.Ignore,
-			Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/swirl.gdshader") },
+			ThemeTypeVariation = gold ? "MenuGold" : "MenuButtonSlab",
+			Icon = Glyphs.Texture(glyph),
+			Text = key,
+			CustomMinimumSize = new Vector2(key == "" ? 40 : 0, SlabHeight),
+			IconAlignment = key == "" ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+			FocusMode = Control.FocusModeEnum.All,
 		};
-		smoke.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-		return smoke;
+		slab.MouseEntered += () => slab.GrabFocus();
+		slab.FocusEntered += Hover;
+		slab.Pressed += () =>
+		{
+			Audio?.Cue(back ? "back" : "click");
+			pressed();
+		};
+		return slab;
 	}
 
-	/// <summary>A full-canvas veil (the pause over the game, the cut between screens).</summary>
-	public static ColorRect Veil(float alpha)
+	public static void Hover()
 	{
-		var veil = new ColorRect { Color = new Color(0.043f, 0.031f, 0.063f, alpha), MouseFilter = Control.MouseFilterEnum.Stop };
+		if (!quiet)
+			Audio?.Play("hover");
+	}
+
+	/// <summary>Gives a control the focus without the focus sound (a screen opening).</summary>
+	public static void Focus(Control control)
+	{
+		quiet = true;
+		control.GrabFocus();
+		quiet = false;
+	}
+
+	/// <summary>The veil over the scene (pause, settings, the end of a run).</summary>
+	public static Control Veil()
+	{
+		var veil = new Panel { ThemeTypeVariation = "Veil", MouseFilter = Control.MouseFilterEnum.Stop };
 		veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 		return veil;
 	}
 
-	/// <summary>A menu button: gold for the way forward, slate for the rest. <paramref name="key"/>, its key, is written
-	/// beside it.</summary>
-	public static Button Button(string text, Action pressed, bool gold = false, string? key = null)
+	/// <summary>A column of slabs on the menu panel.</summary>
+	public static PanelContainer Column(params Button[] slabs)
 	{
-		var button = new Button
+		var panel = new PanelContainer { ThemeTypeVariation = "MenuPanel" };
+		var column = new VBoxContainer();
+		column.AddThemeConstantOverride("separation", 6);
+		foreach (var slab in slabs)
 		{
-			Text = text,
-			CustomMinimumSize = new Vector2(ButtonWidth, ButtonHeight),
-			FocusMode = Control.FocusModeEnum.All,
-			ThemeTypeVariation = gold ? "GoldButton" : "",
-		};
-		button.Pressed += pressed;
-		button.MouseEntered += () => button.GrabFocus();
-		// Focus is drawn as the hover look, so keys and the mouse show the same thing.
-		button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-		button.FocusEntered += () => button.AddThemeStyleboxOverride("normal", button.GetThemeStylebox("hover"));
-		button.FocusExited += () => button.RemoveThemeStyleboxOverride("normal");
-		if (key is not null)
-		{
-			var badge = new Label
-			{
-				Text = key,
-				ThemeTypeVariation = "PixelDim",
-				MouseFilter = Control.MouseFilterEnum.Ignore,
-				VerticalAlignment = VerticalAlignment.Center,
-				Position = new Vector2(ButtonWidth + 6, 0),
-				Size = new Vector2(48, ButtonHeight),
-			};
-			badge.AddThemeFontSizeOverride("font_size", 8);
-			badge.AddThemeColorOverride("font_color", new Color("6f6680"));
-			badge.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
-			button.AddChild(badge);
+			slab.CustomMinimumSize = new Vector2(120, SlabHeight);
+			column.AddChild(slab);
 		}
-		return button;
+		panel.AddChild(column);
+		return panel;
 	}
 
-	/// <summary>A column of controls centred on the canvas at <paramref name="y"/> from the safe area's top.</summary>
-	public static VBoxContainer Column(float y, int gap = 6)
+	/// <summary>A 640×360 control that stays on <see cref="Display.Safe"/>: lay a screen out in the canvas's base coordinates.</summary>
+	public static Control SafeArea()
 	{
-		var column = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Begin };
-		column.AddThemeConstantOverride("separation", gap);
-		column.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
-		column.GrowHorizontal = Control.GrowDirection.Both;
-		column.OffsetTop = y;
-		return column;
-	}
-
-	/// <summary>Places a column at <paramref name="y"/> below the top of the safe area, whatever the canvas.</summary>
-	public static void Keep(Control column, float y)
-	{
-		void Place() => column.OffsetTop = Display.Safe.Position.Y + y;
+		var area = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = Display.Base };
+		void Place() => area.Position = Display.Safe.Position;
 		Place();
 		Display.Changed += Place;
-		column.TreeExiting += () => Display.Changed -= Place;
+		area.TreeExiting += () => Display.Changed -= Place;
+		return area;
+	}
+
+	/// <summary>Centres <paramref name="control"/> (in a <see cref="SafeArea"/>) at its minimum size, its middle at <paramref name="y"/>.</summary>
+	public static void Middle(Control control, float y = Mid)
+	{
+		control.Size = control.GetCombinedMinimumSize();
+		control.Position = (new Vector2(Display.Base.X / 2f, y) - control.Size / 2).Round();
 	}
 }

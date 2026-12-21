@@ -1,78 +1,128 @@
+using Arena.Game.Fx;
+using Arena.Game.View;
 using Godot;
 
 namespace Arena.Game.Shell;
 
 /// <summary>
-/// The settings, over whatever is behind (the menu or the paused run): one row each, its name and its pips
-/// (<see cref="Pips"/>). Changes apply and save at once. Échap, a right click outside or "Retour" closes it.
+/// The settings, over the menu or the paused run: a glyph a row, a gold slider (ten steps) or a box, no words; back
+/// with Échap. ↑/↓ move, ←/→ change, Entrée flips a box. Changes apply and save at once (<see cref="Settings"/>).
 /// </summary>
 public partial class SettingsPanel : Control
 {
 	public event Action? Closed;
 
-	static readonly (string Key, string Name, bool Switch)[] Rows =
-	[
-		("master", "Volume", false),
-		("music", "Musique", false),
-		("effects", "Effets", false),
-		("full_screen", "Plein écran", true),
-		("shake", "Secousses", false),
-		("screen_fx", "Filtre écran", true),
-	];
+	static readonly (string Key, string Glyph)[] Levels = [("master", "speaker"), ("music", "note"), ("effects", "spark"), ("shake", "shake")];
+	static readonly (string Key, string Glyph)[] Switches = [("screen_fx", "screen"), ("full_screen", "full")];
 
 	public override void _Ready()
 	{
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		ProcessMode = ProcessModeEnum.Always;
-		var veil = Look.Veil(0.7f);
+		var veil = Look.Veil();
 		veil.GuiInput += e =>
 		{
 			if (e is InputEventMouseButton { Pressed: true })
 				Close();
 		};
 		AddChild(veil);
+		var area = Look.SafeArea();
+		AddChild(area);
 
-		var panel = new PanelContainer();
-		panel.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
-		panel.GrowHorizontal = GrowDirection.Both;
-		panel.GrowVertical = GrowDirection.Both;
-		var margin = new MarginContainer();
-		foreach (var side in new[] { "left", "right", "top", "bottom" })
-			margin.AddThemeConstantOverride($"margin_{side}", 12);
-		panel.AddChild(margin);
-		var column = new VBoxContainer();
-		column.AddThemeConstantOverride("separation", 10);
-		margin.AddChild(column);
-
-		var grid = new GridContainer { Columns = 2 };
-		grid.AddThemeConstantOverride("h_separation", 16);
-		grid.AddThemeConstantOverride("v_separation", 7);
-		Pips? first = null;
-		foreach (var (key, name, isSwitch) in Rows)
+		var panel = new PanelContainer { ThemeTypeVariation = "MenuPanel" };
+		var rows = new VBoxContainer();
+		rows.AddThemeConstantOverride("separation", 8);
+		panel.AddChild(rows);
+		HSlider? first = null;
+		foreach (var (key, glyph) in Levels)
 		{
-			var label = new Label { Text = name, ThemeTypeVariation = "PixelDim", VerticalAlignment = VerticalAlignment.Center };
-			var pips = new Pips { Key = key, Switch = isSwitch };
-			pips.FocusEntered += () => label.ThemeTypeVariation = "Pixel";
-			pips.FocusExited += () => label.ThemeTypeVariation = "PixelDim";
-			grid.AddChild(label);
-			grid.AddChild(pips);
-			first ??= pips;
+			var slider = Slider(key);
+			first ??= slider;
+			rows.AddChild(Row(glyph, slider));
 		}
-		column.AddChild(grid);
-		var back = Look.Button("RETOUR", Close, key: "ÉCHAP");
-		back.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-		column.AddChild(back);
-		AddChild(panel);
-		first?.GrabFocus();
+		foreach (var (key, glyph) in Switches)
+			rows.AddChild(Row(glyph, Box(key)));
+		rows.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
+		rows.AddChild(Look.Slab("back", "ÉCHAP", Close, back: true));
+		area.AddChild(panel);
+		Look.Middle(panel);
+		if (first is not null)
+			Look.Focus(first);
+	}
+
+	static HBoxContainer Row(string glyph, Control control)
+	{
+		var line = new HBoxContainer();
+		line.AddThemeConstantOverride("separation", 10);
+		var icon = new TextureRect
+		{
+			Texture = Glyphs.Texture(glyph, Ui.Dim),
+			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
+			CustomMinimumSize = new Vector2(14, 14),
+		};
+		control.FocusEntered += () => icon.Texture = Glyphs.Texture(glyph, Ui.Text);
+		control.FocusExited += () => icon.Texture = Glyphs.Texture(glyph, Ui.Dim);
+		line.AddChild(icon);
+		line.AddChild(control);
+		return line;
+	}
+
+	static HSlider Slider(string key)
+	{
+		var slider = new HSlider
+		{
+			MinValue = 0,
+			MaxValue = 1,
+			Step = 0.1,
+			Value = Settings.Get(key).AsDouble(),
+			CustomMinimumSize = new Vector2(140, 14),
+			SizeFlagsVertical = SizeFlags.ShrinkCenter,
+			FocusMode = FocusModeEnum.All,
+		};
+		slider.MouseEntered += () => slider.GrabFocus();
+		slider.FocusEntered += Look.Hover;
+		slider.ValueChanged += v =>
+		{
+			Settings.Set(key, v);
+			Look.Audio?.Cue("slider", (int)Math.Round(v * 10));
+		};
+		// The effects' level is heard on release (the music is its own test).
+		if (key == "effects")
+			slider.DragEnded += _ => Look.Audio?.Cue("test");
+		return slider;
+	}
+
+	static CheckBox Box(string key)
+	{
+		var box = new CheckBox
+		{
+			ButtonPressed = Settings.Get(key).AsBool(),
+			CustomMinimumSize = new Vector2(0, 14),
+			SizeFlagsVertical = SizeFlags.ShrinkCenter,
+			FocusMode = FocusModeEnum.All,
+		};
+		box.MouseEntered += () => box.GrabFocus();
+		box.FocusEntered += Look.Hover;
+		box.Toggled += on =>
+		{
+			Settings.Set(key, on);
+			Look.Audio?.Cue("toggle", on ? 1 : 0);
+		};
+		// F11 changes the window behind the panel's back.
+		Settings.Changed += Sync;
+		box.TreeExiting += () => Settings.Changed -= Sync;
+		return box;
+
+		void Sync() => box.SetPressedNoSignal(Settings.Get(key).AsBool());
 	}
 
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (e.IsActionPressed("ui_cancel"))
-		{
-			Close();
-			GetViewport().SetInputAsHandled();
-		}
+		if (!e.IsActionPressed("ui_cancel"))
+			return;
+		Look.Audio?.Cue("back");
+		Close();
+		GetViewport().SetInputAsHandled();
 	}
 
 	void Close()

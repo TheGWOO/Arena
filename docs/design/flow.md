@@ -9,8 +9,10 @@ screen. It serves "it plays at once and stays fast": one key from the menu to a 
 
 ## Player experience
 
-The game opens full screen on the smoke; the title and the hero rise out of the dark; the buttons arrive. Espace plays.
-Échap pauses the run. A run's end offers play again (Espace) or the menu (Échap). No bars on any screen.
+The game opens full screen in the antechamber: warm smoke, the lamp, the wordmark's letters dropping in, the hero on
+its pedestal, three slabs standing up. Espace plays. Échap pauses a run. A run's end stamps VICTOIRE or DÉFAITE with
+the run in three figures: Espace again, Échap the menu. No bars on any screen. The look of each screen is
+[graphic-grammar.md](graphic-grammar.md), "The shell's screens".
 
 ## Rules
 
@@ -18,16 +20,17 @@ The game opens full screen on the smoke; the title and the hero rise out of the 
 
 | Screen | Keys | Timing |
 |--------|------|--------|
-| Splash, opening into the menu | any key or click: skip to the menu | 1.1 s to the buttons (`Menu.IntroMs`) |
-| Menu: Jouer, Réglages, Quitter | Espace/Entrée: the focused button (Jouer first); ↑/↓ | cut to the run 0.14 s + 0.14 s |
-| Run | Échap: cancel what is open, else pause; F11; M | the game's own |
-| Pause: Reprendre, Réglages, Menu, Quitter | Échap: resume | instant; the run is frozen (`GetTree().Paused`) |
-| Settings, over the menu or the pause | ↑/↓ rows, ←/→ change, Entrée flips; Échap closes | changes apply and save at once |
-| End card: the tableaux as pips, Rejouer, Menu | Espace: again; Échap: menu | 0.2 s in; keys answer after 0.35 s |
+| Splash: the menu's intro | any key or click: the finished menu | about 0.85 s (`Menu.IntroMs`) |
+| Menu: settings, ▶ ESPACE, quit | Espace/Entrée: the focused slab (play first); ←/→ | the menu fades off the run in 0.2 s |
+| Run | Échap: cancel what is open, else pause; F11 | the game's own |
+| Pause: ▶ ÉCHAP, settings, menu, quit | Échap: resume; ↑/↓ | instant |
+| Settings, over the menu or the pause | ↑/↓ rows, ←/→ a slider, Entrée a box; Échap closes | changes apply and save at once |
+| End of a run: the word, fights, best turn, gold | Espace: again; Échap: menu | keys answer after 0.35 s |
 
-From launch to the first fight: about 1.5 s with a skip and one key. Dev options (`--screen`, `--play`, `--shot`,
-`--seed`, `--tableau`, `--kit`, `--trace`, `--window`, `--open`; listed in `game/scripts/Main.cs`) skip the menus and
-play in a 1280×720 window.
+Between screens that replace each other (pause or end card to the menu, end card to a new run) a cut through the dark
+of 0.14 s + 0.14 s. From launch to the first fight: about 1 s with a skip and one key. Dev options (`--screen`,
+`--play`, `--shot`, `--seed`, `--tableau`, `--kit`, `--trace`, `--window`, `--open`; listed in `game/scripts/Main.cs`)
+skip the menus and play in a 1280×720 window.
 
 ### Display
 
@@ -42,46 +45,60 @@ play in a 1280×720 window.
 
 ### Settings
 
-Kept in `user://settings.cfg`, read through `Shell.Settings` (`Changed` fires after each change):
+Kept in `user://settings.cfg`, read through `Shell.Settings` (`Changed` fires after each change). A glyph a row, no
+words:
 
-| Setting | Range | Default | Applied by |
-|---------|-------|---------|------------|
-| Volume (master) | 0–1, 10 steps | 0.8 | shell (Master bus) |
-| Musique, Effets | 0–1, 10 steps | 0.8 | sound |
-| Plein écran | on/off | on | shell |
-| Secousses (screen shake) | 0–1, 10 steps | 1 | the fight's shake |
-| Filtre écran (post-process) | on/off | on | look's post shader |
+| Setting | Glyph | Range | Default | Applied by |
+|---------|-------|-------|---------|------------|
+| Master volume | speaker | 0–1, 10 steps | 0.8 | sound (`Audio.MasterVolume`; the curve is the sound's) |
+| Music | note | 0–1, 10 steps | 0.8 | sound (`Audio.MusicVolume`) |
+| Effects | spark | 0–1, 10 steps | 0.8 | sound (`Audio.EffectsVolume`; heard on release) |
+| Screen shake | shake | 0–1, 10 steps | 1 | the fight's shake |
+| Screen filter (post-process) | screen | on/off | on | look's post shader |
+| Full screen | full | on/off | on | shell |
 
 Why these: short roguelikes keep the list short. Balatro, Slay the Spire, Isaac and Into the Breach all offer
 volumes, the window mode and a screen-shake or effects switch; Balatro adds a CRT/bloom slider and a game speed. A
-game speed is left out: a click already hurries any resolution. No language, no resolution picker (the canvas
-fits any screen), no key remapping yet.
+game speed is left out: a click already hurries any resolution. No language, no resolution picker (the canvas fits
+any screen), no key remapping yet.
 
 ## Interactions
 
-- **The run** (`FightScreen`, impl): the shell instantiates `scenes/fight.tscn` per run, calls `Setup`, sets it
-  `Pausable` and places it at `Display.Safe.Position`. Échap reaches the run first when it has something to cancel
-  (run panel, replacement, selected spell). The run reports its end (`RunOver`) and the shell shows the end card.
-- **Sound:** one `Audio` node in the shell, alive from the splash to quit, given to each run.
-- **Look:** the shell's screens use the theme (`GoldButton`, `PixelHuge`, `PixelDim`), the arena's smoke shader and
-  the hero sprite.
+- **The run** (`FightScreen`, impl): one per run. The shell calls `Setup(content, fight, seed, kit, audio)`, adds it
+  at `Display.Safe.Position`, and frees it on leaving (it silences its own pending cues). The run raises `PauseAsked`
+  when Échap has nothing left to cancel (run panel, replacement, selected spell), and `Ended(RunOutcome)` when the
+  player goes on after the last fight or a defeat. Under the pause and the end card the run is
+  `ProcessMode.Disabled`: its input and time stop, its picture stays.
+- **Sound:** one `Audio` under Main from the splash to quit (`ProcessMode.Always`), given to each run. The shell sets
+  `Context.Room`: `Title` on the menu and the end card, `Pause` in the pause (the run sets its own room again when it
+  resumes); cues `splash`, `start`, `pause_in`, `pause_out`, `click`, `back`, `toggle`, `slider`, `test`; `hover` on
+  focus.
+- **Look:** the pieces are the look's (`Fx/Wordmark`, `Lamp`, `Shelf`, `Glyphs`, `Kit.Deal`, `Kit.Stamp`; theme
+  `MenuGold`, `MenuButtonSlab`, `MenuPanel`, `Veil`, `HSlider`, `CheckBox`). A full-canvas smoke (the swirl shader) lies
+  behind everything, driven by a `Backdrop`: warm with the lamp in the menu (`Between`), calm in a run.
 
 ## Edge cases
 
 - A key held through the last fight's end does not skip the end card (0.35 s lock).
 - A window resized mid-run: the run stays on the safe area (`Display.Changed`).
 - Settings opened from the pause: Échap closes the settings first, then resumes.
+- Échap during the end card goes to the card, not the run (the run is disabled).
 
 ## Tuning
 
-`Menu.IntroMs`, `Main.CutSeconds`, `EndCard.LockMs`, `Display.WholeEnough`; defaults in `Shell.Settings`.
+`Menu.IntroMs` (from the wordmark's and the deal's timings), `Main.CutSeconds`, `Main.LeaveMenuSeconds`,
+`EndCard.LockMs`, `Display.WholeEnough`; defaults in `Shell.Settings`.
 
 ## Verification
 
-Captures: `pwsh tools/play.ps1 --open menu|settings|pause --shot FILE`, with `--window 1920x1200` (16:10),
-`2560x1080` (21:9), `1366x768`, `full`. The flow (menu → run → pause → settings → menu) was driven by injected keys.
+Captures: `pwsh tools/play.ps1 --open menu|settings|pause|end|won --shot FILE`, with `--window 1920x1200` (16:10),
+`2560x1080` (21:9), `1366x768`, `full`. The flow (menu → run → pause → settings → resume → pause → menu; end card → again, end card → menu) was driven
+by injected keys.
 
 ## Open questions
 
 - The title is the code name.
-- Phase 2 (look and feel) may give the menu its own art: an emblem, the smoke's warmth, a hover sound and motion.
+- The first fight enters from the right (`Kit.Arrive`) in the look's direction; today the run opens with its own
+  reveal under the fading menu.
+- The run's smoke still lives in its 320×180 view: off 16:9 the margins show the shell's smoke, which does not heat
+  with the chain.

@@ -1,6 +1,9 @@
 using Arena.Core;
 using Arena.Core.Content;
+using Arena.Game.Fx;
 using Arena.Game.Shell;
+using Arena.Game.Sound;
+using Arena.Game.View;
 using Godot;
 
 namespace Arena.Game;
@@ -14,11 +17,12 @@ namespace Arena.Game;
 /// validates all content and quits (non-zero on any problem; used by <c>tools/check.ps1</c>); <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
-/// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors</c>
+/// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack</c>
 /// plays the first fight out and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
 /// state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly after start) and
 /// quits; <c>--window 1920x1200</c> sets the window's size (<c>full</c>: full screen), to check another ratio;
-/// <c>--open menu|settings|pause</c> opens a screen of the shell instead (<c>menu</c> with its splash).
+/// <c>--open menu|settings|pause|end|won</c> opens a screen of the shell instead (<c>menu</c> with its splash; the end
+/// card with made-up figures).
 /// </para>
 /// </summary>
 public partial class Main : Node
@@ -26,17 +30,25 @@ public partial class Main : Node
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
 	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--kit", "--trace", "--window", "--open"];
 
-	/// <summary>The cut between two screens of the shell: the veil closes, the screens swap, it opens.</summary>
+	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
 
+	/// <summary>From the menu to the run: the menu fades off the run, already there beneath.</summary>
+	const double LeaveMenuSeconds = 0.2;
+
 	GameContent content = null!;
+	Audio audio = null!;
+	ColorRect smoke = null!;
+	Backdrop backdrop = null!;
 	CanvasLayer layer = null!;
 	Menu? menu;
 	FightScreen? run;
 	PauseMenu? pause;
 	SettingsPanel? settings;
+	EndCard? end;
 	ColorRect veil = null!;
 	bool cutting;
+	float smokeTime;
 
 	public override void _Ready()
 	{
@@ -44,7 +56,6 @@ public partial class Main : Node
 		ProcessMode = ProcessModeEnum.Always;
 		AddChild(new Display());
 		Settings.Load();
-		Settings.Changed += Apply;
 		content = GameContent.Load(new GodotContent());
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
@@ -62,11 +73,22 @@ public partial class Main : Node
 			return;
 		}
 
+		// The sound and the smoke live from the splash to quit, under every screen and run.
+		audio = new Audio();
+		AddChild(audio);
+		Look.Audio = audio;
+		smoke = new ColorRect { MouseFilter = Control.MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/swirl.gdshader") } };
+		var back = new CanvasLayer { Layer = -10 };
+		AddChild(back);
+		back.AddChild(smoke);
+		smoke.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		backdrop = new Backdrop { Smoke = (ShaderMaterial)smoke.Material };
+		AddChild(backdrop);
 		layer = new CanvasLayer { Layer = 50 };
 		AddChild(layer);
-		veil = Look.Veil(1);
-		veil.Visible = false;
+		veil = new ColorRect { Color = new Color("0b0810"), MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
 		layer.AddChild(veil);
+		veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
 		var dev = args.Any(DevOptions.Contains);
 		if (Arg(args, "--window") == "full")
@@ -75,7 +97,8 @@ public partial class Main : Node
 			Display.Windowed(Arg(args, "--window") is { } w && w.Split('x') is [var ww, var hh] ? new Vector2I(int.Parse(ww), int.Parse(hh)) : new Vector2I(1280, 720));
 		else
 			Display.FullScreen = Settings.FullScreen;
-		Apply();
+		Settings.Changed += () => Apply(dev);
+		Apply(dev);
 
 		var open = Arg(args, "--open");
 		if (!dev || open is "menu" or "settings")
@@ -92,8 +115,17 @@ public partial class Main : Node
 		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? []);
 		if (open == "pause")
 			Pause();
+		else if (open is "end" or "won")
+			Ended(new FightScreen.RunOutcome(open == "won", open == "won" ? 7 : 4, 7, 12450, 23, seed));
 		var play = string.Join(";", new[] { ScreenScript(Arg(args, "--screen")), Arg(args, "--play") }.Where(s => !string.IsNullOrEmpty(s)));
 		_ = Script(screen, play == "" ? null : play, Arg(args, "--shot"));
+	}
+
+	public override void _Process(double delta)
+	{
+		// The shell's smoke turns slowly; a run drives its own over the safe area.
+		smokeTime += (float)delta * 0.25f;
+		((ShaderMaterial)smoke.Material).SetShaderParameter("t", smokeTime);
 	}
 
 	// ---- The screens ----
@@ -101,28 +133,46 @@ public partial class Main : Node
 	void ShowMenu(bool intro)
 	{
 		menu = new Menu { Intro = intro };
-		menu.Play += () => Cut(() => StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []));
+		menu.Play += () => StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
 		menu.OpenSettings += ShowSettings;
 		menu.Quit += Quit;
 		layer.AddChild(menu);
 		layer.MoveChild(menu, 0);
+		audio.Context.Room = Room.Title;
+		Mood(Backdrop.Between);
 	}
 
+	/// <summary>Starts a run beneath the menu, if any, which fades off it.</summary>
 	FightScreen StartRun(int tableau, ulong seed, IReadOnlyList<string> kit)
 	{
-		menu?.QueueFree();
-		menu = null;
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
-		screen.Setup(content, tableau, seed, kit);
-		screen.ProcessMode = ProcessModeEnum.Pausable;
+		screen.Setup(content, tableau, seed, kit, audio);
+		screen.Ended += Ended;
+		screen.PauseAsked += Pause;
 		AddChild(screen);
 		Place(screen);
 		run = screen;
+		Mood(Backdrop.Calm);
+		if (menu is { } leaving)
+		{
+			menu = null;
+			audio.Cue("start");
+			leaving.MouseFilter = Control.MouseFilterEnum.Stop;
+			var fade = leaving.CreateTween();
+			fade.TweenProperty(leaving, "modulate:a", 0f, LeaveMenuSeconds);
+			fade.TweenCallback(Callable.From(leaving.QueueFree));
+		}
 		return screen;
 	}
 
+	void EndRun()
+	{
+		run?.QueueFree();
+		run = null;
+	}
+
 	/// <summary>Keeps the run on the canvas's safe area as the window changes.</summary>
-	void Place(FightScreen screen)
+	static void Place(FightScreen screen)
 	{
 		void At() => screen.Position = Display.Safe.Position;
 		At();
@@ -130,19 +180,53 @@ public partial class Main : Node
 		screen.TreeExiting += () => Display.Changed -= At;
 	}
 
+	void Ended(FightScreen.RunOutcome outcome)
+	{
+		if (end is not null)
+			return;
+		GD.Print($"run over: {outcome}");
+		// The run's last picture stays still under the card, and its keys go to the card.
+		if (run is not null)
+			run.ProcessMode = ProcessModeEnum.Disabled;
+		end = new EndCard { Outcome = outcome };
+		end.Again += () => Cut(() =>
+		{
+			CloseEnd();
+			EndRun();
+			StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
+		});
+		end.ToMenu += () => Cut(() =>
+		{
+			CloseEnd();
+			EndRun();
+			ShowMenu(intro: false);
+		});
+		layer.AddChild(end);
+		layer.MoveChild(veil, -1);
+		audio.Context.Room = Room.Title;
+	}
+
+	void CloseEnd()
+	{
+		end?.QueueFree();
+		end = null;
+	}
+
+	/// <summary>The run freezes (input and time) under the pause; the sound keeps playing, behind a wall.</summary>
 	void Pause()
 	{
-		if (run is null || pause is not null)
+		if (run is null || pause is not null || end is not null)
 			return;
-		GetTree().Paused = true;
+		run.ProcessMode = ProcessModeEnum.Disabled;
+		audio.Context.Room = Room.Pause;
+		audio.Cue("pause_in");
 		pause = new PauseMenu();
 		pause.Resume += Resume;
 		pause.OpenSettings += ShowSettings;
 		pause.ToMenu += () => Cut(() =>
 		{
-			Resume();
-			run?.QueueFree();
-			run = null;
+			ClosePause();
+			EndRun();
 			ShowMenu(intro: false);
 		});
 		pause.Quit += Quit;
@@ -152,9 +236,19 @@ public partial class Main : Node
 
 	void Resume()
 	{
+		if (pause is null)
+			return;
+		ClosePause();
+		// The run sets its own room again on its next frame.
+		audio.Cue("pause_out");
+	}
+
+	void ClosePause()
+	{
 		pause?.QueueFree();
 		pause = null;
-		GetTree().Paused = false;
+		if (run is not null)
+			run.ProcessMode = ProcessModeEnum.Inherit;
 	}
 
 	void ShowSettings()
@@ -166,7 +260,7 @@ public partial class Main : Node
 		{
 			settings = null;
 			pause?.Focus();
-			menu?.GrabPlay();
+			menu?.Focus();
 		};
 		layer.AddChild(settings);
 		layer.MoveChild(veil, -1);
@@ -191,28 +285,22 @@ public partial class Main : Node
 		}));
 	}
 
-	void Quit() => GetTree().Quit();
-
-	/// <summary>Applies the settings the shell owns: the window's mode and the master volume.</summary>
-	static void Apply()
+	void Mood(Backdrop.Mood mood)
 	{
-		if (!OS.GetCmdlineUserArgs().Any(DevOptions.Contains))
-			Display.FullScreen = Settings.FullScreen;
-		AudioServer.SetBusVolumeDb(AudioServer.GetBusIndex("Master"), Mathf.LinearToDb(Settings.Master));
+		var t = CreateTween().SetParallel(true);
+		backdrop.To(t, mood, 400);
 	}
 
-	/// <summary>
-	/// Échap in a run: the run takes it while it has something to cancel (its run panel, a replacement, a selected
-	/// spell); otherwise it opens the pause. Read here, before the run sees the key.
-	/// </summary>
-	public override void _Input(InputEvent e)
+	void Quit() => GetTree().Quit();
+
+	/// <summary>Applies the settings the shell owns: the window's mode (not while working on the game) and the volumes.</summary>
+	void Apply(bool dev)
 	{
-		if (run is null || pause is not null || settings is not null || cutting || !e.IsActionPressed("ui_cancel"))
-			return;
-		if (run.RunOpen || run.Pending is not null || run.Selected is not null)
-			return;
-		Pause();
-		GetViewport().SetInputAsHandled();
+		if (!dev)
+			Display.FullScreen = Settings.FullScreen;
+		audio.MasterVolume = Settings.Master;
+		audio.MusicVolume = Settings.Music;
+		audio.EffectsVolume = Settings.Effects;
 	}
 
 	public override void _UnhandledInput(InputEvent e)
@@ -224,15 +312,17 @@ public partial class Main : Node
 			GetViewport().SetInputAsHandled();
 			return;
 		}
+		// Échap in a run reaches the shell through the run's PauseAsked; here it only resumes.
 		if (pause is null || settings is not null || cutting || !e.IsActionPressed("ui_cancel"))
 			return;
+		audio.Cue("back");
 		Resume();
 		GetViewport().SetInputAsHandled();
 	}
 
 	// ---- Working on the game ----
 
-	/// <summary>The steps that reach a screen after the run's first fight: <c>loot</c>, <c>shop</c> or <c>doors</c>.</summary>
+	/// <summary>The steps that reach a screen after the run's first fight: <c>loot</c>, <c>shop</c>, <c>doors</c> or <c>pack</c> (the shop's pack opened).</summary>
 	static string? ScreenScript(string? name)
 	{
 		const string loot = "auto;idle;wait:0.5";
@@ -243,7 +333,8 @@ public partial class Main : Node
 			"loot" => loot,
 			"shop" => shop,
 			"doors" => shop + ";keyname:Space;wait:0.6",
-			_ => throw new ArgumentException($"--screen: unknown screen '{name}' (loot, shop, doors)"),
+			"pack" => shop + ";pack;wait:0.6",
+			_ => throw new ArgumentException($"--screen: unknown screen '{name}' (loot, shop, doors, pack)"),
 		};
 	}
 
