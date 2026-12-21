@@ -1,0 +1,100 @@
+using Arena.Core.Content;
+using Arena.Core.Fights;
+using Arena.Core.Grid;
+
+namespace Arena.Game;
+
+// What the player sees while planning: reach, targets, the cast's preview, the danger.
+public sealed partial class FightScreen
+{
+	/// <summary>Recomputes what the player sees between actions: reach, targets, preview, the damage coming.</summary>
+	void Refresh()
+	{
+		var playing = Fight.Status == FightStatus.Playing && !Busy && !RewardOpen;
+		if (Selected is { } s && !Fight.CanCast(s))
+			Selected = null;
+		Reach = playing ? Fight.ReachableCells() : new Dictionary<Cell, int>();
+		Targets = playing && Selected is { } slot ? Fight.CastTargets(slot) : [];
+		var aimed = playing && Selected is not null && Hovered is { } cell && Targets.Contains(cell);
+		Preview = aimed ? Fight.Preview(Selected!.Value, Hovered!.Value) : null;
+		PreviewArea = aimed ? Fight.AreaOf(Selected!.Value, Hovered!.Value) : [];
+		PreviewFigure = Figure(Preview);
+		HoverTargets = playing && Selected is null && HoverSlot is { } hs && Fight.CanCast(hs) ? Fight.CastTargets(hs) : [];
+		RangeView = !playing ? [] : Selected is { } rs ? Fight.RangeCells(rs) : HoverSlot is { } hr ? Fight.RangeCells(hr) : [];
+		HoverPath = playing && Selected is null && Hovered is { } walk && Reach.ContainsKey(walk) ? PathTo(walk) : [];
+		Blast = playing ? BlastCells() : [];
+		LandingDanger = Preview?.HeroTo is { } to && to != Fight.Hero ? Fight.Danger(to) : 0;
+		HoverReach = playing && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { IsObject: false } foe
+			? Fight.Reach(foe) : new HashSet<Cell>();
+		if (!playing)
+		{
+			(DangerMap, Strikers, IncomingDamage) = (new Dictionary<Cell, int>(), new HashSet<int>(), 0);
+			dangerFight = null;
+			return;
+		}
+		if (dangerFight != Fight || dangerVersion != Fight.Version)
+		{
+			(dangerFight, dangerVersion) = (Fight, Fight.Version);
+			// Only where the hero can end this turn: that is the decision; the rest of the board is noise.
+			DangerMap = Reach.Keys.Append(Fight.Hero).Select(c => (c, d: Fight.Danger(c))).Where(x => x.d > 0).ToDictionary(x => x.c, x => x.d);
+			var trial = Fight.Clone();
+			Strikers = trial.EndTurn().OfType<EnemyStruck>().Where(e => e.Cells.Contains(Fight.Hero)).Select(e => e.UnitId).ToHashSet();
+			IncomingDamage = DangerMap.GetValueOrDefault(Fight.Hero);
+		}
+	}
+
+	/// <summary>Where an explosion would land: the eight cells around a bomb or an explosive the pointer shows.</summary>
+	IReadOnlyList<Cell> BlastCells()
+	{
+		var centres = new List<Cell>();
+		if (Preview is { } p)
+		{
+			centres.AddRange(p.Placed.Where(x => x.What == "bomb").Select(x => x.Cell));
+			centres.AddRange(p.Hits.Where(h => Fight.UnitById(h.UnitId)?.Def.Has(Quirk.Explodes) == true).Select(h => h.Cell));
+		}
+		else if (Selected is null && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { } u && u.Def.Has(Quirk.Explodes))
+			centres.Add(u.Cell);
+		return centres.SelectMany(c => Enumerable.Range(0, 9).Select(i => new Cell(c.X + i % 3 - 1, c.Y + i / 3 - 1)))
+			.Where(c => Fight.InBounds(c) && !centres.Contains(c)).Distinct().ToList();
+	}
+
+	string? Figure(CastPreview? preview)
+	{
+		if (preview is null)
+			return null;
+		var plus = Fight.Rules.FigureMult;
+		var first = preview.Hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
+		if (first is { Blocked: true })
+			return "Bloqué de face";
+		if (first is not null && first.Figures.Contains(Arena.Core.Fights.Figure.Dos))
+			return $"De dos +{plus}";
+		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Collision)))
+			return $"Collision +{plus}";
+		return preview.Hits.Any(h => h.Kind == HitKind.Explosion) ? $"Explosion +{plus}" : null;
+	}
+
+	/// <summary>The hero's walk, one cell at a time, through free cells.</summary>
+	List<Cell> PathTo(Cell to)
+	{
+		var previous = new Dictionary<Cell, Cell> { [Fight.Hero] = Fight.Hero };
+		var frontier = new Queue<Cell>();
+		frontier.Enqueue(Fight.Hero);
+		while (frontier.Count > 0 && !previous.ContainsKey(to))
+		{
+			var cell = frontier.Dequeue();
+			foreach (var d in Directions.All)
+			{
+				var next = cell + d.Offset();
+				if (previous.ContainsKey(next) || !Fight.IsFree(next))
+					continue;
+				previous[next] = cell;
+				frontier.Enqueue(next);
+			}
+		}
+		var path = new List<Cell>();
+		for (var c = to; c != Fight.Hero; c = previous[c])
+			path.Add(c);
+		path.Reverse();
+		return path;
+	}
+}
