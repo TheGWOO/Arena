@@ -13,10 +13,26 @@ public enum Reward
 
 	/// <summary>An upgrade of a spell held.</summary>
 	Upgrade,
+
+	/// <summary>A rare relic (the hard door, the boss).</summary>
+	Rare,
 }
 
-/// <summary>The run's steps in order; each holds the doors (tableaux) the player picks the next fight from.</summary>
-public sealed record RunDef(IReadOnlyList<IReadOnlyList<string>> Steps);
+/// <summary>
+/// A stage of the climb (docs/design/climb.md): its steps in order, each holding the doors (tableaux) the next fight is
+/// picked from, and how much it grows the enemies, in percent.
+/// </summary>
+public sealed record StageDef(int HpPercent, int DamagePercent, IReadOnlyList<IReadOnlyList<string>> Steps);
+
+/// <summary>
+/// The run: its stages, then the endless climb, whose every stage grows the enemies by the endless percents on top of
+/// the last stage's. <see cref="Heart"/> is the max HP a boss gives.
+/// </summary>
+public sealed record RunDef(IReadOnlyList<StageDef> Stages, int EndlessHpPercent = 100, int EndlessDamagePercent = 100, int Heart = 0)
+{
+	/// <summary>Every step of the stages, in order: the beaten last one wins the run.</summary>
+	public IReadOnlyList<IReadOnlyList<string>> Steps { get; } = Stages.SelectMany(s => s.Steps).ToList();
+}
 
 /// <summary>What a pack holds.</summary>
 public enum PackKind
@@ -45,6 +61,7 @@ public sealed record PactDef(string Id, string Name, int Hp, int MaxHp, int Enem
 public sealed record UpgradeRules(int Offers, int BaseMin, int BasePercent, int MaxUses, int MaxRange);
 
 /// <summary>The economy between fights (prototype defaults, in <c>game/content/shop.json</c>).</summary>
+/// <param name="GoldBoss">What a won boss pays, instead of <see cref="GoldPerFight"/>.</param>
 /// <param name="LootSize">How many free offers a won fight gives.</param>
 /// <param name="RareOdds">A shop's relic card is rare one time in this many.</param>
 /// <param name="PactMaxHpFloor">A pact is offered only if it leaves at least this much max HP.</param>
@@ -65,7 +82,8 @@ public sealed record ShopDef(
 	int PactMaxHpFloor,
 	UpgradeRules Upgrades,
 	IReadOnlyList<PackDef> Packs,
-	IReadOnlyList<PactDef> Pacts)
+	IReadOnlyList<PactDef> Pacts,
+	int GoldBoss = 0)
 {
 	public static readonly ShopDef None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, new UpgradeRules(0, 0, 0, 0, 0), [], []);
 }

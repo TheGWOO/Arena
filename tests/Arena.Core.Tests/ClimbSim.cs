@@ -29,38 +29,40 @@ public class ClimbSim(ITestOutputHelper output)
 	public void Climb() => Report(Shipped);
 
 	/// <summary>
-	/// A throwaway draft of the arc of climb.md on today's tableaux: three stages of three fights, enemy HP ×1, ×3, ×9 by default.
-	/// No damage scaling, no heart, no rare reward yet (they need the core).
+	/// A draft of the arc of climb.md on today's tableaux: three stages of three fights, the notches set by total enemy
+	/// HP. ARENA_SIM_NOTCHES (opener, door, hard door, boss, at stage 1), ARENA_SIM_FACTORS and ARENA_SIM_DAMAGE (each
+	/// stage's percents) override the defaults.
 	/// </summary>
 	[SimFact]
 	public void ArcDraft()
 	{
-		// A stage's tableaux and their total enemy HP at stage 1: ARENA_SIM_NOTCHES, opener, door, hard door, boss.
-		var notches = (Environment.GetEnvironmentVariable("ARENA_SIM_NOTCHES") ?? "70,110,150,250").Split(',').Select(int.Parse).ToArray();
-		string[][] stages = [["f1", "f2", "f3b", "boss"], ["f3", "f4b", "f4", "boss"], ["f5", "f5b", "f6", "boss"]];
-		// Stage factors in percent: ARENA_SIM_FACTORS, e.g. "100,300,900".
-		var factors = (Environment.GetEnvironmentVariable("ARENA_SIM_FACTORS") ?? "100,300,900").Split(',').Select(int.Parse).ToArray();
+		static int[] Env(string name, string fallback) =>
+			(Environment.GetEnvironmentVariable(name) ?? fallback).Split(',').Select(int.Parse).ToArray();
+		var notches = Env("ARENA_SIM_NOTCHES", "70,110,150,180");
+		var factors = Env("ARENA_SIM_FACTORS", "100,250,600");
+		var damage = Env("ARENA_SIM_DAMAGE", "100,150,225");
+		string[][] picks = [["f1", "f2", "f3b", "boss"], ["f3", "f4b", "f4", "boss"], ["f5", "f5b", "f6", "boss"]];
 		var tableaux = new List<TableauDef>();
-		var steps = new List<IReadOnlyList<string>>();
-		for (var s = 0; s < stages.Length; s++)
+		var stages = new List<StageDef>();
+		for (var s = 0; s < picks.Length; s++)
 		{
 			var ids = new List<string>();
-			foreach (var (id, total) in stages[s].Zip(notches))
+			for (var i = 0; i < picks[s].Length; i++)
 			{
-				var t = Shipped.Tableau(id);
+				var t = Shipped.Tableau(picks[s][i]);
 				var baseHp = t.Layout.SelectMany(r => r).Select(Shipped.EnemyByGlyph).Where(e => e is { IsObject: false }).Sum(e => e!.Hp);
-				var reward = t.Boss ? Reward.Relic : t.Reward;
-				tableaux.Add(t with { Id = $"s{s + 1}{id}", HpPercent = (int)(total * factors[s] * 1L / baseHp), Reward = reward });
-				ids.Add($"s{s + 1}{id}");
+				var reward = i == 2 ? Reward.Rare : t.Reward;
+				var id = $"s{s + 1}{t.Id}";
+				tableaux.Add(t with { Id = id, HpPercent = (int)(notches[i] * 100L / baseHp), Reward = reward });
+				ids.Add(id);
 			}
-			steps.Add([ids[0]]);
-			steps.Add([ids[1], ids[2]]);
-			steps.Add([ids[3]]);
+			stages.Add(new StageDef(factors[s], damage[s], [[ids[0]], [ids[1], ids[2]], [ids[3]]]));
 		}
 		var draft = new GameContent
 		{
 			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
-			Relics = Shipped.Relics, Shop = Shipped.Shop, Tableaux = tableaux, Run = new RunDef(steps),
+			Relics = Shipped.Relics, Shop = Shipped.Shop, Tableaux = tableaux,
+			Run = Shipped.Run with { Stages = stages },
 		};
 		Report(draft);
 	}

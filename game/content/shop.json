@@ -1,6 +1,7 @@
 {
   "gold_start": 4,
   "gold_per_fight": 5,
+  "gold_boss": 10,
   "gold_clean": 3,
   "spell_price": 4,
   "relic_price": 6,
