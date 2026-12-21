@@ -10,6 +10,9 @@ TestResults/
 # Godot (editor cache and build output; .import and .uid files ARE committed)
 .godot/
 
+# Local builds (tools/export.ps1)
+/build/
+
 # OS
 Thumbs.db
 .DS_Store
