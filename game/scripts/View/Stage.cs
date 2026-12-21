@@ -50,6 +50,7 @@ sealed partial class Stage : Node2D
 		const int cs = Ui.CS, bx = Ui.LBX, by = Ui.LBY, n = Ui.N;
 		R(bx - 4, by - 3, cs * n + 7, cs * n + 7, new Color("0b0710"));
 		R(bx - 3, by - 3, cs * n + 5, cs * n + 5, new Color("29232f"));
+		R(bx - 3, by - 3, cs * n + 5, 1, new Color("4d4558"));
 		R(bx - 1, by - 1, cs * n + 1, cs * n + 1, new Color("120c1a"));
 		var holes = S.ShownHoles;
 		for (var y = 0; y < n; y++)
@@ -65,6 +66,7 @@ sealed partial class Stage : Node2D
 				var ty = by + y * cs - lift + sink;
 				light *= glow;
 				R(bx + x * cs, ty, cs - 1, cs - 1, Lit(odd ? new Color("38333f") : new Color("332e3a"), light));
+				R(bx + x * cs, ty, cs - 1, 1, Lit(odd ? new Color("46404f") : new Color("413b4a"), light));
 				if (Ui.Hash(x, y, 7) < 0.35f)
 					R(bx + x * cs + 3 + MathF.Floor(Ui.Hash(x, y, 1) * 12), ty + 4 + MathF.Floor(Ui.Hash(x, y, 2) * 10), 2, 1, new Color("2d2934"));
 				if (S.ShownCracks.Contains(new Cell(x, y)))
@@ -77,11 +79,13 @@ sealed partial class Stage : Node2D
 
 	// ---- The board's new cells (docs/design/board.md): holes and cracks; crates stand with the rocks ----
 
-	static readonly Color PitFloor = new("181425"), PitLip = new("29232f");
+	static readonly Color[] FarWall = [new("6a6176"), new("433b4e"), new("3a3344"), new("2b2533"), new("221d29"), new("17121e")];
+	static readonly Color Deep = new("08050c"), DeepLow = new("1a1229"), Wisp = new("4a3168"), Void = new("05030a"),
+		WallLit = new("2e2738"), WallDim = new("1d1726"), Joint = new("1d1824"), Course = new("17121e");
 
 	/// <summary>
-	/// A hole: no floor. Flat pixel art, the board's darkest colour: the void in one flat, under a 3 px lip, the floor's
-	/// edge seen in section, a shade under the floor. Its other sides stop sharp. Holes side by side make one pit.
+	/// A hole: no floor. The pit's far wall in courses of stone, lit from above, then the smoke the arena floats on,
+	/// a slow violet wisp in the deep. Holes side by side make one pit, without joints.
 	/// </summary>
 	void Hole(Cell h, IReadOnlyCollection<Cell> holes)
 	{
@@ -94,16 +98,45 @@ sealed partial class Stage : Node2D
 		var down = holes.Contains(new Cell(h.X, h.Y + 1));
 		var xa = left ? x0 - 1 : x0;
 		var xb = right ? x0 + w + 1 : x0 + w;
-		var ya = up ? y0 - 1 : y0;
-		var yb = down ? y0 + w + 1 : y0 + w;
-		R(xa, ya, xb - xa, yb - ya, PitFloor);
+		var drift = (int)Math.Floor(S.Clock.Now / 900);
+		for (var j = up ? -1 : 0; j < w + (down ? 1 : 0); j++)
+		{
+			var k = Math.Max(0, (j - 6f) / (w - 6));
+			R(xa, y0 + j, xb - xa, 1, Deep.Lerp(DeepLow, k));
+			for (var i = xa; i < xb; i++)
+			{
+				if ((i + j) % 2 == 0 && Ui.Hash(i + drift, y0 + j, 3) < 0.1f + 0.25f * k)
+					R(i, y0 + j, 1, 1, Deep.Lerp(DeepLow, k).Lerp(Wisp, 0.45f));
+			}
+		}
 		if (!up)
-			R(xa, y0, xb - xa, 3, PitLip);
+		{
+			for (var j = 0; j < FarWall.Length; j++)
+				R(xa, y0 + j, xb - xa, 1, FarWall[j]);
+			R(xa, y0 + 3, xb - xa, 1, Joint);
+			for (var i = xa; i < xb; i++)
+			{
+				if ((i - h.X * 5) % 7 == 0)
+					R(i, y0 + 1, 1, 2, FarWall[3]);
+				if ((i + 3 - h.X * 5) % 7 == 0)
+					R(i, y0 + 4, 1, 1, Course);
+			}
+		}
+		if (!left)
+			R(x0, y0 + (up ? 0 : 1), 1, w - (up ? 0 : 1), Void);
+		if (!right)
+		{
+			var top = up ? 0 : 1;
+			R(x0 + w - 1, y0 + top, 1, Math.Max(0, 7 - top), WallLit);
+			R(x0 + w - 1, y0 + 7, 1, w - 7, WallDim);
+		}
+		if (!down)
+			R(xa, y0 + w - 1, xb - xa, 1, Void);
 	}
 
-	static readonly Color CrackDark = new("1d1824");
+	static readonly Color CrackDark = new("120c1a"), CrackLit = new("c9bfd6");
 
-	/// <summary>A cracked tile: a 1 px split across it, darker than the tile, blinking: it goes next.</summary>
+	/// <summary>A cracked tile: a split across it, its lip catching the light, pulsing: it goes next.</summary>
 	void Crack(float x0, float y0, int x, int y)
 	{
 		var pulse = 0.55f + 0.45f * MathF.Sin((float)(S.Clock.Now * 0.008));
@@ -114,7 +147,8 @@ sealed partial class Stage : Node2D
 			if (i % 3 == 0)
 				cy += Ui.Hash(x + i, y, 12) < 0.5f ? 1 : -1;
 			cy = Math.Clamp(cy + (i % 2), 2, Ui.CS - 4);
-			R(x0 + i, y0 + cy, 1, 1, Ui.A(CrackDark, 0.45f + 0.55f * pulse));
+			R(x0 + i, y0 + cy, 1, 1, CrackDark);
+			R(x0 + i, y0 + cy - 1, 1, 1, Ui.A(CrackLit, pulse));
 		}
 	}
 
@@ -471,9 +505,6 @@ sealed partial class Stage : Node2D
 		}
 	}
 
-	static readonly Color Pillar = new("4d4558"), PillarRim = new("29232f"), Cup = new("b86f50"), CupRim = new("733e39"),
-		FlameLow = new("f77622"), FlameMid = new("feae34"), FlameTop = new("fee761");
-
 	/// <summary>Braziers at the four corners: their flames flicker by noise and throw embers.</summary>
 	void BrazierFires()
 	{
@@ -481,17 +512,17 @@ sealed partial class Stage : Node2D
 		for (var i = 0; i < Braziers.Length; i++)
 		{
 			var (x, y) = Braziers[i];
-			// flat pixel art: the pillar and the cup each one flat in a darker outline of their own colour
-			R(x, y + 3, 5, 9, PillarRim);
-			R(x + 1, y + 4, 3, 8, Pillar);
-			R(x - 1, y + 2, 7, 2, CupRim);
-			R(x, y + 2, 5, 1, Cup);
+			R(x, y + 3, 5, 9, new Color("0b0710"));
+			R(x + 1, y + 4, 3, 8, new Color("4d4558"));
+			R(x + 1, y + 4, 1, 8, new Color("6c6378"));
+			R(x - 1, y + 2, 7, 2, new Color("7a5c2b"));
+			R(x - 1, y + 2, 7, 1, new Color("c9a45c"));
 			var hgt = 2 + (int)MathF.Round(Flick(i, t) * 3 + S.Heat * 2);
 			for (var k = 0; k < hgt; k++)
 			{
 				var wdt = k == 0 ? 5 : k < hgt - 1 ? 3 : 1;
 				var xo = MathF.Round(MathF.Sin((float)(t * 0.02) + k + i) * 0.6f);
-				R(x + (5 - wdt) / 2 + xo, y + 1 - k, wdt, 1, k == 0 ? FlameLow : k < 2 ? FlameMid : FlameTop);
+				R(x + (5 - wdt) / 2 + xo, y + 1 - k, wdt, 1, k == 0 ? Ui.Ember : k < 2 ? Ui.Gold : new Color("fff2b0"));
 			}
 			if (!S.Clock.Frozen && Random.Shared.NextSingle() < 0.02f + S.Heat * 0.15f)
 				S.Fx.EmberAt(x + 2.5f, y - hgt, 1, 1, t);
