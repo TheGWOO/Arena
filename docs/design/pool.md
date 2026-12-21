@@ -49,9 +49,9 @@ Fields as in `spells.json`. New words in **bold**.
 | **Retour** | horloger, ombre | 1 · 1 | self | teleports back to the cell where the turn began | **effect rewind** | a curved arrow turning back |
 | **Entrave** | horloger, tireur | 2 · 1 | 1–4, sight | Base 6, slows the target | **status slowed** | a shackle, or a cog with a pin |
 | **Amorce** | artificier | 1 · 1 | self | your bombs explode now, in the order laid | **effect detonate** | a lit match |
-| **Éclat** | geomancien, artificier | 2 · 2/turn | 1–4, no sight | the aimed rock bursts: an explosion there (figure, Base, hurts you next to it); the rock is gone | **effect shatter**, **aim rock** | a cracked rock with shards |
+| **Éclat** | geomancien, artificier | 2 · 2/turn | 1–4, no sight | the aimed rock bursts: an explosion there (figure, Base, hurts you next to it); the rock is gone | **effect burst**, **aim rock** | a cracked rock with shards |
 | **Morsure** | sang, rafale | 2 · 1 | melee | Base 7, heals you 4 PV per enemy hit | **effect drain** | fangs |
-| **Rage** | sang | 0 · 1 | self | pay 8 PV, +2 turn's Mult | **effect rage** | a clenched fist with a drop |
+| **Rage** | sang | 0 · 1 | self | pay 8 PV, +2 turn's Mult | **effect rage**, **field mult** | a clenched fist with a drop |
 | **Moulinet** | rafale | 2 · unlimited | self, circle | Base 4 | — | a blade in a circle |
 
 ## 4. Relics (+16)
@@ -90,7 +90,7 @@ Each is code in the core (`GameContent` word, rule, a test) and needs its render
 | `aim: prey`, `aim: rock` | spell aim | targets: the prey only; rocks only | — |
 | `rewind` | spell effect | the turn's start cell while aiming; a chip | a leap (existing) |
 | `detonate` | spell effect | your bombs light up while aiming | explosions (existing) |
-| `shatter` | spell effect | a chip; the rock breaking | a rock burst, then the explosion |
+| `burst` | spell effect | a chip; the rock breaking | a rock burst, then the explosion |
 | `drain` | spell effect | a chip (heal amount) | heal (existing gain) |
 | `rage` | spell effect | a chip (HP → Mult) | pay HP, Mult up (existing) |
 | `proie`, `slowed`, `delayed` | relic tags | the trigger glyph | — |
@@ -108,8 +108,8 @@ Each is code in the core (`GameContent` word, rule, a test) and needs its render
   fires as with any hit. Two delayed areas land in cast order.
 - **Rewind:** not castable if the start cell is taken or already yours. It fires `teleported` (*Voile*).
 - **Detonate:** not castable with no bomb.
-- **Shatter:** an explosion like a bomb's: +1 Mult, `exploded` triggers, hurts the hero next to it (unless *Pyromane*).
-- **Ranged push, blast push:** echoes? No: they are core-like pushes of their own hit, so their collisions count as
+- **Burst:** an explosion like a bomb's: +1 Mult, `exploded` triggers, hurts the hero next to it (unless *Pyromane*).
+- **Ranged push, blast push:** not echoes but pushes of their own hit (a blast pushes its four orthogonal neighbours only), so their collisions count as
   figures, but a push never chains another push (§3.4 rule 4 holds through `PushOn`).
 - **Mult carry:** half rounds down, never below ×1; it is shown as the next turn's starting Mult.
 
