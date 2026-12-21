@@ -11,6 +11,7 @@ exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/ch
 | An enemy or object | a record in `enemies.json`, with a glyph of its own | its figurine, `game/art/sprites/<id>.png`; its material in `game/scripts/Sound/Foley.cs` (resin if none) |
 | A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `H` the hero, enemy glyphs), its `reward`, `hp_percent`, `par`, `boss` | a door in a step of `run.json` |
 | A pack or a pact | a record in `shop.json` | |
+| A hero | a record in `heroes.json`; its optional `trait` is written as a relic (name, text, effects): built in, no slot, never offered | its figurine |
 | An archetype | a record in `archetypes.json` (id, name, colour); spells, relics and packs name it in `zones` | its emblem (vitrine) |
 | A number | `rules.json` (fight), `shop.json` (economy, upgrades) | |
 
