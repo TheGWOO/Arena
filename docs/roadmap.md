@@ -1,13 +1,13 @@
 # Roadmap
 
-> Updated 2026-12-21, after phase 1.
+> Updated 2026-12-21, after phase 2.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
-| 3. P1 to a full prototype | The four phases below, one at a time. | **In progress:** phase 1 done (2026-12-21) |
+| 3. P1 to a full prototype | The four phases below, one at a time. | **In progress:** phases 1 and 2 done (2026-12-21) |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Later |
 
 ## The four phases (owner's notes, 2026-12-21)
@@ -27,6 +27,12 @@ Run one at a time, each by its own orchestrator and team, under the
    plates (a reward makes you want it, more so when rare; shaders that say rarity, as in Balatro). Signs and feedback
    in fights, the meta and menus. Interactivity: a hovered card moves a little and its shaders react; tokens that feel
    like objects, not web icons; a game that reacts to the player without idling all the time.
+   **Done (2026-12-21):** redrawn figures and a colour emblem for every spell, relic and service
+   ([art style](art/style.md)); keywords as a pictogram and a coloured word, defined beside the tooltip
+   ([keywords](design/keywords.md)); a silhouette per offer, two rarity tiers, tokens as objects
+   ([graphic grammar](design/graphic-grammar.md)); a board that answers the hand, hits that escalate with their
+   significance ([feel](design/feel.md)); touch sounds by material ([sound](design/sound.md)). Team decisions, for
+   the owner to review.
 3. **Code cleanup.** Solid for today's needs; no legacy carried for nothing.
 4. **Content.** More archetypes, spells and relics; board layouts (holes, blockers in the same grid); levels and
    escalation up to a final boss whose defeat wins the run, then endless, as in Balatro; new rewards and new ways to

@@ -51,3 +51,7 @@ prototype default and may change with it.
 | Class | classe | The run's hero type: starting deck and passive (Bretteur, Archer, Géomancien, Invocateur, Horloger). |
 | Spell sheet *(proposed)* | fiche de sort | What a spell exposes, at a glance and on hover ([spells](design/spells.md)). |
 | Tier *(proposed)* | palier | How loud a hit or a turn is: quiet, low, high, peak ([significance](design/significance.md)). |
+| Plate *(proposed)* | plaque | The one card for a spell, relic, pack or door, wherever it is offered or shown; its silhouette says its kind ([graphic grammar](design/graphic-grammar.md)). |
+| Rarity *(proposed)* | rareté | Common or rare, read first as a shape: a rare plate wears gold studs and foil. |
+| Token *(proposed)* | jeton | A small physical piece (disc, gem or slab) standing for a resource or a reward, in place of a flat icon. |
+| Emblem *(proposed)* | emblème | The colour picture of a spell, relic or service, never tinted ([art style](art/style.md)). |

@@ -20,7 +20,8 @@ follows them, not the other way around.
 - **Four phases**, one at a time (flow and screens, look and feel, code cleanup, content), run autonomously under the
   [autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21); see the [roadmap](roadmap.md). **Phase 1, flow
   and screens,** done 2026-12-21: full screen, splash, menu, pause, settings, and the antechamber between fights.
-  Next: phase 2, look and feel.
+  **Phase 2, look and feel,** done 2026-12-21: figures and emblems, keywords, plates and rarity, feedback, touch
+  sounds. Next: phase 3, code cleanup.
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
@@ -39,6 +40,9 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [design/art-direction.md](design/art-direction.md) | Proposal: art direction, sound and game feel, with a playable [mock-up](art/mockup.html). |
 | [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html); the antechamber between fights ([art/between.html](art/between.html)) and the shell's screens. |
 | [design/sound.md](design/sound.md) | Agreed for the prototype: the sound as game feel; one theme, many moods; toy foley by material. |
+| [design/keywords.md](design/keywords.md) | Team decision: the keyword grammar (pictogram, family colour, definitions beside the tooltip) and its closed vocabulary. |
+| [design/feel.md](design/feel.md) | Team decision: how the game answers the player (hover, aim, hits that escalate with significance), with its timings. |
+| [art/style.md](art/style.md) | Team decision: the pixel style sheet of figures, emblems and pictograms, with contact sheets. |
 | [design/flow.md](design/flow.md) | Team decision: the application around the runs (splash, menu, pause, settings, end card) and how the picture fills any screen. |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
