@@ -49,23 +49,6 @@ static class Ui
 		_ => "dummy",
 	};
 
-	/// <summary>A spell's former white emblem (art/icons), by its id: until the plates use <see cref="SpellEmblem"/>.</summary>
-	public static string EmblemOf(string spellId) => spellId switch
-	{
-		"entaille" or "estoc" => "sword",
-		"javelot" or "carreau" => "lance",
-		"bourrade" or "poussee" or "onde" => "push",
-		"grappin" => "hook",
-		"ombre" => "wind",
-		"echange" or "feinte" => "swap",
-		"bombe" or "mortier" => "bomb",
-		"rempart" => "wall",
-		"percee" => "chevrons",
-		"tourbillon" or "fracas" => "whirl",
-		"saignee" => "drop",
-		_ => "fang",
-	};
-
 	/// <summary>The colour of an archetype (docs/design/mechanics.md §8).</summary>
 	public static Color ZoneColour(string zone) => Arena.Game.Fx.Archetypes.Colour(zone);
 
