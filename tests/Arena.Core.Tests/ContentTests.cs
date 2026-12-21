@@ -12,7 +12,8 @@ public class ContentTests
 			{ "grid_size": 7, "figure_mult": 1, "collision_base": 5, "explosion_base": 20,
 			  "explosion_hero_damage": 8, "heal_after_fight": 8, "max_spells": 5, "max_relics": 5,
 			  "par": 4, "fury_damage": 50, "chain_mult": 4, "blaze_mult": 7,
-			  "good_turn": 25, "big_turn": 50, "huge_turn": 100, "record_gain": 150 }
+			  "good_turn": 25, "big_turn": 50, "huge_turn": 100, "record_gain": 150,
+			  "bleed_ap": 2, "far_distance": 4, "missing_hp_step": 10 }
 			""",
 		[GameContent.SpellsFile] = """
 			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t" } ] }
@@ -29,8 +30,10 @@ public class ContentTests
 
 	static string Shop(string pacts) => $$"""
 		{ "gold_start": 0, "gold_per_fight": 5, "gold_clean": 2, "spell_price": 4, "relic_price": 6, "rare_price": 9,
-		  "reroll_price": 1, "reroll_step": 1, "rest_price": 3, "rest_heal": 15, "cards": 3, "packs": [],
-		  "pacts": {{pacts}} }
+		  "reroll_price": 1, "reroll_step": 1, "rest_price": 3, "rest_heal": 15, "cards": 3, "loot_size": 3,
+		  "rare_odds": 4, "pact_max_hp_floor": 10,
+		  "upgrades": { "offers": 3, "base_min": 4, "base_percent": 50, "max_uses": 3, "max_range": 7 },
+		  "packs": [], "pacts": {{pacts}} }
 		""";
 
 	static string Tableau(string[] rows) =>

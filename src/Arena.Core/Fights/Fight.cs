@@ -572,7 +572,7 @@ public sealed class Fight
 	int PerValue(Per per, int distance) => per switch
 	{
 		Per.Distance => distance,
-		Per.MissingHp => (MaxHp - Hp) / 10,
+		Per.MissingHp => (MaxHp - Hp) / Rules.MissingHpStep,
 		Per.MpLeft => MovementPoints,
 		_ => 1,
 	};
@@ -588,7 +588,7 @@ public sealed class Fight
 			List<string> tags = [.. spell.HitTags, "spell"];
 			if (behind)
 				tags.Add("dos");
-			if (distance >= 4)
+			if (distance >= Rules.FarDistance)
 				tags.Add("far");
 			var blocked = unit.Def.Has(Quirk.FrontGuard) && IsInFront(unit);
 			if (behind)
@@ -661,7 +661,7 @@ public sealed class Fight
 			Hp -= spell.Amount;
 			action.Events.Add(new HeroPaid(spell.Amount, Hp));
 		}
-		Gain(action, "ap", 2);
+		Gain(action, "ap", Rules.BleedAp);
 	}
 
 	/// <summary>

@@ -157,7 +157,7 @@ public sealed class GameContent
 		// A missing file is one problem, not one per field: its record is read from nothing, its errors dropped.
 		Fields Read(string file, string record) => Root(file, source, problems) is { } root
 			? new Fields(file, record, root, problems)
-			: new Fields(file, record, Empty, []);
+			: new Fields(file, record, Fields.Empty, []);
 
 		var rules = ReadRules(Read(RulesFile, "rules"));
 		var spells = Records(SpellsFile, "spells", source, problems, ReadSpell);
@@ -186,8 +186,6 @@ public sealed class GameContent
 		return content;
 	}
 
-	static readonly JsonElement Empty = JsonDocument.Parse("{}").RootElement.Clone();
-
 	static Rules ReadRules(Fields f)
 	{
 		var rules = new Rules(
@@ -206,7 +204,10 @@ public sealed class GameContent
 			GoodTurn: f.Int("good_turn", 1, 10_000),
 			BigTurn: f.Int("big_turn", 1, 10_000),
 			HugeTurn: f.Int("huge_turn", 1, 10_000),
-			RecordGain: f.Int("record_gain", 100, 10_000));
+			RecordGain: f.Int("record_gain", 100, 10_000),
+			BleedAp: f.Int("bleed_ap", 0, 20),
+			FarDistance: f.Int("far_distance", 1, 15),
+			MissingHpStep: f.Int("missing_hp_step", 1, 1000));
 		if (rules.ChainMult > rules.BlazeMult)
 			f.Error("blaze_mult", "must be at least chain_mult");
 		if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
@@ -405,10 +406,26 @@ public sealed class GameContent
 			f.Int("rest_price", 0, 100),
 			f.Int("rest_heal", 0, 1000),
 			f.Int("cards", 0, 5),
+			f.Int("loot_size", 0, 5),
+			f.Int("rare_odds", 1, 100),
+			f.Int("pact_max_hp_floor", 1, 1000),
+			ReadUpgrades(f.Object("upgrades")),
 			packs,
 			pacts);
 		f.RejectUnknown();
 		return shop;
+	}
+
+	static UpgradeRules ReadUpgrades(Fields f)
+	{
+		var upgrades = new UpgradeRules(
+			f.Int("offers", 0, 5),
+			f.Int("base_min", 0, 1000),
+			f.Int("base_percent", 0, 1000),
+			f.Int("max_uses", 1, 5),
+			f.Int("max_range", 1, 15));
+		f.RejectUnknown();
+		return upgrades;
 	}
 
 	static void CheckReferences(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)

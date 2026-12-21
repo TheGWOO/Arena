@@ -28,7 +28,7 @@ public enum RunStatus
 /// <summary>How a spell can be improved.</summary>
 public enum UpgradeKind
 {
-	/// <summary>+Base (half the spell's Base, at least 4).</summary>
+	/// <summary>+Base (a share of the spell's Base, <see cref="UpgradeRules"/>).</summary>
 	Base,
 
 	/// <summary>One AP cheaper (never below 1).</summary>
@@ -358,7 +358,7 @@ public sealed class Run
 	}
 
 	/// <summary>Whether the pact can be taken: it must leave the hero alive, with some max HP.</summary>
-	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= 10
+	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= content.Shop.PactMaxHpFloor
 		&& (p.Gain != "relic" || relics.Count < content.Rules.MaxRelics && RelicPool(rare: false).Any());
 
 	/// <summary>Takes the pact: pays its cost, gets its gain.</summary>
@@ -457,8 +457,8 @@ public sealed class Run
 	List<Offer> MakeOffers() => RewardKind switch
 	{
 		"upgrade" => UpgradeOffers(),
-		"spell" => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), 3),
-		"relic" => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), 3),
+		"spell" => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), content.Shop.LootSize),
+		"relic" => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
 		_ => [],
 	};
 
@@ -471,7 +471,7 @@ public sealed class Run
 			picks.AddRange(ZoneOffers(SpellPool(), 1));
 		if (count > 1)
 		{
-			var rare = random.NextBelow(4) == 0 && RelicPool(rare: true).Any();
+			var rare = random.NextBelow(content.Shop.RareOdds) == 0 && RelicPool(rare: true).Any();
 			picks.AddRange(ZoneOffers(RelicOffers(rare), 1, picks));
 		}
 		if (count > 2)
@@ -524,26 +524,27 @@ public sealed class Run
 		return picks;
 	}
 
-	/// <summary>Three upgrades of the spells held, on different spells while there are enough.</summary>
+	/// <summary>Upgrades of the spells held, on different spells while there are enough (<see cref="UpgradeRules"/>).</summary>
 	List<Offer> UpgradeOffers()
 	{
+		var rules = content.Shop.Upgrades;
 		var pool = new List<SpellUpgrade>();
 		for (var slot = 0; slot < bar.Count; slot++)
 		{
 			var s = bar[slot];
 			if (s.Base > 0)
-				pool.Add(new SpellUpgrade(slot, UpgradeKind.Base, Math.Max(4, s.Base / 2)));
+				pool.Add(new SpellUpgrade(slot, UpgradeKind.Base, Math.Max(rules.BaseMin, s.Base * rules.BasePercent / 100)));
 			if (s.Cost > 1)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Cost, 1));
-			if (!s.Unlimited && s.Uses < 3)
+			if (!s.Unlimited && s.Uses < rules.MaxUses)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Uses, 1));
-			if (s.RangeMax >= 2 && s.RangeMax < 7)
+			if (s.RangeBoostable && s.RangeMax < rules.MaxRange)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Range, 1));
 			if (s.Effect is SpellEffect.Push or SpellEffect.Pull)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Amount, 1));
 		}
 		var picks = new List<SpellUpgrade>();
-		while (picks.Count < 3 && pool.Count > 0)
+		while (picks.Count < rules.Offers && pool.Count > 0)
 		{
 			var fresh = pool.Where(u => picks.All(p => p.Slot != u.Slot)).ToList();
 			var from = fresh.Count > 0 ? fresh : pool;
