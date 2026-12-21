@@ -12,7 +12,7 @@ with all game logic in an engine-free core library.
 
 **Current phase: P1, « the first stage », built and polished (2026-12-21), then the four phases of
 `docs/roadmap.md`, one at a time, under the [autonomy mandate](#autonomy-mandate-owner-2026-12-21): phases 1 (flow and
-screens) and 2 (look and feel) done 2026-12-21; next, phase 3 (code cleanup).** Read
+screens), 2 (look and feel) and 3 (code cleanup) done 2026-12-21; next, phase 4 (content).** Read
 `docs/README.md` first, then `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
 
 **The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical

@@ -1,13 +1,13 @@
 # Roadmap
 
-> Updated 2026-12-21, after phase 2.
+> Updated 2026-12-21, after phase 3.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
-| 3. P1 to a full prototype | The four phases below, one at a time. | **In progress:** phases 1 and 2 done (2026-12-21) |
+| 3. P1 to a full prototype | The four phases below, one at a time. | **In progress:** phases 1 to 3 done (2026-12-21) |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Later |
 
 ## The four phases (owner's notes, 2026-12-21)
@@ -34,6 +34,11 @@ Run one at a time, each by its own orchestrator and team, under the
    significance ([feel](design/feel.md)); touch sounds by material ([sound](design/sound.md)). Team decisions, for
    the owner to review.
 3. **Code cleanup.** Solid for today's needs; no legacy carried for nothing.
+   **Done (2026-12-21), the game unchanged** (pinned by reference runs, captures and sound renders): dead code, assets
+   and cues of replaced systems removed (the round, the board turned over, unused previews); `FightScreen` and
+   `Overlay` split by concern; one base for the plates; the rules' numbers all in JSON, closed vocabularies typed,
+   every content error said; missing art fails the check; the check's tests from 54 s to 8 s. Adding content:
+   [game/content/README.md](../game/content/README.md). Team decisions, for the owner to review.
 4. **Content.** More archetypes, spells and relics; board layouts (holes, blockers in the same grid); levels and
    escalation up to a final boss whose defeat wins the run, then endless, as in Balatro; new rewards and new ways to
    earn them.

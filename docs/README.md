@@ -21,7 +21,8 @@ follows them, not the other way around.
   [autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21); see the [roadmap](roadmap.md). **Phase 1, flow
   and screens,** done 2026-12-21: full screen, splash, menu, pause, settings, and the antechamber between fights.
   **Phase 2, look and feel,** done 2026-12-21: figures and emblems, keywords, plates and rarity, feedback, touch
-  sounds. Next: phase 3, code cleanup.
+  sounds. **Phase 3, code cleanup,** done 2026-12-21: legacy removed, large files split, content errors
+  and missing art fail the check, the game unchanged. Next: phase 4, content.
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
