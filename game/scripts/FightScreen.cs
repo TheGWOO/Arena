@@ -1201,6 +1201,9 @@ public sealed partial class FightScreen : Node2D
 
 	// ---- Playback ----
 
+	/// <summary>How often a pushed figurine leaves dust behind, in the fight's ms.</summary>
+	const double PushDustMs = 25;
+
 	/// <summary>How long the hero takes to form again after an undo.</summary>
 	const int UndoMs = 140;
 
@@ -1358,7 +1361,7 @@ public sealed partial class FightScreen : Node2D
 					Gain(gained);
 					break;
 				case UnitMoved { Pushed: true } push:
-					audio.Play("slide", 70);
+					audio.Play("slide", 70 * Math.Max(1, push.From.Manhattan(push.To)));
 					await Slide(units[push.UnitId], push.To, 70, lift: true);
 					break;
 				case EnemyStruck strike:
@@ -1740,10 +1743,17 @@ public sealed partial class FightScreen : Node2D
 		var ms = msPerCell * Math.Max(1, Math.Abs(to.X - fx) + Math.Abs(to.Y - fy));
 		if (lift)
 			v.Lift = 1;
+		// A push drags its base: a grain of dust behind it every PushDustMs.
+		var dustAt = Clock.Now;
 		Clock.Animate(t =>
 		{
 			v.X = fx + (to.X - fx) * t;
 			v.Y = fy + (to.Y - fy) * t;
+			if (!lift || Clock.Now - dustAt < PushDustMs)
+				return;
+			dustAt = Clock.Now;
+			var p = Pos(v);
+			Fx.Dust(p.X, p.Y + Ui.C * 0.4f, 2, new Color("918a96"), Clock.Now);
 		}, 0, 1, ms, Clock.In);
 		await Clock.Wait(ms);
 		v.Put(to);

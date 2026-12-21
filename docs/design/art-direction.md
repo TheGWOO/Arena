@@ -422,8 +422,12 @@ gold and red differ strongly in lightness.
 - **Statuses** (later layers): small pixel icons over the figurine's head, at most two.
 - **Relics.** Small pixel plaques in five slots at the top; a relic shakes and rings when it adds to a hit.
 - **Spells.** Square pixel icons in the bar, with the AP cost in a corner.
-- **Emblems** (team decision, 2026-12-21): one per spell and one per relic, 18×18 in their own material colours,
-  never tinted, at a whole scale ([the style sheet](../art/style.md#emblems-spells-and-relics)).
+- **Emblems** (team decision, 2026-12-21): one per spell, one per relic, and the shop's things (a grimoire for a
+  pack of spells, a chest for a pack of relics, a die to reroll, a campfire to rest), 18×18 in their own material
+  colours, never tinted, at a whole scale ([the style sheet](../art/style.md#emblems-spells-relics-the-shops-things)).
+- **Interface glyphs** (team decision, 2026-12-21): one colour, tinted by the control's state; the solid ones carry
+  a shade from the top-left light. Keyword pictograms are one-colour glyphs of the font's height, tinted by their
+  family.
 
 ### 3.4 Information hierarchy, UI and typography
 

@@ -8,7 +8,9 @@
 ## Rules
 
 1. **One pixel of art = one stage pixel** (×2 on the 640×360 canvas, ×6 at 1080p), for figurines and emblems alike.
-   Always a whole scale.
+   Always a whole scale. One exception, cartes' team decision ([graphic-grammar.md](../design/graphic-grammar.md)):
+   the tall plates of the loot and of an opened pack draw their emblem at ×3; one screen of plates never mixes ×2
+   and ×3.
 2. **Light from the top left.** Three tones per material: lit on the top and left edges, mid inside, shade on the
    bottom and right edges.
 3. **A one-pixel ink outline**, `1b1424`, closed. Gaps between legs or arms stay open (≥ 1 visible pixel).
@@ -20,11 +22,12 @@
 6. **Simple first:** one object per emblem, one prop per figurine (a plume and a sword, a tower shield, a javelin
    overhead, a bomb overhead, a crossbow). Detail only where it names the thing.
 
-## Emblems (spells and relics)
+## Emblems (spells, relics, the shop's things)
 
-- 18×18 PNG: a 16×16 drawing and its outline. `game/art/emblems/spells/<id>.png`, `game/art/emblems/relics/<id>.png`;
-  `Ui.SpellEmblem(id)`, `Ui.RelicEmblem(relic)`.
-- Drawn at ×2 (36×36) on plates and medallions, ×1 (18×18) in small places. Never tinted: dimmed by a grey
+- 18×18 PNG: a 16×16 drawing and its outline. `game/art/emblems/spells/<id>.png`, `game/art/emblems/relics/<id>.png`,
+  `game/art/emblems/things/<id>.png`; `Ui.SpellEmblem(id)`, `Ui.RelicEmblem(relic)`, `Ui.PackEmblem(pack)` (a grimoire
+  for spells, a chest for relics), `Ui.ThingEmblem("reroll")` (a die), `Ui.ThingEmblem("rest")` (a campfire).
+- Drawn at ×2 (36×36) on plates and medallions (×3 on the loot's tall plates), ×1 (18×18) in small places. Never tinted: dimmed by a grey
   modulate or a desaturation. A medallion face of mid value (`3b3343` to `4a4054`) lets the outline read.
 - No shadow in the file: code draws it (the emblem in black at 50 %, 1 art pixel lower), so it can follow a hover.
 - Rarity and upgrades are the plate's job; the emblem stays the same.
@@ -50,3 +53,14 @@ draws them, so they sit inside a line of text: `kw_<id>`, at most 7×7, one-pixe
 grey (the colour only names the family).
 
 ![Keyword pictograms](style/keywords.png)
+
+## The shell's glyphs
+
+The menus' glyphs (play, gear, power, home, flag, note, speaker) stay one colour: the button tints them with its
+state (dim, white on focus, gold when pressed, ink on gold). The solid ones get a shade, their lower right in the
+colour ×0.55 ('2' dots in `Glyphs.cs`), the light from the top left like the emblems. Line glyphs (door, back, screen,
+shake, full) stay flat: a shade would break their one-pixel strokes.
+
+## Final contact sheet
+
+Everything at its size in a 1080p window, in colour, then in grey: [final.png](style/final.png).

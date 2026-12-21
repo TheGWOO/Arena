@@ -36,6 +36,21 @@ Real ms (the interface's time) unless said; cues are the sound's (`audio.Cue`), 
 | A spell that leaves the hand reaches 2 cells or more (no dash, blink or placing) | after the lean, a white head and a gold tail fly to the target, arcing when it needs no line of sight; the hit lands as it arrives | 30 + 12 × cells, 60-90 (fight) | `whoosh` (n = ms) |
 | Undo | a violet puff where the hero was, and it forms again where it stood | 140 (fight) | `undo` |
 
+## Gestures (lot 3)
+
+| Gesture | Answer | ms | Cue |
+|---------|--------|----|-----|
+| A menu slab focused (pointer or keys) | it rises a pixel; it settles when the focus leaves | 70 | `hover` |
+| A menu slab pressed | it sinks a pixel, and comes back up on release | 40 | `click` / `back` |
+| A figurine pushed or pulled | two grains of dust behind its base every 25 ms of its slide | - | `slide` |
+
+## The flow's length
+
+*Checked (2026-12-21), phase 2 done:* no flow timing changed in phase 2 (`Flow.cs` and `Kit.cs` only lost the plates'
+former hover; the rare plate's sweep and the cards' touch run beside the deal, never after it). Between two fights it
+stays about 1.5 s, every step hurried ×4 by a click. Fights got quicker: a plain hit now freezes 40 ms whatever its
+damage (it could reach 110), a kill 90 (was 160); only a Peak hit (3 %) adds its 300 ms slow-down, skipped by a click.
+
 ## The board's pieces as tokens
 
 The cards' `Fx.Token` gives the board's pieces their matter: a base is a disc (the unit's colour; white hovered, gold
@@ -46,6 +61,6 @@ relic is a medallion: a disc in its enamel (two archetypes, half and half), a so
 
 ## Audit (2026-12-21): what still lacks, by impact
 
-1. **The menus' slabs** do not move under the pointer or the press.
-2. **A push** leaves no trail; **an enemy's strike** has no wind-up beyond its lean.
-3. The run panel; the queue's HP bars and the turn's par pips (`HpBar`, `Pips`: the cards').
+1. **An enemy's strike** has no wind-up beyond its lean (a telegraph would lengthen the enemy beat: left out).
+2. **The run panel** (Tab) is a flat sheet of text; it now lies over the shelves.
+3. **The boss** has no double gold base yet (art direction 3.5).
