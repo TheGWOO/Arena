@@ -47,7 +47,8 @@ public class PoolTests
 
 		Assert.Equal(2, events.OfType<Exploded>().Count());
 		Assert.True(events.OfType<Exploded>().First().UnitId < events.OfType<Exploded>().Last().UnitId);
-		Assert.Equal(3L, fight.TurnMult);
+		// Neither bomb reaches the enemy.
+		Assert.Equal(1L, fight.TurnMult);
 		Assert.DoesNotContain(fight.Units, u => u.Def.Id == GameContent.BombId);
 	}
 

@@ -10,6 +10,23 @@ going too far. This doc lists each gesture and what answers it, so the picture a
 
 ## Rules
 
+### Playing through an action (team decision, 2026-12-21)
+
+- The core has already finished the action that is playing. During a walk or cast the player may take a spell
+  by key or card, then click its target, or click a free reachable cell to walk. Keep just one order. The card
+  rises on selection and the tile answers the click immediately. A selection alone stays in hand.
+- Keep the requested spell, cell, occupant and fight version. Check again at handoff. Never follow a moving
+  target or turn a refused spell into a walk. Ignore repeats while the order is full. Right click or Escape
+  cancels. Clear the order on a change of context. Space still hurries playback. The enemy phase, end of turn,
+  victory and shop never take advance orders. During replacement only a matching occupied slot may be chosen
+  and the shop's reroll key is unavailable.
+- A committed follow-up can shorten the first cast's score animation. Keep flight, hits and their sound together.
+  Let a plain hit read for at least 140 ms after its freeze. Fold an intermediate stamp into the next action,
+  leaving the last one full. Real skips still hush the sounds. Drop any waiting Mult label at the turn boundary.
+- A barrel in a chain spends 60 ms on the object's hit and no separate wait on its destruction. A blast freezes
+  for 70 ms then plays for 50 ms before the next hit. Enemy hits keep their own weight. The Scarabée's three
+  barrels took 2.55 s in the headless trial at 60 fps, down from 4.05 s with the same results.
+
 - An answer starts under 100 ms and never blocks input; nothing loops unless the player caused it.
 - An answer adds juice; it never carries information alone (it still reads in grey).
 - Pixel-safe: lifts and shakes are whole stage pixels; no rotation on the board.

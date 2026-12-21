@@ -1,5 +1,6 @@
 using Arena.Core.Fights;
 using Arena.Core.Grid;
+using Arena.Core.Runs;
 using Arena.Game.Fx;
 using Arena.Game.Sound;
 using Arena.Game.View;
@@ -153,9 +154,92 @@ public sealed partial class FightScreen
 		}
 		else if (Busy)
 		{
-			skipping = true;
+			if (click.ButtonIndex == MouseButton.Right && HasInput)
+				CancelInput();
+			else if (click.ButtonIndex == MouseButton.Left && CanBuffer)
+				BufferClick();
+			else
+			{
+				CancelInput();
+				skipping = true;
+			}
 			GetViewport().SetInputAsHandled();
 		}
+	}
+
+	// The core is already at the end of playback. Keep exactly one action against that position.
+	FightIntent? buffered;
+	bool refusedSlot;
+	readonly HashSet<Cell> vacated = [];
+
+	bool HasInput => buffered is not null || Selected is not null || refusedSlot;
+	bool CanBuffer => !skipping && !enemyTurn && !Modal && !Flow.Between && !Flow.Covering
+		&& run.Status == RunStatus.Fighting && Fight.Status == FightStatus.Playing;
+
+	void CancelInput()
+	{
+		buffered = null;
+		Selected = null;
+		refusedSlot = false;
+	}
+
+	void BufferClick()
+	{
+		if (buffered is not null)
+			return;
+		// The disabled button still has the same spell tooltip as during planning.
+		Point(pointer);
+		if (HoverSlot is { } slot)
+		{
+			Select(slot);
+			return;
+		}
+		if (Hovered is not { } cell)
+		{
+			if (!HasInput)
+				skipping = true;
+			return;
+		}
+
+		// An old target can still be on screen after a kill, swap or push. Never walk onto it by mistake.
+		var shown = units.Values.FirstOrDefault(u => !u.Gone && MathF.Round(u.X) == cell.X && MathF.Round(u.Y) == cell.Y);
+		if (refusedSlot || shown?.Id != Fight.UnitAt(cell)?.Id || Selected is null && vacated.Contains(cell)
+			|| shownRocks.Contains(cell) != Fight.IsRock(cell))
+		{
+			refusedSlot = false;
+			Refuse(cell);
+			return;
+		}
+		buffered = FightIntent.TryCreate(Fight, Selected, cell);
+		if (buffered is not null)
+			Pressed(cell, cast: Selected is not null);
+		else if (Selected is not null)
+			Refuse(cell);
+		else
+			skipping = true;
+	}
+
+	/// <summary>After the pieces have landed. A selection without a target stays in hand.</summary>
+	void PlayBuffered()
+	{
+		vacated.Clear();
+		if (!CanBuffer)
+		{
+			CancelInput();
+			return;
+		}
+		if (buffered is not { } order)
+			return;
+		CancelInput();
+		if (!order.CanPlay(Fight))
+		{
+			Refuse(order.Target);
+			return;
+		}
+		if (order.Slot is { } slot)
+			_ = Cast(slot, order.Target);
+		else
+			_ = Move(order.Target);
 	}
 
 	/// <summary>Clicks on the board (the interface's buttons take their own) and keys.</summary>
@@ -199,24 +283,31 @@ public sealed partial class FightScreen
 		}
 		if (Hovered is not { } cell)
 			return;
+		// A refused hotkey and its target click can straddle the last frame of playback.
+		if (refusedSlot)
+		{
+			refusedSlot = false;
+			Refuse(cell);
+			return;
+		}
 		if (Selected is { } s && Targets.Contains(cell))
 		{
 			Pressed(cell, cast: true);
 			await Cast(s, cell);
 		}
+		else if (Selected is not null)
+			Select(null);
 		else if (Reach.ContainsKey(cell))
 		{
 			Pressed(cell, cast: false);
 			await Move(cell);
 		}
-		else if (Selected is not null)
-			Select(null);
 		else if (cell != Fight.Hero)
 			Refuse(cell);
 	}
 
 	/// <summary>
-	/// Keys. The spell numbers are read by position (the physical key), so 1 to 5 work on any layout, AZERTY
+	/// Keys. The spell numbers are read by position (the physical key), so 1 to 6 work on any layout, AZERTY
 	/// included, as do the keypad's; letters are read by their label.
 	/// </summary>
 	void OnKey(InputEventKey key)
@@ -229,11 +320,28 @@ public sealed partial class FightScreen
 				ChooseDoor(slot);
 			else if (!RewardOpen)
 				Select(slot);
-			else if (Pending is not null)
-				Replace(slot);
+			else if (Pending is { } p)
+			{
+				var offer = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
+				if (slot < (offer.IsRelic ? run.Relics.Count : run.Bar.Count))
+					Replace(slot);
+				else
+					audio.Play("nope");
+			}
 			else
 				Choose(slot);
 			return;
+		}
+		if (Busy && HasInput)
+		{
+			if (key.Keycode is Key.Escape or Key.Z or Key.Backspace)
+			{
+				CancelInput();
+				audio.Cue("deselect");
+				return;
+			}
+			if (key.Keycode is Key.Space or Key.Enter or Key.KpEnter or Key.Tab)
+				CancelInput();
 		}
 		switch (key.Keycode)
 		{
@@ -255,13 +363,16 @@ public sealed partial class FightScreen
 					RunOpen = false;
 				else if (Pending is not null)
 					CancelReplace();
-				else if (Selected is not null)
+				else if (Selected is not null || refusedSlot)
 					Select(null);
 				else
 					PauseAsked?.Invoke();
 				break;
 			case Key.Z or Key.Backspace:
 				Undo();
+				break;
+			case Key.R when Pending is not null:
+				audio.Play("nope");
 				break;
 			case Key.R when RewardOpen:
 				Reroll();

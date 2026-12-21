@@ -24,6 +24,7 @@ public sealed partial class FightScreen
 			return;
 		}
 		var path = PathTo(to);
+		vacated.Add(Fight.Hero);
 		Fight.Move(to);
 		Selected = null;
 		Sleep();
@@ -46,6 +47,7 @@ public sealed partial class FightScreen
 			return;
 		}
 		var was = Pos(hero);
+		refusedSlot = false;
 		Fight.Undo();
 		SyncViews();
 		// Taken back: a puff where the hero was, and it forms again where it stood (as a blink's second half).
@@ -60,10 +62,16 @@ public sealed partial class FightScreen
 
 	public void Select(int? slot)
 	{
-		if (Busy || RewardOpen || Fight.Status != FightStatus.Playing)
+		if (Busy && (!CanBuffer || buffered is not null) || RewardOpen || Fight.Status != FightStatus.Playing)
 			return;
+		refusedSlot = false;
 		if (slot is { } i && (i >= Fight.Bar.Count || !Fight.CanCast(i)))
 		{
+			if (Busy)
+			{
+				Selected = null;
+				refusedSlot = true;
+			}
 			audio.Play("nope");
 			return;
 		}
@@ -79,7 +87,8 @@ public sealed partial class FightScreen
 		}
 		else if (before is not null)
 			audio.Cue("deselect");
-		Refresh();
+		if (!Busy)
+			Refresh();
 	}
 
 	/// <summary>A bar slot pressed: in a fight it takes the spell in hand; with a spell waiting for a slot, it is replaced.</summary>
@@ -99,6 +108,16 @@ public sealed partial class FightScreen
 			return;
 		}
 		var events = Fight.Cast(slot, target);
+		foreach (var e in events)
+		{
+			switch (e)
+			{
+				case HeroMoved heroMove: vacated.Add(heroMove.From); break;
+				case UnitMoved moved: vacated.Add(moved.From); break;
+				case UnitDefeated dead: vacated.Add(dead.Cell); break;
+				case CellChanged changed: vacated.Add(changed.Cell); break;
+			}
+		}
 		castSpell = Fight.Bar[slot];
 		Selected = null;
 		await PlayCast(events);
@@ -108,7 +127,7 @@ public sealed partial class FightScreen
 	{
 		if (Busy || RewardOpen || Fight.Status != FightStatus.Playing)
 			return;
-		Selected = null;
+		CancelInput();
 		Sleep();
 		// Ending the turn on a cell that will hurt: a warning, louder when it would kill.
 		if (Fight.Danger(Fight.Hero) is > 0 and var danger)
@@ -130,13 +149,19 @@ public sealed partial class FightScreen
 			Continue();
 	}
 
-	public void ToggleRunPanel() => RunOpen = !RunOpen;
+	public void ToggleRunPanel()
+	{
+		if (Busy || refusedSlot)
+			CancelInput();
+		RunOpen = !RunOpen;
+	}
 
 	/// <summary>Plays the current fight again from its first turn (a playtest key).</summary>
 	void Retry()
 	{
 		if (Busy || run.Status != RunStatus.Fighting)
 			return;
+		CancelInput();
 		Flow.Cut(() =>
 		{
 			run.RetryFight();

@@ -73,6 +73,8 @@ public sealed partial class FightScreen
 						audio.Cue("whoosh", ms);
 						await Clock.Wait(ms);
 					}
+					if (cast.Spell is { Effect: SpellEffect.Burst, Aim: Aim.Empty })
+						await Explode(cast.Target);
 					break;
 				case HeroMoved moved:
 					if (moved.Leap)
@@ -83,7 +85,12 @@ public sealed partial class FightScreen
 					break;
 				case Hit hit:
 					HitLands(hit, inCast: true);
-					await Beat();
+					if (units[hit.UnitId].Inert)
+						await Clock.Wait(60);
+					else if (ReferenceEquals(hit, events[^1]) && Fight.TierOf(hit) <= Tier.Low)
+						await ScoreWait(gap, minimum: 140);
+					else
+						await Beat();
 					break;
 				case MultRaised raised:
 					Raised(raised);
@@ -119,10 +126,11 @@ public sealed partial class FightScreen
 					break;
 				case UnitDefeated dead:
 					Kill(units[dead.UnitId]);
-					await Beat();
+					if (!units[dead.UnitId].Inert)
+						await Beat();
 					break;
 				case Exploded boom:
-					await Explode(boom);
+					await Explode(boom.Cell);
 					break;
 				case HeroHurt hurt:
 					Hurt(hurt);
@@ -159,13 +167,28 @@ public sealed partial class FightScreen
 					break;
 			}
 		}
-		await Clock.Wait(150);
-		audio.Stamp((int)Fight.TierOfTurn(Meter.Cast));
-		Fx.Shake(0.25f);
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
-		await Clock.Wait(250);
-		await FlyTotal();
+		await ScoreWait(150);
+		if (buffered is null && Meter.Cast > 0)
+		{
+			audio.Stamp((int)Fight.TierOfTurn(Meter.Cast));
+			Fx.Shake(0.25f);
+			await ScoreWait(250);
+			await FlyTotal();
+		}
+		else
+			MeterOn = 0;
 		Done();
+	}
+
+	/// <summary>Only the score's tail yields to the next order. The flight, hit-stop and sound stay in sync.</summary>
+	async Task ScoreWait(double ms, double minimum = 0)
+	{
+		var until = Clock.Now + ms;
+		if (minimum > 0)
+			await Clock.Wait(Math.Min(ms, minimum));
+		while (buffered is null && Clock.Now < until)
+			await Clock.Wait(Math.Min(50, until - Clock.Now));
 	}
 
 	async Task PlayEnemyPhase(IReadOnlyList<FightEvent> events)
@@ -240,7 +263,7 @@ public sealed partial class FightScreen
 					await Clock.Wait(120);
 					break;
 				case Exploded boom:
-					await Explode(boom);
+					await Explode(boom.Cell);
 					break;
 				case HeroHurt hurt:
 					Hurt(hurt);
@@ -281,6 +304,7 @@ public sealed partial class FightScreen
 					break;
 				case TurnStarted:
 					audio.Play("turn");
+					stampMult = 0;
 					Meter = new MeterState();
 					heatTarget = 0;
 					Clock.Animate(t => MeterOn = t, MeterOn, 0, 150);
@@ -295,10 +319,20 @@ public sealed partial class FightScreen
 	{
 		Busy = false;
 		skipping = false;
+		audio.Quiet = false;
+		Clock.Speed = 1;
 		Clock.Finish();
 		SyncViews();
 		Refresh();
-		if (Fight.Status != FightStatus.Playing && run.Status == RunStatus.Fighting)
+		if (Fight.Status == FightStatus.Playing)
+		{
+			PlayBuffered();
+			return;
+		}
+		CancelInput();
+		vacated.Clear();
+		stampMult = 0;
+		if (run.Status == RunStatus.Fighting)
 		{
 			GD.Print($"fight {TableauIndex + 1}: {Fight.Status}, turn {Fight.Turn}, HP {Fight.Hp}");
 			run.FinishFight();
@@ -410,7 +444,7 @@ public sealed partial class FightScreen
 		if (TotalAt() is null)
 			return;
 		flyAt = Clock.Now;
-		await Clock.Wait(360);
+		await ScoreWait(360);
 		MeterOn = 0;
 		flyAt = -1;
 	}
@@ -608,6 +642,7 @@ public sealed partial class FightScreen
 		Fx.Dust(x, y, 16, new Color("b4adb8"), Clock.Now);
 		Fx.Shake(0.3f);
 		await Clock.Wait(80);
+		await Explode(c);
 	}
 
 	/// <summary>A spell leaves a state: the prey's mark (passed on when the last prey fell), or the shackle.</summary>
@@ -681,20 +716,20 @@ public sealed partial class FightScreen
 		await Clock.Wait(160);
 	}
 
-	async Task Explode(Exploded boom)
+	async Task Explode(Cell cell)
 	{
-		var x = Ui.BX + (boom.Cell.X + 0.5f) * Ui.C;
-		var y = Ui.BY + (boom.Cell.Y + 0.5f) * Ui.C;
+		var x = Ui.BX + (cell.X + 0.5f) * Ui.C;
+		var y = Ui.BY + (cell.Y + 0.5f) * Ui.C;
 		Fx.Ring(x, y, new Color("ffd24a"), Clock.Now);
 		Fx.Dust(x, y, 22, new Color("ffb04a"), Clock.Now);
 		Fx.Chips(x, y, 10, Ui.Ember, Clock.Now);
 		Fx.EmberAt(x / Ui.PX, y / Ui.PX, 30, 10, Clock.Now);
-		Clock.HitStop(160);
+		Clock.HitStop(70);
 		Fx.Shake(0.55f);
 		Fx.Flash(new Color("fff2d8"), 220, Clock.Real);
 		audio.Play("explode");
 		heatTarget = Math.Min(1, heatTarget + 0.3f);
-		await Clock.Wait(160);
+		await Clock.Wait(50);
 	}
 
 	void Hurt(HeroHurt hurt)

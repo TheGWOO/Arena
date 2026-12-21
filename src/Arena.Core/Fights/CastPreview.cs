@@ -8,7 +8,7 @@ public sealed record PreviewHit(int UnitId, Cell Cell, HitKind Kind, IReadOnlyLi
 
 /// <summary>
 /// What the player sees before a cast: geometry and figures, its first hit's Base and Mult. Never the damage, the
-/// total or the kills (docs/design/mechanics.md). The geometry assumes every unit survives.
+/// total or the kills (docs/design/mechanics.md). Enemies survive the preview's hits, breakable objects do not.
 /// </summary>
 public sealed record CastPreview(
 	SpellDef Spell,
@@ -20,10 +20,16 @@ public sealed record CastPreview(
 	IReadOnlyList<Impact> Impacts,
 	IReadOnlyList<Placed> Placed)
 {
+	/// <summary>Where the cast sets off explosions, including a moving barrel's final cell and chained blasts.</summary>
+	public IReadOnlyList<Cell> BlastCentres { get; init; } = [];
+
 	public static CastPreview From(SpellDef spell, IReadOnlyList<FightEvent> events)
 	{
 		var hits = events.OfType<Hit>().ToList();
 		var first = hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
+		var blasts = events.OfType<Exploded>().Select(e => e.Cell).ToList();
+		if (spell.Effect == SpellEffect.Burst && events.FirstOrDefault() is SpellCast burst)
+			blasts.Insert(0, burst.Target);
 		return new CastPreview(
 			spell,
 			first?.Base ?? spell.Base,
@@ -32,6 +38,9 @@ public sealed record CastPreview(
 			hits.Select(h => new PreviewHit(h.UnitId, h.Cell, h.Kind, h.Figures, h.Blocked)).ToList(),
 			events.OfType<UnitMoved>().Where(m => m.Pushed).ToList(),
 			events.OfType<Impact>().ToList(),
-			events.OfType<Placed>().ToList());
+			events.OfType<Placed>().ToList())
+		{
+			BlastCentres = blasts,
+		};
 	}
 }
