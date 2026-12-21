@@ -332,37 +332,43 @@ the fight's timeline at 0.4 for 300 ms of real time after its hit-stop (`Clock.S
 ## Reading at a glance (phase 5, 2026-12-21)
 
 *Team decision (2026-12-21)*, after a short reference study (Slay the Spire, Balatro, Monster Train, Hearthstone,
-Wildfrost, Dofus, Into the Breach) and captures compared in colour and in grey (`plates.tscn --kinds`,
+Wildfrost, Dofus, Into the Breach), pixel's sheet of silhouettes, and captures compared in colour and in grey (`plates.tscn --kinds`,
 [art/reading/](../art/reading/)). Answers the owner's note of 2026-12-21: cards hard to read, kinds not told apart.
 
 ![One of each kind](../art/reading/kinds.png) ![The same in grey](../art/reading/kinds-grey.png)
 
 ### The kinds
 
-**Shape first** (reads in grey and as a thumbnail), **then the face**, then one mark in a fixed place. The frame stays the
-archetype's enamel; **rare** is the four gold studs, never a kind's shape.
+**The silhouette says the kind** (reads in grey, squinting, at the game's size: pixel's sheet), **the face its family**,
+the frame stays the archetype's enamel, and **rare** is the four gold studs. No corner badge.
 
-| Kind | Silhouette | Face | Mark | Token |
-|------|-----------|------|------|-------|
-| Spell | upright sheet, a square window at the top | cool slate | AP gems top left: only spells cost AP | upright pale slab |
-| Upgrade | the sheet with a gold bookmark on its top edge | dark gold | the chevron on the bookmark; only what changes, before › after | gold slab, chevron |
-| Relic | medal, big cut corners, a round medallion | warm bronze | the medallion | bronze disc |
-| Pack | a stack | its content's face | its sealed fan, `1/N` | - |
-| Pact | banner, its foot cut in a V | wine | red medallion | red disc |
-| Door | arch | the void | its reward's token | - |
-| Service | landscape slab | stone | icon, coin price, key | - |
+| Kind | Silhouette | Face (Endesga) | Mark |
+|------|-----------|----------------|------|
+| Spell | a straight sheet | night `262b44`, niche `3a4466` | AP gems top left: only spells cost AP |
+| Upgrade | the sheet pointed at the top | night (the spell family) | gold chevron in the point, gold niche rim; only what changes, before › after |
+| Relic | a sheet whose round head rises above its top | brown `3e2731`, ring `733e39` (gold if rare) | the medallion |
+| Pack | a stack | its content's face | its sealed fan of tokens, `1/N` |
+| Pact | a banner on its rod, its foot cut in a V | ink `181425`, red rim | red medallion |
+| Door | an arch | the void | its reward's token |
+| Service | a landscape slab | stone | icon, coin price, key |
 
-A kind's token is the same drawing everywhere (`Plate.KindToken`): a door's reward, what a pact gives, a tooltip's header.
+**Tokens:** the kind's silhouette in small, art's `art/kinds/<kind>.png` (11×14), drawn by `Plate.KindToken`
+everywhere: a door's reward, a pack's sealed fan, what a pact gives, a tooltip's header. Never a plain disc: a disc
+read as a zero (`-15♥ › O`).
 
 ### A plate's anatomy
 
 | When | Spell | Relic | Upgrade |
 |------|-------|-------|---------|
-| 0.5 s | kind (shape, face), emblem, **cost** top left, **Base** big in its teal box | kind, emblem, the result chip, ×2 | kind, the held spell's emblem, the change big in gold |
-| 2 s | range (big; smaller only when the row is full), aim exceptions, the area at the right; effects and figures by the Base | trigger › result in colour, ×2 when the row fits | - |
+| 0.5 s | kind, emblem, **cost** top left, **Base** big in its teal box | kind, emblem, the result chip, ×2 | kind, the held spell's emblem, the change big in gold |
+| 2 s | range (big; smaller only when the row is full), aim exceptions, the area at the right; effects and figures by the Base | trigger › result in colour, ×2 a row when it fits; a growing one says by what (`↑/☠` a boss) | - |
 | Hover | the tooltip | the tooltip | the tooltip |
 
-One big number a face, the payoff; the cost where every card game has it. Contact reads `1`, like any range.
+One big number a face, the payoff; the cost where every card game has it. Contact reads `1`, like any range; self is a
+small figure (a gold disc read as a coin).
+
+**No name on the face.** Each emblem is unique, so the emblem is the name, as Balatro's jokers and Into the Breach's
+weapons do; names run to 20 letters, which the 74 px face holds only at a size nobody reads. The name heads the tooltip.
 
 ### The tooltip's anatomy
 

@@ -118,40 +118,64 @@ public abstract partial class Plate : Control
 	public enum Kind { Spell, Relic, Upgrade, Pack, Pact }
 
 	/// <summary>
-	/// Each kind's face, flat: a spell cool slate, a relic warm bronze, an upgrade dark gold, a pact wine. The frame stays
-	/// the archetype's enamel; the face says the kind, behind the silhouette.
+	/// Each kind's face, flat (pixel's, Endesga): a spell's and an upgrade's night (the spell family), a relic's brown, a
+	/// pact's ink. The frame stays the archetype's enamel; the silhouette says the kind, the face its family.
 	/// </summary>
 	public static Color Face(Kind k) => k switch
 	{
-		Kind.Spell => SpellFace,
 		Kind.Relic => RelicFace,
-		Kind.Upgrade => UpgradeFace,
 		Kind.Pact => PactFace,
 		_ => SpellFace,
 	};
 
-	protected static readonly Color SpellFace = new("252a3c"), RelicFace = new("3a2a2a"), UpgradeFace = new("3a2f17"),
-		PactFace = new("3d1a22"), SpellToken = new("c0cbdc"), RelicToken = new("e4a672");
+	protected static readonly Color SpellFace = new("262b44"), SpellNiche = new("3a4466"), RelicFace = new("3e2731"),
+		PactFace = new("181425"), SpellToken = new("c0cbdc"), RelicToken = new("b86f50");
 
 	/// <summary>
-	/// A kind's token, the same everywhere (a door's reward, a tooltip's header, a pack's fan): an upright slab for a
-	/// spell, a bronze disc for a relic, a gold slab and its chevron for an upgrade.
+	/// A kind's token, the same everywhere (a door's reward, a pack's sealed fan, what a pact gives, a tooltip's header):
+	/// the kind's silhouette in small, art's <c>art/kinds/&lt;kind&gt;.png</c> (11×14) at the biggest whole zoom that fits
+	/// <paramref name="at"/>, centred; drawn by code while art has none.
 	/// </summary>
-	public static void KindToken(CanvasItem g, Kind k, Rect2 at, float shadow = 0.5f)
+	public static void KindToken(CanvasItem g, Kind k, Rect2 at, bool rare = false, float shadow = 0.5f)
 	{
+		var name = k switch
+		{
+			Kind.Relic => rare ? "rare" : "relic",
+			Kind.Upgrade => "upgrade",
+			Kind.Pact => "pact",
+			Kind.Pack => "spell",
+			_ => "spell",
+		};
+		var path = $"res://art/kinds/{name}.png";
+		if (ResourceLoader.Exists(path))
+		{
+			var tex = GD.Load<Texture2D>(path);
+			var size = tex.GetSize();
+			var zoom = Math.Max(1, (int)MathF.Floor(MathF.Min(at.Size.X / size.X, at.Size.Y / size.Y)));
+			var drawn = size * zoom;
+			var pos = (at.Position + (at.Size - drawn) / 2).Round();
+			if (shadow > 0)
+				g.DrawTextureRect(tex, new Rect2(pos + new Vector2(0, 1), drawn), false, new Color(0, 0, 0, shadow));
+			g.DrawTextureRect(tex, new Rect2(pos, drawn), false);
+			return;
+		}
 		switch (k)
 		{
 			case Kind.Relic:
-				Token.Draw(g, Token.Shape.Disc, at, RelicToken, shadow: shadow);
+				// a sheet with a round head rising above it
+				var head = MathF.Round(at.Size.X * 0.6f);
+				var body = new Rect2(at.Position.X, at.Position.Y + head / 2, at.Size.X, at.Size.Y - head / 2);
+				Token.Draw(g, Token.Shape.Slab, body, rare ? Gold : RelicToken, shadow: shadow);
+				Token.Draw(g, Token.Shape.Disc, new Rect2(MathF.Round(at.GetCenter().X - head / 2), at.Position.Y, head, head), rare ? Gold : RelicToken, shadow: 0);
 				break;
 			case Kind.Upgrade:
 				Token.Draw(g, Token.Shape.Slab, at, Gold, shadow: shadow);
 				var scale = at.Size.Y >= 18 ? 2 : 1;
-				var gs = Glyphs.Size("chevron", scale);
-				Glyphs.Draw(g, "chevron", MathF.Round(at.GetCenter().X - gs.X / 2), MathF.Round(at.GetCenter().Y - gs.Y / 2), Ink, scale);
+				var gs = Glyphs.Size("upgrade", scale);
+				Glyphs.Draw(g, "upgrade", MathF.Round(at.GetCenter().X - gs.X / 2), MathF.Round(at.GetCenter().Y - gs.Y / 2), Ink, scale);
 				break;
 			case Kind.Pact:
-				Token.Draw(g, Token.Shape.Disc, at, Red, shadow: shadow);
+				Token.Draw(g, Token.Shape.Slab, at, Red, shadow: shadow);
 				break;
 			default:
 				Token.Draw(g, Token.Shape.Slab, at, SpellToken, shadow: shadow);

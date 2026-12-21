@@ -31,8 +31,7 @@ public sealed partial class SpellPlate : Plate
 		Changed();
 	}
 
-	static readonly Color Cell = new("2a2430"), Reach = new("4a4054"), NicheDark = new("17121c"), Glow = new("2c2533"),
-		Glow2 = new("3a3142");
+	static readonly Color Cell = new("1c2033"), Reach = new("3a4466"), Glow = new("414c73");
 
 	public override void _Draw()
 	{
@@ -41,22 +40,21 @@ public sealed partial class SpellPlate : Plate
 		var w = PlateSize.X;
 		var h = Height;
 		var tight = Short;
-		// the slab, flat: a hard shadow, the rim, the face (a spell's cool slate, an upgrade's dark gold)
-		var upgraded = before is not null;
+		// an upgrade: its own silhouette, pointed at the top
+		if (before is { } was)
+		{
+			Upgrade(s, was, w, h);
+			return;
+		}
+		// the sheet, flat: a hard shadow, the rim, the spell's night face
 		if (Shadow)
 			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
-		R(1, 1, w - 2, h - 2, upgraded ? UpgradeFace : SpellFace);
-		if (upgraded)
-		{
-			Upgrade(s, before!, w, h, tight);
-			Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
-			return;
-		}
+		R(1, 1, w - 2, h - 2, SpellFace);
 
 		// the emblem, big, in a niche across the plate (×3 on a tall plate, ×2 in the shop)
 		var niche = new Rect2(4, 4, w - 8, tight ? 42 : 58);
-		Niche(niche, Rim2);
+		Niche(niche, Reach);
 		var zoom = tight ? 2 : 3;
 		var at = new Vector2(MathF.Round(niche.GetCenter().X - 18 * zoom / 2f), niche.Position.Y + (tight ? 2 : 1));
 		Emblem(this, Art.SpellEmblem(s.Id), at, zoom);
@@ -115,18 +113,32 @@ public sealed partial class SpellPlate : Plate
 	}
 
 	/// <summary>
-	/// An upgrade: not a new spell, so not its sheet. A gold bookmark on the top edge with its chevron, the held
-	/// spell's emblem (×2) so you know which, then only what changes, big: its property, before › after in gold.
+	/// An upgrade: not a new spell, so not its sheet. The spell family's face on a sheet pointed at the top, a gold
+	/// chevron in the point (pixel's silhouette); the held spell's emblem (×2) so you know which; then only what changes,
+	/// big: its property, before › after in gold.
 	/// </summary>
-	void Upgrade(SpellDef s, SpellDef b, float w, float h, bool tight)
+	void Upgrade(SpellDef s, SpellDef b, float w, float h)
 	{
-		var niche = new Rect2(4, 4, w - 8, 42);
+		const float peak = 9;
+		Vector2[] Shape(float i) => [new(i, peak + i), new(w / 2, i), new(w - i, peak + i), new(w - i, h - i), new(i, h - i)];
+		if (Shadow)
+			DrawColoredPolygon(Shape(0).Select(p => p + new Vector2(0, 3)).ToArray(), new Color(0, 0, 0, 0.45f));
+		DrawColoredPolygon(Shape(0), Rim);
+		if (s.Zones.Count > 0)
+		{
+			// the enamel, half and half for two archetypes
+			DrawColoredPolygon(Shape(0), Archetypes.Colour(s.Zones[^1]));
+			var half = new[] { new Vector2(-1, -1), new Vector2(MathF.Round(w / 2), -1), new Vector2(MathF.Round(w / 2), h + 1), new Vector2(-1, h + 1) };
+			foreach (var left in Geometry2D.IntersectPolygons(Shape(0), half))
+				DrawColoredPolygon(left, Archetypes.Colour(s.Zones[0]));
+		}
+		DrawColoredPolygon(Shape(2), SpellFace);
+		var gs = Glyphs.Size("upgrade");
+		Glyphs.Draw(this, "upgrade", MathF.Round(w / 2 - gs.X / 2), 4, Gold);
+
+		var niche = new Rect2(4, 13, w - 8, 38);
 		Niche(niche, Gold);
-		Emblem(this, Art.SpellEmblem(s.Id), new Vector2(MathF.Round(niche.GetCenter().X - 18), niche.Position.Y + 2), 2);
-		// the bookmark: a gold strip hanging from the top edge, its foot cut in a V, the chevron on it
-		R(4, 0, 17, 21, Gold);
-		DrawColoredPolygon([new(4, 21), new(12.5f, 15), new(21, 21)], NicheDark);
-		Glyphs.Draw(this, "chevron", 12.5f - MathF.Round(Glyphs.Size("chevron", 2).X / 2), 4, Ink, 2);
+		Emblem(this, Art.SpellEmblem(s.Id), new Vector2(MathF.Round(niche.GetCenter().X - 18), niche.Position.Y + 1), 2);
 
 		// what changes, centred in what the emblem leaves
 		var y = MathF.Round(niche.End.Y + (h - niche.End.Y - 22) / 2) - 1;
@@ -195,7 +207,7 @@ public sealed partial class SpellPlate : Plate
 	{
 		var (x, y, w, h) = (r.Position.X, r.Position.Y, r.Size.X, r.Size.Y);
 		R(x, y, w, h, rim);
-		R(x + 1, y + 1, w - 2, h - 2, NicheDark);
+		R(x + 1, y + 1, w - 2, h - 2, Reach);
 		var cx = x + w / 2f;
 		var cy = y + h / 2f + 1;
 		for (var py = 1; py < h - 1; py++)
@@ -292,10 +304,10 @@ public sealed partial class SpellPlate : Plate
 	{
 		if (s.OnSelf)
 		{
-			var scale = size == 20 ? 3 : 2;
+			var scale = size == 20 ? 2 : 1;
 			if (draw)
-				Glyphs.Draw(this, "self", x, y, Gold, scale);
-			return x + 5 * scale + 1;
+				Glyphs.Draw(this, "self", x, y + (size == 20 ? 0 : 3), Gold, scale);
+			return x + Glyphs.Size("self", scale).X + 1;
 		}
 		string Span(int lo, int hi) => lo == hi ? $"{hi}" : $"{lo}-{hi}";
 		var now = s.RangeMax <= 1 ? "1" : Span(s.RangeMin, s.RangeMax + rangeBonus);
