@@ -29,6 +29,26 @@
       "quirks": ["front_guard", "heavy"], "text": "{garde|Garde}."
     },
     {
+      "id": "taureau", "name": "Taureau", "glyph": "T", "hp": 50, "attack": "charge", "steps": 2, "damage": 8,
+      "text": "{charge|Charge} en ligne droite s'il t'a dans l'axe ; tombe dans les {trou|trous}."
+    },
+    {
+      "id": "corbeau", "name": "Corbeau", "glyph": "V", "hp": 22, "attack": "melee", "steps": 4, "damage": 4,
+      "quirks": ["flies"], "text": "{vole|Vole} : les {trou|trous} ne l'arrêtent pas."
+    },
+    {
+      "id": "golem", "name": "Golem", "glyph": "M", "hp": 90, "attack": "melee", "steps": 1, "damage": 10,
+      "quirks": ["heavy"], "text": "{lourd|Lourd} : ne tombe pas."
+    },
+    {
+      "id": "scarabee", "name": "Scarabée", "glyph": "S", "hp": 220, "attack": "melee", "steps": 1, "damage": 10,
+      "quirks": ["carapace", "heavy"], "text": "{carapace|Carapace}."
+    },
+    {
+      "id": "behemoth", "name": "Béhémoth", "glyph": "W", "hp": 200, "attack": "melee", "steps": 2, "damage": 11,
+      "quirks": ["heavy"], "text": "Le bord s'effondre à chaque tour."
+    },
+    {
       "id": "tonneau", "name": "Tonneau", "glyph": "K", "hp": 1, "object": true, "quirks": ["explodes"],
       "text": "{objet|Objet} : {explosion|explose} si on le frappe ou le heurte."
     },

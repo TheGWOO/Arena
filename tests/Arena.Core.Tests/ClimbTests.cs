@@ -17,7 +17,7 @@ public class ClimbTests
 
 	static GameContent MakeClimb()
 	{
-		var first = Shipped.Tableau("f1");
+		var first = Shipped.Tableau("s1a");
 		TableauDef[] tableaux =
 		[
 			first with { Id = "easy", HpPercent = 10 },
@@ -28,7 +28,7 @@ public class ClimbTests
 		return new GameContent
 		{
 			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
-			Relics = Shipped.Relics, Shop = Shipped.Shop, Tableaux = tableaux,
+			Relics = Shipped.Relics, Shop = Shipped.Shop, Archetypes = Shipped.Archetypes, Tableaux = tableaux,
 			Run = new RunDef([new StageDef(100, 100, steps), new StageDef(300, 200, steps)], 400, 150, 30),
 		};
 	}

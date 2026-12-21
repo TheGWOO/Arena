@@ -193,17 +193,29 @@ public sealed partial class GameContent
 		return spell;
 	}
 
-	static HeroDef ReadHero(Fields f) => new(
-		f.String("id"),
-		f.String("name"),
-		f.Int("hp", 1, 10_000),
-		f.Int("action_points", 1, 20),
-		f.Int("movement_points", 0, 20),
-		f.StringList("bar"));
-
-	static RelicDef ReadRelic(Fields f)
+	static HeroDef ReadHero(Fields f)
 	{
-		var relic = new RelicDef(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), [], f.Bool("rare", fallback: false));
+		var hero = new HeroDef(
+			f.String("id"),
+			f.String("name"),
+			f.Int("hp", 1, 10_000),
+			f.Int("action_points", 1, 20),
+			f.Int("movement_points", 0, 20),
+			f.StringList("bar"));
+		if (!f.Has("trait"))
+			return hero;
+		var t = f.Object("trait");
+		var trait = new RelicDef(hero.Id, t.String("name"), t.String("text"), [], ReadEffects(t));
+		t.RejectUnknown();
+		return hero with { Trait = trait };
+	}
+
+	static RelicDef ReadRelic(Fields f) =>
+		new(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), ReadEffects(f), f.Bool("rare", fallback: false));
+
+	/// <summary>A relic's (or a trait's) effects, from the closed vocabulary.</summary>
+	static List<RelicEffect> ReadEffects(Fields f)
+	{
 		var effects = new List<RelicEffect>();
 		foreach (var e in f.Objects("effects", required: true))
 		{
@@ -242,7 +254,7 @@ public sealed partial class GameContent
 		}
 		if (effects.Count == 0)
 			f.Error("effects", "a relic needs at least one effect");
-		return relic with { Effects = effects };
+		return effects;
 	}
 
 	static void CheckBuild(GameContent content, List<ContentError> problems)
@@ -267,6 +279,8 @@ public sealed partial class GameContent
 				problems.Add(new ContentError(HeroesFile, hero.Id, "bar", $"must hold one to {content.Rules.MaxSpells} spells"));
 			foreach (var spell in hero.Bar.Where(s => !content.Spells.ContainsKey(s)))
 				problems.Add(new ContentError(HeroesFile, hero.Id, "bar", $"unknown spell '{spell}'"));
+			foreach (var reason in hero.Trait is { } trait ? KeywordText.Problems(trait.Text) : [])
+				problems.Add(new ContentError(HeroesFile, hero.Id, "trait.text", reason));
 		}
 		if (content.Spells.Values.Any(s => s.Effect == SpellEffect.PlaceBomb) && content.Enemies.GetValueOrDefault(BombId) is not { IsObject: true })
 			problems.Add(new ContentError(EnemiesFile, BombId, "id", "a bomb spell needs an object with id 'bomb'"));

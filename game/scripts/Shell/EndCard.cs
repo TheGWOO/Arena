@@ -6,17 +6,25 @@ namespace Arena.Game.Shell;
 
 /// <summary>
 /// The run's end, over its last picture: the word stamped (gold VICTOIRE or red DÉFAITE), the run in three figures
-/// (fights, best turn, gold), then again (Espace) or the menu (Échap). Keys answer after <see cref="LockMs"/>, so a
-/// key held from the last fight does not skip it.
+/// (fights, best turn, gold; in the endless climb, its stage), then again (Espace) or the menu (Échap). After the final
+/// boss, Espace climbs on into the endless climb instead (docs/design/climb.md). Keys answer after
+/// <see cref="LockMs"/>, so a key held from the last fight does not skip it.
 /// </summary>
 public partial class EndCard : Control
 {
 	public const int LockMs = 350;
 
 	public event Action? Again;
+	public event Action? ClimbOn;
 	public event Action? ToMenu;
 
 	public required FightScreen.RunOutcome Outcome { get; init; }
+
+	/// <summary>The hero beat the final boss and lives: Espace climbs on.</summary>
+	public bool CanClimbOn { get; init; }
+
+	/// <summary>The endless climb's stage reached, from 1; 0 if the run never got there.</summary>
+	public int EndlessStage { get; init; }
 
 	Button again = null!;
 	ulong openedAt;
@@ -40,14 +48,16 @@ public partial class EndCard : Control
 		column.AddChild(word);
 		var stats = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		stats.AddThemeConstantOverride("separation", 18);
-		stats.AddChild(Stat("flag", $"{Outcome.FightsWon}/{Outcome.Fights}", Ui.Text));
+		stats.AddChild(EndlessStage > 0
+			? Stat("inf", EndlessStage.ToString(), Ui.Gold)
+			: Stat("flag", $"{Outcome.FightsWon}/{Outcome.Fights}", Ui.Text));
 		if (Outcome.BestTurn > 0)
 			stats.AddChild(Stat("explosion", Ui.Number(Outcome.BestTurn), Ui.Gold));
 		stats.AddChild(Stat("coin", Outcome.Gold.ToString(), Ui.Gold));
 		column.AddChild(stats);
 		var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		actions.AddThemeConstantOverride("separation", 8);
-		again = Look.Slab("play", "ESPACE", () => Press(Again), gold: true);
+		again = Look.Slab(CanClimbOn ? "inf" : "play", "ESPACE", () => Press(CanClimbOn ? ClimbOn : Again), gold: true);
 		again.CustomMinimumSize = new Vector2(150, Look.SlabHeight);
 		actions.AddChild(again);
 		actions.AddChild(Look.Slab("home", "ÉCHAP", () => Press(ToMenu), back: true));

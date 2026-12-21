@@ -146,6 +146,26 @@
     {
       "id": "tellurique", "name": "Tellurique", "rare": true, "text": "×2 Mult aux {rune|runes}.", "zones": ["geomancien"],
       "effects": [ { "kind": "times", "amount": 2, "tags": ["rune"] } ]
+    },
+    {
+      "id": "trophee", "name": "Trophée", "text": "Tuer la {proie} : +2 PA.", "zones": ["traque", "rafale"],
+      "effects": [ { "kind": "on", "event": "killed_prey", "do": "gain_ap", "amount": 2 } ]
+    },
+    {
+      "id": "meute", "name": "Meute", "text": "La {proie} tuée, la marque passe à l'ennemi le plus proche.", "zones": ["traque"],
+      "effects": [ { "kind": "prey_passes" } ]
+    },
+    {
+      "id": "mise_a_nu", "name": "Mise à nu", "text": "La {proie} n'a que des {dos}.", "zones": ["traque", "ombre"],
+      "effects": [ { "kind": "prey_exposed" } ]
+    },
+    {
+      "id": "sablier", "name": "Sablier", "text": "Tes PA non dépensés reviennent au tour suivant (2 au plus).", "zones": ["horloger"],
+      "effects": [ { "kind": "ap_carry", "amount": 2 } ]
+    },
+    {
+      "id": "remanence", "name": "Rémanence", "rare": true, "text": "Le {mult|Mult du tour} ne retombe qu'à moitié.",
+      "zones": ["horloger", "rafale"], "effects": [ { "kind": "mult_carry", "amount": 50 } ]
     }
   ]
 }

@@ -50,7 +50,7 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
 |------|------|------|
 | `flies` (*vole*) | quirk | Walks over holes and may stop on one; pushed over a hole, it passes. Never falls. |
 | `heavy` (*lourd*) | quirk | Never falls: a hole stops its push like a wall (a **collision**). Every boss is heavy. |
-| `carapace` | quirk | Spell and rune hits on it deal nothing until a collision or an explosion strikes it; then it is **open** until the hero's turn ends. |
+| `carapace` | quirk | Hits on it deal nothing until a **figure** opens it (a collision, an explosion, a spell from its back); the opening hit lands, and it stays **open** until the hero's turn ends. Why a back hit too: the climb's bots (2026-12-21) stalled on it with ranged builds that make no collisions. |
 | `charge` | attack | If aligned with the hero, with no rock, crate or unit between, it runs straight until next to the hero and strikes. A hole on the way: it falls (no score, it is the enemy phase). Not aligned: it walks up to its steps to a cell from which it can charge, and waits. Its reach (hover) is its lines from where it stands. |
 
 ### New enemies
@@ -68,14 +68,15 @@ One sentence each (*foundations* §5.6, key and window). All are heavy.
 | Stage | Id | Name | Glyph | Sentence | Key → window |
 |-------|----|------|-------|----------|--------------|
 | 1 | `colosse` | Colosse | `C` | *Garde.* (exists) | its back, or a collision → the turn's burst |
-| 2 | `scarabee` | Scarabée | `S` | *Carapace.* | a collision or a barrel → open for the rest of the turn |
-| 3, final | `behemoth` | Béhémoth | `W` | *Garde. Le bord s'effondre à chaque tour.* | its back, while the arena shrinks |
+| 2 | `scarabee` | Scarabée | `S` | *Carapace.* | a figure (collision, barrel, its back) → open for the rest of the turn |
+| 3, final | `behemoth` | Béhémoth | `W` | *Le bord s'effondre à chaque tour.* | the clock: the arena shrinks; heavy, it collides on the holes it leaves |
 
 - **The crumbling edge** (*le bord s'effondre*, a tableau flag `crumble`): at the start of the fight, one side of the
   outer ring is **cracked**. At the start of each later turn, the cracked cells become holes and the next side
   cracks: top, right, bottom, left, then the next ring inward. A unit on a collapsing cell falls (enemy phase, no
-  score); a heavy unit or the hero keeps its cell cracked until it leaves. Rocks and crates collapse too. It is a clock
-  that also feeds the holes: lure an enemy onto a crack.
+  score); the hero and a heavy unit slide one cell toward the centre instead (if it is taken, their cell waits a
+  turn), so no one is left on a pillar out of reach. Rocks and crates collapse too. It is a clock that also feeds the
+  holes: lure an enemy onto a crack.
 - The final boss wins the run (the climb, `climb.md`). In the endless stages after it, the three bosses come back,
   marked.
 
@@ -99,6 +100,9 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
 - **Stage 2** (mark 1): holes and their shapes (island, bridge, central pit, cut corners); Taureau, Corbeau; boss
   Scarabée among barrels.
 - **Stage 3** (mark 2): everything, plus Golem; boss Béhémoth, crumbling edge.
+- **Measured** (2026-12-21, `RunBot`, 7 archetypes × 10 seeds, the climb's scale ×1 / ×2.5 / ×6): 57 of 70 runs won.
+  Turns p50/p90: openers and doors 3–5 / 3–8; boss1 5/6, boss2 3/5, boss3 5/9 (5 deaths). The Scarabée walks 1 step
+  (its key, behind or among barrels, stays in reach); the Béhémoth hits for 11.
 - Each stage: an opening (`s1a`), two doors (`s1n` normal, `s1h` hard), a boss (`boss1`); `climb.md` sets the order.
   Each tableau: 2 to 4 enemies, playable in 3 to 5 turns by the bots, the hero on the bottom row.
 
