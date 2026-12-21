@@ -415,10 +415,36 @@ def build_relics(folder, size=16):
             pixels.append(row)
         write_png(folder / f"{kind}.png", size, size, pixels)
 
+# The theme's small pieces (game/ui/theme.tres): a slider's grabber, a check box's two states. 1 = rim, 2 = fill,
+# 3 = lit top. Drawn at the canvas's scale, the theme's.
+UI = {
+    "grabber": (["01111110", "13333331", "12222221", "12222221", "12222221", "12222221", "12222221", "01111110"],
+                {"1": "7a5410", "2": "ffb81c", "3": "ffe9a8"}),
+    "grabber_hi": (["01111110", "13333331", "12222221", "12222221", "12222221", "12222221", "12222221", "01111110"],
+                   {"1": "c9a45c", "2": "ffd35c", "3": "fff4d6"}),
+    "check_on": (["111111111", "100000001", "102222201", "102333201", "102222201", "102222201", "102222201",
+                  "100000001", "111111111"], {"1": "ffb81c", "2": "ffb81c", "3": "ffe9a8"}),
+    "check_off": (["111111111", "100000001", "100000001", "100000001", "100000001", "100000001", "100000001",
+                   "100000001", "111111111"], {"1": "5a4e64"}),
+}
+
+
+def build_ui(folder):
+    for name, (rows, colours) in UI.items():
+        pixels = []
+        for row in rows:
+            line = []
+            for ch in row:
+                c = colours.get(ch)
+                line.append((int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), 255) if c else (0, 0, 0, 0))
+            pixels.append(line)
+        write_png(folder / f"{name}.png", len(rows[0]), len(rows), pixels)
+
 
 if __name__ == "__main__":
     build_font(ROOT / "fonts" / "arena-pixel.ttf")
     build_sprites(ROOT / "sprites")
     build_icons(ROOT / "icons")
     build_relics(ROOT / "relics")
+    build_ui(ROOT / "ui")
     print(f"art written to {ROOT}")
