@@ -15,9 +15,15 @@ public sealed partial class FightScreen
 	/// <summary>The hero the runs start with (the shell's last choice); null: the first hero.</summary>
 	internal HeroDef? ChosenHero { get; set; }
 
+	/// <summary>The archetypes open to this player (docs/design/pool.md §9.2); null: all.</summary>
+	internal IReadOnlySet<string>? Open { get; set; }
+
+	/// <summary>The bosses this run has beaten, the endless climb's included: what it adds to the save.</summary>
+	internal int BossesBeaten => run.BossesBeaten;
+
 	void NewRun(int at)
 	{
-		run = Run.Start(content, seed, at, ChosenHero);
+		run = Run.Start(content, seed, at, ChosenHero, Open);
 		stageCued = -1;
 		foreach (var id in kit)
 		{

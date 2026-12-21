@@ -159,8 +159,11 @@ public sealed record SpellDef(
 		: [IsMelee ? "melee" : "ranged", IsArea ? "area" : "single"];
 }
 
-/// <summary>An archetype: a zone of the synergy map, its name and its colour (<c>rrggbb</c>).</summary>
-public sealed record ArchetypeDef(string Id, string Name, string Colour);
+/// <summary>
+/// An archetype: a zone of the synergy map, its name and its colour (<c>rrggbb</c>). It opens once the player has ended
+/// <see cref="Unlock"/> runs (docs/design/pool.md, « Exposure »).
+/// </summary>
+public sealed record ArchetypeDef(string Id, string Name, string Colour, int Unlock = 0);
 
 /// <summary>
 /// A hero: a stat shape, a start bar and, maybe, a trait: a relic built in, which takes no slot and is never offered

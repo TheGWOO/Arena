@@ -168,7 +168,11 @@ public class RunTests
 	{
 		for (ulong seed = 1; seed < 30; seed++)
 		{
-			var run = InShop(seed);
+			// The pact is the forge's (docs/design/pool.md, « Exposure »).
+			var run = ExposureTests.WonInto(Phase.Forge, seed);
+			if (run is null)
+				continue;
+			run.Skip();
 			if (run.Pact is not { } pact || !run.CanTakePact)
 				continue;
 			var (hp, max, gold) = (run.Hp, run.MaxHp, run.Gold);

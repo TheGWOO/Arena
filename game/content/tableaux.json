@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "s1n", "hp_percent": 110, "reward": "relic",
+      "id": "s1n", "hp_percent": 110, "reward": "upgrade",
       "layout": [
         "L......",
         ".......",
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "id": "s3n", "hp_percent": 85, "reward": "relic",
+      "id": "s3n", "hp_percent": 85, "reward": "upgrade",
       "layout": [
         "......V",
         ".......",

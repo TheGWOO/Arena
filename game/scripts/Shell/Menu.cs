@@ -24,6 +24,9 @@ public partial class Menu : Control
 	public IReadOnlyList<Arena.Core.Content.HeroDef> Heroes { get; init; } = [];
 	public Arena.Core.Content.HeroDef? Hero { get; set; }
 
+	/// <summary>The heroes not open yet (docs/design/pool.md §9.2): a dark figure under a lock, no name, no click.</summary>
+	public IReadOnlySet<Arena.Core.Content.HeroDef> Locked { get; init; } = new HashSet<Arena.Core.Content.HeroDef>();
+
 	readonly List<(Arena.Core.Content.HeroDef Hero, TextureRect Figure, Label Name)> figures = [];
 
 	/// <summary>Whether the menu opens as the splash (at launch), or at once (back from a run).</summary>
@@ -90,6 +93,23 @@ public partial class Menu : Control
 		area.AddChild(figure);
 		if (hero is null)
 			return;
+		if (Locked.Contains(hero))
+		{
+			figure.MouseFilter = MouseFilterEnum.Ignore;
+			figure.Modulate = new Color("181425");
+			var size = new Vector2(18, 18);
+			area.AddChild(new TextureRect
+			{
+				Texture = Art.Sign("lock"),
+				Modulate = Ui.Dim,
+				Size = size,
+				StretchMode = TextureRect.StretchModeEnum.Scale,
+				TextureFilter = TextureFilterEnum.Nearest,
+				MouseFilter = MouseFilterEnum.Ignore,
+				Position = new Vector2(Mathf.Round(cx - size.X / 2), Mathf.Round(214 - sprite.GetHeight() * 1.5f - size.Y / 2)),
+			});
+			return;
+		}
 		var name = new Label { Text = hero.Name.ToUpperInvariant(), ThemeTypeVariation = "Pixel", HorizontalAlignment = HorizontalAlignment.Center };
 		area.AddChild(name);
 		name.Size = new Vector2(72, 12);

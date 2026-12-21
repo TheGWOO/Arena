@@ -7,7 +7,8 @@ namespace Arena.Game.Shell;
 /// <summary>
 /// The run's end, over its last picture: the word stamped (gold VICTOIRE or red DÉFAITE), the run in three figures
 /// (fights, best turn, gold; in the endless climb, its stage), then again (Espace) or the menu (Échap). After the final
-/// boss, Espace climbs on into the endless climb instead (docs/design/climb.md). Keys answer after
+/// boss, Espace climbs on into the endless climb instead (docs/design/climb.md). What the run's bosses opened stands
+/// under the figures: each archetype's sign on its enamel, each hero's figure (docs/design/pool.md §9.2). Keys answer after
 /// <see cref="LockMs"/>, so a key held from the last fight does not skip it.
 /// </summary>
 public partial class EndCard : Control
@@ -25,6 +26,10 @@ public partial class EndCard : Control
 
 	/// <summary>The endless climb's stage reached, from 1; 0 if the run never got there.</summary>
 	public int EndlessStage { get; init; }
+
+	/// <summary>The archetypes and heroes this run's bosses just opened.</summary>
+	public IReadOnlyList<Arena.Core.Content.ArchetypeDef> Opened { get; init; } = [];
+	public IReadOnlyList<Arena.Core.Content.HeroDef> HeroesOpened { get; init; } = [];
 
 	Button again = null!;
 	ulong openedAt;
@@ -55,6 +60,9 @@ public partial class EndCard : Control
 			stats.AddChild(Stat("explosion", Ui.Number(Outcome.BestTurn), Ui.Gold));
 		stats.AddChild(Stat("coin", Outcome.Gold.ToString(), Ui.Gold));
 		column.AddChild(stats);
+		var opened = Unlocked();
+		if (opened is not null)
+			column.AddChild(opened);
 		var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		actions.AddThemeConstantOverride("separation", 8);
 		again = Look.Slab(CanClimbOn ? "inf" : "play", "ESPACE", () => Press(CanClimbOn ? ClimbOn : Again), gold: true);
@@ -66,7 +74,50 @@ public partial class EndCard : Control
 		area.AddChild(column);
 		Look.Middle(column);
 		Look.Focus(again);
-		Kit.Stamp(CreateTween(), word);
+		var tween = CreateTween();
+		Kit.Stamp(tween, word);
+		if (opened is not null)
+		{
+			// What opened lands after the word, as a second stamp.
+			var after = CreateTween();
+			after.TweenInterval(Kit.StampMs / 1000.0);
+			after.TweenCallback(Callable.From(() => Kit.Stamp(CreateTween(), opened)));
+			opened.Modulate = Colors.Transparent;
+		}
+	}
+
+	/// <summary>The row of what opened, or null: each archetype's sign ×2 on a disc of its enamel, each hero's figure.</summary>
+	HBoxContainer? Unlocked()
+	{
+		if (Opened.Count == 0 && HeroesOpened.Count == 0)
+			return null;
+		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		row.AddThemeConstantOverride("separation", 10);
+		foreach (var a in Opened)
+		{
+			var enamel = new Color(a.Colour);
+			var disc = new Control { CustomMinimumSize = new Vector2(26, 26), SizeFlagsVertical = SizeFlags.ShrinkCenter };
+			disc.Draw += () =>
+			{
+				Token.Draw(disc, Token.Shape.Disc, new Rect2(Vector2.Zero, disc.Size), enamel);
+				// Ink on a light enamel, warm white on a dark one (docs/art/style.md, "Signs").
+				var ink = enamel.Luminance > 0.5f ? new Color("181425") : new Color("f4ecdf");
+				disc.DrawTextureRect(Art.Sign(a.Id), new Rect2(4, 4, 18, 18), false, ink);
+			};
+			row.AddChild(disc);
+		}
+		foreach (var hero in HeroesOpened)
+		{
+			row.AddChild(new TextureRect
+			{
+				Texture = Art.Sprite(Art.HeroSprite(hero.Id)),
+				StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+				ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+				TextureFilter = TextureFilterEnum.Nearest,
+				CustomMinimumSize = new Vector2(38, 38),
+			});
+		}
+		return row;
 	}
 
 	static HBoxContainer Stat(string glyph, string value, Color colour)
