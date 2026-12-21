@@ -4,8 +4,9 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// The hero's stats in the bottom bar, without words, as tokens: a heart and a red slab in its trough for the HP; gold
-/// gems for AP, blue discs for MP, each spent one a socket. The AP or MP about to be spent lift and pulse.
+/// The hero's stats in the bottom bar, without words, as flat tokens in pixel's palette: a heart and a red bar on its
+/// dark trough for the HP; gold gems for AP, blue discs for MP, each spent one an empty dark one. The AP or MP about to
+/// be spent lift and pulse.
 /// </summary>
 sealed partial class HeroStats : Control
 {
@@ -25,7 +26,7 @@ sealed partial class HeroStats : Control
 	public int MpNext { get; set; }
 
 	const int Step = 10;
-	static readonly Color Trough = new("3a1c20"), HpRed = new("c9433b");
+	static readonly Color Empty = new("3e2731"), HpRed = new("e43b44"), ApGold = new("feae34"), MpBlue = new("0099db");
 
 	public override void _Process(double delta) => QueueRedraw();
 
@@ -34,20 +35,20 @@ sealed partial class HeroStats : Control
 		var w = Size.X;
 		var pulse = Math.Sin(Time.GetTicksMsec() * 0.012) > 0;
 
-		Ui.Glyph(this, "heart", 0, 2, Ui.Red);
+		Ui.Glyph(this, "heart", 0, 2, HpRed);
 		var bw = w - 38;
-		Token.Draw(this, Token.Shape.Slab, new Rect2(10, 2, bw, 7), Trough, sunk: true);
+		Ui.R(this, 10, 2, bw, 7, Empty);
 		var lit = MathF.Round(bw * Math.Clamp(Hp / Math.Max(1, MaxHp), 0, 1));
-		if (lit >= 2)
-			Token.Draw(this, Token.Shape.Slab, new Rect2(10, 2, lit, 7), HpRed, shadow: 0);
+		if (lit >= 1)
+			Ui.R(this, 10, 2, lit, 7, HpRed);
 		var hp = (int)MathF.Round(Hp);
 		if (MaxHpNext != MaxHp || HpNext != hp)
 			Ui.Write(this, $"{HpNext}/{MaxHpNext}", w, 5, 10, MaxHpNext < MaxHp ? Ui.Red : Ui.Teal, align: HorizontalAlignment.Right);
 		else
 			Ui.Write(this, hp.ToString(), w, 5, 10, hp * 3 <= MaxHp ? Ui.Red : Ui.Text, align: HorizontalAlignment.Right);
 
-		Row(Token.Shape.Gem, 13, Ap, ApMax, ApBlink, ApNext, Ui.Gold);
-		Row(Token.Shape.Disc, 26, Mp, MpMax, MpBlink, MpNext, Ui.Blue);
+		Row(Token.Shape.Gem, 13, Ap, ApMax, ApBlink, ApNext, ApGold);
+		Row(Token.Shape.Disc, 26, Mp, MpMax, MpBlink, MpNext, MpBlue);
 
 		// A stat an offer would change: the tokens it adds pulse white in their sockets, the ones it takes pulse red, its
 		// number is the after.
@@ -61,11 +62,11 @@ sealed partial class HeroStats : Control
 				var lost = on && i >= next;
 				var at = new Rect2(i * Step, y, 9, 9);
 				if (!on && !(gained && pulse))
-					Token.Draw(this, shape, at, colour, sunk: true);
+					Token.Draw(this, shape, at, Empty, shadow: 0);
 				else if (gained)
 					Token.Draw(this, shape, at, Colors.White);
 				else if (lost)
-					Token.Draw(this, shape, at, pulse ? Ui.Red : colour, sunk: !pulse);
+					Token.Draw(this, shape, at, pulse ? HpRed : Empty, shadow: pulse ? 0.5f : 0);
 				else if (spending)
 					Token.Draw(this, shape, at, pulse ? colour.Lerp(Colors.White, 0.5f) : colour, lift: 1);
 				else

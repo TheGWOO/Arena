@@ -3,13 +3,16 @@ using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>A row of square pips (the floor's fights, the par) as small slab tokens: full ones raised in their colour,
-/// the others sockets. Under 5 px (a spell's cost in the bar), flat squares.</summary>
+/// <summary>A row of flat square pips (the floor's fights, the par, a spell's cost): full ones in their colour, the
+/// others in the dark of an empty socket.</summary>
 [Tool]
 sealed partial class Pips : Control
 {
 	int count = 6, full = 6, blink;
-	Color colour = new("ffb81c");
+	Color colour = new("feae34");
+
+	/// <summary>An empty pip (pixel's palette, its dark brown).</summary>
+	static readonly Color Empty = new("3e2731");
 
 	[Export] public int Count { get => count; set { count = value; QueueRedraw(); } }
 	[Export] public int Full { get => full; set { full = value; QueueRedraw(); } }
@@ -36,15 +39,13 @@ sealed partial class Pips : Control
 			var at = new Rect2(x, y, PipSize, PipSize);
 			if (PipSize < 5)
 			{
-				// too small for a token (its notched corners would leave a cross): a flat square with its light
-				Ui.R(this, x, y, PipSize, PipSize, i < full ? colour : Ui.Line);
-				if (i < full)
-					Ui.R(this, x, y, PipSize, 1, new Color(1, 1, 1, 0.35f));
+				// too small for a token (its notched corners would leave a cross): a flat square
+				Ui.R(this, x, y, PipSize, PipSize, i < full ? colour : Empty);
 				continue;
 			}
 			if (i >= full)
 			{
-				Token.Draw(this, Token.Shape.Slab, at, colour, sunk: true);
+				Token.Draw(this, Token.Shape.Slab, at, Empty, shadow: 0);
 				continue;
 			}
 			var spending = i >= full - blink && Math.Sin(Time.GetTicksMsec() * 0.012) > 0;
