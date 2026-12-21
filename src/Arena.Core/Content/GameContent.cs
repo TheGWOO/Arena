@@ -30,8 +30,6 @@ public sealed class GameContent
 	public RunDef Run { get; init; } = new([]);
 	public ShopDef Shop { get; init; } = ShopDef.None;
 
-	/// <summary>The kinds of reward a tableau can offer.</summary>
-	public static readonly IReadOnlySet<string> RewardKinds = new HashSet<string> { "spell", "relic", "upgrade" };
 	public IReadOnlyList<ContentError> Problems { get; init; } = [];
 
 	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
@@ -74,6 +72,26 @@ public sealed class GameContent
 		["place_rock"] = SpellEffect.PlaceRock,
 		["place_bomb"] = SpellEffect.PlaceBomb,
 		["bleed"] = SpellEffect.Bleed,
+	};
+
+	static readonly Dictionary<string, Reward> Rewards = new()
+	{
+		["spell"] = Reward.Spell,
+		["relic"] = Reward.Relic,
+		["upgrade"] = Reward.Upgrade,
+	};
+
+	static readonly Dictionary<string, Reward> PactGains = new()
+	{
+		["relic"] = Reward.Relic,
+		["upgrade"] = Reward.Upgrade,
+	};
+
+	static readonly Dictionary<string, PackKind> PackKinds = new()
+	{
+		["any"] = PackKind.Any,
+		["spell"] = PackKind.Spell,
+		["relic"] = PackKind.Relic,
 	};
 
 	static readonly Dictionary<string, Attack> Attacks = new()
@@ -144,7 +162,7 @@ public sealed class GameContent
 		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far",
 	};
 
-	/// <summary>The archetypes, as zones of the synergy map (docs/design/mechanics.md §8).</summary>
+	/// <summary>The archetypes, as zones of the synergy map (docs/design/mechanics.md §5).</summary>
 	public static readonly IReadOnlySet<string> Zones = new HashSet<string>
 	{
 		"choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang",
@@ -154,65 +172,19 @@ public sealed class GameContent
 	{
 		var problems = new List<ContentError>();
 
-		var rules = new Rules(7, 1, 5, 20, 8, 8, 5, 5);
-		if (Root(RulesFile, source, problems) is { } rulesRoot)
-		{
-			var f = new Fields(RulesFile, "rules", rulesRoot, problems);
-			rules = new Rules(
-				GridSize: f.Int("grid_size", 3, 15),
-				FigureMult: f.Int("figure_mult", 0, 100),
-				CollisionBase: f.Int("collision_base", 0, 10_000),
-				ExplosionBase: f.Int("explosion_base", 0, 10_000),
-				ExplosionHeroDamage: f.Int("explosion_hero_damage", 0, 1000),
-				HealAfterFight: f.Int("heal_after_fight", 0, 1000),
-				MaxSpells: f.Int("max_spells", 1, 8),
-				MaxRelics: f.Int("max_relics", 0, 10),
-				Par: f.Int("par", 1, 50, fallback: 4),
-				FuryDamage: f.Int("fury_damage", 0, 1000, fallback: 50),
-				ChainMult: f.Int("chain_mult", 2, 1000, fallback: 4),
-				BlazeMult: f.Int("blaze_mult", 2, 1000, fallback: 7),
-				GoodTurn: f.Int("good_turn", 1, 10_000, fallback: 25),
-				BigTurn: f.Int("big_turn", 1, 10_000, fallback: 50),
-				HugeTurn: f.Int("huge_turn", 1, 10_000, fallback: 100),
-				RecordGain: f.Int("record_gain", 100, 10_000, fallback: 150));
-			if (rules.ChainMult > rules.BlazeMult)
-				f.Error("blaze_mult", "must be at least chain_mult");
-			if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
-				f.Error("huge_turn", "good_turn, big_turn and huge_turn must rise");
-			f.RejectUnknown();
-		}
+		// A missing file is one problem, not one per field: its record is read from nothing, its errors dropped.
+		Fields Read(string file, string record) => Root(file, source, problems) is { } root
+			? new Fields(file, record, root, problems)
+			: new Fields(file, record, Fields.Empty, []);
 
+		var rules = ReadRules(Read(RulesFile, "rules"));
 		var spells = Records(SpellsFile, "spells", source, problems, ReadSpell);
 		var enemies = Records(EnemiesFile, "enemies", source, problems, ReadEnemy);
 		var heroes = Records(HeroesFile, "heroes", source, problems, ReadHero);
 		var tableaux = Records(TableauxFile, "tableaux", source, problems, ReadTableau);
-		// The relics and the run are optional: a content set without them is a single fight (tests, tools).
-		var relics = source.Read(RelicsFile) is null ? [] : Records(RelicsFile, "relics", source, problems, ReadRelic);
-
-		var run = new RunDef([]);
-		if (source.Read(RunFile) is not null && Root(RunFile, source, problems) is { } runRoot)
-		{
-			var f = new Fields(RunFile, "run", runRoot, problems);
-			var steps = new List<IReadOnlyList<string>>();
-			foreach (var step in f.Objects("steps", required: true))
-			{
-				var doors = step.StringList("doors");
-				if (doors.Count == 0)
-					step.Error("doors", "a step needs at least one door");
-				step.RejectUnknown();
-				steps.Add(doors);
-			}
-			run = new RunDef(steps);
-			f.RejectUnknown();
-		}
-
-		var shop = ShopDef.None;
-		if (source.Read(ShopFile) is not null && Root(ShopFile, source, problems) is { } shopRoot)
-		{
-			var f = new Fields(ShopFile, "shop", shopRoot, problems);
-			shop = ReadShop(f);
-			f.RejectUnknown();
-		}
+		var relics = Records(RelicsFile, "relics", source, problems, ReadRelic);
+		var run = ReadRun(Read(RunFile, "run"));
+		var shop = ReadShop(Read(ShopFile, "shop"));
 
 		var content = new GameContent
 		{
@@ -230,6 +202,53 @@ public sealed class GameContent
 		// A keyword the texts name must be one the vocabulary knows, as an effect must be.
 		problems.AddRange(KeywordText.Check(content));
 		return content;
+	}
+
+	static Rules ReadRules(Fields f)
+	{
+		var rules = new Rules(
+			GridSize: f.Int("grid_size", 3, 15),
+			FigureMult: f.Int("figure_mult", 0, 100),
+			CollisionBase: f.Int("collision_base", 0, 10_000),
+			ExplosionBase: f.Int("explosion_base", 0, 10_000),
+			ExplosionHeroDamage: f.Int("explosion_hero_damage", 0, 1000),
+			HealAfterFight: f.Int("heal_after_fight", 0, 1000),
+			MaxSpells: f.Int("max_spells", 1, 8),
+			MaxRelics: f.Int("max_relics", 0, 10),
+			Par: f.Int("par", 1, 50),
+			FuryDamage: f.Int("fury_damage", 0, 1000),
+			ChainMult: f.Int("chain_mult", 2, 1000),
+			BlazeMult: f.Int("blaze_mult", 2, 1000),
+			GoodTurn: f.Int("good_turn", 1, 10_000),
+			BigTurn: f.Int("big_turn", 1, 10_000),
+			HugeTurn: f.Int("huge_turn", 1, 10_000),
+			RecordGain: f.Int("record_gain", 100, 10_000),
+			BleedAp: f.Int("bleed_ap", 0, 20),
+			FarDistance: f.Int("far_distance", 1, 15),
+			MissingHpStep: f.Int("missing_hp_step", 1, 1000));
+		if (rules.ChainMult > rules.BlazeMult)
+			f.Error("blaze_mult", "must be at least chain_mult");
+		if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
+			f.Error("huge_turn", "good_turn, big_turn and huge_turn must rise");
+		f.RejectUnknown();
+		return rules;
+	}
+
+	static RunDef ReadRun(Fields f)
+	{
+		var steps = new List<IReadOnlyList<string>>();
+		foreach (var step in f.Objects("steps", required: true))
+		{
+			var doors = step.StringList("doors");
+			if (doors.Count == 0)
+				step.Error("doors", "a step needs at least one door");
+			step.RejectUnknown();
+			steps.Add(doors);
+		}
+		if (steps.Count == 0)
+			f.Error("steps", "a run needs at least one step");
+		f.RejectUnknown();
+		return new RunDef(steps);
 	}
 
 	static IReadOnlyList<string> ReadZones(Fields f)
@@ -278,6 +297,8 @@ public sealed class GameContent
 			f.Error("aim", "a spell cast on the hero aims at its cell");
 		if (!spell.OnSelf && min < 1)
 			f.Error("range", "a spell cast away from the hero has a minimum of at least 1");
+		if (spell.Amount != 0 && spell.Effect is not (SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed))
+			f.Error("amount", "only push, pull and bleed have an amount");
 		return spell;
 	}
 
@@ -299,7 +320,9 @@ public sealed class GameContent
 		var (min, max) = f.Range("range", 1, 15, (1, 1));
 		if (isObject && attack != Attack.None)
 			f.Error("attack", "an object does not attack");
-		return new EnemyDef(
+		if (attack != Attack.Ranged && f.Has("range"))
+			f.Error("range", "only a ranged enemy has a range");
+		var enemy = new EnemyDef(
 			f.String("id"),
 			f.String("name"),
 			glyph.Length > 0 ? glyph[0] : '?',
@@ -313,6 +336,9 @@ public sealed class GameContent
 			quirks,
 			f.String("text", required: false),
 			f.Int("fuse", 0, 10, fallback: 0));
+		if (isObject && (enemy.Steps != 0 || enemy.Damage != 0))
+			f.Error("steps", "an object neither walks nor deals damage");
+		return enemy;
 	}
 
 	static HeroDef ReadHero(Fields f) => new(
@@ -328,7 +354,7 @@ public sealed class GameContent
 		f.StringList("layout"),
 		f.Int("hp_percent", 10, 1000, fallback: 100),
 		f.Bool("boss", fallback: false),
-		f.String("reward", required: false),
+		f.Choice("reward", Rewards, Reward.None),
 		f.Int("par", 0, 50, fallback: 0));
 
 	static RelicDef ReadRelic(Fields f)
@@ -354,6 +380,15 @@ public sealed class GameContent
 				e.Error("amount", "this effect needs a non-zero amount");
 			if (kind is EffectKind.Times && effect.Amount < 2)
 				e.Error("amount", "a ×Mult needs an amount of at least 2");
+			if (kind is not (EffectKind.Base or EffectKind.Mult) && effect.Per != Per.None)
+				e.Error("per", "only base and mult scale with a stat");
+			if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times) && tags.Count > 0)
+				e.Error("tags", "only base, mult and times pick hits by tags");
+			if (kind is EffectKind.On && effect.Do is TriggerAction.GainAp or TriggerAction.GainMp or TriggerAction.AddMult
+				or TriggerAction.Heal && effect.Amount <= 0)
+				e.Error("amount", "this trigger needs an amount above 0");
+			if ((kind is EffectKind.PushTurns || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
+				e.Error("amount", "this effect takes no amount");
 			e.RejectUnknown();
 			effects.Add(effect);
 		}
@@ -364,36 +399,41 @@ public sealed class GameContent
 
 	static ShopDef ReadShop(Fields f)
 	{
+		var ids = new HashSet<string>();
+		void Unique(Fields p, string id)
+		{
+			if (!ids.Add(id))
+				p.Error("id", "duplicate id");
+		}
+
 		var packs = new List<PackDef>();
 		foreach (var p in f.Objects("packs", required: true))
 		{
-			var kind = p.String("kind", required: false);
-			if (kind == "")
-				kind = "any";
-			if (kind is not ("spell" or "relic" or "any"))
-				p.Error("kind", $"unknown kind '{kind}' (expected spell, relic or any)");
+			var kind = p.Choice("kind", PackKinds, PackKind.Any);
 			var zone = p.String("zone", required: false);
 			if (zone != "" && !Zones.Contains(zone))
 				p.Error("zone", $"unknown zone '{zone}'");
-			packs.Add(new PackDef(p.String("id"), p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Bool("rare", fallback: false)));
+			var id = p.String("id");
+			Unique(p, id);
+			packs.Add(new PackDef(id, p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Bool("rare", fallback: false)));
 			p.RejectUnknown();
 		}
 		var pacts = new List<PactDef>();
 		foreach (var p in f.Objects("pacts", required: true))
 		{
-			var gain = p.String("gain", required: false);
-			if (gain is not ("" or "relic" or "upgrade"))
-				p.Error("gain", $"unknown gain '{gain}' (expected relic or upgrade)");
-			var pact = new PactDef(p.String("id"), p.String("name"), p.Int("hp", 0, 100, fallback: 0), p.Int("max_hp", 0, 100, fallback: 0),
+			var gain = p.Choice("gain", PactGains, Reward.None);
+			var pactId = p.String("id");
+			Unique(p, pactId);
+			var pact = new PactDef(pactId, p.String("name"), p.Int("hp", 0, 100, fallback: 0), p.Int("max_hp", 0, 100, fallback: 0),
 				p.Int("enemy_hp", 0, 500, fallback: 0), p.Int("gold", 0, 100, fallback: 0), gain);
 			if (pact.Hp + pact.MaxHp + pact.EnemyHp == 0)
 				p.Error("hp", "a pact costs something: hp, max_hp or enemy_hp");
-			if (pact.Gold == 0 && gain == "")
+			if (pact.Gold == 0 && gain == Reward.None)
 				p.Error("gold", "a pact gives something: gold or a gain");
 			pacts.Add(pact);
 			p.RejectUnknown();
 		}
-		return new ShopDef(
+		var shop = new ShopDef(
 			f.Int("gold_start", 0, 100),
 			f.Int("gold_per_fight", 0, 100),
 			f.Int("gold_clean", 0, 100),
@@ -405,8 +445,26 @@ public sealed class GameContent
 			f.Int("rest_price", 0, 100),
 			f.Int("rest_heal", 0, 1000),
 			f.Int("cards", 0, 5),
+			f.Int("loot_size", 0, 5),
+			f.Int("rare_odds", 1, 100),
+			f.Int("pact_max_hp_floor", 1, 1000),
+			ReadUpgrades(f.Object("upgrades")),
 			packs,
 			pacts);
+		f.RejectUnknown();
+		return shop;
+	}
+
+	static UpgradeRules ReadUpgrades(Fields f)
+	{
+		var upgrades = new UpgradeRules(
+			f.Int("offers", 0, 5),
+			f.Int("base_min", 0, 1000),
+			f.Int("base_percent", 0, 1000),
+			f.Int("max_uses", 1, 5),
+			f.Int("max_range", 1, 15));
+		f.RejectUnknown();
+		return upgrades;
 	}
 
 	static void CheckReferences(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)
@@ -420,12 +478,10 @@ public sealed class GameContent
 		}
 		foreach (var dup in enemies.GroupBy(e => e.Glyph).Where(g => g.Count() > 1))
 			problems.Add(new ContentError(EnemiesFile, dup.Last().Id, "glyph", $"'{dup.Key}' is used twice"));
-		if (content.Spells.Values.Any(s => s.Effect == SpellEffect.PlaceBomb) && !content.Enemies.ContainsKey(BombId))
+		if (content.Spells.Values.Any(s => s.Effect == SpellEffect.PlaceBomb) && content.Enemies.GetValueOrDefault(BombId) is not { IsObject: true })
 			problems.Add(new ContentError(EnemiesFile, BombId, "id", "a bomb spell needs an object with id 'bomb'"));
 		foreach (var tableau in content.Tableaux)
 			CheckLayout(content, tableau, problems);
-		foreach (var tableau in content.Tableaux.Where(t => t.Reward != "" && !RewardKinds.Contains(t.Reward)))
-			problems.Add(new ContentError(TableauxFile, tableau.Id, "reward", $"unknown reward '{tableau.Reward}' (expected one of: {string.Join(", ", RewardKinds)})"));
 		var steps = content.Run.Steps;
 		for (var i = 0; i < steps.Count; i++)
 		{
@@ -433,7 +489,7 @@ public sealed class GameContent
 			{
 				if (content.Tableaux.FirstOrDefault(t => t.Id == id) is not { } tableau)
 					problems.Add(new ContentError(RunFile, "run", "steps", $"unknown tableau '{id}'"));
-				else if (i < steps.Count - 1 && tableau.Reward == "")
+				else if (i < steps.Count - 1 && tableau.Reward == Reward.None)
 					problems.Add(new ContentError(TableauxFile, id, "reward", "a fight before the last needs a reward"));
 			}
 		}

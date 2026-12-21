@@ -44,7 +44,7 @@ public sealed partial class FightScreen
 			case "pact" when run.Pact is { } pact:
 				return [pact.Name, PactLine(pact), "Jamais obligatoire."];
 			case { } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count:
-				return [run.Doors[door].Reward switch { "spell" => "Un sort", "relic" => "Une relique", _ => "Une amélioration" },
+				return [run.Doors[door].Reward switch { Reward.Spell => "Un sort", Reward.Relic => "Une relique", _ => "Une amélioration" },
 					run.Doors[door].HpPercent > 100 ? $"{{red:PV ennemis +{run.Doors[door].HpPercent - 100} %}}" : "Ennemis de base"];
 			case "ap":
 				return [$"{{gold:{ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];
@@ -111,9 +111,9 @@ public sealed partial class FightScreen
 		var gains = new List<string>();
 		if (p.Gold > 0)
 			gains.Add($"{{gold:+{p.Gold} or}}");
-		if (p.Gain == "relic")
+		if (p.Gain == Reward.Relic)
 			gains.Add("{gold:une relique}");
-		else if (p.Gain == "upgrade")
+		else if (p.Gain == Reward.Upgrade)
 			gains.Add("{gold:une amélioration}");
 		return $"{string.Join(", ", costs)} › {string.Join(", ", gains)}";
 	}

@@ -10,6 +10,10 @@
   "rest_price": 3,
   "rest_heal": 15,
   "cards": 3,
+  "loot_size": 3,
+  "rare_odds": 4,
+  "pact_max_hp_floor": 10,
+  "upgrades": { "offers": 3, "base_min": 4, "base_percent": 50, "max_uses": 3, "max_range": 7 },
   "packs": [
     { "id": "sorts", "name": "Paquet de sorts", "price": 3, "kind": "spell", "size": 3 },
     { "id": "reliques", "name": "Paquet de reliques", "price": 5, "kind": "relic", "size": 3 },

@@ -131,7 +131,7 @@ public sealed partial class FightScreen : Node2D
 	internal IReadOnlyList<(Cell Cell, bool Sight)> RangeView { get; private set; } = [];
 
 	/// <summary>Between two fights, the doors to the next one are on screen.</summary>
-	internal bool PathOpen => run.Status == RunStatus.Path;
+	internal bool PathOpen => run.Status == RunStatus.Doors;
 	internal bool ShowDanger => Planning && Fight.Status == FightStatus.Playing;
 
 	/// <summary>The offers between two fights are on screen.</summary>
@@ -341,13 +341,13 @@ public sealed partial class FightScreen : Node2D
 		sound.Danger = run.Status == RunStatus.Fighting ? Math.Clamp((0.35f - (float)Fight.Hp / Fight.MaxHp) / 0.25f, 0, 1) : 0;
 		sound.EnemyTurn = enemyTurn;
 		sound.Boss = Fight.Tableau.Boss;
-		sound.BackRoom = run.Status is RunStatus.Reward or RunStatus.Path or RunStatus.Lost;
+		sound.BackRoom = run.Status is RunStatus.Reward or RunStatus.Doors or RunStatus.Lost;
 		sound.Won = run.Status == RunStatus.Won;
 		var room = run.Status switch
 		{
 			RunStatus.Reward or RunStatus.Pack => Room.Choice,
 			RunStatus.Shop => Room.Shop,
-			RunStatus.Path or RunStatus.Lost => Room.Doors,
+			RunStatus.Doors or RunStatus.Lost => Room.Doors,
 			_ => Room.Fight,
 		};
 		if (room == Room.Shop && sound.Room != Room.Shop)

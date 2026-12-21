@@ -166,6 +166,22 @@ public class CastTests
 	}
 
 	[Fact]
+	public void A_cell_checked_alone_is_a_target_exactly_when_the_targets_hold_it()
+	{
+		var fight = Make(["..M....", ".#..K..", "...M...", "M..H.#.", "....M..", ".#.....", "......M"]);
+
+		for (var slot = 0; slot < fight.Bar.Count; slot++)
+		{
+			var targets = fight.CastTargets(slot);
+			for (var y = -1; y <= fight.Size; y++)
+			{
+				for (var x = -1; x <= fight.Size; x++)
+					Assert.Equal(targets.Contains(new Cell(x, y)), fight.CanCastAt(slot, new Cell(x, y)));
+			}
+		}
+	}
+
+	[Fact]
 	public void A_push_moves_the_unit_away_from_the_hero()
 	{
 		var fight = Make([".......", ".......", ".......", "...M...", "...H...", ".......", "......."]);

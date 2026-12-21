@@ -36,47 +36,39 @@ public class TableauTests(ITestOutputHelper output)
 		Assert.True(result.Clean);
 	}
 
-	[Fact]
+	[Fact(Skip = "A tuning report, about 15 s: remove the skip to run it.")]
 	public void Each_tableau_cleanly_with_the_start_kit()
 	{
-		foreach (var tableau in Shipped.Tableaux)
-		{
-			var watch = System.Diagnostics.Stopwatch.StartNew();
-			var result = CleanBot.Solve(Fight.Start(Shipped, tableau), maxTurns: 6, beam: 12, width: 24, depth: 4);
-			output.WriteLine($"{tableau.Id}: clean {result.Clean} in {result.Turns} turns ({watch.ElapsedMilliseconds} ms)");
-		}
+		var results = Shipped.Tableaux.AsParallel().AsOrdered()
+			.Select(t => (t.Id, CleanBot.Solve(Fight.Start(Shipped, t), maxTurns: 6, beam: 12, width: 24, depth: 4)));
+		foreach (var (id, result) in results)
+			output.WriteLine($"{id}: clean {result.Clean} in {result.Turns} turns");
 	}
 
 	[Fact]
-	public void Each_tableau_with_the_start_kit()
+	public void Each_tableau_with_the_start_kit_comes_to_an_end()
 	{
-		foreach (var tableau in Shipped.Tableaux)
+		var results = Shipped.Tableaux.AsParallel().AsOrdered().Select(t =>
 		{
 			var script = new List<string>();
-			var result = FightBot.Play(Fight.Start(Shipped, tableau), script: script);
-			output.WriteLine($"{tableau.Id}: {result.Status}, {result.Turns} turns, {result.HpLost} HP lost | {string.Join(";", script)}");
-		}
+			return (t.Id, Result: FightBot.Play(Fight.Start(Shipped, t), script: script), script);
+		}).ToList();
+		foreach (var (id, result, script) in results)
+			output.WriteLine($"{id}: {result.Status}, {result.Turns} turns, {result.HpLost} HP lost | {string.Join(";", script)}");
+		Assert.All(results, r => Assert.NotEqual(FightStatus.Playing, r.Result.Status));
 	}
 
-	[Theory]
-	[InlineData("choc")]
-	[InlineData("ombre")]
-	[InlineData("rafale")]
-	[InlineData("artificier")]
-	[InlineData("geomancien")]
-	[InlineData("tireur")]
-	[InlineData("sang")]
-	public void Runs_by_focus(string focus)
+	/// <summary>Every archetype's runs, seeds 1 to 3, played to their end in parallel: a smoke test of the whole run, and a tuning report.</summary>
+	[Fact]
+	public void Runs_by_focus_come_to_an_end()
 	{
-		var wins = 0;
-		for (ulong seed = 1; seed <= 3; seed++)
-		{
-			var report = RunBot.Play(Shipped, seed, focus);
-			if (report.Status == RunStatus.Won)
-				wins++;
-			output.WriteLine($"{focus} #{seed}: {report.Status} at {report.Reached + 1}/{Shipped.Run.Steps.Count}, best turn {report.BestTurn} | {string.Join(" ", report.Fights)} | {string.Join(", ", report.Picks)}");
-		}
-		output.WriteLine($"{focus}: {wins}/3 won");
-		Assert.True(wins >= 0);
+		string[] focuses = ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang"];
+		var reports = focuses.SelectMany(f => new ulong[] { 1, 2, 3 }.Select(seed => (f, seed)))
+			.AsParallel().AsOrdered().Select(r => RunBot.Play(Shipped, r.seed, r.f)).ToList();
+		foreach (var report in reports)
+			output.WriteLine($"{report.Focus} #{report.Seed}: {report.Status} at {report.Reached + 1}/{Shipped.Run.Steps.Count}, best turn {report.BestTurn} | {string.Join(" ", report.Fights)} | {string.Join(", ", report.Picks)}");
+		foreach (var focus in focuses)
+			output.WriteLine($"{focus}: {reports.Count(r => r.Focus == focus && r.Status == RunStatus.Won)}/3 won");
+		Assert.All(reports, r => Assert.Contains(r.Status, new[] { RunStatus.Won, RunStatus.Lost }));
 	}
 }

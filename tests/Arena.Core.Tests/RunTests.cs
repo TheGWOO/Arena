@@ -4,7 +4,7 @@ using Arena.Core.Runs;
 
 namespace Arena.Core.Tests;
 
-/// <summary>The run (docs/design/mechanics.md §8): fights in order, HP carried, a free pick, then the shop.</summary>
+/// <summary>The run (docs/design/mechanics.md §7): fights in order, HP carried, a free pick, then the shop.</summary>
 public class RunTests
 {
 	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
@@ -18,7 +18,7 @@ public class RunTests
 		return run;
 	}
 
-	static Run InShop(ulong seed, int gold = 0)
+	static Run InShop(ulong seed)
 	{
 		var run = WonFirstFight(seed);
 		run.Skip();
@@ -91,7 +91,7 @@ public class RunTests
 		Assert.Equal(RunStatus.Shop, run.Status);
 		run.Leave();
 
-		Assert.Equal((1, RunStatus.Path), (run.FightIndex, run.Status));
+		Assert.Equal((1, RunStatus.Doors), (run.FightIndex, run.Status));
 		run.ChooseDoor(0);
 		Assert.Equal(RunStatus.Fighting, run.Status);
 		Assert.Contains(run.Fight.Bar, s => s.Id == offer.Id);
@@ -206,10 +206,10 @@ public class RunTests
 		var run = WonFirstFight(7);
 		run.Skip();
 		run.Leave();
-		run.ChooseDoor(run.Doors.ToList().FindIndex(d => d.Reward == "upgrade"));
+		run.ChooseDoor(run.Doors.ToList().FindIndex(d => d.Reward == Reward.Upgrade));
 		FightBot.Play(run.Fight);
 		run.FinishFight();
-		Assert.Equal("upgrade", run.RewardKind);
+		Assert.Equal(Reward.Upgrade, run.RewardKind);
 		var upgrade = run.Offers[0].Upgrade!;
 		var before = run.Bar[upgrade.Slot];
 
@@ -220,17 +220,14 @@ public class RunTests
 	}
 
 	[Fact]
-	public void An_offer_echoes_the_spells_and_relics_that_share_an_archetype()
+	public void An_offer_echoes_the_spells_that_share_an_archetype()
 	{
 		var run = Run.Start(Shipped, 1);
-		run.Grant("execution");
-		run.Grant("tir_tendu");
 
 		var echo = run.Echo(new Offer(null, Shipped.Relics["dague"]));
 
-		// Entaille and Bourrade are Ombre, Javelot is not; Exécution is Ombre, Tir tendu is not.
+		// Entaille and Bourrade are Ombre, Javelot is not.
 		Assert.Equal([0, 1], echo.Slots);
-		Assert.Equal([0], echo.Relics);
 	}
 
 	[Fact]

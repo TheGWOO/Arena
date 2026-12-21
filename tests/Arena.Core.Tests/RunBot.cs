@@ -21,11 +21,11 @@ static class RunBot
 		var run = Run.Start(content, seed);
 		var fights = new List<string>();
 		var picks = new List<string>();
-		while (run.Status is RunStatus.Fighting or RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Path)
+		while (run.Status is RunStatus.Fighting or RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors)
 		{
 			switch (run.Status)
 			{
-				case RunStatus.Path:
+				case RunStatus.Doors:
 					// Doors: alternate by seed and step, so the bot plays every tableau across seeds.
 					var doors = run.Doors;
 					var door = (int)((seed + (ulong)run.FightIndex) % (ulong)doors.Count);

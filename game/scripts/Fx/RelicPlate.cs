@@ -245,7 +245,7 @@ public sealed partial class RelicPlate : Control, IHeld
 		{
 			var lift = MathF.Round(2 - MathF.Abs(i - mid) * 1.5f);
 			var x = MathF.Round(x0 + i * step);
-			var relic = k.Kind == "relic" || k.Kind != "spell" && i % 2 == 1;
+			var relic = k.Kind == PackKind.Relic || k.Kind != PackKind.Spell && i % 2 == 1;
 			var card = relic
 				? new Rect2(x - 1, y0 + 1 - lift, cw + 2, cw + 2)
 				: new Rect2(x, y0 - lift, cw, ch);
@@ -375,9 +375,9 @@ public sealed partial class RelicPlate : Control, IHeld
 		line.Add(new Note("›"));
 		if (p.Gold > 0)
 			line.Add(new Chip("gold", p.Gold));
-		if (p.Gain == "relic")
+		if (p.Gain == Reward.Relic)
 			line.Add(new G("relic", Text));
-		else if (p.Gain == "upgrade")
+		else if (p.Gain == Reward.Upgrade)
 			line.Add(new G("chevron", Gold));
 		return line;
 	}

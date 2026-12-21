@@ -47,13 +47,19 @@ public sealed record Exploded(int UnitId, Cell Cell) : FightEvent;
 
 public sealed record UnitTurned(int UnitId, Direction Facing) : FightEvent;
 
+/// <summary>What can appear on a cell.</summary>
+public enum Placement { Rock, Bomb, Rune }
+
 /// <summary>Something new on a cell: a rock, a bomb (<see cref="UnitId"/>) or a rune.</summary>
-public sealed record Placed(Cell Cell, string What, int? UnitId = null) : FightEvent;
+public sealed record Placed(Cell Cell, Placement What, int? UnitId = null) : FightEvent;
 
 public sealed record RuneTriggered(Cell Cell) : FightEvent;
 
-/// <summary>The hero gained AP, MP or HP from a rule (<c>"ap"</c>, <c>"mp"</c>, <c>"hp"</c>).</summary>
-public sealed record Gained(string Stat, int Amount) : FightEvent;
+/// <summary>What the hero can gain from a rule.</summary>
+public enum HeroStat { Ap, Mp, Hp }
+
+/// <summary>The hero gained AP, MP or HP from a rule.</summary>
+public sealed record Gained(HeroStat Stat, int Amount) : FightEvent;
 
 /// <summary>The hero paid HP for a spell.</summary>
 public sealed record HeroPaid(int Amount, int HpLeft) : FightEvent;

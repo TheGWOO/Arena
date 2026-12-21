@@ -471,21 +471,21 @@ public sealed partial class FightScreen
 		var c = Ui.CellCentre(placed.Cell.X, placed.Cell.Y);
 		switch (placed.What)
 		{
-			case "rock":
+			case Placement.Rock:
 				shownRocks.Add(placed.Cell);
 				Fx.Dust(c.X, c.Y + 8, 12, new Color("918a96"), Clock.Now);
 				Fx.Shake(0.15f);
 				audio.Play("tap", who: "rock");
 				audio.Play("tap", who: "rock");
 				break;
-			case "bomb" when placed.UnitId is { } id && Fight.UnitById(id) is { } bomb:
+			case Placement.Bomb when placed.UnitId is { } id && Fight.UnitById(id) is { } bomb:
 				var view = ViewOf(bomb);
 				units[id] = view;
 				view.Put(placed.Cell);
 				Clock.Animate(t => view.Oy = -12 * (1 - t) * Ui.PX, 0, 1, 160, Clock.In);
 				audio.Play("tap", who: "bomb");
 				break;
-			case "rune":
+			case Placement.Rune:
 				shownRunes.Add(placed.Cell);
 				Fx.Ring(c.X, c.Y, Ui.Teal, Clock.Now);
 				audio.Play("note", 1, false);
@@ -508,12 +508,12 @@ public sealed partial class FightScreen
 		var p = Pos(hero);
 		var (name, colour) = gained.Stat switch
 		{
-			"ap" => ("PA", Ui.Gold),
-			"mp" => ("PM", Ui.Blue),
+			HeroStat.Ap => ("PA", Ui.Gold),
+			HeroStat.Mp => ("PM", Ui.Blue),
 			_ => ("PV", Ui.Teal),
 		};
 		Fx.PopAt(p.X, p.Y - 30, $"+{gained.Amount} {name}", colour, Clock.Now, size: 10, rise: 10);
-		if (gained.Stat == "hp")
+		if (gained.Stat == HeroStat.Hp)
 			HeroHpShown = Fight.Hp;
 		audio.Play("coin");
 	}
