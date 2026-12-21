@@ -12,7 +12,7 @@ static class Foley
 	/// <summary>The material and size of a figurine, by its sprite (<c>UnitView.Kind</c>), or of "wall" and "rock".</summary>
 	public static (Material Material, double Size) Of(string? who) => who switch
 	{
-		null or "hero" or "arbaletrier" => (Material.Wood, 1),
+		null or "hero" or "rodeur" or "arbaletrier" => (Material.Wood, 1),
 		"chien" => (Material.Wood, 0.8),
 		"brute" => (Material.Resin, 1.15),
 		"lanceur" => (Material.Resin, 1),
