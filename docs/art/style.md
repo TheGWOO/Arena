@@ -12,7 +12,9 @@ figurines, little legs, no feet. A hero a bit more singular and appealing. Bette
 relics and items as simple pictograms with cleaner silhouettes, never more volume. A tasteful, coherent palette. No
 volume anywhere: the HP plate, the base under the figurines, the corners, the HP bars, the turn-order tokens, the
 level's progress pips. Modern outlines follow the colours of what they surround, not a black ink. The board and its
-lights stay as they were: they needed no change.
+lights stay as they were: they needed no change. What had to get flatter and simpler are the drawn sprites and
+assets (figurines, icons, pictograms); a more polished gradient on the interface, such as the end-turn button, may
+stay when it is justified and the whole holds together, short of a real attempt at volume.
 
 ![Before phase 2, phase 2, now](style/before-after.png)
 
