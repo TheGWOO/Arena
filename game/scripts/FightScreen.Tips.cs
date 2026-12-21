@@ -58,7 +58,7 @@ public sealed partial class FightScreen
 			case "pact" when run.Pact is { } pact:
 				return [pact.Name, PactLine(pact), "Jamais obligatoire."];
 			case { } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count:
-				return [run.Doors[door].Reward switch { Reward.Spell => "Sorts", Reward.Relic => "Reliques", Reward.Rare => "Reliques rares", _ => "La forge" },
+				return [run.LegendaryPromised(run.Doors[door]) ? "Une légendaire" : run.Doors[door].Reward switch { Reward.Spell => "Sorts", Reward.Relic => "Reliques", Reward.Rare => "Reliques rares", _ => "La forge" },
 					run.Doors[door].HpPercent > 100 ? $"{{red:PV ennemis +{run.Doors[door].HpPercent - 100} %}}" : "Ennemis de base"];
 			case "ap":
 				return [$"{{gold:{ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];

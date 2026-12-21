@@ -80,10 +80,14 @@ sealed partial class Overlay
 	/// <summary>The tier of what the tooltip is about: the card under the pointer's, a held relic's; common for the rest.</summary>
 	Arena.Game.Fx.Tactile.Tier TipTier()
 	{
-		if (offers.GetChildren().OfType<OfferCard>().FirstOrDefault(c => c.Hand.Hovered) is { } card)
+		if (offers.GetChildren().OfType<OfferCard>().FirstOrDefault(c => c.Hand.Hovered) is { Hand.Rarity: not Arena.Game.Fx.Tactile.Tier.Common } card)
 			return card.Hand.Rarity;
 		if (s.HoverUi is { } r && r.StartsWith("relic") && int.TryParse(r[5..], out var i) && i < s.Run.Relics.Count)
 			return Hud.TierOf(s.Run.Relics[i]);
+		// a door: the best its loot holds, a legendary when its boss promises one
+		if (s.HoverUi is { } d && d.StartsWith("door") && int.TryParse(d[4..], out var door) && door < s.Run.Doors.Count)
+			return s.Run.LegendaryPromised(s.Run.Doors[door]) ? Arena.Game.Fx.Tactile.Tier.Legendary
+				: s.Run.Doors[door].Reward == Arena.Core.Content.Reward.Rare ? Arena.Game.Fx.Tactile.Tier.Rare : Arena.Game.Fx.Tactile.Tier.Common;
 		return Arena.Game.Fx.Tactile.Tier.Common;
 	}
 
