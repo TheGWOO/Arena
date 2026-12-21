@@ -501,7 +501,10 @@ public sealed class Run
 		cards = ShopCards();
 		var shop = content.Shop;
 		var packs = shop.Packs.Where(p => PackFits(p) && PackOffers(p, draw: false).Count > 0).ToList();
+		// An archetype's pack holds the phase's kind: it says so, for its plate and its tip.
 		Pack = packs.Count > 0 ? packs[random.NextBelow(packs.Count)] : null;
+		if (Pack is { Kind: PackKind.Any } any)
+			Pack = any with { Kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic };
 		Pact = Phase == Phase.Forge && shop.Pacts.Count > 0 ? shop.Pacts[random.NextBelow(shop.Pacts.Count)] : null;
 	}
 

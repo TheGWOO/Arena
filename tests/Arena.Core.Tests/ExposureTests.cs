@@ -59,6 +59,7 @@ public class ExposureTests
 				continue;
 			}
 			var pack = run.Pack!;
+			Assert.Equal(phase == Phase.Spells ? PackKind.Spell : PackKind.Relic, pack.Kind);
 			// Enough gold to open it, whatever it costs.
 			typeof(Run).GetProperty(nameof(Run.Gold))!.SetValue(run, 99);
 			run.OpenPack();
