@@ -514,7 +514,7 @@ sealed partial class Overlay : Control
 		if (run.Relics.Count > 0)
 			stats.AddChild(new Control { CustomMinimumSize = new Vector2(6, 0) });
 		for (var i = 0; i < run.Relics.Count; i++)
-			Icon(Ui.RelicIcon(run.Relics[i]), Ui.ZoneColour(run.Relics[i].Zones.FirstOrDefault() ?? ""), $"relic{i}");
+			Icon(Ui.RelicEmblem(run.Relics[i]), Colors.White, $"relic{i}");
 
 		void Stat(string text, Color colour, string tip)
 		{
