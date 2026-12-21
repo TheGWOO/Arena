@@ -15,7 +15,7 @@ namespace Arena.Game.Fx;
 public sealed partial class Tactile : Control
 {
 	/// <summary>What the hand did to a plate, for the sound and the feel.</summary>
-	public enum Touch { HoverIn, HoverOut, Press, Release, Reveal }
+	public enum Touch { HoverIn, HoverOut, Press, Release, Reveal, Hurry }
 
 	/// <summary>
 	/// The plate's rarity, rising: common (nothing), uncommon (two silver studs, a sheen under the hand), rare (four gold
@@ -41,20 +41,20 @@ public sealed partial class Tactile : Control
 	/// </summary>
 	public static Color TierColour(Tier t, double clock = 0) => t switch
 	{
-		Tier.Uncommon => new Color("c0cbdc"),
+		Tier.Uncommon => new Color("9cdcf0"),
 		Tier.Rare => new Color("ffb81c"),
 		Tier.Legendary => Color.FromHsv((float)(clock * 0.12 % 1.0), 0.55f, 1f),
 		_ => new Color(1, 1, 1, 0),
 	};
 
-	/// <summary>When the legendary's landing peaks (its flash, the rays at their widest), in ms: the sound lands on it.</summary>
+	/// <summary>When the legendary's landing peaks: its face's flash, white, after a rise from the reveal; the sound's accent lands on it.</summary>
 	public const int LegendaryPeakMs = 120;
 
 	/// <summary>A rare plate at rest glints now and then: every this many ms or so, for <see cref="TwinkleMs"/>.</summary>
 	public const int TwinkleEveryMs = 3200, TwinkleMs = 360;
 
 	/// <summary>Room around the plate in its picture, for the lean.</summary>
-	const int Margin = 4;
+	const int Margin = 10;
 
 	static Shader? shader, auraShader;
 
@@ -122,56 +122,99 @@ public sealed partial class Tactile : Control
 	}
 
 	/// <summary>
-	/// A plate's rarity mark, read in grey and as a thumbnail by its count: a seal astride the frame's foot, centred on
-	/// <paramref name="x"/>, hanging 5 pixels under <paramref name="foot"/> (it breaks the silhouette), holding one gem for an uncommon (silver), two
-	/// for a rare (gold), three for a legendary (prism). A common has none.
+	/// A plate's rarity mark, read in grey and as a thumbnail by its size and its count: a seal astride the frame's
+	/// foot, centred on <paramref name="x"/>, hanging under <paramref name="foot"/> (it breaks the silhouette), holding
+	/// one gem for an uncommon (silver), two for a rare (gold), three under a crown for a legendary (prism). A common
+	/// has none.
 	/// </summary>
 	public static void Seal(CanvasItem g, float x, float foot, Tier tier)
 	{
 		if (tier == Tier.Common)
 			return;
 		var n = (int)tier;
-		var w = n * 8 + 3;
+		var w = n * 10 + 3;
 		var left = MathF.Round(x - w / 2f);
-		var top = foot - 4;
+		var top = foot - 6;
 		var ink = new Color("1a1420");
-		var rim = tier == Tier.Uncommon ? new Color("8b9bb4") : new Color("ffb81c");
-		g.DrawRect(new Rect2(left, top, w, 9), ink);
-		g.DrawRect(new Rect2(left + 1, top + 1, w - 2, 7), rim);
-		g.DrawRect(new Rect2(left + 2, top + 2, w - 4, 5), ink);
+		var rim = MetalOf(tier);
+		if (tier == Tier.Legendary)
+		{
+			// a crown: three points rising from the seal, the middle one higher
+			foreach (var (px, ph) in new[] { (left + 3f, 4f), (left + w / 2f - 2, 6f), (left + w - 7f, 4f) })
+			{
+				var cx = MathF.Round(px);
+				g.DrawRect(new Rect2(cx - 1, top - ph - 1, 6, ph + 2), ink);
+				g.DrawRect(new Rect2(cx, top - ph, 4, ph + 1), rim);
+				g.DrawRect(new Rect2(cx + 1, top - ph, 2, 1), Colors.White);
+			}
+		}
+		g.DrawRect(new Rect2(left, top, w, 13), ink);
+		g.DrawRect(new Rect2(left + 1, top + 1, w - 2, 11), rim);
+		g.DrawRect(new Rect2(left + 2, top + 2, w - 4, 9), ink);
 		for (var k = 0; k < n; k++)
-			Gem(g, left + 2 + k * 8, top + 1, tier);
+			Gem(g, left + 2 + k * 10, top + 2, tier);
 	}
 
-	/// <summary>A 7×7 diamond, its colours the tier's: silver, gold, or the prism's cyan above and rose below; a lit heart.</summary>
+	/// <summary>A tier's metal, the colour of its fillet, corners and seal: ice silver, cold against the warm enamels; gold (a legendary's too).</summary>
+	static Color MetalOf(Tier tier) => tier == Tier.Uncommon ? new Color("9cdcf0") : new Color("ffb81c");
+
+	/// <summary>A 9×9 diamond, its colours the tier's: silver, gold, or the prism's cyan above and rose below; a lit heart.</summary>
 	static void Gem(CanvasItem g, float x, float y, Tier tier)
 	{
 		var (hi, lo, heart) = tier switch
 		{
-			Tier.Uncommon => (new Color("e8eef7"), new Color("8b9bb4"), Colors.White),
-			Tier.Rare => (new Color("ffd75e"), new Color("e08a0c"), new Color("fff3c4")),
+			Tier.Uncommon => (new Color("ffffff"), new Color("5fa8c8"), new Color("d6f3fb")),
+			Tier.Rare => (new Color("ffe9a0"), new Color("e08a0c"), new Color("ffd75e")),
 			_ => (new Color("2ce8f5"), new Color("f6757a"), Colors.White),
 		};
-		for (var row = 0; row < 7; row++)
+		for (var row = 0; row < 9; row++)
 		{
-			var half = row <= 3 ? row : 6 - row;
-			g.DrawRect(new Rect2(x + 3 - half, y + row, half * 2 + 1, 1), row < 3 ? hi : row > 3 ? lo : heart);
+			var half = row <= 4 ? row : 8 - row;
+			g.DrawRect(new Rect2(x + 4 - half, y + row, half * 2 + 1, 1), row < 4 ? hi : row > 4 ? lo : heart);
 		}
-		g.DrawRect(new Rect2(x + 3, y + 3, 1, 1), Colors.White);
-		g.DrawRect(new Rect2(x + 2, y + 2, 1, 1), heart);
+		g.DrawRect(new Rect2(x + 4, y + 4, 1, 1), Colors.White);
+		g.DrawRect(new Rect2(x + 3, y + 2, 1, 1), Colors.White);
 	}
 
-	/// <summary>A one-pixel line inside a frame, <paramref name="r"/>'s edge: silver on an uncommon, gold above.</summary>
+	/// <summary>
+	/// A two-pixel line inside a frame, <paramref name="r"/>'s edge, in the tier's metal: steel on an uncommon, gold above;
+	/// a rare's and a legendary's corners are clad too (<see cref="Corners"/>).
+	/// </summary>
 	public static void Fillet(CanvasItem g, Rect2 r, Tier tier)
 	{
 		if (tier == Tier.Common)
 			return;
-		var c = tier == Tier.Uncommon ? new Color("8b9bb4") : new Color("ffb81c");
-		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, r.Size.X, 1), c);
-		g.DrawRect(new Rect2(r.Position.X, r.End.Y - 1, r.Size.X, 1), c);
-		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, 1, r.Size.Y), c);
-		g.DrawRect(new Rect2(r.End.X - 1, r.Position.Y, 1, r.Size.Y), c);
+		var c = MetalOf(tier);
+		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, r.Size.X, 2), c);
+		g.DrawRect(new Rect2(r.Position.X, r.End.Y - 2, r.Size.X, 2), c);
+		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, 2, r.Size.Y), c);
+		g.DrawRect(new Rect2(r.End.X - 2, r.Position.Y, 2, r.Size.Y), c);
 	}
+
+	/// <summary>A rare's and a legendary's clad corners: a gold L at each corner of <paramref name="r"/>, its heart lit.</summary>
+	public static void Corners(CanvasItem g, Rect2 r, Tier tier)
+	{
+		if (tier < Tier.Rare)
+			return;
+		var ink = new Color("1a1420");
+		var gold = new Color("ffd75e");
+		const int arm = 10, t = 4;
+		foreach (var (cx, cy, sx, sy) in new[] { (r.Position.X, r.Position.Y, 1, 1), (r.End.X, r.Position.Y, -1, 1), (r.Position.X, r.End.Y, 1, -1), (r.End.X, r.End.Y, -1, -1) })
+		{
+			void L(float inset, Color c)
+			{
+				var len = arm - inset;
+				g.DrawRect(Box(cx + sx * inset, cy + sy * inset, sx * len, sy * (t - inset)), c);
+				g.DrawRect(Box(cx + sx * inset, cy + sy * inset, sx * (t - inset), sy * len), c);
+			}
+			L(0, ink);
+			L(1, gold);
+			g.DrawRect(Box(cx + sx, cy + sy, sx * 2, sy * 2), Colors.White);
+		}
+	}
+
+	/// <summary>A rectangle from a corner and a signed size.</summary>
+	static Rect2 Box(float x, float y, float w, float h) => new Rect2(new Vector2(w < 0 ? x + w : x, h < 0 ? y + h : y), new Vector2(MathF.Abs(w), MathF.Abs(h)));
 
 	/// <summary>Takes <paramref name="p"/> into the hand: it is drawn here from now on, its shadow the hand's.</summary>
 	public T Hold<T>(T p) where T : Plate
@@ -226,7 +269,13 @@ public sealed partial class Tactile : Control
 	}
 
 	/// <summary>A click hurries the landing (the flow's ×4): the moment never holds the hand.</summary>
-	public void Hurry() => hurry = 4;
+	public void Hurry()
+	{
+		if (reveal < 0 || hurry > 1)
+			return;
+		hurry = 4;
+		Touched?.Invoke(this, Touch.Hurry);
+	}
 
 	void Fit()
 	{
