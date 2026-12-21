@@ -120,7 +120,7 @@ public sealed partial class FightScreen
 	/// <summary>The gold button: ends the turn, or once the fight is over, goes on (the offers, or a new run).</summary>
 	public void OnEndButton()
 	{
-		if (PathOpen)
+		if (DoorsOpen)
 			return;
 		if (RewardOpen)
 			SkipOrCancel();
