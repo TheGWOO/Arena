@@ -37,7 +37,7 @@
       "quirks": ["flies"], "text": "{vole|Vole} : les {trou|trous} ne l'arrêtent pas."
     },
     {
-      "id": "golem", "name": "Golem", "glyph": "M", "hp": 90, "attack": "melee", "steps": 1, "damage": 10,
+      "id": "golem", "name": "Golem", "glyph": "M", "hp": 90, "attack": "melee", "steps": 1, "damage": 8,
       "quirks": ["heavy"], "text": "{lourd|Lourd} : ne tombe pas."
     },
     {

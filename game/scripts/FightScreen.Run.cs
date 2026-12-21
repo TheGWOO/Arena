@@ -1,3 +1,4 @@
+using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
@@ -11,9 +12,13 @@ public sealed partial class FightScreen
 {
 	// ---- The run and its fights ----
 
+	/// <summary>The hero the runs start with (the shell's last choice); null: the first hero.</summary>
+	internal HeroDef? ChosenHero { get; set; }
+
 	void NewRun(int at)
 	{
-		run = Run.Start(content, seed, at);
+		run = Run.Start(content, seed, at, ChosenHero);
+		stageCued = -1;
 		foreach (var id in kit)
 		{
 			if (!run.Grant(id))
@@ -24,9 +29,17 @@ public sealed partial class FightScreen
 		ShowFight();
 	}
 
+	/// <summary>The stage whose opening the sound last played.</summary>
+	int stageCued = -1;
+
 	/// <summary>Builds the views of the run's current fight, from its first turn.</summary>
 	void ShowFight()
 	{
+		if (run.Step == 0 && run.Stage != stageCued)
+		{
+			stageCued = run.Stage;
+			audio.Cue("stage", run.Stage + 1);
+		}
 		RewardOpen = false;
 		victory = false;
 		breathAt = -1;
@@ -34,7 +47,7 @@ public sealed partial class FightScreen
 		units.Clear();
 		foreach (var u in Fight.Units)
 			units[u.Id] = ViewOf(u);
-		hero = new UnitView(HeroId, "hero", hero: true) { Name = Fight.Loadout.Hero.Name, Max = Fight.MaxHp };
+		hero = new UnitView(HeroId, Art.HeroSprite(Fight.Loadout.Hero.Id), hero: true) { Name = Fight.Loadout.Hero.Name, Max = Fight.MaxHp };
 		Meter = new MeterState();
 		MeterOn = 0;
 		Pending = null;
@@ -136,6 +149,7 @@ public sealed partial class FightScreen
 		if (!CanClimbOn)
 			return;
 		run.Continue();
+		audio.Cue("endless");
 		Continue();
 	}
 
@@ -363,7 +377,12 @@ public sealed partial class FightScreen
 		victory = true;
 		breathAt = Clock.Real;
 		GoldInFlight = run.LastGold;
+		if (Fight.Tableau.Boss)
+			audio.Cue("heart", 0, HeartCueMs);
 	}
+
+	/// <summary>A boss's heart sounds after the victory's word has landed.</summary>
+	const int HeartCueMs = 1300;
 
 	internal void GoldLanded() => GoldInFlight = 0;
 
