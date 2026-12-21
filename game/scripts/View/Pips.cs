@@ -1,8 +1,10 @@
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>A row of square pips (AP, MP, the floor's fights): full ones lit in their colour, spent ones hollow.</summary>
+/// <summary>A row of square pips (the floor's fights, the par) as small slab tokens: full ones raised in their colour,
+/// the others sockets.</summary>
 [Tool]
 sealed partial class Pips : Control
 {
@@ -31,19 +33,14 @@ sealed partial class Pips : Control
 		for (var i = 0; i < count; i++)
 		{
 			var x = i * (PipSize + Gap) + (AlignRight ? Size.X - (count * (PipSize + Gap) - Gap) : 0);
-			if (i < full)
+			var at = new Rect2(x, y, PipSize, PipSize);
+			if (i >= full)
 			{
-				var spending = i >= full - blink && Math.Sin(Time.GetTicksMsec() * 0.012) > 0;
-				var c = spending ? new Color(1, 0.95f, 0.8f) : colour;
-				Ui.R(this, x, y, PipSize, PipSize, c);
-				Ui.R(this, x, y, PipSize, 1, new Color(1, 1, 1, 0.35f));
-				Ui.R(this, x, y + PipSize - 1, PipSize, 1, new Color(0, 0, 0, 0.3f));
+				Token.Draw(this, Token.Shape.Slab, at, colour, sunk: true);
+				continue;
 			}
-			else
-			{
-				Ui.R(this, x, y, PipSize, PipSize, Ui.Line);
-				Ui.R(this, x + 2, y + 2, PipSize - 4, PipSize - 4, Ui.Ink);
-			}
+			var spending = i >= full - blink && Math.Sin(Time.GetTicksMsec() * 0.012) > 0;
+			Token.Draw(this, Token.Shape.Slab, at, spending ? colour.Lerp(Colors.White, 0.5f) : colour, lift: spending ? 1 : 0);
 		}
 	}
 }
