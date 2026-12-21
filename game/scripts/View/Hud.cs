@@ -130,8 +130,13 @@ sealed partial class Hud : Control
 		}
 		foreach (var child in relics.GetChildren())
 			child.QueueFree();
+		grown.Clear();
+		grewAt.Clear();
 		for (var i = 0; i < held.Count; i++)
+		{
+			grown[held[i].Id] = s.Fight.Loadout.StacksOf(held[i]);
 			relics.AddChild(RelicIcon(held[i], i));
+		}
 		portrait.Texture = Art.Sprite(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
 		traitEmblem = s.Fight.Loadout.Hero.Trait is { } t ? Art.RelicEmblem(t) : null;
 		trait.Visible = traitEmblem is not null;
@@ -188,12 +193,19 @@ sealed partial class Hud : Control
 	/// A relic as a medallion token (Fx.Token): a disc in its archetype's enamel (two archetypes: half and half), a
 	/// socket in it, its emblem on top; its name and text are in its tooltip.
 	/// </summary>
-	static Control RelicIcon(RelicDef relic, int index)
+	Control RelicIcon(RelicDef relic, int index)
 	{
 		var box = new PanelContainer { CustomMinimumSize = new Vector2(28, 24) };
 		box.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
 		box.SetMeta("tip", $"relic{index}");
-		box.Draw += () => Medallion(box, relic.Zones);
+		box.Draw += () =>
+		{
+			// It just grew: the medallion hops a pixel, gold for a beat.
+			var hop = grewAt.TryGetValue(relic.Id, out var at) && s.Clock.Now - at < GrewMs;
+			Medallion(box, relic.Zones, hop);
+			if (relic.Grows && GrownLabel(relic, Stacks(relic.Id)) is { } label)
+				Ui.Write(box, label, box.Size.X - 1, box.Size.Y - 4, 10, Ui.Gold, Ui.Ink, HorizontalAlignment.Right);
+		};
 		box.AddChild(new TextureRect
 		{
 			// Art's emblem carries its own colour: no tint.
@@ -204,10 +216,50 @@ sealed partial class Hud : Control
 		return box;
 	}
 
-	static void Medallion(Control box, IReadOnlyList<string> zones)
+	/// <summary>Each held relic's growths as shown (the fight's, moved on by its Grew events), and when it last grew.</summary>
+	readonly Dictionary<string, int> grown = [];
+	readonly Dictionary<string, double> grewAt = [];
+
+	const double GrewMs = 320;
+
+	int Stacks(string id) => grown.GetValueOrDefault(id);
+
+	/// <summary>A held relic's growths as shown.</summary>
+	public int GrownStacks(string id) => Stacks(id);
+
+	/// <summary>A held relic grew (the fight's Grew event): its medallion pulses and its amount moves on.</summary>
+	public void Grew(string relicId, int stacks)
+	{
+		grown[relicId] = stacks;
+		grewAt[relicId] = s.Clock.Now;
+		Redraw();
+		GetTree().CreateTimer(GrewMs / 1000).Timeout += Redraw;
+
+		void Redraw()
+		{
+			foreach (var box in relics.GetChildren().OfType<Control>())
+				box.QueueRedraw();
+		}
+	}
+
+	/// <summary>
+	/// What a growing relic gives now, short, for its medallion and its tooltip: its first growing effect's amount
+	/// (« +14 », « ×3 »), or null before it has grown.
+	/// </summary>
+	public static string? GrownLabel(RelicDef relic, int stacks)
+	{
+		if (stacks <= 0 || relic.Effects.FirstOrDefault(e => e.Grow is not null) is not { } e)
+			return null;
+		var n = e.Grown(stacks);
+		return e.Kind == Arena.Core.Content.EffectKind.Times ? $"×{n}" : $"+{n}";
+	}
+
+	static void Medallion(Control box, IReadOnlyList<string> zones, bool hop = false)
 	{
 		const int d = 22;
-		var at = new Rect2(MathF.Round((box.Size.X - d) / 2), MathF.Round((box.Size.Y - d) / 2), d, d);
+		var at = new Rect2(MathF.Round((box.Size.X - d) / 2), MathF.Round((box.Size.Y - d) / 2) - (hop ? 1 : 0), d, d);
+		if (hop)
+			Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(1), Ui.Gold, shadow: 0);
 		var a = zones.Count > 0 ? Arena.Game.Fx.Archetypes.Colour(zones[0]) : Ui.Line2;
 		var b = zones.Count > 1 ? Arena.Game.Fx.Archetypes.Colour(zones[1]) : a;
 		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at, a, shadow: 0.7f);

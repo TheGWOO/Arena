@@ -77,11 +77,11 @@ sealed partial class Stage : Node2D
 
 	// ---- The board's new cells (docs/design/board.md): holes and cracks; crates stand with the rocks ----
 
-	static readonly Color PitFloor = new("262b44"), PitWall = new("3a4466"), PitMote = new("5a6988");
+	static readonly Color PitFloor = new("181425"), PitLip = new("29232f");
 
 	/// <summary>
-	/// A hole: no floor. Flat pixel art: the pit in one dark flat, the far wall a flat band at its top, a few slow motes
-	/// of the smoke below. Holes side by side make one pit, without joints.
+	/// A hole: no floor. Flat pixel art, the board's darkest colour: the void in one flat, under a 3 px lip, the floor's
+	/// edge seen in section, a shade under the floor. Its other sides stop sharp. Holes side by side make one pit.
 	/// </summary>
 	void Hole(Cell h, IReadOnlyCollection<Cell> holes)
 	{
@@ -98,16 +98,7 @@ sealed partial class Stage : Node2D
 		var yb = down ? y0 + w + 1 : y0 + w;
 		R(xa, ya, xb - xa, yb - ya, PitFloor);
 		if (!up)
-			R(xa, y0, xb - xa, 3, PitWall);
-		var drift = (int)Math.Floor(S.Clock.Now / 900);
-		for (var j = up ? 0 : 5; j < w; j += 2)
-		{
-			for (var i = xa; i < xb; i++)
-			{
-				if (Ui.Hash(i + drift, y0 + j, 3) < 0.04f)
-					R(i, y0 + j, 1, 1, PitMote);
-			}
-		}
+			R(xa, y0, xb - xa, 3, PitLip);
 	}
 
 	static readonly Color CrackDark = new("1d1824");

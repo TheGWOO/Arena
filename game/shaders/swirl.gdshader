@@ -1,4 +1,4 @@
-// Smoke swirling around the arena, domain-warped and ordered-dithered to four tones, one tone a 4-canvas-pixel cell
+// Smoke swirling around the arena, domain-warped and ordered-dithered to two hard tones, one tone a 4-canvas-pixel cell
 // (`cells`: 160x90 on the 640x360 canvas; Fx.Smoke sets it to cover a wider or taller window).
 // Slow and cool at rest; faster and redder as the chain heats up. t advances with the heat.
 // The flow's moments stir it through Fx.Backdrop: an extra turn, a spiral twist, a glow at the eye (0 at rest).
@@ -39,7 +39,8 @@ void fragment() {
 	float pool = max(0.0, 1.0 - length(vec2((cell.x - eye.x) / 1.6, cell.y - (eye.y - 28.0))) / 34.0);
 	v = mix(v, v * 0.55 + pool * 0.9 - 0.12, lamp);
 	int bi = (int(cell.y) % 4) * 4 + (int(cell.x) % 4);
-	int idx = int(clamp(floor(v * 3.3 + (BAYER[bi] + 0.5) / 16.0 - 0.55), 0.0, 3.0));
+	// flat pixel art: a hard two-tone pattern, the two darkest tones only
+	int idx = int(clamp(floor(v * 1.2 + (BAYER[bi] + 0.5) / 16.0 - 0.55), 0.0, 1.0));
 	float h = min(1.0, heat * 0.9);
 	COLOR = vec4(round(mix(mix(REST[idx], HOT[idx], h), WARM[idx], warm)) / 255.0, 1.0);
 }

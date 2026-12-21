@@ -130,6 +130,9 @@ public sealed partial class FightScreen
 				case UnitFell fell:
 					await Fall(fell);
 					break;
+				case Grew grew:
+					hud.Grew(grew.RelicId, grew.Stacks);
+					break;
 				case CellChanged changed:
 					await Change(changed);
 					break;
@@ -248,6 +251,9 @@ public sealed partial class FightScreen
 				case UnitFell fell:
 					await Fall(fell);
 					break;
+				case Grew grew:
+					hud.Grew(grew.RelicId, grew.Stacks);
+					break;
 				case CellChanged changed:
 					await Change(changed);
 					break;
@@ -352,7 +358,8 @@ public sealed partial class FightScreen
 			back: tier == Tier.Peak ? Ui.Gold : null);
 		if (!inCast)
 			return;
-		if (stampMult > 0)
+		// A fall is worth the HP left, never multiplied: the Mult waits for the next real hit.
+		if (stampMult > 0 && hit.Kind != HitKind.Fall)
 		{
 			Fx.PopAt(p.X + 16, p.Y + 6, $"×{Ui.Number(stampMult)}", Ui.White, Clock.Now, size: 20, rise: 4, life: 650, back: Ui.Gold);
 			stampMult = 0;
