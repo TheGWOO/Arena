@@ -81,8 +81,8 @@ public sealed partial class RelicPlate : Control, IHeld
 		{
 			case Shown.Relic when relic is { } r:
 				// a medal: the plate's corners cut, the medallion and its emblem in colour
-				Body(Medal, r.Zones);
-				Medallion(r.Rare ? Gold : Rim2, Face);
+				Body(Medal, r.Zones, rare: r.Rare);
+				Medallion(r.Rare ? Gold : Rim2, Face, r.Rare);
 				Emblem(Ui.RelicEmblem(r), new Vector2(23, 10));
 				Code(Lines(r));
 				if (r.Rare)
@@ -97,7 +97,7 @@ public sealed partial class RelicPlate : Control, IHeld
 				break;
 			case Shown.Pack when pack is { } k:
 				// a stack: two sheets behind the front one
-				Body(Stack, k.Zone == "" ? [] : [k.Zone]);
+				Body(Stack, k.Zone == "" ? [] : [k.Zone], rare: k.Rare);
 				Pack(k);
 				if (k.Rare)
 					Tactile.Studs(this, new Rect2(0, StackStep * 2, w - StackStep * 2, h - StackStep * 2));
@@ -107,7 +107,7 @@ public sealed partial class RelicPlate : Control, IHeld
 
 	const float Cut = 9, Notch = 9, StackStep = 3;
 
-	static readonly Color Face = new("3b3343");
+	static readonly Color Face = new("3b3343"), RareFace = new("2e2528"), RareGlow = new("4a3b35"), RareGlow2 = new("5c4733");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
 	delegate Vector2[] Outline(float w, float h, float i);
@@ -134,7 +134,11 @@ public sealed partial class RelicPlate : Control, IHeld
 	/// The plate's body in its silhouette: the shadow (when not held), the rim, the enamel (one archetype all round,
 	/// two split left and right), the face, a lit top edge.
 	/// </summary>
-	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null)
+	/// <summary>
+	/// The plate's body: its outline in the rim's colour or the archetypes' enamel, then its face. A rare one has a gold
+	/// fillet inside the enamel and a warmer face, so it draws the eye before the hand comes.
+	/// </summary>
+	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false)
 	{
 		var (w, h) = (SpellPlate.PlateSize.X, height);
 		if (shape == Stack)
@@ -160,7 +164,12 @@ public sealed partial class RelicPlate : Control, IHeld
 				Poly(left, a);
 			inner = 2;
 		}
-		Poly(shape(w, h, inner), Panel2);
+		if (rare)
+		{
+			Poly(shape(w, h, inner), Gold);
+			inner++;
+		}
+		Poly(shape(w, h, inner), rare ? RareFace : Panel2);
 		var top = shape(w, h, inner);
 		R(top[0].X, top[0].Y, top[1].X - top[0].X, 1, new Color(1, 1, 1, 0.08f));
 	}
@@ -176,11 +185,24 @@ public sealed partial class RelicPlate : Control, IHeld
 		DrawTextureRect(tex, new Rect2(at, 36, 36), false);
 	}
 
-	void Medallion(Color rim, Color fill)
+	/// <summary>The medallion: a rim, its face, and a glow behind the emblem (dithered rings), warm on a rare.</summary>
+	void Medallion(Color rim, Color fill, bool rare = false)
 	{
 		var c = new Vector2(41, 28);
 		DrawCircle(c, 22, rim);
 		DrawCircle(c, 21, fill);
+		var (glow, glow2) = rare ? (RareGlow, RareGlow2) : (fill.Lerp(Text, 0.06f), fill.Lerp(Text, 0.12f));
+		for (var y = -20; y < 20; y++)
+		{
+			for (var x = -20; x < 20; x++)
+			{
+				var d = ((x + 0.5f) * (x + 0.5f) + (y + 0.5f) * (y + 0.5f)) / 400f;
+				var even = (x + y) % 2 == 0;
+				Color? g = d < 0.2f ? glow2 : d < 0.4f ? (even ? glow2 : glow) : d < 0.7f ? glow : d < 0.95f && even ? glow : null;
+				if (g is { } col)
+					R(c.X + x, c.Y + y, 1, 1, col);
+			}
+		}
 	}
 
 	void Pack(PackDef k)

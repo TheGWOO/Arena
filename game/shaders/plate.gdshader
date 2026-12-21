@@ -74,11 +74,11 @@ void fragment() {
 			rgb = mix(rgb, light.rgb, band * lit * hover * 0.3);
 		} else {
 			// rare: gold foil. The band's heart in pale gold
-			// engraved hairlines over the face, faint at rest, lit near the band
+			// engraved hairlines over the face, only near the band (at rest they read as a dark hatch)
 			float near = (1.0 - smoothstep(0.05, 0.25, d)) * hover;
 			float line = step(mod(e.x + e.y, 5.0), 0.99);
 			float face = 1.0 - lit;
-			rgb = mix(rgb, gold.rgb, line * face * mix(0.14, 0.6, near));
+			rgb = mix(rgb, gold.rgb, line * face * 0.6 * near);
 			float core = (1.0 - step(0.05, d)) * hover;
 			rgb = mix(rgb, mix(light.rgb, gold.rgb, 0.3), core * mix(0.22, 0.6, lit));
 			// glints: one per 14-texel cell, where the band passes

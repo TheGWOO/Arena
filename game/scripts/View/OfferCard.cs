@@ -147,6 +147,7 @@ sealed partial class OfferCard : Button
 		price.Position = new Vector2(SpellPlate.PlateSize.X - price.GetCombinedMinimumSize().X - 2, height + 2);
 		key.Position = key.Position with { Y = height + 2 };
 		Disabled = !enabled;
-		Modulate = enabled ? Colors.White : new Color(1, 1, 1, 0.5f);
+		// out of reach, the plate stays solid and still makes one want it, only in the shade; its price says why, in red
+		Hand.Modulate = enabled ? Colors.White : new Color(0.8f, 0.8f, 0.8f);
 	}
 }
