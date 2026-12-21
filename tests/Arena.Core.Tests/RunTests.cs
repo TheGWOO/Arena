@@ -91,7 +91,7 @@ public class RunTests
 		Assert.Equal(RunStatus.Shop, run.Status);
 		run.Leave();
 
-		Assert.Equal((1, RunStatus.Path), (run.FightIndex, run.Status));
+		Assert.Equal((1, RunStatus.Doors), (run.FightIndex, run.Status));
 		run.ChooseDoor(0);
 		Assert.Equal(RunStatus.Fighting, run.Status);
 		Assert.Contains(run.Fight.Bar, s => s.Id == offer.Id);

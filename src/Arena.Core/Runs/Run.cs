@@ -19,7 +19,7 @@ public enum RunStatus
 	Pack,
 
 	/// <summary>Between two fights: pick the next one among <see cref="Run.Doors"/>.</summary>
-	Path,
+	Doors,
 
 	Won,
 	Lost,
@@ -115,9 +115,9 @@ public sealed class Run
 	public Fight Fight { get; private set; } = null!;
 	public IReadOnlyList<Offer> Offers => offers;
 
-	/// <summary>The fights the next step offers, while <see cref="Status"/> is <see cref="RunStatus.Path"/>.</summary>
+	/// <summary>The fights the next step offers, while <see cref="Status"/> is <see cref="RunStatus.Doors"/>.</summary>
 	public IReadOnlyList<TableauDef> Doors =>
-		Status == RunStatus.Path ? content.Run.Steps[FightIndex].Select(content.Tableau).ToList() : [];
+		Status == RunStatus.Doors ? content.Run.Steps[FightIndex].Select(content.Tableau).ToList() : [];
 
 	/// <summary>The kind of reward the current free offers are: the won tableau's (spell, relic or upgrade).</summary>
 	public Reward RewardKind => tableau.Reward;
@@ -415,7 +415,7 @@ public sealed class Run
 		if (doors.Count == 1)
 			StartFight(content.Tableau(doors[0]));
 		else
-			Status = RunStatus.Path;
+			Status = RunStatus.Doors;
 	}
 
 	/// <summary>Picks the next fight among the step's doors.</summary>
