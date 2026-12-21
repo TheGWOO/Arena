@@ -4,7 +4,7 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// The stage above the turn counter and the purse (docs/design/stage-route.md).
+/// The route beside the hand (docs/design/stage-route.md).
 /// Gold underlines the fight in progress or the next one to prepare. The crest carries the prism.
 /// </summary>
 sealed partial class Climb : Control
@@ -18,9 +18,7 @@ sealed partial class Climb : Control
 	public override void _Ready()
 	{
 		hud = GetParent<Hud>();
-		// Use the full space above the turn panel. The tooltip's anchor includes both lines.
-		Position = new Vector2(8, 1);
-		Size = new Vector2(160, 24);
+		Resized += QueueRedraw;
 	}
 
 	public override void _Process(double delta)
@@ -35,7 +33,7 @@ sealed partial class Climb : Control
 			QueueRedraw();
 	}
 
-	static float Width(string text) => Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
+	static float Width(string text) => Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
 
 	public override void _Draw()
 	{
@@ -43,7 +41,7 @@ sealed partial class Climb : Control
 			return;
 		var stage = route.Stage + 1;
 		var endless = route.Stage >= Stages;
-		var number = endless ? stage.ToString() : $"Étage {stage}/{Stages}";
+		var number = endless ? stage.ToString() : Size.X < 150 ? $"ÉT. {stage}/{Stages}" : $"Étage {stage}/{Stages}";
 		var offset = endless ? 10 : 0;
 		if (endless)
 			Glyphs.Draw(this, "inf", 0, 4, Ui.Gold);

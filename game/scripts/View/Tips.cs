@@ -22,7 +22,7 @@ sealed partial class Overlay
 	void Tooltip()
 	{
 		var info = s.RunOpen || s.Busy ? null : s.HoverInfo();
-		if (info is not { Count: > 0 } || s.Mouse is not { } mouse)
+		if (info is not { Count: > 0 } || s.Mouse is null)
 		{
 			tooltip.Visible = false;
 			if (definitions is not null)
@@ -50,8 +50,16 @@ sealed partial class Overlay
 		// a tier above common names it in its colour (the legendary's turns with its prism)
 		if (tipTier != Arena.Game.Fx.Tactile.Tier.Common)
 			tipTitle.Modulate = Arena.Game.Fx.Tactile.TierColour(tipTier, Time.GetTicksMsec() / 1000.0) with { A = 1 };
-		var size = tooltip.GetCombinedMinimumSize();
-		var defs = definitions is { Visible: true } ? definitions.GetCombinedMinimumSize() : Vector2.Zero;
+		PlaceTip();
+	}
+
+	// RichTextLabel can finish wrapping after the frame's regular layout pass.
+	void PlaceTip()
+	{
+		if (!tooltip.Visible || s.Mouse is not { } mouse)
+			return;
+		var size = tooltip.Size.Max(tooltip.GetCombinedMinimumSize());
+		var defs = definitions is { Visible: true } ? definitions.Size.Max(definitions.GetCombinedMinimumSize()) : Vector2.Zero;
 		var (anchor, neighbours) = TipAnchor(mouse);
 		var placed = TipPlace.Place(anchor, size, defs, TipBounds, neighbours);
 		tooltip.Position = placed.Tip.Position;
@@ -87,6 +95,10 @@ sealed partial class Overlay
 	{
 		if (kindMark is null)
 		{
+			tooltip.Resized += PlaceTip;
+			tipTitle.AddThemeFontOverride("font", Hud.Display);
+			tipTitle.AddThemeFontSizeOverride("font_size", 11);
+			tipTitle.AddThemeColorOverride("font_color", Hud.Paper);
 			var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
 			row.AddThemeConstantOverride("separation", 4);
 			var column = tipTitle.GetParent();
@@ -142,7 +154,7 @@ sealed partial class Overlay
 			return (Local(control), fellows.Where(c => c != control).Select(Local).ToList());
 		}
 		if (s.Hovered is { } cell)
-			return (new Rect2(Ui.BX + cell.X * Ui.C, Ui.BY + cell.Y * Ui.C - Ui.C / 2, Ui.C, Ui.C * 1.5f), []);
+			return (new Rect2(Ui.CellCentre(cell.X, cell.Y) - new Vector2(26, 29), new Vector2(52, 54)), []);
 		return (new Rect2(mouse - new Vector2(6, 6), new Vector2(12, 12)), []);
 	}
 
@@ -196,6 +208,7 @@ sealed partial class Overlay
 		if (definitions is null)
 		{
 			definitions = new PanelContainer { ThemeTypeVariation = "Tooltip", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+			definitions.Resized += PlaceTip;
 			definitionList = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
 			definitionList.AddThemeConstantOverride("separation", 3);
 			definitions.AddChild(definitionList);

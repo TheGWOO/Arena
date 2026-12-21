@@ -6,12 +6,7 @@ using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>
-/// The interface around the board (scenes/ui/hud.tscn), laid out as B2 (docs/design/graphic-grammar.md): the
-/// enemies' HP over the board, the fight's one goal; the run and the turn top left, the relics under them; the turn's
-/// order on the right; a bottom bar with you, six fixed spell slots and FIN. Few words: glyphs, numbers, names on
-/// hover. It shows the screen's state and forwards the buttons; it decides nothing.
-/// </summary>
+/// <summary>The hand stands beside the arena, then folds into a single row to leave the shelves clear.</summary>
 sealed partial class Hud : Control
 {
 	static readonly PackedScene CardScene = GD.Load<PackedScene>("res://scenes/ui/spell_card.tscn");
@@ -34,8 +29,8 @@ sealed partial class Hud : Control
 	public FightScreen Screen { get => s; set => s = value; }
 
 	Label turn = null!, gold = null!, poolValue = null!, incoming = null!;
-	Pips floorPips = null!, par = null!;
-	Climb climb = null!;
+	Pips par = null!;
+	Control turns = null!;
 	Bit fury = null!, incomingIcon = null!;
 	GoalBar pool = null!;
 	HeroStats stats = null!;
@@ -48,23 +43,26 @@ sealed partial class Hud : Control
 	VBoxContainer queue = null!;
 	GridContainer relics = null!;
 	Button end = null!, undo = null!, run = null!;
-	Panel score = null!;
+	Control side = null!, score = null!;
+	Climb climb = null!;
+	bool? folded;
+	int relicCount;
 	(long Mult, long Total) displayed;
 
 
 	/// <summary>The fight's own pieces, which leave between two fights: the enemies' HP bar, the queue, the turn's count.</summary>
 	public Control GoalPiece => GetNode<Control>("%Goal");
 	public Control QueuePanel => GetNode<Control>("QueuePanel");
-	public IReadOnlyList<Control> TurnParts => [GetNode<Control>("TurnPanel/TurnIcon"), turn, par, fury];
+	public IReadOnlyList<Control> TurnParts => [turns];
+
+	internal static readonly Font Display = new SystemFont { FontNames = ["Segoe UI", "Arial"], FontWeight = 800 };
+
+	internal static readonly Color Ink = new("210f20"), Paper = new("ffebb6"), Amber = new("ffb336"),
+		Mint = new("6ee2b6"), Hot = new("ff584b"), Line = new("593043"), Quiet = new("c49d94");
 
 	public override void _Ready()
 	{
-		floorPips = GetNode<Pips>("%FloorPips");
-		// the climb takes the floor's pips' place, wider: three stages of fights
-		climb = new Climb { Position = floorPips.Position, Size = new Vector2(150, floorPips.Size.Y), MouseFilter = MouseFilterEnum.Pass };
-		climb.SetMeta("tip", "climb");
-		floorPips.Visible = false;
-		floorPips.AddSibling(climb);
+		turns = GetNode<Control>("TurnPanel");
 		turn = GetNode<Label>("%Turn");
 		par = GetNode<Pips>("%ParPips");
 		fury = GetNode<Bit>("%Fury");
@@ -88,8 +86,8 @@ sealed partial class Hud : Control
 		trait.SetMeta("tip", "trait");
 		trait.Draw += () =>
 		{
-			// the hero's blue rim: the trait is the hero's own, not a relic found
-			trait.DrawCircle(new Vector2(10, 10), 10, new Color("4f86c6"));
+			// the hero's mint rim: the trait is the hero's own, not a relic found
+			trait.DrawCircle(new Vector2(10, 10), 10, Mint);
 			trait.DrawCircle(new Vector2(10, 10), 9, Ui.Panel2);
 			if (traitEmblem is not null)
 				trait.DrawTexture(traitEmblem, new Vector2(1, 1));
@@ -100,20 +98,16 @@ sealed partial class Hud : Control
 		end = GetNode<Button>("%EndButton");
 		undo = GetNode<Button>("%UndoButton");
 
-		// The turn's number stands on a slab token (Fx.Token), a counter on the table rather than a label.
-		// As the label's own box, so it leaves with the label between two fights.
-		var slab = Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Slab, new Vector2I((int)turn.Size.X, (int)turn.Size.Y - 4), Ui.Panel2);
-		turn.AddThemeStyleboxOverride("normal", new StyleBoxTexture { Texture = slab, ExpandMarginTop = -2, ExpandMarginBottom = -2 });
-		turn.HorizontalAlignment = HorizontalAlignment.Center;
-		// The purse: a gold disc token.
-		var goldBox = GetNode<Control>("TurnPanel/GoldBox");
-		goldBox.Draw += () => Arena.Game.Fx.Token.Draw(goldBox, Arena.Game.Fx.Token.Shape.Disc, new Rect2(0, 6, 9, 9), Ui.Gold, shadow: 0.7f);
-
-		// The relics can fill two columns. The turn stays beside them, outside the board.
-		score = new Panel { Position = new Vector2(72, 68), Size = new Vector2(96, 80), Visible = false };
+		side = GetNode<Control>("Sidebar");
+		climb = new Climb();
+		climb.SetMeta("tip", "climb");
+		AddChild(climb);
+		score = new Control { Position = new Vector2(550, 282), Size = new Vector2(86, 71) };
 		score.SetMeta("tip", "total");
 		score.Draw += DrawScore;
 		AddChild(score);
+		PaintControls();
+
 		end.Pressed += () => s.OnEndButton();
 		undo.Pressed += () => s.Undo();
 		run.Pressed += () => s.ToggleRunPanel();
@@ -121,7 +115,7 @@ sealed partial class Hud : Control
 		{
 			var card = CardScene.Instantiate<SpellCard>();
 			slots.AddChild(card);
-			card.Position = new Vector2(i * SpellCard.Spacing, 0);
+			card.Position = new Vector2(i % 3, i / 3) * SpellCard.Spacing;
 			var slot = i;
 			card.Pressed += () => s.OnSlot(slot);
 			cards.Add(card);
@@ -142,13 +136,17 @@ sealed partial class Hud : Control
 			child.QueueFree();
 		grown.Clear();
 		grewAt.Clear();
-		relics.Columns = Columns(held.Count);
+		relicCount = held.Count;
+		folded = null;
 		for (var i = 0; i < held.Count; i++)
 		{
 			grown[held[i].Id] = s.Fight.Loadout.StacksOf(held[i]);
 			relics.AddChild(RelicIcon(held[i], i));
 		}
-		portrait.Texture = Art.Sprite(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
+		var path = $"res://art/portraits/{Art.HeroSprite(s.Fight.Loadout.Hero.Id)}.png";
+		portrait.Texture = ResourceLoader.Exists(path)
+			? GD.Load<Texture2D>(path)
+			: Art.Sprite(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
 		traitEmblem = s.Fight.Loadout.Hero.Trait is { } t ? Art.RelicEmblem(t) : null;
 		trait.Visible = traitEmblem is not null;
 		trait.QueueRedraw();
@@ -183,7 +181,7 @@ sealed partial class Hud : Control
 	/// <summary>The relics' column holds this many; past it, they stand two abreast, so all 16 fit above the bar.</summary>
 	const int RelicRows = 8;
 
-	static int Columns(int relics) => relics > RelicRows ? 2 : 1;
+	int Columns(int count) => folded == true ? count > RelicRows ? 2 : 1 : 5;
 
 	/// <summary>Makes the slot a pending spell would fill pulse, or none (-1).</summary>
 	public void PulseSlot(int slot) => pulse = slot;
@@ -203,7 +201,11 @@ sealed partial class Hud : Control
 				: s.Run.Bar.Count < s.Content.Rules.MaxSpells ? s.Run.Bar.Count : -1;
 		}
 		for (var i = 0; i < cards.Count; i++)
+		{
 			cards[i].Pulse = i == slot;
+			// While picking, number keys belong to the offers. They return for a replacement.
+			cards[i].ShowShortcut = !s.Between || s.Pending is not null;
+		}
 	}
 
 	/// <summary>
@@ -301,8 +303,10 @@ sealed partial class Hud : Control
 	public override void _Process(double delta)
 	{
 		var f = s.Fight;
-		climb.Modulate = floorPips.Modulate;
+		// During the slide the flow owns the alpha. Once the offers open, remove hit targets too.
+		GoalPiece.Visible = QueuePanel.Visible = turns.Visible = !s.RewardOpen && !s.DoorsOpen;
 
+		Layout(s.RewardOpen || s.DoorsOpen);
 		Preview();
 		Hero(f);
 		Spells(f);
@@ -310,76 +314,126 @@ sealed partial class Hud : Control
 		Queue();
 
 		turn.Text = f.Turn.ToString();
-		// Its alpha is the flow's (it fades between two fights).
-		turn.Modulate = (f.Fury > 0 ? Ui.Red : Colors.White) with { A = turn.Modulate.A };
+		turn.Modulate = f.Fury > 0 ? Hot : Paper;
 		par.Count = f.Par;
 		par.Full = Math.Min(f.Turn, f.Par);
-		fury.Colour = f.Fury > 0 ? Ui.Red : new Color("5a2a2e");
-		gold.Text = (s.Run.Gold - s.GoldInFlight).ToString();
-
-		Purse(delta);
+		fury.Colour = f.Fury > 0 ? Hot : new Color("894653");
+		Number(gold, (s.Run.Gold - s.GoldInFlight).ToString(), folded == true ? 20 : 39);
 
 		var playing = f.Status == FightStatus.Playing;
-		// During playback the core is already at the result. Never reveal it before the last hit lands.
+		end.Disabled = s.Busy || s.DoorsOpen;
+		undo.Disabled = s.Busy || !playing || !f.CanUndo;
+		end.Text = s.DoorsOpen ? "CHOISIS UNE PORTE"
+			: s.Pending is not null ? "ANNULER"
+			: s.RewardOpen && s.Run.Status == RunStatus.Shop ? "FIN DES ACHATS"
+			: s.ConfirmSkip ? "OUI, RENONCER"
+			: s.RewardOpen ? "RENONCER"
+			: playing ? "FIN DU TOUR" : "CONTINUER";
 		score.Visible = !s.Between && playing && !s.Flow.Between;
 		if (s.Planning && displayed != (f.TurnMult, f.TurnTotal))
 		{
 			displayed = (f.TurnMult, f.TurnTotal);
 			score.QueueRedraw();
 		}
-		// Between two fights the end slot goes on (Espace), or gives up a replacement (Échap); at the doors, a door does.
-		end.Disabled = s.Busy || s.DoorsOpen;
-		end.Text = s.DoorsOpen ? "CHOISIS UNE PORTE"
-			: s.Pending is not null ? "ANNULER\nÉCHAP"
-			: s.RewardOpen && s.Run.Status == RunStatus.Shop ? "FIN DES ACHATS\nESPACE"
-			: s.ConfirmSkip ? "OUI, RENONCER\nESPACE"
-			: s.RewardOpen ? "RENONCER\nESPACE"
-			: playing ? "FIN DU TOUR\nESPACE" : "CONTINUER\nESPACE";
-		end.AddThemeFontSizeOverride("font_size", 10);
-		var ready = !s.DoorsOpen && s.Pending is null
-			&& (s.RewardOpen ? s.Run.Status == RunStatus.Shop : !playing || s.Planning && NothingLeft(f));
-		end.ThemeTypeVariation = ready ? "GoldButton" : "";
-		undo.Disabled = s.Busy || !playing || !f.CanUndo;
+	}
+
+	static void Number(Label label, string value, int width)
+	{
+		if (label.Text == value && label.GetMeta("width", -1).AsInt32() == width)
+			return;
+		label.Text = value;
+		label.SetMeta("width", width);
+		var size = 18;
+		while (size > 9 && Display.GetStringSize(value, fontSize: size).X > width)
+			size--;
+		label.AddThemeFontSizeOverride("font_size", size);
 	}
 
 	void DrawScore()
 	{
 		var (mult, total) = displayed;
-		Ui.Write(score, "MULT DU TOUR", 48, 10, 10, Ui.Text);
+		Stamp(score, 0, 0, 86, 71, Ink, 4);
+		Ui.Write(score, "MULT DU TOUR", 43, 10, 9, Paper);
 		var value = $"×{Ui.Number(mult)}";
-		Ui.Write(score, value, 48, 27, value.Length > 7 ? 10 : 20, Ui.Gold);
-		Ui.Write(score, "BASE × MULT", 48, 44, 10, Ui.Teal);
-		Ui.R(score, 7, 52, 82, 1, Ui.Line2);
-		Ui.Write(score, total == 0 ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 48, 60, 10, Ui.Dim);
-		Ui.Write(score, total == 0 ? $"+{s.Content.Rules.FigureMult} MULT" : Ui.Number(total), 48, 71, 10, total == 0 ? Ui.Gold : Ui.Text);
+		Ui.Write(score, value, 43, 27, value.Length > 6 ? 10 : 20, Amber);
+		Ui.R(score, 8, 41, 70, 1, Line);
+		Ui.Write(score, total == 0 ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 43, 51, 9, Quiet);
+		Ui.Write(score, total == 0 ? $"+{s.Content.Rules.FigureMult} MULT" : Ui.Number(total), 43, 63, 10, total == 0 ? Amber : Paper);
 	}
 
-	/// <summary>
-	/// Between two fights the turn's count is gone: the left panel draws in to what it still holds, the gold and the
-	/// run panel's button, at its left; it opens again as the next fight arrives.
-	/// </summary>
-	void Purse(double delta)
+	// Reposition only when changing rooms, so the victory animation owns these controls until then.
+	void Layout(bool between)
 	{
-		var panel = GetNode<Control>("TurnPanel");
-		var wide = s.Flow.Between ? 60f : 160f;
-		var w = Mathf.Round(Mathf.MoveToward(panel.Size.X, wide, 900 * (float)delta));
-		panel.Size = panel.Size with { X = w };
-		var box = gold.GetParent<Control>();
-		box.Position = box.Position with { X = w - 54 };
-		run.Position = run.Position with { X = w - 22 };
-	}
-
-	/// <summary>Whether the turn has nothing left to do: no spell can be cast and no step can be taken.</summary>
-	bool NothingLeft(Fight f)
-	{
-		if (f.MovementPoints > 0 && s.Reach.Count > 0)
-			return false;
-		for (var i = 0; i < f.Bar.Count; i++)
+		if (folded == between)
+			return;
+		folded = between;
+		side.QueueRedraw();
+		static void Place(Control c, int x, int y, int w, int h)
 		{
-			if (f.CanCast(i) && f.CastTargets(i).Count > 0)
-				return false;
+			c.Position = new Vector2(x, y);
+			c.Size = new Vector2(w, h);
 		}
-		return true;
+		var box = portrait.GetParent<Control>();
+		var purse = gold.GetParent<Control>();
+		stats.Compact = between;
+		undo.Visible = !between;
+		relics.Columns = Columns(relicCount);
+		relics.Size = Vector2.Zero;
+		if (between)
+		{
+			Place(box, 4, 305, 62, 54);
+			Place(stats, 72, 309, 132, 44);
+			Place(slots, 217, 312, 270, 40);
+			Place(end, 505, 311, 125, 41);
+			Place(purse, 7, 28, 40, 28);
+			Place(run, 47, 28, 22, 28);
+			Place(climb, 8, 2, 160, 24);
+			relics.Position = new Vector2(8, 62);
+		}
+		else
+		{
+			Place(box, 0, 1, 96, 84);
+			Place(stats, 0, 0, 150, 134);
+			Place(slots, 9, 140, 132, 86);
+			Place(end, 47, 260, 94, 41);
+			Place(purse, 9, 302, 65, 28);
+			Place(run, 78, 302, 63, 28);
+			Place(climb, 5, 331, 140, 24);
+			relics.Position = new Vector2(5, 231);
+			// Oversized development kits may exceed the run’s five medallions.
+			if (relicCount > 5)
+			{
+				relics.Columns = 3;
+				relics.Position = new Vector2(552, 174);
+			}
+		}
+		run.QueueRedraw();
+		portrait.Size = box.Size;
+		trait.Position = box.Position + box.Size - new Vector2(19, 20);
+		for (var i = 0; i < cards.Count; i++)
+			cards[i].Position = (between ? new Vector2(i, 0) : new Vector2(i % 3, i / 3)) * SpellCard.Spacing;
+		end.QueueRedraw();
+	}
+
+	// Keep the real hit areas, keyboard handling and tooltip metadata.
+	internal static void Bare(Button button)
+	{
+		var empty = new StyleBoxEmpty();
+		foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled", "focus" })
+			button.AddThemeStyleboxOverride(state, empty);
+		button.MouseDefaultCursorShape = CursorShape.PointingHand;
+	}
+
+	/// <summary>A flat cut corner, in whole canvas pixels.</summary>
+	internal static void Stamp(CanvasItem g, float x, float y, float w, float h, Color colour, int cut = 2)
+	{
+		Ui.R(g, x, y + cut, w, h - 2 * cut, colour);
+		for (var i = 0; i < cut; i++)
+		{
+			var dx = cut - i;
+			Ui.R(g, x + dx, y + i, w - 2 * dx, 1, colour);
+			Ui.R(g, x + dx, y + h - 1 - i, w - 2 * dx, 1, colour);
+		}
 	}
 
 	/// <summary>The hero: in a fight what is left this turn; between fights the build as the run holds it.</summary>
@@ -424,7 +478,7 @@ sealed partial class Hud : Control
 		var max = foes.Sum(v => (float)v.Max);
 		var left = foes.Where(v => !v.Dead).Sum(v => Math.Max(0, MathF.Round(v.Hpd)));
 		pool.Ratio = max <= 0 ? 0 : left / max;
-		poolValue.Text = Ui.Number((long)left);
+		Number(poolValue, Ui.Number((long)left), 57);
 		poolValue.Visible = !s.TotalOnBar;
 	}
 
@@ -450,9 +504,112 @@ sealed partial class Hud : Control
 		}
 
 		var hurt = s.ShowDanger ? s.IncomingDamage : 0;
-		incoming.Text = hurt > 0 ? $"-{hurt}" : "0";
-		incoming.Modulate = hurt > 0 ? Ui.Red : Ui.Teal;
+		Number(incoming, hurt > 0 ? $"-{Ui.Badge(hurt)}" : "0", 44);
+		incoming.Modulate = hurt > 0 ? Hot : Mint;
 		incomingIcon.Glyph = hurt > 0 ? "heart" : "shield";
-		incomingIcon.Colour = hurt > 0 ? Ui.Red : Ui.Teal;
+		incomingIcon.Colour = hurt > 0 ? Hot : Mint;
+	}
+
+	void PaintControls()
+	{
+		side.Draw += () =>
+		{
+			if (folded == true)
+			{
+				Ui.R(side, 0, 304, 640, 56, Ink);
+				Ui.R(side, 0, 304, 640, 1, Line);
+				Stamp(side, 2, 0, 170, 27, Ink);
+				Stamp(side, 2, 23, 67, 34, Ink);
+				return;
+			}
+			Ui.R(side, 0, 0, 150, 360, Ink);
+			Ui.R(side, 0, 0, 149, 85, new Color("371429"));
+			side.DrawColoredPolygon([new(0, 0), new(128, 0), new(0, 86)], new Color("50192d"));
+			side.DrawColoredPolygon([new(0, 68), new(132, 0), new(0, 78)], new Color("752035"));
+			Ui.R(side, 149, 0, 1, 360, Line);
+			foreach (var y in new[] { 85, 329 })
+				Ui.R(side, 9, y, 132, 1, Line);
+		};
+		turns.Draw += () =>
+		{
+			Stamp(turns, 0, 0, 86, 28, Ink, 4);
+			Ui.Write(turns, "TOUR", 21, 10, 10, Paper);
+		};
+		foreach (var label in new[] { turn, poolValue, gold, incoming })
+		{
+			label.AddThemeFontOverride("font", Display);
+			label.AddThemeFontSizeOverride("font_size", 18);
+			label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+			label.AddThemeColorOverride("font_color", Colors.White);
+		}
+		par.Colour = Amber;
+		poolValue.AddThemeColorOverride("font_color", Paper);
+		var goal = GoalPiece;
+		goal.Draw += () =>
+		{
+			Stamp(goal, 0, 0, 277, 28, Ink, 4);
+			Ui.Glyph(goal, "skull", 9, 8, Hot, 2);
+		};
+		var panel = QueuePanel;
+		panel.Draw += () =>
+		{
+			Stamp(panel, 0, 0, panel.Size.X, panel.Size.Y, Ink, 4);
+			Ui.Write(panel, "INITIATIVE", 43, 12, 10, Paper);
+			Ui.R(panel, 7, 21, 72, 1, Line);
+		};
+		panel.Resized += panel.QueueRedraw;
+		var danger = incoming.GetParent<Control>();
+		danger.Draw += () =>
+		{
+			Ui.R(danger, 7, 0, 72, 1, Line);
+			Ui.Write(danger, "MENACE", 43, 9, 10, Quiet);
+		};
+		incoming.AddThemeColorOverride("font_color", Colors.White);
+		gold.AddThemeColorOverride("font_color", Paper);
+		var purse = gold.GetParent<Control>();
+		purse.Draw += () =>
+		{
+			Ui.Glyph(purse, "coin", 2, 8, new Color("be5c25"), 2);
+			Ui.Glyph(purse, "coin", 2, 6, Amber, 2);
+			Ui.R(purse, 6, 6, 6, 2, Paper);
+		};
+
+		Bare(run);
+		Bare(undo);
+		Bare(end);
+		run.Draw += () =>
+		{
+			var c = run.IsHovered() ? Amber : Quiet;
+			for (var i = 0; i < 3; i++)
+				Ui.R(run, folded == true ? 5 : 12, 9 + 4 * i, 10, 2, c);
+			if (folded != true)
+				Ui.Write(run, "PARTIE", 44, 14, 10, c);
+		};
+		undo.Draw += () =>
+		{
+			var c = undo.Disabled ? new Color("815764") : undo.IsHovered() ? Amber : Paper;
+			Stamp(undo, 0, 0, 32, 41, undo.ButtonPressed ? Line : new Color("381b31"), 3);
+			Ui.Glyph(undo, "undo", 9, 7, c, 2);
+			Ui.Write(undo, "Z", 16, 31, 10, c);
+		};
+		// Keep the caption for accessibility. The stamped face also shows the key on a second line.
+		end.AddThemeFontOverride("font", Ui.Pixel);
+		end.AddThemeFontSizeOverride("font_size", 10);
+		foreach (var state in new[] { "", "hover_", "pressed_", "hover_pressed_", "disabled_", "focus_" })
+			end.AddThemeColorOverride($"font_{state}color", Colors.Transparent);
+		end.Draw += DrawEnd;
+	}
+
+	void DrawEnd()
+	{
+		var y = end.ButtonPressed ? 2 : 0;
+		var face = end.Disabled ? new Color("97604c") : end.IsHovered() ? new Color("ffd66a") : Amber;
+		var w = end.Size.X;
+		Stamp(end, 0, 3, w, 38, new Color("a13f25"), 4);
+		Stamp(end, 0, y, w, 38, face, 4);
+		Ui.R(end, 5, y, w - 10, 1, end.Disabled ? Quiet : Paper);
+		Ui.Write(end, end.Text, w / 2, y + (s.DoorsOpen ? 19 : 13), s.DoorsOpen ? 10 : 11, Ink);
+		if (!s.DoorsOpen)
+			Ui.Write(end, s.Pending is not null ? "ÉCHAP" : "ESPACE", w / 2, y + 27, 9, new Color("6b341c"));
 	}
 }

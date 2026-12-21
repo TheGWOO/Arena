@@ -4,7 +4,7 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// The numbers that live on the board (B2, docs/design/graphic-grammar.md), drawn over the interface: each unit's HP
+/// The numbers that live on the projected board (docs/design/ambre-hud.md), drawn over the interface: each unit's HP
 /// plate under its base and its order tag above its head, the danger on your cell, Base and Mult on the aimed cell,
 /// each hit and each Mult stamp where they land, and the cast's total swelling over the chain before it crashes into
 /// the enemies' HP bar.
@@ -51,38 +51,44 @@ sealed partial class HudFx : Node2D
 			}
 			var foot = Stage.Foot(u) * Ui.PX;
 			var x = foot.X;
-			var y = foot.Y + 4;
+			var y = foot.Y + 5;
 			var hp = u.IsHero ? (long)MathF.Round(S.HeroHpShown) : (long)MathF.Round(u.Hpd);
 			var text = Ui.Badge(hp);
-			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 5;
+			var w = Width(text) + 13;
+			var loss = u.IsHero && S.ShowDanger ? S.IncomingDamage : 0;
+			var lossText = $"-{Ui.Badge(loss)}";
+			var extra = loss > 0 ? Width(lossText) + 4 : 0;
+			var left = MathF.Round(x - (w + extra) / 2);
 			// Struck: the plate blanches and jumps 2 pixels, then settles (PlateMs). Hovered: a white rim; aimed: gold.
 			var struck = (float)Math.Clamp((S.Clock.Now - u.PlateAt) / PlateMs, 0, 1);
 			var blank = struck < 0.35f;
 			y -= MathF.Round((1 - struck) * 2) * Ui.PX / 2;
-			// A slab token (the cards' Fx.Token): dark for a foe, bronze for you, lit when hovered, gold when aimed at.
-			// A titan's slab is wider, taller and dark red, over its iron drum.
 			var mark = u.IsHero ? 0 : S.Fight.Scale.Stage;
-			var face = blank ? Ui.Text : S.AimedUnit == u.Id ? Ui.Shade(Ui.Gold, 0.55f) : S.HoveredUnit == u.Id ? Ui.Line2
-				: u.IsHero ? Ui.Shade(Ui.Gold, 0.35f) : mark > 0 ? TitanSlab : Ui.Panel2;
-			if (mark > 0)
-				w += 4;
-			Token.Draw(this, Token.Shape.Slab, new Rect2(MathF.Round(x - w / 2), y - 5 - (mark > 0 ? 1 : 0), MathF.Round(w), mark > 0 ? 12 : 11), face, shadow: 0.7f);
-			Ui.Write(this, text, x, y, 10, blank ? Ui.Ink : Ui.Text);
+			var lit = S.AimedUnit == u.Id;
+			var face = blank ? Hud.Paper : lit ? Hud.Amber : S.HoveredUnit == u.Id ? Hud.Line
+				: mark > 0 ? TitanSlab : Hud.Ink;
+			var ink = blank || lit ? Hud.Ink : u.IsHero ? Hud.Amber : Hud.Paper;
+			Hud.Stamp(this, left, y - 5, w + extra, 11, face, 2);
+			Ui.Glyph(this, "heart", left + 2, y - 3, Hud.Hot);
+			Ui.Write(this, text, left + 10, y, 10, ink, align: HorizontalAlignment.Left);
+			if (loss > 0)
+			{
+				Hud.Stamp(this, left + w, y - 5, extra, 11, new Color("ac2037"));
+				Ui.Write(this, lossText, left + w + extra / 2, y, 10, Hud.Paper);
+			}
 			if (u.IsHero || u.Order <= 0)
 				continue;
 			var threat = S.ShowDanger && S.Strikers.Contains(u.Id);
-			var tx = x - Ui.C / 2 + 2;
-			// Above the head, however tall the figurine (a boss is taller than 16).
-			var ty = foot.Y - 33 - (Art.Sprite(u.Kind).GetHeight() - 16) * Ui.PX;
-			// The order: a disc token, red and lifting with the pulse when it would hit you.
-			var tag = threat ? Ui.Red : new Color("a22633");
-			var lift = threat ? MathF.Round(pulse) : 0;
-			Token.Draw(this, Token.Shape.Disc, new Rect2(tx - 1, ty - 1, 12, 12), tag, lift, shadow: 0.7f);
-			Ui.Write(this, u.Order.ToString(), tx + 5, ty + 5 - lift, 10, threat ? Ui.Ink : Ui.Text);
+			var tx = x - 17;
+			var ty = foot.Y - 22 - (threat ? MathF.Round(pulse) : 0);
+			Hud.Stamp(this, tx - 6, ty - 6, 12, 12, threat ? Hud.Hot : Hud.Ink, 3);
+			Ui.Write(this, u.Order.ToString(), tx, ty, 10, threat ? Hud.Ink : Hud.Paper);
 			if (mark > 0)
-				Chevrons(tx + 2, ty - 3, mark);
+				Chevrons(tx - 3, ty - 6, mark);
 		}
 	}
+
+	static float Width(string text) => Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
 
 	static readonly Color TitanSlab = new("5a1820");
 
@@ -111,24 +117,45 @@ sealed partial class HudFx : Node2D
 	/// <summary>While aiming: the spell's Base (teal) and the Mult its first hit will have (gold), small, on the aimed cell. Never the damage.</summary>
 	void AimTags()
 	{
-		if (!S.Planning || S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0)
+		if (!S.Planning || S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0
+			|| !p.Hits.Any(hit => hit.Kind == Arena.Core.Fights.HitKind.Spell))
 			return;
-		var cx = MathF.Round(Ui.BX + (cell.X + 0.5f) * Ui.C);
-		var py = Ui.BY + cell.Y * Ui.C;
-		Tag(cx - 23, py - 12, Ui.Badge(p.Base), Ui.Teal);
-		Tag(cx + 1, py - 12, $"×{Ui.Badge(p.FirstMult)}", Ui.Gold);
-		if (S.PreviewFigure is { } figure)
-			Ui.Write(this, figure, cx, py - 20, 10, figure.StartsWith("Bloqu") ? Ui.Dim : Ui.Gold, Ui.Ink);
-
-		void Tag(float x, float y, string text, Color colour)
+		var centre = Ui.CellCentre(cell.X, cell.Y);
+		var baseText = Ui.Badge(p.Base);
+		var mult = $"×{Ui.Badge(p.FirstMult)}";
+		var w = Width(baseText) + Width(mult) + 12;
+		var figure = S.PreviewFigure;
+		// Prefer the gap above the target. Avoid masking a neighbouring unit, a threatened cell or its landing pip.
+		var x = centre.X;
+		var y = centre.Y - 31;
+		var above = cell with { Y = cell.Y - 1 };
+		if (!Clear(above))
 		{
-			Ui.R(this, x, y, 22, 12, Ui.Shade(colour, 0.3f));
-			Ui.R(this, x, y, 22, 1, colour);
-			Ui.R(this, x, y + 11, 22, 1, colour);
-			Ui.R(this, x, y, 1, 12, colour);
-			Ui.R(this, x + 21, y, 1, 12, colour);
-			Ui.Write(this, text, x + 11, y + 6, 10, Ui.White);
+			var below = cell with { Y = cell.Y + 1 };
+			if (Clear(below))
+				y = centre.Y + 32;
+			else if (Clear(cell with { X = cell.X + 1 }))
+				(x, y) = (centre.X + 48, centre.Y);
+			else if (Clear(cell with { X = cell.X - 1 }))
+				(x, y) = (centre.X - 48, centre.Y);
+			else
+				y = 348;
 		}
+		if (figure is not null && y == 348)
+			x = Math.Clamp(x - Width(figure) / 2, 158 + w / 2, 542 - w / 2 - Width(figure));
+		Hud.Stamp(this, x - w / 2, y - 6, w, 13, Hud.Ink);
+		Ui.Write(this, baseText, x - w / 2 + 4, y, 10, Hud.Mint, align: HorizontalAlignment.Left);
+		Ui.Write(this, mult, x + w / 2 - 4, y, 10, Hud.Amber, align: HorizontalAlignment.Right);
+		if (figure is not null)
+		{
+			var beside = y == 348;
+			var fx = beside ? x + (w + Width(figure)) / 2 + 3 : x;
+			var fy = beside ? y : y + (y < centre.Y ? -12 : 12);
+			Ui.Write(this, figure, fx, fy, 10, figure.StartsWith("Bloqu") ? Hud.Quiet : Hud.Amber, Hud.Ink);
+		}
+
+		bool Clear(Arena.Core.Grid.Cell c) => S.Fight.InBounds(c) && S.Fight.UnitAt(c) is null && c != S.Fight.Hero
+			&& c != p.HeroTo && S.DangerMap.GetValueOrDefault(c) == 0;
 	}
 
 	/// <summary>
@@ -150,7 +177,7 @@ sealed partial class HudFx : Node2D
 		var colour = m.Done || fly > 0 ? Ui.Gold : bump ? Ui.White : new Color("ffd56b");
 		if (big)
 		{
-			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 16;
+			var w = Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 16;
 			Ui.R(this, at.X - w / 2, at.Y - size / 2 - 3, w, size + 4, Ui.A(Ui.Ink, 0.92f * a));
 			Ui.R(this, at.X - w / 2, at.Y + size / 2, w, 1, Ui.A(m.Done ? Ui.Gold : Ui.Ember, a));
 		}
@@ -180,7 +207,7 @@ sealed partial class HudFx : Node2D
 	{
 		if (!S.ShowDanger)
 			return;
-		var cells = new List<Arena.Core.Grid.Cell> { S.Fight.Hero };
+		var cells = new List<Arena.Core.Grid.Cell>();
 		if (S.Hovered is { } h && h != S.Fight.Hero && S.Selected is null)
 			cells.Add(h);
 		var landing = S.Preview?.HeroTo;
@@ -191,12 +218,13 @@ sealed partial class HudFx : Node2D
 			var d = c == landing ? S.LandingDanger : S.DangerMap.GetValueOrDefault(c);
 			if (d <= 0)
 				continue;
-			var text = $"-{d}";
-			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 2;
+			var text = $"-{Ui.Badge(d)}";
+			var w = Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 2;
 			// A swap still shows the outgoing enemy's initiative at top left while aiming.
-			var x = Ui.BX + c.X * Ui.C + (c == landing ? Ui.C - w - 1 : 1);
-			var y = Ui.BY + c.Y * Ui.C + 1;
-			Ui.R(this, x, y, w, 10, Ui.Red);
+			var centre = Ui.CellCentre(c.X, c.Y);
+			var x = centre.X + 20 - w;
+			var y = centre.Y - 18;
+			Hud.Stamp(this, x, y, w, 10, new Color("ac2037"), 1);
 			Ui.Write(this, text, x + 2, y + 5, 10, Ui.White, align: HorizontalAlignment.Left);
 		}
 	}
@@ -216,7 +244,7 @@ sealed partial class HudFx : Node2D
 			var y = MathF.Round(p.Y - rise);
 			if (p.Back is { } back)
 			{
-				var w = Ui.Pixel.GetStringSize(p.Text, HorizontalAlignment.Left, -1, size).X + 6;
+				var w = Hud.Display.GetStringSize(p.Text, HorizontalAlignment.Left, -1, size).X + 6;
 				Ui.R(this, p.X - w / 2, y - size / 2 - 2, w, size + 3, Ui.A(Ui.Shade(back, 0.35f), a));
 				Ui.R(this, p.X - w / 2, y - size / 2 - 2, w, 1, Ui.A(back, a));
 				Ui.R(this, p.X - w / 2, y + size / 2, w, 1, Ui.A(back, a));

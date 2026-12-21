@@ -17,295 +17,249 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
 
-[node name="FloorPips" type="Control" parent="."]
-unique_name_in_owner = true
+[node name="Sidebar" type="Control" parent="."]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 9.0
-offset_right = 80.0
-offset_bottom = 17.0
-script = ExtResource("2_pips")
-Count = 7
-Full = 1
-PipSize = 6
-Gap = 3
-metadata/tip = "run"
-
-[node name="TurnPanel" type="Panel" parent="."]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 26.0
-offset_right = 168.0
-offset_bottom = 60.0
-metadata/tip = "turn"
-
-[node name="TurnIcon" type="Control" parent="TurnPanel"]
-layout_mode = 0
-offset_left = 6.0
-offset_top = 10.0
-offset_right = 16.0
-offset_bottom = 24.0
+offset_right = 150.0
+offset_bottom = 360.0
 mouse_filter = 2
-script = ExtResource("4_bit")
-Glyph = "turn"
-Colour = Color(0.631, 0.592, 0.659, 1)
 
-[node name="Turn" type="Label" parent="TurnPanel"]
-unique_name_in_owner = true
+[node name="PortraitBox" type="Control" parent="Sidebar"]
 layout_mode = 0
-offset_left = 19.0
 offset_top = 3.0
-offset_right = 44.0
-offset_bottom = 31.0
-theme_type_variation = &"PixelBig"
-text = "1"
-
-[node name="ParPips" type="Control" parent="TurnPanel"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 46.0
-offset_top = 14.0
-offset_right = 96.0
-offset_bottom = 20.0
-mouse_filter = 2
-script = ExtResource("2_pips")
-Count = 4
-Full = 1
-Colour = Color(0.957, 0.925, 0.875, 1)
-PipSize = 6
-Gap = 4
-
-[node name="Fury" type="Control" parent="TurnPanel"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 92.0
-offset_top = 10.0
 offset_right = 104.0
-offset_bottom = 24.0
+offset_bottom = 94.0
 mouse_filter = 2
-script = ExtResource("4_bit")
-Glyph = "skull"
 
-[node name="GoldBox" type="Control" parent="TurnPanel"]
-layout_mode = 0
-offset_left = 106.0
-offset_top = 6.0
-offset_right = 136.0
-offset_bottom = 28.0
-metadata/tip = "gold"
-
-[node name="Gold" type="Label" parent="TurnPanel/GoldBox"]
+[node name="Portrait" type="TextureRect" parent="Sidebar/PortraitBox"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 10.0
-offset_top = 4.0
-offset_right = 30.0
-offset_bottom = 17.0
-mouse_filter = 2
-theme_type_variation = &"Pixel"
-theme_override_colors/font_color = Color(1, 0.722, 0.11, 1)
-text = "4"
-
-[node name="RunButton" type="Button" parent="TurnPanel"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 138.0
-offset_top = 6.0
-offset_right = 154.0
-offset_bottom = 28.0
-focus_mode = 0
-text = "?"
-metadata/tip = "run"
-
-[node name="Relics" type="GridContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 8.0
-offset_top = 68.0
-offset_right = 36.0
-offset_bottom = 296.0
-mouse_filter = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
-
-[node name="QueuePanel" type="PanelContainer" parent="."]
-layout_mode = 0
-offset_left = 472.0
-offset_top = 26.0
-offset_right = 632.0
-offset_bottom = 60.0
-
-[node name="Column" type="VBoxContainer" parent="QueuePanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="Queue" type="VBoxContainer" parent="QueuePanel/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="Rule" type="HSeparator" parent="QueuePanel/Column"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="IncomingRow" type="HBoxContainer" parent="QueuePanel/Column"]
-layout_mode = 2
-metadata/tip = "incoming"
-
-[node name="IncomingIcon" type="Control" parent="QueuePanel/Column/IncomingRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(10, 0)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("4_bit")
-Glyph = "heart"
-
-[node name="Incoming" type="Label" parent="QueuePanel/Column/IncomingRow"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_type_variation = &"PixelBig"
-text = "0"
-horizontal_alignment = 2
-
-[node name="Goal" type="Control" parent="."]
-unique_name_in_owner = true
-layout_mode = 0
-mouse_filter = 2
-
-[node name="Skull" type="Control" parent="Goal"]
-layout_mode = 0
-offset_left = 172.0
-offset_top = 4.0
-offset_right = 182.0
-offset_bottom = 16.0
-mouse_filter = 2
-script = ExtResource("4_bit")
-Glyph = "skull"
-
-[node name="Pool" type="Control" parent="Goal"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 186.0
-offset_top = 7.0
-offset_right = 412.0
-offset_bottom = 14.0
-script = ExtResource("5_goal")
-metadata/tip = "pool"
-
-[node name="PoolValue" type="Label" parent="Goal"]
-unique_name_in_owner = true
-layout_mode = 0
-offset_left = 380.0
-offset_top = 1.0
-offset_right = 452.0
-offset_bottom = 15.0
-mouse_filter = 2
-theme_type_variation = &"Pixel"
-text = "136"
-horizontal_alignment = 2
-
-[node name="BottomBar" type="Panel" parent="."]
-layout_mode = 0
-offset_left = 4.0
-offset_top = 304.0
-offset_right = 636.0
-offset_bottom = 356.0
-mouse_filter = 2
-
-[node name="PortraitBox" type="PanelContainer" parent="BottomBar"]
-layout_mode = 0
-offset_left = 6.0
-offset_top = 5.0
-offset_right = 38.0
-offset_bottom = 47.0
-mouse_filter = 2
-theme_type_variation = &"Inset"
-
-[node name="Portrait" type="TextureRect" parent="BottomBar/PortraitBox"]
-unique_name_in_owner = true
-layout_mode = 2
+offset_right = 104.0
+offset_bottom = 91.0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Stats" type="Control" parent="BottomBar"]
+[node name="Stats" type="Control" parent="Sidebar"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 46.0
-offset_top = 7.0
-offset_right = 166.0
-offset_bottom = 45.0
+offset_right = 150.0
+offset_bottom = 151.0
 mouse_filter = 2
 script = ExtResource("6_stats")
 
-[node name="HpTip" type="Control" parent="BottomBar/Stats"]
+[node name="HpTip" type="Control" parent="Sidebar/Stats"]
 layout_mode = 0
-offset_right = 120.0
-offset_bottom = 12.0
+offset_left = 96.0
+offset_top = 12.0
+offset_right = 146.0
+offset_bottom = 90.0
 metadata/tip = "hp"
 
-[node name="ApTip" type="Control" parent="BottomBar/Stats"]
+[node name="ApTip" type="Control" parent="Sidebar/Stats"]
 layout_mode = 0
-offset_top = 12.0
-offset_right = 120.0
-offset_bottom = 25.0
+offset_left = 6.0
+offset_top = 98.0
+offset_right = 74.0
+offset_bottom = 150.0
 metadata/tip = "ap"
 
-[node name="MpTip" type="Control" parent="BottomBar/Stats"]
+[node name="MpTip" type="Control" parent="Sidebar/Stats"]
 layout_mode = 0
-offset_top = 25.0
-offset_right = 120.0
-offset_bottom = 38.0
+offset_left = 76.0
+offset_top = 98.0
+offset_right = 144.0
+offset_bottom = 150.0
 metadata/tip = "mp"
 
-[node name="Slots" type="Control" parent="BottomBar"]
+[node name="Slots" type="Control" parent="Sidebar"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 182.0
-offset_top = 6.0
-offset_right = 458.0
-offset_bottom = 46.0
+offset_left = 9.0
+offset_top = 163.0
+offset_right = 141.0
+offset_bottom = 249.0
 mouse_filter = 2
 
-[node name="UndoButton" type="Button" parent="BottomBar"]
+[node name="UndoButton" type="Button" parent="Sidebar"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 466.0
-offset_top = 6.0
-offset_right = 494.0
-offset_bottom = 46.0
+offset_left = 9.0
+offset_top = 260.0
+offset_right = 41.0
+offset_bottom = 301.0
 focus_mode = 0
 metadata/tip = "undo"
 
-[node name="UndoIcon" type="Control" parent="BottomBar/UndoButton"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("4_bit")
-Glyph = "undo"
-Colour = Color(0.631, 0.592, 0.659, 1)
-Zoom = 2
-
-[node name="EndButton" type="Button" parent="BottomBar"]
+[node name="EndButton" type="Button" parent="Sidebar"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 500.0
-offset_top = 6.0
-offset_right = 626.0
-offset_bottom = 46.0
+offset_left = 47.0
+offset_top = 260.0
+offset_right = 141.0
+offset_bottom = 301.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 20
-text = "FIN"
 metadata/tip = "end"
+
+[node name="GoldBox" type="Control" parent="Sidebar"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 325.0
+offset_right = 69.0
+offset_bottom = 353.0
+metadata/tip = "gold"
+
+[node name="Gold" type="Label" parent="Sidebar/GoldBox"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 20.0
+offset_right = 60.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_type_variation = &"PixelBig"
+text = "4"
+vertical_alignment = 1
+
+[node name="RunButton" type="Button" parent="Sidebar"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 78.0
+offset_top = 325.0
+offset_right = 141.0
+offset_bottom = 353.0
+focus_mode = 0
+metadata/tip = "run"
+
+[node name="Relics" type="GridContainer" parent="Sidebar"]
+theme_override_constants/h_separation = 0
+theme_override_constants/v_separation = 3
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="TurnPanel" type="Control" parent="."]
+layout_mode = 0
+offset_left = 168.0
+offset_top = 7.0
+offset_right = 254.0
+offset_bottom = 35.0
+metadata/tip = "turn"
+
+[node name="Turn" type="Label" parent="TurnPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 39.0
+offset_right = 69.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_type_variation = &"PixelBig"
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ParPips" type="Control" parent="TurnPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 9.0
+offset_top = 18.0
+offset_right = 38.0
+offset_bottom = 22.0
+mouse_filter = 2
+script = ExtResource("2_pips")
+Count = 4
+Full = 1
+PipSize = 4
+Gap = 3
+
+[node name="Fury" type="Control" parent="TurnPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 68.0
+offset_top = 5.0
+offset_right = 80.0
+offset_bottom = 23.0
+mouse_filter = 2
+script = ExtResource("4_bit")
+Glyph = "skull"
+
+[node name="Goal" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 261.0
+offset_top = 7.0
+offset_right = 538.0
+offset_bottom = 35.0
+metadata/tip = "pool"
+
+[node name="Pool" type="Control" parent="Goal"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 30.0
+offset_top = 9.0
+offset_right = 212.0
+offset_bottom = 19.0
+mouse_filter = 2
+script = ExtResource("5_goal")
+
+[node name="PoolValue" type="Label" parent="Goal"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 214.0
+offset_right = 273.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_type_variation = &"PixelBig"
+text = "79"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QueuePanel" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 550.0
+offset_top = 7.0
+offset_right = 636.0
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Heading" type="Control" parent="QueuePanel"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Queue" type="VBoxContainer" parent="QueuePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="IncomingRow" type="Control" parent="QueuePanel"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+metadata/tip = "incoming"
+
+[node name="IncomingIcon" type="Control" parent="QueuePanel/IncomingRow"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 14.0
+offset_right = 31.0
+offset_bottom = 38.0
+mouse_filter = 2
+script = ExtResource("4_bit")
+Glyph = "heart"
+Zoom = 2
+
+[node name="Incoming" type="Label" parent="QueuePanel/IncomingRow"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 13.0
+offset_right = 81.0
+offset_bottom = 39.0
+mouse_filter = 2
+theme_type_variation = &"PixelBig"
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Fx" type="Node2D" parent="."]
 unique_name_in_owner = true

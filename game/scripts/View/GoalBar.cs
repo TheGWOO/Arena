@@ -47,7 +47,14 @@ sealed partial class GoalBar : Control
 		var trail = MathF.Round(w * ghost);
 		var fresh = Time.GetTicksMsec() - flashAt < 160;
 		Ui.R(this, lit, 0, trail - lit, h, fresh ? Ui.White : new Color("ffd56b"));
-		Ui.R(this, 0, 0, lit, h, new Color("c9433b"));
-		Ui.R(this, 0, 0, lit, 2, new Color("ff8a7a"));
+		Ui.R(this, 0, 0, lit, h, Hud.Hot);
+		Ui.R(this, 0, 0, lit, 1, new Color("ff9766"));
+		// Thin slanted cuts across a continuous fill. Even the last point stays visible.
+		for (var i = 1; i < 10; i++)
+		{
+			var x = MathF.Round(w * i / 10);
+			for (var y = 0; y < h; y++)
+				Ui.R(this, x + 1 - y / 3, y, 2, 1, Hud.Ink);
+		}
 	}
 }

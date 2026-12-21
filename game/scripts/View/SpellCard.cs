@@ -4,205 +4,153 @@ using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>
-/// One of the bar's six fixed slots (scenes/ui/spell_card.tscn): the spell's emblem, its key, its uses left and its
-/// AP in a gold gem. Its name and text are in its tooltip. An empty slot is drawn hollow.
-/// </summary>
+/// <summary>A fixed slot. Lift its print on hover while keeping the hit area and the reward's landing point still.</summary>
 sealed partial class SpellCard : Button
 {
-	TextureRect icon = null!, shade = null!;
-	Label key = null!, uses = null!;
-	Control cost = null!;
-	int ap;
-	Color gem = Ui.Gold;
-	bool empty;
-	double pulseFrom = -1;
-
-	/// <summary>The distance between two slots of the bar.</summary>
 	public const int Spacing = 46;
-
 	public int Slot { get; private set; }
+
+	Texture2D? art;
+	SpellDef? spell;
+	bool fullBleed, selected, affordable, pulse;
+	int remaining;
+	bool showUses, showShortcut = true;
+	bool? echoed;
 
 	public override void _Ready()
 	{
-		icon = GetNode<TextureRect>("%Icon");
-		key = GetNode<Label>("%Key");
-		uses = GetNode<Label>("%Uses");
-		cost = GetNode<Control>("%Cost");
-		cost.Draw += () =>
-		{
-			Token.Draw(cost, Token.Shape.Gem, new Rect2(Vector2.Zero, cost.Size), gem);
-			Ui.Write(cost, ap.ToString(), 8, 8, 10, Ui.Ink);
-		};
-		// under the hand the emblem lifts off its slot a pixel, its shadow staying behind (as the plates do)
-		shade = new TextureRect
-		{
-			ExpandMode = icon.ExpandMode,
-			StretchMode = icon.StretchMode,
-			MouseFilter = MouseFilterEnum.Ignore,
-			Modulate = new Color(0, 0, 0, 0.5f),
-			Visible = false,
-		};
-		AddChild(shade);
-		MoveChild(shade, icon.GetIndex());
-		shade.Size = icon.Size;
-		shade.Position = icon.Position + new Vector2(0, 1);
-		home = icon.Position;
-		MouseEntered += () => Lift(!Disabled);
-		MouseExited += () => Lift(false);
-		// the key and the uses sit on small ink chips over the emblem's corners, like a hotbar's shortcut
-		foreach (var label in new[] { key, uses })
-		{
-			var chip = new StyleBoxFlat { BgColor = new Color(0.102f, 0.078f, 0.125f, 0.85f) };
-			chip.SetContentMarginAll(0);
-			chip.ContentMarginLeft = chip.ContentMarginRight = 1;
-			if (label == key)
-			{
-				chip.SetBorderWidthAll(1);
-				chip.BorderColor = Ui.Line2;
-				key.CustomMinimumSize = new Vector2(11, 11);
-			}
-			label.AddThemeStyleboxOverride("normal", chip);
-		}
-	}
-
-	Vector2 home;
-
-	void Lift(bool up)
-	{
-		if (shade is null)
-			return;
-		shade.Texture = icon.Texture;
-		shade.Visible = up && icon.Visible;
-		icon.Position = home - new Vector2(0, up && icon.Visible ? 1 : 0);
-	}
-
-	/// <summary>Shrinks a chip to its text, or hides it when empty.</summary>
-	static void Fit(Label label)
-	{
-		label.Visible = label.Text != "";
-		label.Size = Vector2.Zero;
+		Hud.Bare(this);
+		MouseEntered += QueueRedraw;
+		MouseExited += QueueRedraw;
 	}
 
 	public void Setup(int slot, SpellDef spell)
 	{
 		Slot = slot;
-		empty = false;
+		this.spell = spell;
 		SetMeta("tip", $"spell{slot}");
-		zones = spell.Zones;
-		tier = Tactile.TierOf(spell.Rarity);
+		var path = $"res://art/prints/{spell.Id}.png";
+		fullBleed = ResourceLoader.Exists(path);
+		art = fullBleed ? GD.Load<Texture2D>(path) : Art.SpellEmblem(spell.Id);
+		Echoed = null;
+		Show(true, false, spell.Uses, spell.Unlimited, true);
 		QueueRedraw();
-		// the emblem in colour (art's)
-		icon.Texture = Art.SpellEmblem(spell.Id);
-		icon.Visible = cost.Visible = true;
-		key.Text = (slot + 1).ToString();
-		Fit(key);
-		ap = spell.Cost;
-		gem = Ui.Gold;
-		cost.QueueRedraw();
-		Disabled = false;
-		Modulate = Colors.White;
 	}
 
-	/// <summary>A slot with no spell yet: hollow, with its key.</summary>
 	public void SetupEmpty(int slot)
 	{
 		Slot = slot;
-		empty = true;
-		RemoveMeta("tip");
-		zones = [];
-		tier = Tactile.Tier.Common;
-		QueueRedraw();
-		icon.Visible = cost.Visible = false;
-		key.Text = (slot + 1).ToString();
-		uses.Text = "";
-		Fit(key);
-		Fit(uses);
+		spell = null;
+		art = null;
+		if (HasMeta("tip"))
+			RemoveMeta("tip");
 		Disabled = true;
-		Lift(false);
 		SetPressedNoSignal(false);
-		Modulate = new Color(1, 1, 1, 0.45f);
+		Modulate = Colors.White;
+		QueueRedraw();
 	}
 
-	/// <summary>Whether an offer under the pointer echoes this spell (null: none hovered); the others dim.</summary>
-	public bool? Echoed { get; set; }
+	public bool? Echoed
+	{
+		get => echoed;
+		set
+		{
+			if (echoed == value)
+				return;
+			echoed = value;
+			QueueRedraw();
+		}
+	}
 
-	bool raised, framed;
+	public bool ShowShortcut
+	{
+		set
+		{
+			if (showShortcut == value)
+				return;
+			showShortcut = value;
+			QueueRedraw();
+		}
+	}
 
-	/// <summary>The spell's archetypes, its frame's enamel.</summary>
-	IReadOnlyList<string> zones = [];
-
-	/// <summary>The spell's rarity: a fillet inside the enamel and the small seal at the slot's foot (graphic-grammar.md, "Rarity").</summary>
-	Tactile.Tier tier;
-
-	/// <summary>Makes the slot pulse gold: the slot a new spell will fill.</summary>
 	public bool Pulse
 	{
 		set
 		{
-			if (value == pulseFrom >= 0)
+			if (pulse == value)
 				return;
-			pulseFrom = value ? Time.GetTicksMsec() : -1;
+			pulse = value;
 			QueueRedraw();
 		}
 	}
 
 	public override void _Process(double delta)
 	{
-		if (pulseFrom >= 0)
+		if (pulse)
 			QueueRedraw();
+	}
+
+	public void Show(bool usable, bool selected, int usesLeft, bool unlimited, bool affordable)
+	{
+		if (spell is null)
+			return;
+		Disabled = !usable;
+		SetPressedNoSignal(selected);
+		if ((this.selected, this.affordable, remaining, showUses) != (selected, affordable, usesLeft, !unlimited))
+			QueueRedraw();
+		(this.selected, this.affordable, remaining, showUses) = (selected, affordable, usesLeft, !unlimited);
 	}
 
 	public override void _Draw()
 	{
-		Arena.Game.Fx.Archetypes.Enamel(this, zones, new Rect2(Vector2.Zero, Size));
-		Tactile.Fillet(this, new Rect2(new Vector2(2, 2), Size - new Vector2(4, 4)), tier, 1);
-		Tactile.SmallSeal(this, Size.X / 2, Size.Y, tier);
-		if (framed || pulseFrom >= 0 && Math.Sin(Time.GetTicksMsec() * 0.01) >= 0)
-			Frame(Ui.Gold, 1);
-	}
-
-	void Frame(Color c, float t)
-	{
-		var w = Size.X;
-		var h = Size.Y;
-		Ui.R(this, 0, 0, w, t, c);
-		Ui.R(this, 0, h - t, w, t, c);
-		Ui.R(this, 0, 0, t, h, c);
-		Ui.R(this, w - t, 0, t, h, c);
-	}
-
-	/// <summary>Shows the slot's state; a spell castable more than once a turn shows how many casts are left.</summary>
-	public void Show(bool usable, bool selected, int usesLeft, bool unlimited, bool affordable)
-	{
-		if (empty)
+		var key = (Slot + 1).ToString();
+		var lit = pulse ? Hud.Amber.Lerp(Hud.Paper, 0.5f + 0.5f * MathF.Sin(Time.GetTicksMsec() * 0.009f)) : Hud.Line;
+		if (spell is null || art is null)
+		{
+			Hud.Stamp(this, 0, 0, 40, 40, pulse ? lit : new Color("47233a"), 3);
+			Hud.Stamp(this, 1, 1, 38, 38, pulse ? new Color("703c32") : new Color("2f162a"), 3);
+			if (showShortcut)
+				Ui.Write(this, key, 34, 34, 10, pulse ? Hud.Paper : new Color("976576"));
+			Ui.R(this, 16, 19, 8, 2, lit);
+			Ui.R(this, 19, 16, 2, 8, lit);
 			return;
-		uses.Text = !unlimited && usesLeft > 1 ? $"×{usesLeft}" : "";
-		Fit(uses);
-		Disabled = !usable;
-		if (Disabled)
-			Lift(false);
-		SetPressedNoSignal(selected);
-		// Only on a change, so a victory's bob can move the slot meanwhile.
-		if (selected != raised)
-		{
-			raised = selected;
-			Position = new Vector2(Slot * Spacing, selected ? -3 : 0);
 		}
-		key.Modulate = Colors.White;
-		// colour stays the emblem's: dimmed in grey when it cannot be cast, never tinted with a meaning colour
-		icon.Modulate = usable || selected ? Colors.White : new Color(0.45f, 0.45f, 0.45f);
-		if (selected != framed)
+
+		var hover = !Disabled && IsHovered();
+		var y = selected ? -2 : hover ? -1 : 0;
+		var edge = selected ? Hud.Amber : hover ? Hud.Paper : echoed == true ? Hud.Mint : lit;
+		Hud.Stamp(this, 0, 2, 40, 40, new Color("100a16"));
+		if (selected || hover || pulse)
+			Hud.Stamp(this, -2, y - 2, 44, 44, Ui.A(edge, 0.45f), 3);
+		Hud.Stamp(this, 0, y, 40, 40, edge);
+		var face = new Rect2(1, y + 1, 38, 38);
+		if (!fullBleed)
 		{
-			framed = selected;
-			QueueRedraw();
+			Archetypes.Enamel(this, spell.Zones, face);
+			face = face.Grow(-2);
 		}
-		var colour = affordable ? Ui.Gold : Ui.Red;
-		if (gem != colour)
+		var size = art.GetSize();
+		var edgeSize = Math.Min(size.X, size.Y);
+		DrawTextureRectRegion(art, face, new Rect2(((size - Vector2.One * edgeSize) / 2).Round(), Vector2.One * edgeSize));
+		var tier = Tactile.TierOf(spell.Rarity);
+		Tactile.Fillet(this, face, tier, 1);
+		Tactile.SmallSeal(this, 20, y + 40, tier);
+		if ((Disabled && !selected) || echoed == false)
+			Hud.Stamp(this, 0, y, 40, 40, Ui.A(Hud.Ink, Disabled ? 0.48f : 0.24f));
+
+		// Different corners keep the cost, limited casts and keyboard shortcut distinct.
+		Hud.Stamp(this, -1, y - 1, 15, 14, Hud.Ink);
+		Hud.Stamp(this, -1, y - 1, 14, 13, affordable ? Hud.Amber : Hud.Hot);
+		Ui.Write(this, spell.Cost.ToString(), 6, y + 5, 13, Hud.Ink);
+		if (showShortcut)
 		{
-			gem = colour;
-			cost.QueueRedraw();
+			Hud.Stamp(this, 29, y + 29, 11, 11, Ui.A(Hud.Ink, 0.91f), 1);
+			Ui.Write(this, key, 34, y + 34, 10, Hud.Paper);
 		}
-		Modulate = new Color(1, 1, 1, (usable ? 1 : 0.6f) * (Echoed == false ? 0.4f : 1));
+		if (showUses)
+		{
+			Hud.Stamp(this, 0, y + 29, 18, 11, Hud.Ink, 1);
+			Ui.Write(this, $"×{remaining}", 9, y + 34, 10, remaining > 0 ? Hud.Paper : Hud.Hot);
+		}
 	}
 }
