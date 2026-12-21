@@ -31,9 +31,7 @@ public abstract partial class Plate : Control
 	}
 
 	/// <summary>Too short for a tall plate's layout: the shop's, whose parts move up.</summary>
-	public static bool IsShort(float h) => h < PlateSize.Y - 10;
-
-	protected bool Short => IsShort(height);
+	protected bool Short => height < PlateSize.Y - 10;
 
 	public override void _Ready()
 	{

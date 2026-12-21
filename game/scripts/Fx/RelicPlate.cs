@@ -290,12 +290,12 @@ public sealed partial class RelicPlate : Plate
 				result.Add(new Chip("base", e.Amount));
 				break;
 			case EffectKind.Runes:
-				trigger.Add(new G("s_geomancien", Dim));
+				trigger.Add(new G("runes", Dim));
 				result.Add(new Chip("base", e.Amount));
 				break;
 			case EffectKind.PushTurns:
-				trigger.Add(new G("arrow", Dim));
-				result.Add(new G("turn", Gold));
+				trigger.Add(new G("poussee", Dim));
+				result.Add(new G("tourner", Gold));
 				break;
 			case EffectKind.On:
 				trigger.AddRange(e.Event switch
@@ -306,7 +306,7 @@ public sealed partial class RelicPlate : Plate
 					TriggerEvent.Collided => [new G("collision", Dim)],
 					TriggerEvent.Exploded => [new G("explosion", Dim)],
 					TriggerEvent.Cast => [new G("cast", Dim)],
-					_ => [new G("s_geomancien", Dim)],
+					_ => [new G("runes", Dim)],
 				});
 				result.Add(e.Do switch
 				{
@@ -406,9 +406,8 @@ public sealed partial class RelicPlate : Plate
 	float Glyph(string name, Color c, float x, float y, bool draw)
 	{
 		// the board's figures and moves are keywords: mots' pictograms, in their family's colour
-		var keyword = name switch { "arrow" => "poussee", "turn" => "tourner", _ => name };
-		if (Core.Content.KeywordText.IsKeyword(keyword))
-			return draw ? Keywords.Chip(this, keyword, x, y) : Keywords.GlyphSize(keyword).X;
+		if (Core.Content.KeywordText.IsKeyword(name))
+			return draw ? Keywords.Chip(this, name, x, y) : Keywords.GlyphSize(name).X;
 		if (name == "relic")
 		{
 			if (draw)

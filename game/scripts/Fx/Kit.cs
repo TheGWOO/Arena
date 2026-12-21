@@ -341,7 +341,7 @@ public static class Kit
 	/// last when <paramref name="heroLast"/>, waits for the last foe to land and a beat of silence (<c>DropBeatMs</c>):
 	/// the sound's strong beat, "ready".
 	/// </summary>
-	public static int DropDelayMs(int i, int n, bool heroLast) =>
+	static int DropDelayMs(int i, int n, bool heroLast) =>
 		heroLast && n > 1 && i == n - 1 ? DropStaggerMs * (n - 2) + DropMs + DropBeatMs : DropStaggerMs * i;
 
 	/// <summary>When figurine <paramref name="i"/> lands, for its cue.</summary>

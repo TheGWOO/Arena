@@ -27,30 +27,28 @@ static partial class Keywords
 		Threat,
 	}
 
-	public sealed record Info(string Word, Family Family, string Glyph);
+	public sealed record Info(string Word, Family Family);
 
 	static readonly Dictionary<string, Info> Infos = new()
 	{
-		["dos"] = new("Dos", Family.Figure, "dos"),
-		["collision"] = new("Collision", Family.Figure, "collision"),
-		["explosion"] = new("Explosion", Family.Figure, "explosion"),
-		["mult"] = new("Mult du tour", Family.Figure, "mult"),
-		["poussee"] = new("Poussée", Family.Move, "poussee"),
-		["attraction"] = new("Attraction", Family.Move, "attraction"),
-		["tourner"] = new("Tourner", Family.Move, "tourner"),
-		["teleport"] = new("Téléport", Family.Move, "teleport"),
-		["echange"] = new("Échange", Family.Move, "echange"),
-		["rocher"] = new("Rocher", Family.Board, "rocher"),
-		["rune"] = new("Rune", Family.Board, "rune"),
-		["zone"] = new("Zone", Family.Board, "zone"),
-		["vue"] = new("Vue", Family.Board, "vue"),
-		["meche"] = new("Mèche", Family.Board, "meche"),
-		["objet"] = new("Objet", Family.Board, "objet"),
-		["garde"] = new("Garde", Family.Threat, "garde"),
-		["fureur"] = new("Fureur", Family.Threat, "fureur"),
+		["dos"] = new("Dos", Family.Figure),
+		["collision"] = new("Collision", Family.Figure),
+		["explosion"] = new("Explosion", Family.Figure),
+		["mult"] = new("Mult du tour", Family.Figure),
+		["poussee"] = new("Poussée", Family.Move),
+		["attraction"] = new("Attraction", Family.Move),
+		["tourner"] = new("Tourner", Family.Move),
+		["teleport"] = new("Téléport", Family.Move),
+		["echange"] = new("Échange", Family.Move),
+		["rocher"] = new("Rocher", Family.Board),
+		["rune"] = new("Rune", Family.Board),
+		["zone"] = new("Zone", Family.Board),
+		["vue"] = new("Vue", Family.Board),
+		["meche"] = new("Mèche", Family.Board),
+		["objet"] = new("Objet", Family.Board),
+		["garde"] = new("Garde", Family.Threat),
+		["fureur"] = new("Fureur", Family.Threat),
 	};
-
-	public static Info Of(string id) => Infos[id];
 
 	public static string Word(string id) => Infos[id].Word;
 
@@ -114,34 +112,7 @@ static partial class Keywords
 		return keys;
 	}
 
-	// ---- The pictograms ----
-
-	/// <summary>
-	/// Stand-ins until art's <c>kw_*</c> grids land in <see cref="Fx.Glyphs"/>: white, one bit a canvas pixel, at most 7×7.
-	/// </summary>
-	static readonly Dictionary<string, string[]> Stubs = new()
-	{
-		["dos"] = ["0011100", "0100010", "1000001", "1000001"],
-		["collision"] = ["0000001", "0010001", "0011001", "1111101", "0011001", "0010001", "0000001"],
-		["explosion"] = ["1001001", "0101010", "0011100", "1111111", "0011100", "0101010", "1001001"],
-		["mult"] = ["1000001", "0100010", "0010100", "0001000", "0010100", "0100010", "1000001"],
-		["poussee"] = ["0000100", "0000110", "1111111", "0000110", "0000100"],
-		["attraction"] = ["0010000", "0110000", "1111111", "0110000", "0010000"],
-		["tourner"] = ["0011110", "0100001", "1000001", "1000111", "1000011", "0100000", "0011000"],
-		["teleport"] = ["0010100", "0100010", "1000001", "0001000", "1000001", "0100010", "0010100"],
-		["echange"] = ["0010000", "0111111", "0010000", "0000000", "0000100", "1111110", "0000100"],
-		["rocher"] = ["0011100", "0111110", "1111011", "1110111", "1111111"],
-		["rune"] = ["0001000", "0010100", "0101010", "1010101", "0101010", "0010100", "0001000"],
-		["zone"] = ["1010101", "0101010", "1010101", "0101010", "1010101"],
-		["vue"] = ["0011100", "0100010", "1001001", "0100010", "0011100"],
-		["meche"] = ["0000100", "0001010", "0000100", "0001000", "0111000", "1111100", "0111000"],
-		["objet"] = ["0111110", "1000001", "1111111", "1000001", "1111111", "0111110"],
-		["garde"] = ["1111111", "1000001", "1000001", "0100010", "0100010", "0011100", "0001000"],
-		["fureur"] = ["0001000", "0001100", "0101110", "0111110", "1111111", "1110111", "0111110"],
-	};
-
-	/// <summary>Art's pictogram for a keyword in <see cref="Fx.Glyphs"/>, if it has drawn one.</summary>
-	static string? Art(string id) => Fx.Glyphs.Has($"kw_{id}") ? $"kw_{id}" : null;
+	// ---- The pictograms: art's kw_* grids in Fx.Glyphs ----
 
 	static readonly Dictionary<(string, Color, int), ImageTexture> Textures = [];
 
@@ -151,7 +122,7 @@ static partial class Keywords
 		var c = colour ?? Colour(id);
 		if (Textures.TryGetValue((id, c, scale), out var cached))
 			return cached;
-		var texture = Art(id) is { } art ? Fx.Glyphs.Texture(art, c, scale) : Stub(id, c, scale);
+		var texture = Fx.Glyphs.Texture($"kw_{id}", c, scale);
 		// A path, so BBCode's [img] finds it in the resource cache.
 		texture.TakeOverPath(GlyphPath(id, c, scale));
 		return Textures[(id, c, scale)] = texture;
@@ -159,35 +130,17 @@ static partial class Keywords
 
 	static string GlyphPath(string id, Color c, int scale) => $"res://keywords/{id}_{c.ToHtml(false)}_{scale}.tres";
 
-	static ImageTexture Stub(string id, Color c, int scale)
-	{
-		var rows = Stubs[id];
-		var image = Image.CreateEmpty(rows.Max(r => r.Length) * scale, rows.Length * scale, false, Image.Format.Rgba8);
-		for (var j = 0; j < rows.Length; j++)
-			for (var i = 0; i < rows[j].Length; i++)
-				if (rows[j][i] == '1')
-					image.FillRect(new Rect2I(i * scale, j * scale, scale, scale), c);
-		return ImageTexture.CreateFromImage(image);
-	}
-
-	public static Vector2 GlyphSize(string id, int scale = 1) => Art(id) is { } art
-		? Fx.Glyphs.Size(art, scale)
-		: new(Stubs[id].Max(r => r.Length) * scale, Stubs[id].Length * scale);
+	public static Vector2 GlyphSize(string id, int scale = 1) => Fx.Glyphs.Size($"kw_{id}", scale);
 
 	/// <summary>
-	/// A keyword drawn out of a sentence, as a chip: its pictogram, and its word after it if asked, top-left at (x, y),
-	/// the pictogram centred on a line <paramref name="height"/> pixels high. Returns the width drawn.
+	/// A keyword's pictogram drawn out of a sentence, in its family's colour, top-left at (x, y), centred on a line as
+	/// high as the font's capitals (7 dots). Returns its width.
 	/// </summary>
-	public static float Chip(CanvasItem g, string id, float x, float y, bool word = false, int scale = 1, Color? colour = null, int height = 7, int size = 10)
+	public static float Chip(CanvasItem g, string id, float x, float y, int scale = 1)
 	{
-		var c = colour ?? Colour(id);
 		var glyph = GlyphSize(id, scale);
-		g.DrawTexture(Glyph(id, c, scale), new Vector2(x, y + MathF.Floor((height * scale - glyph.Y) / 2)));
-		if (!word)
-			return glyph.X;
-		var text = Word(id).ToUpperInvariant();
-		Ui.Write(g, text, x + glyph.X + 2 * scale, y + height * scale / 2f, size, c, align: HorizontalAlignment.Left);
-		return glyph.X + 2 * scale + Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+		g.DrawTexture(Glyph(id, Colour(id), scale), new Vector2(x, y + MathF.Floor((7 * scale - glyph.Y) / 2)));
+		return glyph.X;
 	}
 
 	// ---- In text ----
