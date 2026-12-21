@@ -116,6 +116,16 @@ public class ClimbTests
 	}
 
 	[Fact]
+	public void The_final_boss_s_HP_is_known_from_the_first_fight()
+	{
+		var run = Run.Start(Climb, 1);
+		var boss = Fight.Start(Climb, Climb.Tableau("lord"), scale: new Scale(300, 200, 1));
+
+		Assert.Equal(boss.StartEnemyHp, run.FinalBossHp);
+		Assert.Equal(Fight.Start(Climb, Climb.Tableau("lord")).StartEnemyHp, run.StageBossHp);
+	}
+
+	[Fact]
 	public void Dying_in_the_endless_climb_ends_a_run_still_won()
 	{
 		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 4));

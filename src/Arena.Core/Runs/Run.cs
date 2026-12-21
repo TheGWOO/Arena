@@ -76,6 +76,7 @@ public sealed class Run
 	readonly Pcg32 random;
 	readonly List<SpellDef> bar;
 	readonly List<RelicDef> relics;
+	readonly Dictionary<int, long> bossHp = [];
 	List<Offer> offers = [];
 	List<Offer?> cards = [];
 	TableauDef tableau = null!;
@@ -138,6 +139,24 @@ public sealed class Run
 
 	/// <summary>How the current stage grows the enemies, and their titan mark (the stage, from 0).</summary>
 	public Scale Scale => ScaleOf(Stage);
+
+	/// <summary>The final boss's total HP at its stage: the titan promised from the first door.</summary>
+	public long FinalBossHp => BossHp(StageCount - 1);
+
+	/// <summary>The current stage's boss's total HP at the stage's scale (its first boss door).</summary>
+	public long StageBossHp => BossHp(Stage);
+
+	long BossHp(int stage)
+	{
+		if (bossHp.TryGetValue(stage, out var hp))
+			return hp;
+		var start = StageStart(content, stage);
+		var steps = content.Run.Stages[stage % StageCount].Steps.Count;
+		var boss = Enumerable.Range(start, steps).SelectMany(DoorsAt).Select(content.Tableau).FirstOrDefault(t => t.Boss);
+		hp = boss is null ? 0 : Fight.Start(content, boss, Loadout.Fresh(content), ScaleOf(stage)).StartEnemyHp;
+		bossHp[stage] = hp;
+		return hp;
+	}
 	public RunStatus Status { get; private set; }
 	public Fight Fight { get; private set; } = null!;
 	public IReadOnlyList<Offer> Offers => offers;
