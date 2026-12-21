@@ -269,7 +269,7 @@ sealed partial class Hud : Control
 
 	/// <summary>
 	/// A held relic's medallion; above common it wears its tier as its plate does, small: a rim (silver, then gold) and,
-	/// astride its foot, a seal of one to three gems (read in grey by their count).
+	/// astride its foot, the plates' small seal (<see cref="Tactile.SmallSeal"/>: one to three gems, read in grey by their count).
 	/// </summary>
 	static void Medallion(Control box, IReadOnlyList<string> zones, bool hop = false, Tactile.Tier tier = Tactile.Tier.Common)
 	{
@@ -288,33 +288,7 @@ sealed partial class Hud : Control
 			box.DrawTextureRectRegion(right, new Rect2(at.Position + new Vector2(d / 2, 0), new Vector2(d / 2, d)), new Rect2(d / 2, 0, d / 2, d));
 		}
 		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(-3), Ui.Panel, sunk: true);
-		Seal(box, at.GetCenter().X, at.End.Y, tier);
-	}
-
-	/// <summary>The plate's seal, small: 3×3 gems in a dark band astride <paramref name="foot"/>, one per tier above common.</summary>
-	static void Seal(CanvasItem g, float x, float foot, Tactile.Tier tier)
-	{
-		var n = (int)tier;
-		if (n == 0)
-			return;
-		var w = n * 4 + 1;
-		var left = MathF.Round(x - w / 2f);
-		var top = foot - 3;
-		g.DrawRect(new Rect2(left, top, w, 5), new Color("1a1420"));
-		for (var k = 0; k < n; k++)
-		{
-			var (hi, mid, lo) = tier switch
-			{
-				Tactile.Tier.Uncommon => (new Color("e8eef7"), new Color("c0cbdc"), new Color("8b9bb4")),
-				Tactile.Tier.Rare => (new Color("fff3c4"), new Color("ffb81c"), new Color("e08a0c")),
-				_ => (new Color("2ce8f5"), new Color("c58cff"), new Color("f6757a")),
-			};
-			var gx = left + 1 + k * 4;
-			g.DrawRect(new Rect2(gx + 1, top + 1, 1, 1), hi);
-			g.DrawRect(new Rect2(gx, top + 2, 3, 1), mid);
-			g.DrawRect(new Rect2(gx + 1, top + 2, 1, 1), hi);
-			g.DrawRect(new Rect2(gx + 1, top + 3, 1, 1), lo);
-		}
+		Tactile.SmallSeal(box, at.GetCenter().X, at.End.Y - 3, tier);
 	}
 
 	public override void _Process(double delta)

@@ -80,7 +80,7 @@ only the sparks and motes stay square. A whole deal with a legendary in it lasts
 Seen with `--tiers 1,2,3` (the cards dealt wear those tiers by key) and the script step `film:dir/name,count,ms`.
 
 Small, the tier stays the plate's: a held relic's medallion in the HUD wears its rim (silver, then gold) and, astride
-its foot, a seal of one to three 3×3 gems; a tooltip's title and the run panel's relic names are in the tier's colour
+its foot, the small seal (`Tactile.SmallSeal`, as the bar's spells); a tooltip's title and the run panel's relic names are in the tier's colour
 (the legendary's turns).
 
 ## The board's pieces as tokens
