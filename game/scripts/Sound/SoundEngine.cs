@@ -484,6 +484,41 @@ sealed partial class SoundEngine
 				for (var g = 0.03; g < 0.3; g += Rnd(0.02, 0.05))
 					Knock("rock", 0.12 * Rnd(0.5, 1) * (1 - g * 2.5), g);
 				break;
+			case "mark":
+				// The prey's mark (StatusApplied, Prey): set on a unit (n = 0), a hunter's click and a high mallet;
+				// passing to the next (n = 1), the same note sliding up a step.
+				Knock("bomb", 0.08, 0, 0.3);
+				Mallet(LadderF(n > 0 ? 9 : 8), 0.07, 0.02);
+				if (n > 0)
+					Mallet(LadderF(9), 0.05, 0.1);
+				break;
+			case "slowed":
+				// A unit slowed (StatusApplied, Slowed): a chain's soft rattle, low.
+				for (var i = 0; i < 4; i++)
+					Knock("scarabee", 0.06 * (1 - 0.18 * i), i * 0.035);
+				Noise(sfx, ft: "lowpass", f: 900, d: 0.12, v: 0.15);
+				break;
+			case "toll_set":
+				// A delayed strike armed (DelayedPlaced): the bell touched, a muted ping that waits.
+				Glock(LadderF(2), 0.04, 0, 0.2);
+				Tone(sfx, f: LadderF(2) / 2, a: 0.01, d: 0.5, v: 0.06);
+				break;
+			case "toll":
+				// The delayed strike lands at the turn's start (DelayedLanded): the bell rung, low and long, before the hits.
+				Mallet(LadderF(0), 0.16);
+				Tone(sfx, f: LadderF(0), a: 0.003, d: 1.4, v: 0.18);
+				Tone(sfx, f: LadderF(0) * 2.76, a: 0.003, d: 0.7, v: 0.07);
+				Glock(LadderF(7), 0.06, 0.02, 0.5);
+				Breath(2);
+				break;
+			case "carry":
+				// The Mult and AP carried into the turn (Carried): the ratchet's notches, rising, quickly (n = steps).
+				for (var i = 0; i < Math.Clamp(n, 1, 6); i++)
+				{
+					Knock("bomb", 0.05, i * 0.045, 0.2);
+					Mallet(LadderF(4 + i), 0.04, i * 0.045);
+				}
+				break;
 			case "fall":
 				// A unit falls into a hole (UnitFell): a falling whistle of air, then its knock far below, muffled.
 				Noise(sfx, ft: "bandpass", f: 1400, f2: 300, q: 2, a: 0.02, d: 0.45, v: 0.35);
