@@ -40,6 +40,7 @@ sealed partial class Overlay
 			// The title is a plain label: its tags go, the first one's colour stays.
 			var (title, colour) = Ui.Plain(info[0]);
 			tipTitle.Text = title;
+			tipTier = colour is null ? TipTier() : Arena.Game.Fx.Tactile.Tier.Common;
 			tipTitle.Modulate = colour ?? Colors.White;
 			Mark(s.HoverKind(), s.HoverRare());
 			var spell = s.HoverSpell;
@@ -62,6 +63,9 @@ sealed partial class Overlay
 			Define(s.HoverKeywords(info));
 		}
 		tooltip.Visible = true;
+		// a tier above common names it in its colour (the legendary's turns with its prism)
+		if (tipTier != Arena.Game.Fx.Tactile.Tier.Common)
+			tipTitle.Modulate = Arena.Game.Fx.Tactile.TierColour(tipTier, Time.GetTicksMsec() / 1000.0) with { A = 1 };
 		var size = tooltip.GetCombinedMinimumSize();
 		var defs = definitions is { Visible: true } ? definitions.GetCombinedMinimumSize() : Vector2.Zero;
 		var (anchor, neighbours) = TipAnchor(mouse);
@@ -69,6 +73,18 @@ sealed partial class Overlay
 		tooltip.Position = placed.Tip.Position;
 		if (definitions is { Visible: true })
 			definitions.Position = placed.Defs.Position;
+	}
+
+	Arena.Game.Fx.Tactile.Tier tipTier;
+
+	/// <summary>The tier of what the tooltip is about: the card under the pointer's, a held relic's; common for the rest.</summary>
+	Arena.Game.Fx.Tactile.Tier TipTier()
+	{
+		if (offers.GetChildren().OfType<OfferCard>().FirstOrDefault(c => c.Hand.Hovered) is { } card)
+			return card.Hand.Rarity;
+		if (s.HoverUi is { } r && r.StartsWith("relic") && int.TryParse(r[5..], out var i) && i < s.Run.Relics.Count)
+			return Hud.TierOf(s.Run.Relics[i]);
+		return Arena.Game.Fx.Tactile.Tier.Common;
 	}
 
 	/// <summary>The header's token of the kind (graphic-grammar.md, "The tooltip's anatomy"), left of the name.</summary>

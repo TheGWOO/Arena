@@ -1,3 +1,4 @@
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -59,6 +60,11 @@ sealed partial class Overlay
 			Gap();
 			Title("Reliques", "Pixel", Ui.Gold);
 			Grid(s.Run.Relics.Select(r => (r.Name, r.Text)).ToArray());
+			// a relic above common names itself in its tier's colour
+			var names = ((GridContainer)into.GetChild(into.GetChildCount() - 1)).GetChildren().OfType<Label>().ToList();
+			for (var i = 0; i < names.Count && i < s.Run.Relics.Count; i++)
+				if (Hud.TierOf(s.Run.Relics[i]) is var tier && tier != Tactile.Tier.Common)
+					names[i].Modulate = Tactile.TierColour(tier) with { A = 1 };
 		}
 		into = left;
 		Gap();

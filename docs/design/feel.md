@@ -79,6 +79,10 @@ legendary's rays turning at rest bend « nothing loops unless the player caused 
 does: the pleasure of seeing it, kept faint. A whole deal with a legendary in it lasts about 0.9 s instead of 0.35.
 Seen with `--tiers 1,2,3` (the cards dealt wear those tiers by key) and the script step `film:dir/name,count,ms`.
 
+Small, the tier stays the plate's: a held relic's medallion in the HUD wears its rim (silver, then gold) and, astride
+its foot, a seal of one to three 3×3 gems; a tooltip's title and the run panel's relic names are in the tier's colour
+(the legendary's turns).
+
 ## The board's pieces as tokens
 
 The cards' `Fx.Token` gives the board's pieces their matter: a base is a disc (the unit's colour; white hovered, gold

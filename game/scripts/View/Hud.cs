@@ -211,7 +211,7 @@ sealed partial class Hud : Control
 		{
 			// It just grew: the medallion hops a pixel, gold for a beat.
 			var hop = grewAt.TryGetValue(relic.Id, out var at) && s.Clock.Now - at < GrewMs;
-			Medallion(box, relic.Zones, hop);
+			Medallion(box, relic.Zones, hop, TierOf(relic));
 			if (relic.Grows && GrownLabel(relic, Stacks(relic.Id)) is { } label)
 				Ui.Write(box, label, box.Size.X - 1, box.Size.Y - 4, 10, Ui.Gold, Ui.Ink, HorizontalAlignment.Right);
 		};
@@ -263,12 +263,22 @@ sealed partial class Hud : Control
 		return e.Kind == Arena.Core.Content.EffectKind.Times ? $"×{n}" : $"+{n}";
 	}
 
-	static void Medallion(Control box, IReadOnlyList<string> zones, bool hop = false)
+	/// <summary>A relic's tier, as its plate wears it.</summary>
+	// TODO(phase 6): the core's Rarity once butin's field lands.
+	internal static Tactile.Tier TierOf(RelicDef relic) => relic.Rare ? Tactile.Tier.Rare : Tactile.Tier.Common;
+
+	/// <summary>
+	/// A held relic's medallion; above common it wears its tier as its plate does, small: a rim (silver, then gold) and,
+	/// astride its foot, a seal of one to three gems (read in grey by their count).
+	/// </summary>
+	static void Medallion(Control box, IReadOnlyList<string> zones, bool hop = false, Tactile.Tier tier = Tactile.Tier.Common)
 	{
 		const int d = 22;
 		var at = new Rect2(MathF.Round((box.Size.X - d) / 2), MathF.Round((box.Size.Y - d) / 2) - (hop ? 1 : 0), d, d);
 		if (hop)
-			Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(1), Ui.Gold, shadow: 0);
+			Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(1), tier >= Tactile.Tier.Rare ? Colors.White : Ui.Gold, shadow: 0);
+		else if (tier != Tactile.Tier.Common)
+			Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(1), tier == Tactile.Tier.Uncommon ? new Color("8b9bb4") : Ui.Gold, shadow: 0);
 		var a = zones.Count > 0 ? Arena.Game.Fx.Archetypes.Colour(zones[0]) : Ui.Line2;
 		var b = zones.Count > 1 ? Arena.Game.Fx.Archetypes.Colour(zones[1]) : a;
 		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at, a, shadow: 0.7f);
@@ -278,6 +288,33 @@ sealed partial class Hud : Control
 			box.DrawTextureRectRegion(right, new Rect2(at.Position + new Vector2(d / 2, 0), new Vector2(d / 2, d)), new Rect2(d / 2, 0, d / 2, d));
 		}
 		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(-3), Ui.Panel, sunk: true);
+		Seal(box, at.GetCenter().X, at.End.Y, tier);
+	}
+
+	/// <summary>The plate's seal, small: 3×3 gems in a dark band astride <paramref name="foot"/>, one per tier above common.</summary>
+	static void Seal(CanvasItem g, float x, float foot, Tactile.Tier tier)
+	{
+		var n = (int)tier;
+		if (n == 0)
+			return;
+		var w = n * 4 + 1;
+		var left = MathF.Round(x - w / 2f);
+		var top = foot - 3;
+		g.DrawRect(new Rect2(left, top, w, 5), new Color("1a1420"));
+		for (var k = 0; k < n; k++)
+		{
+			var (hi, mid, lo) = tier switch
+			{
+				Tactile.Tier.Uncommon => (new Color("e8eef7"), new Color("c0cbdc"), new Color("8b9bb4")),
+				Tactile.Tier.Rare => (new Color("fff3c4"), new Color("ffb81c"), new Color("e08a0c")),
+				_ => (new Color("2ce8f5"), new Color("c58cff"), new Color("f6757a")),
+			};
+			var gx = left + 1 + k * 4;
+			g.DrawRect(new Rect2(gx + 1, top + 1, 1, 1), hi);
+			g.DrawRect(new Rect2(gx, top + 2, 3, 1), mid);
+			g.DrawRect(new Rect2(gx + 1, top + 2, 1, 1), hi);
+			g.DrawRect(new Rect2(gx + 1, top + 3, 1, 1), lo);
+		}
 	}
 
 	public override void _Process(double delta)
