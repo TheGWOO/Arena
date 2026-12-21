@@ -196,6 +196,9 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>How much the board shakes, from the settings (0 none, 1 full); the shell sets it.</summary>
 	internal float ShakeScale { get; set; } = 1;
 
+	/// <summary>Whether the screen effect (the heat's haze and glow) is on, from the settings; the shell sets it.</summary>
+	internal bool ScreenFx { get; set; } = true;
+
 	/// <summary>
 	/// The arena's world (board, figurines, effects, the numbers on the board): a stand-in node whose position the
 	/// flow moves (the arena leaving for the antechamber, the next one arriving), in canvas pixels. The smoke behind
@@ -802,6 +805,7 @@ public sealed partial class FightScreen : Node2D
 		var seen = Seen;
 		postRect.Position = seen.Position;
 		postRect.Size = seen.Size;
+		postRect.Visible = ScreenFx;
 		post.SetShaderParameter("canvas", seen.Size);
 		// The smoke sizes itself to the window; it stays centred on it wherever the shell puts the screen.
 		smoke.Position = (seen.Position + (seen.Size - smoke.Size) / 2).Round();
