@@ -62,6 +62,9 @@ volumes, the window mode and a screen-shake or effects switch; Balatro adds a CR
 game speed is left out: a click already hurries any resolution. No language, no resolution picker (the canvas fits
 any screen), no key remapping yet.
 
+Every slab answers the hand: it rises a pixel when focused (pointer or keys, 70 ms) and sinks one while pressed
+(40 ms), as the cards' plates do (team decision, 2026-12-21). The run panel (Tab) lies over the antechamber's shelves.
+
 ## Interactions
 
 - **The run** (`FightScreen`, impl): one per run. The shell calls `Setup(content, fight, seed, kit, audio)`, adds it

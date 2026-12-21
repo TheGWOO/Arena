@@ -36,6 +36,18 @@ public partial class PlatePreview : Node2D
 			foreach (var setup in all.Skip(page * 14).Take(14))
 				setup(Place(new RelicPlate(), i++));
 		}
+		else if (args.Contains("--services"))
+		{
+			// the shop's services as the antechamber's right column lays them: rest, reroll, then both out of reach
+			var y = 20f;
+			foreach (var (kind, off) in new[] { (ServicePlate.Kind.Rest, false), (ServicePlate.Kind.Reroll, false), (ServicePlate.Kind.Rest, true), (ServicePlate.Kind.Reroll, true) })
+			{
+				var b = new Button { Position = new Vector2(20, y), Size = new Vector2(160, 30), Disabled = off, FocusMode = Control.FocusModeEnum.None };
+				AddChild(b);
+				ServicePlate.Dress(b, kind, kind == ServicePlate.Kind.Rest ? 14 : 0, kind == ServicePlate.Kind.Rest ? 3 : 1, kind == ServicePlate.Kind.Reroll ? "R" : "");
+				y += 38;
+			}
+		}
 		else if (args.Contains("--doors"))
 		{
 			foreach (var t in content.Tableaux.Take(14))

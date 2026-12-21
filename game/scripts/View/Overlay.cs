@@ -56,6 +56,8 @@ sealed partial class Overlay : Control
 		toastHint = GetNode<Label>("%ToastHint");
 		dim = GetNode<Control>("%Dim");
 		runPanel = GetNode<PanelContainer>("%RunPanel");
+		// The offers lie under the run panel and its veil: Tab over the shop reads the run, not the shelves.
+		MoveChild(GetNode("Reward"), dim.GetIndex());
 		runBody = GetNode<VBoxContainer>("%RunBody");
 		tooltip = GetNode<PanelContainer>("%Tooltip");
 		tipTitle = GetNode<Label>("%TipTitle");
@@ -377,9 +379,9 @@ sealed partial class Overlay : Control
 		}
 		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
 		rest.Disabled = !run.CanRest;
-		Face(rest, Glyph("heart", Ui.Red), Text($"+{heal}", Ui.Red), Space(), Glyph("coin", Ui.Gold), Text(run.ShopRules.RestPrice.ToString(), Ui.Gold));
+		ServicePlate.Dress(rest, ServicePlate.Kind.Rest, heal, run.ShopRules.RestPrice);
 		reroll.Disabled = !run.CanReroll;
-		Face(reroll, Glyph("die", Ui.Text), Space(), Glyph("coin", Ui.Gold), Text(run.RerollCost.ToString(), Ui.Gold), Space(), KeyChip("R"));
+		ServicePlate.Dress(reroll, ServicePlate.Kind.Reroll, 0, run.RerollCost, "R");
 	}
 
 	// ---- A button's face: icons and key chips, no sentence ----

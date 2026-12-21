@@ -129,8 +129,10 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 
 **Kind is shape, not colour** (silhouettes: team decision, 2026-12-21, the phase 1 idea): spell = a sheet, its
 emblem big (×3; ×2 on the shop's short plate) in a lit niche across its top, the reach under it, lower when there is
-no area, so the face has no hole; relic = a medal, the plate's corners cut, a round medallion (gold rim if rare); pack = a stack,
-two sheets peeking behind; pact = a banner, its foot cut in a V, a red rim and medallion; upgrade = a sheet and a gold
+no area, so the face has no hole; relic = a medal, the plate's corners cut, a big round medallion (gold rim if rare), the emblem ×3 breaking out of
+it a little, its effect lines centred in what is left; pack = a stack, two sheets peeking behind, on the front one a
+fan of its sealed cards (as many as it holds, its kind's shape, its archetype's colour or gold, each a "?", the middle
+one raised) over "1/N"; pact = a banner, its foot cut in a V, a red rim and medallion; upgrade = a sheet and a gold
 chevron; door = an arch, its reward a token of its kind (round relic, square spell, gold square and chevron for an
 upgrade), as a pack shows its contents. Emblems are art's, in colour, over a shadow and a soft glow; never tinted with
 a meaning colour. An offer out of reach stays solid, a little shaded, its price in red: still worth wanting.
@@ -206,6 +208,9 @@ would take.
 **slab** (notched corners), baked pixel-true per size and colour. Its rim is lit top-left and shaded bottom-right, it
 has an inner bevel and a glint, and its hard shadow lengthens with its lift. A **sunk** token is a socket, the place
 where a spent one was. Sizes on the HUD: 7-9 px; on the board: up to 22 px. Seen in `plates.tscn --tokens`.
+The shop's services are objects too (`Fx/ServicePlate`): a raised stone slab, on it a red heart disc and what it heals
+(rest) or a die (reroll), a coin and the price, the key; lifted under the hand, sunk when pressed, shaded out of
+reach. The queue's HP bars are red slabs in a sunk trough, grooved in ten.
 On the HUD: AP gold gems, MP blue discs (9 px; a spent one is a socket, one about to be spent lifts), the HP a red
 slab in a sunk trough, the floor's fights and the par small slabs.
 
@@ -296,6 +301,7 @@ transitions between two fights in all.
 | `Drop` | at Arrive, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
 | `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
 | (hover) | a plate's own: `Fx.Tactile` (the cards'), no tween; a rare plate's light sweeps it as its `Deal` lands (`OfferCard.Reveal`) | - | - | - |
+| (slab) | a menu slab rises a pixel when focused, sinks one while pressed (`Shell.Look`; team decision, 2026-12-21) | 70 / 40 | - | `hover`, `click` |
 | `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
 | `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
 | `Bob` / `Hop` | the build's pieces bob from 500 ms; the hero hops at 150 ms | 260 / 220 | 30 | - |
