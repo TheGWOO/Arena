@@ -71,7 +71,7 @@ One rule for every tooltip (`View/TipPlace`, team decision, 2026-12-21):
 - A line wider than 150 px wraps.
 
 The check, `--play tips`, hovers every source on screen (the HUD, the offers, the board's cells) and fails when a
-tooltip breaks the rule. `tools/check.ps1` runs it on the fight, the loot, the shop, the doors and an open pack.
+tooltip breaks the rule. `tools/check.ps1` runs it on the fight (also with ten relics), the loot, the shop, the doors, an open pack, the forge and the relics' shop (`--screen forge|relics`: the second step's normal or hard door, its fight won at once by the `win` step).
 
 ### Settings
 

@@ -241,13 +241,16 @@ public sealed class Run
 	/// hearts of the bosses before it, healed), on that step's first door.
 	/// </summary>
 	/// <param name="open">The archetypes open to the offers (<see cref="Unlocks.Archetypes"/>); all by default.</param>
-	public static Run Start(GameContent content, ulong seed, int startAt = 0, HeroDef? hero = null, IReadOnlySet<string>? open = null)
+	/// <param name="door">Which door of the first step (playtests: the hard one is 1); the first by default.</param>
+	public static Run Start(GameContent content, ulong seed, int startAt = 0, HeroDef? hero = null, IReadOnlySet<string>? open = null,
+		int door = 0)
 	{
 		var run = new Run(content, seed, hero ?? content.Heroes[0], open) { FightIndex = startAt };
 		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
-		run.StartFight(content.Tableau(run.DoorsAt(startAt)[0]));
+		var doors = run.DoorsAt(startAt);
+		run.StartFight(content.Tableau(doors[Math.Clamp(door, 0, doors.Count - 1)]));
 		return run;
 	}
 
@@ -343,12 +346,25 @@ public sealed class Run
 	/// Call once the fight is over: carries the HP, pays the gold; after a boss, gives its heart and heals in full. Then
 	/// offers the reward, or wins the run at the final boss (<see cref="Continue"/> goes on), or ends it.
 	/// </summary>
-	public void FinishFight()
+	public void FinishFight() => Finish(Fight.Status);
+
+	/// <summary>
+	/// Ends the current fight as won, with the HP the hero has now: a playtest shortcut (the game's captures, tests), not
+	/// a rule. Then as <see cref="FinishFight"/>: gold, the boss's heart, the loot of the door's phase.
+	/// </summary>
+	public void Win()
 	{
-		if (Status != RunStatus.Fighting || Fight.Status == FightStatus.Playing)
+		if (Status != RunStatus.Fighting)
+			throw new InvalidOperationException("No fight to win.");
+		Finish(FightStatus.Won);
+	}
+
+	void Finish(FightStatus result)
+	{
+		if (Status != RunStatus.Fighting || result == FightStatus.Playing)
 			throw new InvalidOperationException("The fight is not over.");
 		BestTurn = Math.Max(BestTurn, Fight.BestTurn);
-		if (Fight.Status == FightStatus.Lost)
+		if (result == FightStatus.Lost)
 		{
 			Hp = 0;
 			Status = RunStatus.Lost;
@@ -501,7 +517,10 @@ public sealed class Run
 		cards = ShopCards();
 		var shop = content.Shop;
 		var packs = shop.Packs.Where(p => PackFits(p) && PackOffers(p, draw: false).Count > 0).ToList();
+		// An archetype's pack holds the phase's kind: it says so, for its plate and its tip.
 		Pack = packs.Count > 0 ? packs[random.NextBelow(packs.Count)] : null;
+		if (Pack is { Kind: PackKind.Any } any)
+			Pack = any with { Kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic };
 		Pact = Phase == Phase.Forge && shop.Pacts.Count > 0 ? shop.Pacts[random.NextBelow(shop.Pacts.Count)] : null;
 	}
 

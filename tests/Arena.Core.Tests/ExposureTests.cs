@@ -59,6 +59,7 @@ public class ExposureTests
 				continue;
 			}
 			var pack = run.Pack!;
+			Assert.Equal(phase == Phase.Spells ? PackKind.Spell : PackKind.Relic, pack.Kind);
 			// Enough gold to open it, whatever it costs.
 			typeof(Run).GetProperty(nameof(Run.Gold))!.SetValue(run, 99);
 			run.OpenPack();
@@ -118,5 +119,20 @@ public class ExposureTests
 		Assert.Equal(FightStatus.Won, run.Fight.Status);
 		run.FinishFight();
 		Assert.Equal(1, run.BossesBeaten);
+	}
+
+	[Fact]
+	public void A_playtest_can_start_at_a_door_and_win_its_fight_into_the_door_s_phase()
+	{
+		var run = Run.Start(Shipped, 5, startAt: 1, door: 1);
+		Assert.Equal(Shipped.Run.Steps[1][1], run.Fight.Tableau.Id);
+		var gold = run.Gold;
+
+		run.Win();
+
+		Assert.Equal(RunStatus.Reward, run.Status);
+		Assert.Equal(Phase.Relics, run.Phase);
+		Assert.True(run.Gold > gold);
+		Assert.All(run.Offers, o => Assert.True(o.Relic!.Rare));
 	}
 }

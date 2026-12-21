@@ -64,6 +64,9 @@ public sealed partial class FightScreen : Node2D
 	Run run = null!;
 	ulong seed;
 	int startAt;
+
+	/// <summary>The door of the first run's first step (playtests: the hard one is 1).</summary>
+	int startDoor;
 	IReadOnlyList<string> kit = [];
 	int dangerVersion = -1;
 
@@ -255,7 +258,8 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>Sets what the screen plays; call before adding it to the tree.</summary>
 	/// <paramref name="sharedAudio"/>: the shell's audio, which outlives the run (the music plays from the menu on);
 	/// without it, the screen uses <see cref="Audio.Instance"/>, or makes its own.
-	internal void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit, Audio? sharedAudio = null)
+	internal void Setup(GameContent gameContent, int fightIndex, ulong runSeed, IReadOnlyList<string> startKit, Audio? sharedAudio = null,
+		int door = 0)
 	{
 		givenAudio = sharedAudio;
 		content = gameContent;
@@ -263,6 +267,7 @@ public sealed partial class FightScreen : Node2D
 		kit = startKit;
 		startAt = Math.Clamp(fightIndex, 0, gameContent.Run.Steps.Count - 1);
 		seed = runSeed;
+		startDoor = door;
 	}
 
 	public override void _Ready()
@@ -301,7 +306,7 @@ public sealed partial class FightScreen : Node2D
 		var lamp = new Lamp { Position = new Vector2(Ui.W / 2 - 7, 0), Modulate = Colors.Transparent };
 		hud.AddChild(lamp);
 		Flow.Pieces = new Flow.Room(World, () => Kit.CanvasShift - Seen.Position.X, hud.GoalPiece, hud.QueuePanel, hud.TurnParts, lamp);
-		NewRun(startAt);
+		NewRun(startAt, startDoor);
 		Flow.Arrive();
 	}
 

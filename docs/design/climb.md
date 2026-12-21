@@ -11,8 +11,8 @@ climb (Balatro's). It serves the foundations' *clear notches*, *titans* and *num
 ## Player experience
 
 - Three **stages** (étages) of three fights. Each ends on a boss; the third boss is the **final boss**.
-- From the first door, the HUD shows the climb: 3 × 3 pips, the current one lit, and the final boss at the end with
-  its HP. The titan is promised from the first second.
+- From the first door, the HUD shows the climb: 3 × 3 pips, the current one lit, and the final boss at the end; its HP
+  in the climb's tip (a number in the band read as a score). The titan is promised from the first second.
 - Crossing a stage is the jump you feel: the same brute comes back with three times the HP and a mark of its stage.
 - Beating the final boss **wins the run**. Then: **continue** into the endless climb, or stop. Either way the run is won.
 - The endless climb has no end but death: stages keep coming, the numbers run to the absurd (12.4k, 3.1M…).

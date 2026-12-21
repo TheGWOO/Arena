@@ -19,8 +19,8 @@ namespace Arena.Game;
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
 /// it); <c>--hero rodeur</c> with that hero (for this launch); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
-/// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack</c>
-/// plays the first fight out and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
+/// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack|forge|relics</c>
+/// plays the first fight out (the forge and the relics: the second, through its normal or hard door, won at once) and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
 /// state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly after start) and
 /// quits; <c>--window 1920x1200</c> sets the window's size (<c>full</c>: full screen), to check another ratio;
 /// <c>--open menu|settings|pause|end|won</c> opens a screen of the shell instead (<c>menu</c> with its splash; the end
@@ -145,9 +145,12 @@ public partial class Main : Node
 		if (Arg(args, "--hero") is { } heroId)
 			hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? throw new ArgumentException($"--hero: no hero '{heroId}'");
 		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1
-			: int.TryParse(Arg(args, "--stage"), out var st) ? Run.StageStart(content, Math.Max(0, st - 1)) : 0;
+			: int.TryParse(Arg(args, "--stage"), out var st) ? Run.StageStart(content, Math.Max(0, st - 1))
+			// the forge's shop follows the second fight's normal door, the relics' its hard door
+			: Arg(args, "--screen") is "forge" or "relics" ? 1 : 0;
+		var door = Arg(args, "--screen") == "relics" ? 1 : 0;
 		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
-		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? []);
+		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [], door);
 		if (open == "pause")
 			Pause();
 		else if (open is "end" or "won")
@@ -180,10 +183,10 @@ public partial class Main : Node
 	}
 
 	/// <summary>Starts a run beneath the menu, if any, which fades off it.</summary>
-	FightScreen StartRun(int tableau, ulong seed, IReadOnlyList<string> kit)
+	FightScreen StartRun(int tableau, ulong seed, IReadOnlyList<string> kit, int door = 0)
 	{
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
-		screen.Setup(content, tableau, seed, kit, audio);
+		screen.Setup(content, tableau, seed, kit, audio, door);
 		screen.ChosenHero = hero;
 		screen.Open = Unlocks.Archetypes(content, bosses);
 		counted = 0;
@@ -452,7 +455,7 @@ public partial class Main : Node
 
 	// ---- Working on the game ----
 
-	/// <summary>The steps that reach a screen after the run's first fight: <c>loot</c>, <c>shop</c>, <c>doors</c> or <c>pack</c> (the shop's pack opened).</summary>
+	/// <summary>The steps that reach a screen after the run's first fight: <c>loot</c>, <c>shop</c>, <c>doors</c>, <c>pack</c> (the shop's pack opened), <c>forge</c> or <c>relics</c> (the second step's shops, its fight won at once).</summary>
 	static string? ScreenScript(string? name)
 	{
 		const string loot = "auto;idle;wait:0.5";
@@ -464,7 +467,8 @@ public partial class Main : Node
 			"shop" => shop,
 			"doors" => shop + ";keyname:Space;wait:0.6",
 			"pack" => shop + ";pack;wait:0.6",
-			_ => throw new ArgumentException($"--screen: unknown screen '{name}' (loot, shop, doors, pack)"),
+			"forge" or "relics" => "win;wait:0.6;keyname:Space;wait:0.6",
+			_ => throw new ArgumentException($"--screen: unknown screen '{name}' (loot, shop, doors, pack, forge, relics)"),
 		};
 	}
 

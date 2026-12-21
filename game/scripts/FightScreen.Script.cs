@@ -14,7 +14,7 @@ public sealed partial class FightScreen
 	/// Runs scripted steps through the same input path as the player, each step after the previous one's playback:
 	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
-	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>pack</c> (open
+	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>win</c> (end it as won at once, and open its loot), <c>pack</c> (open
 	/// the shop's pack), <c>tips</c> (hover every tooltip on screen and check where it stands; quits, non-zero on a
 	/// problem), <c>at:x,y</c> (place the screen there on the canvas, as the shell may) and <c>shot:file.png</c>.
 	/// </summary>
@@ -61,6 +61,9 @@ public sealed partial class FightScreen
 					break;
 				case "at":
 					Position = ParseVector(arg);
+					break;
+				case "win":
+					WinNow();
 					break;
 				case "pack":
 					if (run.CanOpenPack)
@@ -130,13 +133,31 @@ public sealed partial class FightScreen
 				GD.PrintErr($"tips: {name}: {problem}");
 			}
 		}
-		GD.Print($"tips: {shown} shown, {problems} problems");
+		GD.Print($"tips: {shown} shown, {problems} problems ({run.Status}, {run.Phase})");
 		GetTree().Quit(problems == 0 ? 0 : 1);
 	}
 
 	/// <summary>
+	/// Ends the current fight as won (<see cref="Run.Win"/>, a playtest shortcut) and opens its loot: reaches the screens
+	/// after a fight the bot can't win, such as the hard door's.
+	/// </summary>
+	void WinNow()
+	{
+		if (run.Status != RunStatus.Fighting)
+		{
+			GD.PrintErr("win: no fight to win here");
+			return;
+		}
+		GD.Print($"fight {TableauIndex + 1}: Won (win), turn {Fight.Turn}, HP {Fight.Hp}");
+		run.Win();
+		SyncViews();
+		Refresh();
+		Continue();
+	}
+
+	/// <summary>
 	/// Plays the current fight to its end, greedily and skipping the playback: the cast that takes the most enemy HP,
-	/// else a step toward the nearest enemy, else the turn's end. A playtest step to reach the screens after a fight.
+	/// else a step out of the enemies' reach or toward the nearest enemy, else the turn's end. A playtest step to reach the screens after a fight.
 	/// </summary>
 	async Task AutoFight()
 	{
@@ -182,12 +203,13 @@ public sealed partial class FightScreen
 		if (foes.Count == 0)
 			return null;
 		int Gap(Cell c) => foes.Min(f => f.Manhattan(c));
-		var here = Gap(Fight.Hero);
+		// out of the enemies' reach first, then nearer them
+		(int, int) Worth(Cell c) => (Fight.Danger(c), Gap(c));
 		var cells = Fight.ReachableCells().Keys.ToList();
 		if (cells.Count == 0)
 			return null;
-		var to = cells.MinBy(Gap);
-		return Gap(to) < here ? to : null;
+		var to = cells.MinBy(Worth);
+		return Worth(to).CompareTo(Worth(Fight.Hero)) < 0 ? to : null;
 	}
 
 	/// <summary>A point of the screen (its own 640×360 pixels) in the window's pixels, where real mouse events happen.</summary>

@@ -290,9 +290,11 @@ public sealed partial class SpellPlate : Plate
 		}
 		if (s.RangeMax > 1 && !s.LineOfSight)
 		{
+			// the arc at the range's size: at scale 1 beside a big number it read as a speck
+			var scale = size == 20 ? 2 : 1;
 			if (draw)
-				Glyphs.Draw(this, "lob", x + 3, y + 5, Text);
-			x += 10;
+				Glyphs.Draw(this, "lob", x + 3, size == 20 ? y : y + 5, Text, scale);
+			x += 3 + Glyphs.Size("lob", scale).X;
 		}
 		// what it must aim at, when that is a rule of its own: only the prey
 		if (AimGlyph(s) is { } aim)
