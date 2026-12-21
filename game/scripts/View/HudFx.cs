@@ -59,9 +59,13 @@ sealed partial class HudFx : Node2D
 			var blank = struck < 0.35f;
 			y -= MathF.Round((1 - struck) * 2) * Ui.PX / 2;
 			// A slab token (the cards' Fx.Token): dark for a foe, bronze for you, lit when hovered, gold when aimed at.
+			// A titan's slab is wider, taller and dark red, over its iron drum.
+			var mark = u.IsHero ? 0 : S.Fight.Scale.Stage;
 			var face = blank ? Ui.Text : S.AimedUnit == u.Id ? Ui.Shade(Ui.Gold, 0.55f) : S.HoveredUnit == u.Id ? Ui.Line2
-				: u.IsHero ? Ui.Shade(Ui.Gold, 0.35f) : Ui.Panel2;
-			Token.Draw(this, Token.Shape.Slab, new Rect2(MathF.Round(x - w / 2), y - 5, MathF.Round(w), 11), face, shadow: 0.7f);
+				: u.IsHero ? Ui.Shade(Ui.Gold, 0.35f) : mark > 0 ? TitanSlab : Ui.Panel2;
+			if (mark > 0)
+				w += 4;
+			Token.Draw(this, Token.Shape.Slab, new Rect2(MathF.Round(x - w / 2), y - 5 - (mark > 0 ? 1 : 0), MathF.Round(w), mark > 0 ? 12 : 11), face, shadow: 0.7f);
 			Ui.Write(this, text, x, y, 10, blank ? Ui.Ink : Ui.Text);
 			if (u.IsHero || u.Order <= 0)
 				continue;
@@ -74,7 +78,33 @@ sealed partial class HudFx : Node2D
 			var lift = threat ? MathF.Round(pulse) : 0;
 			Token.Draw(this, Token.Shape.Disc, new Rect2(tx - 1, ty - 1, 12, 12), tag, lift, shadow: 0.7f);
 			Ui.Write(this, u.Order.ToString(), tx + 5, ty + 5 - lift, 10, threat ? Ui.Ink : Ui.Text);
+			if (mark > 0)
+				Chevrons(tx + 2, ty - 3, mark);
 		}
+	}
+
+	static readonly Color TitanSlab = new("5a1820");
+
+	/// <summary>
+	/// A titan's mark over its order tag: one red chevron per stage above the first, stacked upward from
+	/// (<paramref name="x"/>, <paramref name="y"/>); past three, one chevron and the number.
+	/// </summary>
+	void Chevrons(float x, float y, int mark)
+	{
+		var shown = mark > 3 ? 1 : mark;
+		for (var t = 0; t < shown; t++)
+		{
+			var yy = y - t * 3;
+			for (var i = 0; i < 4; i++)
+			{
+				Ui.R(this, x + i, yy - i + 1, 1, 1, Ui.Ink);
+				Ui.R(this, x + 6 - i, yy - i + 1, 1, 1, Ui.Ink);
+				Ui.R(this, x + i, yy - i, 1, 1, Ui.Red);
+				Ui.R(this, x + 6 - i, yy - i, 1, 1, Ui.Red);
+			}
+		}
+		if (mark > 3)
+			Ui.Write(this, mark.ToString(), x + 9, y - 2, 10, Ui.Red, outline: Ui.Ink, align: HorizontalAlignment.Left);
 	}
 
 	/// <summary>While aiming: the spell's Base (teal) and the Mult its first hit will have (gold), small, on the aimed cell. Never the damage.</summary>
