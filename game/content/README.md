@@ -9,11 +9,12 @@ exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/ch
 | A spell | a record in `spells.json` | its emblem, `game/art/emblems/spells/<id>.png` (`tools/art/emblems.py`) |
 | A relic | a record in `relics.json`, effects from the vocabulary below | its emblem, `game/art/emblems/relics/<id>.png` |
 | An enemy or object | a record in `enemies.json`, with a glyph of its own | its figurine, `game/art/sprites/<id>.png`; its material in `game/scripts/Sound/Foley.cs` (resin if none) |
-| A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `H` the hero, enemy glyphs), its `reward`, `hp_percent`, `par`, `boss` | a door in a step of `run.json` |
+| A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `_` hole, `X` crate, `H` the hero, enemy glyphs), its `reward`, `hp_percent`, `par`, `boss`, `crumble` (a boss's only) | a door in a step of a stage in `run.json` |
 | A pack or a pact | a record in `shop.json` | |
 | A hero | a record in `heroes.json`; its optional `trait` is written as a relic (name, text, effects): built in, no slot, never offered | its figurine |
 | An archetype | a record in `archetypes.json` (id, name, colour); spells, relics and packs name it in `zones` | its emblem (vitrine) |
-| A number | `rules.json` (fight), `shop.json` (economy, upgrades) | |
+| A stage | a record in `run.json`'s `stages`: its `hp_percent`, `damage_percent` and steps of doors; the last stage's boss wins the run | |
+| A number | `rules.json` (fight), `shop.json` (economy, upgrades), `run.json` (the stages' scale, the endless climb) | |
 
 Texts name keywords as `{dos}` or `{dos|de dos}`; the vocabulary is `Content/KeywordText.cs`.
 
@@ -24,9 +25,9 @@ how the game shows it.
 
 | Vocabulary | Words in `GameContent` | The rule | Shown by |
 |------------|------------------------|----------|----------|
-| Spell effect | `SpellEffects` (`.Build`) | `Fights/Fight.Cast.cs` (`Cast`, `Strike`, `Place`) | `Fx/SpellPlate.cs`, `View/Keywords.cs` (`Of`) |
+| Spell effect, aim, status | `SpellEffects`, `Aims`, `Statuses` (`.Build`) | `Fights/Fight.Cast.cs` (`Cast`, `Strike`, `Place`) | `Fx/SpellPlate.cs`, `View/Keywords.cs` (`Of`) |
 | Relic effect, trigger, stat, tag | `EffectKinds`, `Events`, `Actions`, `Stats`, `Pers`, `HitTags` (`.Build`) | `Fights/Fight.Cast.cs`, `Fights/Loadout.cs` | `Fx/RelicPlate.cs` |
 | Enemy attack, quirk | `Attacks`, `Quirks` (`.Board`) | `Fights/Fight.Enemies.cs` | the keywords of its `text` |
-| Cell of a layout | `Floor`, `Rock`, `HeroGlyph` (`.Board`) | `Fight.Start` | `View/Stage.cs` |
+| Cell of a layout | `Floor`, `Rock`, `Hole`, `Crate`, `HeroGlyph` (`.Board`) | `Fight.Start`, `Fight.EnterCell` | `View/Stage.cs` |
 | Reward | `Rewards`, `PactGains` (`.Run`) | `Runs/Run.cs` (`MakeOffers`, `TakePact`) | `Fx/DoorPlate.cs`, `FightScreen.Tips.cs` |
 | Pack kind | `PackKinds` (`.Run`) | `Run.PackOffers` | `Fx/RelicPlate.cs`, `Fx/Art.cs` (`PackEmblem`) |
