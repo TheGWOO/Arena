@@ -215,6 +215,11 @@ public sealed partial class FightScreen
 					audio.Play("slide", 70 * Math.Max(1, push.From.Manhattan(push.To)));
 					await Slide(units[push.UnitId], push.To, 70, lift: true);
 					break;
+				case HeroMoved slid:
+					// the crumbling edge slides you a cell inward
+					audio.Play("slide", 70 * Math.Max(1, slid.From.Manhattan(slid.To)));
+					await Slide(hero, slid.To, 70, lift: true);
+					break;
 				case EnemyStruck strike:
 					await Strike(strike);
 					break;

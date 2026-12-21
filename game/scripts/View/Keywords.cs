@@ -105,7 +105,7 @@ static partial class Keywords
 		"charge" => "aligné avec toi, fonce jusqu'à ton contact et frappe ; un {trou} sur sa route l'avale.",
 		"vole" => "passe au-dessus des {trou|trous}, ne tombe jamais.",
 		"lourd" => "ne tombe jamais : un {trou} l'arrête comme un mur, {collision}.",
-		"carapace" => "tes sorts ne lui font rien avant qu'une {collision} ou une {explosion} l'ouvre, jusqu'à ta fin de tour.",
+		"carapace" => "tes sorts ne lui font rien tant qu'une figure ne l'a pas ouverte ({collision}, {explosion} ou un coup dans son {dos}) ; ouverte jusqu'à ta fin de tour.",
 		_ => "",
 	};
 
