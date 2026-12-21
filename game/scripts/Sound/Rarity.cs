@@ -1,0 +1,226 @@
+namespace Arena.Game.Sound;
+
+/// <summary>A thing's rarity as the sound hears it (sound design, Rarity): 0 common up to 4, the top tier.</summary>
+static class Rarity
+{
+	public const int Common = 0, Uncommon = 1, Rare = 2, Epic = 3, Legendary = 4;
+
+	/// <summary>A tier's name (the plates', the content's) as a level; an unknown name is common.</summary>
+	public static int Of(string name) => name.ToLowerInvariant() switch
+	{
+		"uncommon" => Uncommon,
+		"rare" => Rare,
+		"epic" => Epic,
+		"legendary" => Legendary,
+		_ => Common,
+	};
+}
+
+/// <summary>
+/// The rarities' sounds (sound design, Rarity): a ladder of arrivals, from nothing for a common thing to a short
+/// moment for the top tier, each a step richer, all on the chord the music is playing. They strike as the plate's
+/// light does (its Reveal), so the flash and the sound land together. All numbers are prototype defaults.
+/// </summary>
+sealed partial class SoundEngine
+{
+	/// <summary>The plate's light sweep (Tactile.RevealMs, 420 ms), a little shorter: the tines run along it.</summary>
+	const double RevealSpan = 0.38;
+
+	/// <summary>Until when the top tier's moment plays; another top arrival meanwhile sounds as an epic one.</summary>
+	double momentUntil = -9;
+
+	/// <summary>When a click cut the moment: its bus fades out in 80 ms, then its voices are dropped.</summary>
+	double shineCutAt = -9;
+
+	/// <summary>
+	/// A thing shows its rarity (it lands dealt, a pack opens), at <paramref name="level"/> (<see cref="Rarity"/>).
+	/// Common: nothing (its deal already sounds). Uncommon: one tine. Rare: three tines along the light's sweep and a
+	/// breath of sparkle. Epic: a felt thump, two bells as the light strikes, five tines, a bell to close and a lute
+	/// fifth; the music bows a little. Legendary: the moment (<see cref="Moment"/>), about 1.4 s, that a click cuts.
+	/// </summary>
+	public void Rare(int level)
+	{
+		if (Quiet || level <= Rarity.Common)
+			return;
+		voiceGain = Repeat("rare") * (Now < foregroundUntil ? 0.5 : 1);
+		switch (Math.Min(level, Rarity.Legendary))
+		{
+			case Rarity.Uncommon:
+				MusicBoxTone(LadderF(9) * 2, 0.032);
+				Noise(sfx, ft: "highpass", f: 7000, a: 0.002, d: 0.08, v: 0.008);
+				break;
+			case Rarity.Rare:
+				Glint(Rarity.Rare, 1.6, 0, RevealSpan);
+				break;
+			case Rarity.Epic:
+				Epic();
+				break;
+			default:
+				if (Now < momentUntil)
+					Epic();
+				else
+					Moment();
+				break;
+		}
+		voiceGain = 1;
+	}
+
+	/// <summary>
+	/// The rarity's glint: music-box tines climbing the chord from a height that rises with the level, at a level
+	/// (<paramref name="v"/>, 0 to 1), a delay and a span in seconds (short on a hover, the light's sweep on a
+	/// reveal), with a breath of sparkle. <paramref name="tines"/> overrides how many (1, 3, 5, 6 by level).
+	/// </summary>
+	void Glint(int level, double v, double at, double span = 0.1, int tines = -1)
+	{
+		if (tines < 0)
+			tines = level switch { <= Rarity.Uncommon => 1, Rarity.Rare => 3, Rarity.Epic => 5, _ => 6 };
+		var top = 5 + level;
+		for (var i = 0; i < tines; i++)
+			MusicBoxTone(LadderF(top + i) * 2, 0.03 * v * (1 - 0.08 * i), at + i * span / tines * Rnd(0.9, 1.1));
+		Noise(sfx, at, ft: "highpass", f: 6000, f2: 9000, a: span * 0.4, d: span * 0.6 + 0.05 * level, v: 0.02 * v);
+	}
+
+	/// <summary>An epic arrival: a felt thump and two bells with the light, five tines along it, a bell, a lute fifth.</summary>
+	void Epic()
+	{
+		Tone(sfx, type: "triangle", f: 95, f2: 60, d: 0.2, v: 0.12);
+		Glock(LadderF(12), 0.035, 0, 0.8);
+		Glock(LadderF(14), 0.028, 0.012, 0.8);
+		Glint(Rarity.Epic, 1, 0.03, RevealSpan);
+		Glock(LadderF(13) * 2, 0.04, RevealSpan + 0.05, 0.9);
+		Lute(tones, LadderF(0), tones.Now + 0.02, 0.1, false);
+		Lute(tones, LadderF(2), tones.Now + 0.04, 0.08, false);
+		stampAt = Now;
+		stampDepth = 0.08;
+		Foreground(0.5);
+	}
+
+	/// <summary>
+	/// The top tier's moment (about 1.4 s), in the theme's harmony: with the light, a deep felt thump, a chord of bells
+	/// and a bright lute strum over a warm swell, while the music bows; then, on the music's next pulse, three bells
+	/// climb the chord (the theme's own leap, as the splash's signature) and the last one shimmers in a roll of tines,
+	/// while the music opens around it and its tune steps aside. A click (<c>hurry</c>) fades it out in 80 ms.
+	/// </summary>
+	void Moment()
+	{
+		var first = Grid(0.14);
+		var end = first + 2 * Eighth + 0.9;
+		momentUntil = Now + end;
+		shineCutAt = -9;
+		Foreground(end);
+		// With the light.
+		Tone(sfx, type: "triangle", f: 72, f2: 42, d: 0.5, v: 0.3);
+		Noise(sfx, ft: "lowpass", f: 500, d: 0.18, v: 0.1);
+		Noise(shine, ft: "highpass", f: 5000, f2: 9000, a: 0.004, d: 0.8, v: 0.045);
+		for (var k = 0; k < 4; k++)
+			Glock(LadderF(10 + k), 0.035, 0.008 * k, 0.9, shine);
+		Strum(6, 0.02, 0.12, 0.022, into: shine);
+		Swell(0.02, end - 0.5);
+		// On the pulse: the leap up the chord, the last bell held in a roll.
+		var notes = Climb(ChordAt(tape.Time + first), 3);
+		for (var i = 0; i < notes.Count; i++)
+		{
+			var f = St(D4, notes[i]) * 2;
+			var last = i == notes.Count - 1;
+			Glock(f, last ? 0.06 : 0.05, first + i * Eighth, last ? 1 : 0.8, shine);
+			MusicBoxTone(f * 2, 0.018, first + i * Eighth + 0.004, shine);
+		}
+		var held = St(D4, notes[^1]) * 4;
+		for (var r = 1; r <= 7; r++)
+			MusicBoxTone(r % 2 == 0 ? held : held * 1.5, 0.016 * (1 - r / 8.0), first + 2 * Eighth + 0.085 * r, shine);
+		// The music bows to the light, then opens with the leap; its tune rests meanwhile.
+		stampAt = Now;
+		stampDepth = 0.22;
+		liftAt = Now + first;
+		liftDepth = 0.4;
+		phraseUntil = Math.Max(phraseUntil, tape.Time + first + 2 * Eighth + 0.5);
+	}
+
+	/// <summary>A warm swell of the chord an octave over the pad, rising in 0.3 s, held, then gone in 0.7 s.</summary>
+	void Swell(double at, double hold)
+	{
+		var t = shine.Now + at;
+		var (voicing, _) = ChordNow();
+		var saws = new List<ToneVoice>();
+		for (var k = 0; k < voicing.Length; k++)
+		{
+			foreach (var det in new[] { -8.0, 8.0 })
+			{
+				saws.Add(new ToneVoice
+				{
+					Type = "sawtooth", F = new Param(St(D4, voicing[k])), Gain = new Param(0.007 * voiceGain),
+					Detune = det + Rnd(-2, 2), Panned = true, PanPos = k % 2 == 1 ? 0.4 : -0.4, Start = t, End = t + hold + 1,
+				});
+			}
+		}
+		var g = new Param(0.0001).Set(0.0001, t).Exp(1, t + 0.3).Set(1, t + hold).Exp(0.0001, t + hold + 0.7);
+		shine.Add(new PadVoice { Saws = [.. saws], Gain = g, Cutoff = 2400, Rate = Rate, Start = t, End = t + hold + 1 });
+	}
+
+	/// <summary>
+	/// <paramref name="count"/> tones of a chord climbing to its highest under D5 + a fifth, at least a minor third
+	/// apart, as semitones above D4.
+	/// </summary>
+	static List<int> Climb((int[] Voicing, int Root) chord, int count)
+	{
+		var classes = new HashSet<int> { Mod(chord.Root) };
+		foreach (var c in chord.Voicing)
+			classes.Add(Mod(c));
+		var picked = new List<int>();
+		for (var n = 17; n >= 5 && picked.Count < count; n--)
+		{
+			if (classes.Contains(Mod(n)) && (picked.Count == 0 || picked[^1] - n >= 3))
+				picked.Add(n);
+		}
+		picked.Reverse();
+		return picked;
+	}
+
+	/// <summary>A click while the moment plays (the flow hurried): it fades out in 80 ms and the tune comes back.</summary>
+	void Hurry()
+	{
+		if (Now >= momentUntil)
+			return;
+		shineCutAt = Now;
+		momentUntil = Now;
+		phraseUntil = Math.Min(phraseUntil, tape.Time);
+	}
+
+	/// <summary>Renders the moment's bus into the tones, fading it out after a cut.</summary>
+	void MixShine(int n)
+	{
+		shine.Render(shineL.AsSpan(0, n), shineR.AsSpan(0, n));
+		var cut = shineCutAt > -9;
+		for (var i = 0; i < n; i++)
+		{
+			var g = cut ? Math.Max(0, 1 - (Now - shineCutAt + (double)i / Rate) / 0.08) : 1;
+			tonesL[i] += (float)(shineL[i] * g);
+			tonesR[i] += (float)(shineR[i] * g);
+		}
+		if (cut && Now - shineCutAt >= 0.08)
+		{
+			shine.Clear();
+			shineCutAt = -9;
+		}
+	}
+
+	/// <summary>A rare thing hovered: from rare up, a tine or two, at a third of a reveal's level (never on a common one).</summary>
+	void HoverShine(int level)
+	{
+		if (level < Rarity.Rare)
+			return;
+		Glint(level, 0.35, 0.02, 0.1, level - 1);
+	}
+
+	/// <summary>A thing taken lands in its slot (the kit's lift and flight, 260 ms): it glints by its rarity.</summary>
+	void TakeShine(int level)
+	{
+		if (level <= Rarity.Common)
+			return;
+		Glint(level, 0.7, 0.27, 0.12, Math.Min(level * 2 - 1, 5));
+		if (level >= Rarity.Epic)
+			Glock(LadderF(12), 0.035, 0.3, 0.8);
+		if (level >= Rarity.Legendary)
+			Strum(4, 0.28, 0.08);
+	}
+}

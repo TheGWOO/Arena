@@ -18,6 +18,12 @@ sealed partial class SoundEngine
 
 	/// <summary>The music; the board's foley (dry, close); the effects' tones (lute, bells, mallets), which sit in the music's room.</summary>
 	readonly Synth music, sfx, tones;
+
+	/// <summary>
+	/// The top rarity's moment (sound design, Rarity), on its own bus into the tones' room, so a click can fade it
+	/// out whole in 80 ms, lute and swell included.
+	/// </summary>
+	readonly Synth shine;
 	readonly Tape tape;
 	readonly Reverb musicRoom, sfxRoom, tonesRoom;
 	readonly Grit grit = new();
@@ -28,7 +34,8 @@ sealed partial class SoundEngine
 	readonly Random rnd;
 	readonly List<(double T, int[] Voicing, int Root)> chords = [];
 	readonly Glide cutoff = new(1600), drive = new(0), crush = new(0), wow = new(0), room = new(0.28), gain = new(1), level = new(1);
-	float[] sfxL = new float[Block], sfxR = new float[Block], tonesL = new float[Block], tonesR = new float[Block];
+	float[] sfxL = new float[Block], sfxR = new float[Block], tonesL = new float[Block], tonesR = new float[Block],
+		shineL = new float[Block], shineR = new float[Block];
 
 	/// <summary>The effects' level as the music hears it (a sidechain follower): the music makes room under them.</summary>
 	double duck;
@@ -66,6 +73,7 @@ sealed partial class SoundEngine
 		music = new Synth(rate, 2 * Eighth) { BeforeBlock = Sequence };
 		sfx = new Synth(rate);
 		tones = new Synth(rate);
+		shine = new Synth(rate);
 		tape = new Tape(music);
 		musicRoom = new Reverb(rate);
 		sfxRoom = new Reverb(rate);
@@ -134,6 +142,7 @@ sealed partial class SoundEngine
 		TouchDue();
 		sfx.Render(sfxL.AsSpan(0, n), sfxR.AsSpan(0, n));
 		tones.Render(tonesL.AsSpan(0, n), tonesR.AsSpan(0, n));
+		MixShine(n);
 		var energy = 0.0;
 		for (var i = 0; i < n; i++)
 			energy += sfxL[i] * sfxL[i] + tonesL[i] * tonesL[i] * 2;
@@ -162,6 +171,7 @@ sealed partial class SoundEngine
 		{
 			sfx.Clear();
 			tones.Clear();
+			shine.Clear();
 			silencedAt = -9;
 		}
 		var mainVol = masterVol.Step(Curve(MasterVolume), dt, 0.05);
@@ -317,13 +327,14 @@ sealed partial class SoundEngine
 	/// dull and short for a small number, a full bell for a big one. High notes are softened so a climbing chain does
 	/// not grow shrill.
 	/// </summary>
-	void Glock(double f, double v = 0.12, double at = 0, double bright = 0.5)
+	void Glock(double f, double v = 0.12, double at = 0, double bright = 0.5, Synth? into = null)
 	{
+		var s = into ?? tones;
 		v *= Math.Min(1.15, Math.Pow(D4 * 2 / f, 0.4));
-		Tone(tones, at, f: f, d: 0.4 + 0.6 * bright, v: v);
-		Tone(tones, at, f: f * 2.76, d: 0.1 + 0.22 * bright, v: v * (0.1 + 0.28 * bright));
+		Tone(s, at, f: f, d: 0.4 + 0.6 * bright, v: v);
+		Tone(s, at, f: f * 2.76, d: 0.1 + 0.22 * bright, v: v * (0.1 + 0.28 * bright));
 		if (bright > 0.5)
-			Tone(tones, at, f: f * 5.4, d: 0.12, v: v * 0.3 * (bright - 0.5));
+			Tone(s, at, f: f * 5.4, d: 0.12, v: v * 0.3 * (bright - 0.5));
 	}
 
 	/// <summary>A soft wooden mallet (a toy marimba): the plain voice of an ordinary hit, warm and short.</summary>
@@ -391,14 +402,15 @@ sealed partial class SoundEngine
 		s.Add(new SampleVoice { Data = String(f), Gain = s == music ? v : v * voiceGain, Start = when, End = when + 2, Lute = echo });
 
 	/// <summary>Strums the chord the music is playing (or another), low to high.</summary>
-	void Strum(int count, double at, double v, double spread = 0.03, (int[] Voicing, int Root)? chord = null)
+	void Strum(int count, double at, double v, double spread = 0.03, (int[] Voicing, int Root)? chord = null, Synth? into = null)
 	{
+		var s = into ?? tones;
 		var (voicing, root) = chord ?? ChordNow();
 		var bass = Mod(root) > 4 ? Mod(root) - 12 : Mod(root);
 		int[] notes = [bass, .. voicing, voicing[1] + 12, voicing[2] + 12];
 		Array.Sort(notes);
 		for (var i = 0; i < Math.Min(count, notes.Length); i++)
-			Lute(tones, St(D3, notes[i]), tones.Now + at + i * spread, v * Rnd(0.9, 1.05), false);
+			Lute(s, St(D3, notes[i]), s.Now + at + i * spread, v * Rnd(0.9, 1.05), false);
 	}
 
 	// ---- Sound effects: toy foley for the board, a glockenspiel in the music's chord for the numbers ----
@@ -768,9 +780,8 @@ sealed partial class SoundEngine
 				Knock("hero", 0.16, 0.26, 0.8);
 				Lute(tones, LadderF(0), tones.Now + 0.27, 0.2, false);
 				Lute(tones, LadderF(2), tones.Now + 0.295, 0.15, false);
-				// n: its rarity (1 rare, 2 above): it glints as it lands.
-				if (n > 0)
-					Glint(n, 0.7, 0.27);
+				// n: its rarity (0 common to 4 legendary): it glints as it lands.
+				TakeShine(n);
 				break;
 			case "leave":
 				// What was not taken slides away, once for all.
@@ -1063,10 +1074,11 @@ sealed partial class SoundEngine
 	}
 
 	/// <summary>A music box's tine as an effect: a pure note with a faint upper partial.</summary>
-	void MusicBoxTone(double f, double v, double at = 0)
+	void MusicBoxTone(double f, double v, double at = 0, Synth? into = null)
 	{
-		Tone(tones, at, f: f, a: 0.002, d: 0.8, v: v);
-		Tone(tones, at, f: f * 2.98, a: 0.001, d: 0.14, v: v * 0.25);
+		var s = into ?? tones;
+		Tone(s, at, f: f, a: 0.002, d: 0.8, v: v);
+		Tone(s, at, f: f * 2.98, a: 0.001, d: 0.14, v: v * 0.25);
 	}
 
 	// ---- The theme, « La fosse » ----

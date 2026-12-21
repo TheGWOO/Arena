@@ -136,7 +136,7 @@ sealed partial class Audio : Node
 			"door" => Thing.Door,
 			_ => Thing.Card,
 		};
-		var rare = hand.Rarity == Tactile.Tier.Rare ? 1 : 0;
+		var rare = Level(hand.Rarity);
 		switch (touch)
 		{
 			case Tactile.Touch.HoverIn:
@@ -150,6 +150,9 @@ sealed partial class Audio : Node
 				break;
 		}
 	}
+
+	/// <summary>A plate's tier as the sound's rarity level (0 common to 4 legendary), by its name: <c>Cue("take", Level(…))</c>.</summary>
+	public static int Level(Tactile.Tier tier) => Rarity.Of(tier.ToString());
 
 	/// <inheritdoc cref="SoundEngine.Aim"/>
 	public void Aim(string? who, bool lethal = false) => engine.Aim(who, lethal);
