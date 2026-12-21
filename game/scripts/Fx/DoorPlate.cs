@@ -81,6 +81,9 @@ public sealed partial class DoorPlate : Plate
 			DrawTextureRect(t, new Rect2(cx - MathF.Floor(fw / 2f), baseY - (fh - 2), fw, fh), false);
 		}
 
+		// what it promises, read as a plate's tier: the seal at its foot (OfferCard sets it: a rare or a legendary reward)
+		Tactile.Seal(this, w / 2, h, Rarity ?? Tactile.Tier.Common);
+
 		// the extra HP
 		if (d.HpPercent > 100)
 		{

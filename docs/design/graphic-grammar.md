@@ -212,7 +212,8 @@ screen's, `View/RarityFx` ([feel.md](feel.md)), on the same durations (`Tactile.
 **The seal** is the shape: an ink plaque astride the plate's foot, hanging 7 px under it (it breaks the silhouette),
 holding as many 9 px diamonds as the tier, in its metal, a legendary's under a crown of three points
 (`Tactile.Seal`); it widens with the tier, so it reads in grey even where its gems can't be counted. A rare's and a
-legendary's corners are clad in gold (`Tactile.Corners`). **In small** (a bar's slot, the HUD's relic medallion, a
+legendary's corners are clad in gold (`Tactile.Corners`). **A door** wears what it promises: a rare reward's seal and gold light, a
+boss's promised legendary the prism's, on its dark doorway (`OfferCard.Setup(door, legendary)`). **In small** (a bar's slot, the HUD's relic medallion, a
 thumbnail): the same grammar shrunk, a one-pixel fillet in the tier's metal and a small seal of 3×3 gems astride the
 foot (`Tactile.SmallSeal`); no light, no glow: a thumbnail only says the tier. The metal and the light read in colour and as a thumbnail;
 the uncommon's silver is ice, cold, to stand off the common's lavender frame (a plain steel did not, checked). The emblem and the numbers keep their colours on every tier: the

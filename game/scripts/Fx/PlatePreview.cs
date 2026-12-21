@@ -141,7 +141,9 @@ public partial class PlatePreview : Node2D
 			{
 				var hand = new Tactile { Position = new Vector2(46 + col * 150, 24 + row * 172), Crisp = args.Contains("--crisp") };
 				AddChild(hand);
-				Plate plate = args.Contains("--packs")
+				Plate plate = args.Contains("--doors")
+					? hand.Hold(new DoorPlate { Rules = rules }).Also(p => p.Setup(content.Tableaux.First(t => t.Boss), content))
+					: args.Contains("--packs")
 					? hand.Hold(new RelicPlate { Rules = rules, Height = args.Contains("--short") ? 100 : Plate.PlateSize.Y }).Also(p => p.SetupPack(content.Shop.Packs[0]))
 					: args.Contains("--spells")
 					? hand.Hold(new SpellPlate { Rules = rules }).Also(p => p.Setup(spell))
