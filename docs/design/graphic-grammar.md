@@ -296,6 +296,7 @@ transitions between two fights in all.
 | `Drop` | at Arrive, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
 | `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
 | (hover) | a plate's own: `Fx.Tactile` (the cards'), no tween; a rare plate's light sweeps it as its `Deal` lands (`OfferCard.Reveal`) | - | - | - |
+| (slab) | a menu slab rises a pixel when focused, sinks one while pressed (`Shell.Look`; team decision, 2026-12-21) | 70 / 40 | - | `hover`, `click` |
 | `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
 | `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
 | `Bob` / `Hop` | the build's pieces bob from 500 ms; the hero hops at 150 ms | 260 / 220 | 30 | - |

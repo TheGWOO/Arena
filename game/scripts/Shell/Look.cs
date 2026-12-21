@@ -35,12 +35,37 @@ static class Look
 		};
 		slab.MouseEntered += () => slab.GrabFocus();
 		slab.FocusEntered += Hover;
+		// It answers the hand as the plates do: up a pixel when focused, down one while pressed.
+		slab.FocusEntered += () => Nudge(slab, -1, LiftMs);
+		slab.FocusExited += () => Nudge(slab, 0, LiftMs);
+		slab.ButtonDown += () => Nudge(slab, 1, PressMs);
+		slab.ButtonUp += () => Nudge(slab, slab.HasFocus() ? -1 : 0, PressMs);
 		slab.Pressed += () =>
 		{
 			Audio?.Cue(back ? "back" : "click");
 			pressed();
 		};
 		return slab;
+	}
+
+	/// <summary>A slab's lift on focus and its sink on a press, in ms (as the cards' plates).</summary>
+	public const int LiftMs = 70, PressMs = 40;
+
+	/// <summary>
+	/// Moves a slab <paramref name="dy"/> canvas pixels from its rest (kept on the slab while it is away from it), so
+	/// quick focus changes never drift; a slab still being dealt is left alone.
+	/// </summary>
+	static void Nudge(Button slab, float dy, int ms)
+	{
+		if (!slab.IsInsideTree() || slab.Scale != Vector2.One)
+			return;
+		if (!slab.HasMeta("rest"))
+			slab.SetMeta("rest", slab.Position);
+		var rest = slab.GetMeta("rest").AsVector2();
+		var t = slab.CreateTween();
+		t.TweenProperty(slab, "position", rest + new Vector2(0, dy), ms / 1000.0).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+		if (dy == 0)
+			t.TweenCallback(Callable.From(() => slab.RemoveMeta("rest")));
 	}
 
 	public static void Hover()

@@ -56,6 +56,8 @@ sealed partial class Overlay : Control
 		toastHint = GetNode<Label>("%ToastHint");
 		dim = GetNode<Control>("%Dim");
 		runPanel = GetNode<PanelContainer>("%RunPanel");
+		// The offers lie under the run panel and its veil: Tab over the shop reads the run, not the shelves.
+		MoveChild(GetNode("Reward"), dim.GetIndex());
 		runBody = GetNode<VBoxContainer>("%RunBody");
 		tooltip = GetNode<PanelContainer>("%Tooltip");
 		tipTitle = GetNode<Label>("%TipTitle");
