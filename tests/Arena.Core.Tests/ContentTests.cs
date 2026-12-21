@@ -26,6 +26,7 @@ public class ContentTests
 		[GameContent.RelicsFile] = """{ "relics": [] }""",
 		[GameContent.RunFile] = """{ "steps": [ { "doors": ["t"] } ] }""",
 		[GameContent.ShopFile] = Shop("[]"),
+		[GameContent.ArchetypesFile] = """{ "archetypes": [ { "id": "choc", "name": "Choc", "colour": "9c8466" } ] }""",
 	};
 
 	static string Shop(string pacts) => $$"""
@@ -130,7 +131,7 @@ public class ContentTests
 	{
 		var content = GameContent.Load(new MemorySource(new Dictionary<string, string>()));
 
-		Assert.Equal(8, content.Problems.Count(p => p.Reason == "missing file"));
+		Assert.Equal(9, content.Problems.Count(p => p.Reason == "missing file"));
 	}
 
 	[Theory]

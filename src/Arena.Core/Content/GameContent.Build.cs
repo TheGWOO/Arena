@@ -104,18 +104,14 @@ public sealed partial class GameContent
 		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far",
 	};
 
-	/// <summary>The archetypes, as zones of the synergy map (docs/design/mechanics.md §5).</summary>
-	public static readonly IReadOnlySet<string> Zones = new HashSet<string>
-	{
-		"choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang",
-	};
+	static IReadOnlyList<string> ReadZones(Fields f) => f.StringList("zones", required: false);
 
-	static IReadOnlyList<string> ReadZones(Fields f)
+	static ArchetypeDef ReadArchetype(Fields f)
 	{
-		var zones = f.StringList("zones", required: false);
-		foreach (var zone in zones.Where(z => !Zones.Contains(z)))
-			f.Error("zones", $"unknown zone '{zone}' (expected one of: {string.Join(", ", Zones)})");
-		return zones;
+		var archetype = new ArchetypeDef(f.String("id"), f.String("name"), f.String("colour"));
+		if (archetype.Colour.Length != 6 || !archetype.Colour.All(Uri.IsHexDigit))
+			f.Error("colour", "a colour is six hex digits, rrggbb");
+		return archetype;
 	}
 
 	static SpellDef ReadSpell(Fields f)
@@ -226,6 +222,20 @@ public sealed partial class GameContent
 
 	static void CheckBuild(GameContent content, List<ContentError> problems)
 	{
+		// The archetypes (zones) things carry must be ones archetypes.json knows.
+		var zones = string.Join(", ", content.Archetypes.Keys);
+		void Zones(string file, string id, string field, IEnumerable<string> carried)
+		{
+			foreach (var zone in carried.Where(z => !content.Archetypes.ContainsKey(z)))
+				problems.Add(new ContentError(file, id, field, $"unknown zone '{zone}' (expected one of: {zones})"));
+		}
+		foreach (var spell in content.Spells.Values)
+			Zones(SpellsFile, spell.Id, "zones", spell.Zones);
+		foreach (var relic in content.Relics.Values)
+			Zones(RelicsFile, relic.Id, "zones", relic.Zones);
+		foreach (var pack in content.Shop.Packs.Where(p => p.Zone != ""))
+			Zones(ShopFile, pack.Id, "zone", [pack.Zone]);
+
 		foreach (var hero in content.Heroes)
 		{
 			if (hero.Bar.Count == 0 || hero.Bar.Count > content.Rules.MaxSpells)

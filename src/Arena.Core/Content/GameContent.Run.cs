@@ -54,8 +54,6 @@ public sealed partial class GameContent
 		{
 			var kind = p.Choice("kind", PackKinds, PackKind.Any);
 			var zone = p.String("zone", required: false);
-			if (zone != "" && !Zones.Contains(zone))
-				p.Error("zone", $"unknown zone '{zone}'");
 			var id = p.String("id");
 			Unique(p, id);
 			packs.Add(new PackDef(id, p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Bool("rare", fallback: false)));
