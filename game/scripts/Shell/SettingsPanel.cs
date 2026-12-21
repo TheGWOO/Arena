@@ -116,17 +116,6 @@ public partial class SettingsPanel : Control
 			SizeFlagsVertical = SizeFlags.ShrinkCenter,
 			FocusMode = FocusModeEnum.All,
 		};
-		// The focus ring's margins (made for slabs) must not make the row taller than a slider's.
-		if (box.GetThemeStylebox("focus").Duplicate() is StyleBox ring)
-		{
-			ring.ContentMarginTop = ring.ContentMarginBottom = 3;
-			ring.ContentMarginLeft = ring.ContentMarginRight = 3;
-			box.AddThemeStyleboxOverride("focus", ring);
-		}
-		// Nor the default theme's disabled style, nor the font's line (the box has no text).
-		box.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
-		box.AddThemeFontSizeOverride("font_size", 1);
-		box.AddThemeConstantOverride("check_v_offset", 4);
 		box.MouseEntered += () => box.GrabFocus();
 		box.FocusEntered += Look.Hover;
 		box.Toggled += on =>
