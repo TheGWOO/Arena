@@ -52,26 +52,21 @@ public sealed partial class DoorPlate : Control, IHeld
 		Arch(1, 1, w - 2, h - 2, Panel2);
 		Arch(7, 7, w - 14, h - 7, Doorway);
 
-		// the reward, its kind's shape
-		var c = new Vector2(w / 2, 30);
+		// the reward as a pack shows its contents: a token of its kind, round for a relic, square for a spell, gold with
+		// its chevron for an upgrade
+		var c = new Vector2(MathF.Round(w / 2), 30);
+		var token = new Rect2(c.X - 11, c.Y - 11, 22, 22);
 		switch (d.Reward)
 		{
 			case "relic":
-				DrawCircle(c, 14, Rim2);
-				DrawCircle(c, 13, Box);
-				DrawTextureRect(Ui.Icon("gem"), new Rect2(c.X - 8, c.Y - 8, 16, 16), false, Text);
+				Token.Draw(this, Token.Shape.Disc, token, Text);
 				break;
 			case "spell":
+				Token.Draw(this, Token.Shape.Slab, token, Text);
+				break;
 			case "upgrade":
-				var up = d.Reward == "upgrade";
-				R(c.X - 13, c.Y - 13, 26, 26, up ? Gold : Rim2);
-				R(c.X - 12, c.Y - 12, 24, 24, Box);
-				DrawTextureRect(Ui.Icon(up ? "up" : "sword"), new Rect2(c.X - 8, c.Y - 8, 16, 16), false, Text);
-				if (up)
-				{
-					R(c.X + 8, c.Y - 17, 11, 8, Gold);
-					Glyphs.Draw(this, "chevron", c.X + 10, c.Y - 15, Box);
-				}
+				Token.Draw(this, Token.Shape.Slab, token, Gold);
+				Glyphs.Draw(this, "chevron", c.X - 7, c.Y - 4, Box, 2);
 				break;
 		}
 
