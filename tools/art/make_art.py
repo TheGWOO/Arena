@@ -5,7 +5,8 @@
 Writes, under game/art/:
   fonts/arena-pixel.ttf   the 5x7 pixel font (capitals, French accents); one font pixel = 100 units, 1000 per em,
                           so sizes 10, 20, 30... draw it on whole pixels
-  sprites/<kind>.png      the 12x16 figurines (padded to 16x16), looking right, and the rock
+  sprites/<kind>.png      the 12x16 figurines (padded to 16x16; the boss 16x22, padded to 20x22), looking right
+                          (tools/art/figurines.py), and the rock
   icons/<kind>.png        the 16x16 generic icons (gem, drop, up...), white, tinted in the game
   emblems/spells/<id>.png the 18x18 emblems of the spells, in colour (tools/art/emblems.py)
   emblems/relics/<id>.png the 18x18 emblems of the relics, in colour (tools/art/emblems.py)
@@ -131,49 +132,7 @@ def build_font(path):
     fb.save(str(path))
 
 
-# ---- The figurines: one letter per pixel, looking right ----
-
-COLOURS = {
-    "k": "1b1424", "G": "e8eef5", "g": "9aa6b6", "d": "5c6678", "b": "3e6fb0", "B": "79aee8", "s": "f0c49a", "r": "9c2f3a",
-    "R": "e0565b", "w": "7a4a2a", "W": "b07a45", "y": "ffd24a", "o": "ff8a2a", "n": "e9d9c0", "h": "4b2e1f",
-}
-
-FIGURINES = {
-    "hero": ["..........G.", ".....kkk..G.", "....kGGGk.G.", "...kGgggGkG.", "...kgkkkgkG.", "...kGgggGkG.",
-             "....kkkkk.y.", "...kbBBbk.k.", "..kbbBBbbks.", "..ksbbbbbk..", "..kkbbbbbk..", "...kbkkbk...",
-             "...kdk.kdk..", "...kdk.kdk..", "..kkk...kkk.", "............"],
-    "brute": ["..n......n..", ".kn......nk.", ".kn.kkkk.nk.", "..kkrrrrkk..", "..krRRRRrk..", "..krkyykrk..",
-              "..krrrrrrk..", ".kkrnnnnrkk.", "krrrrrrrrrrk", "krRrrrrrrRrk", "ksrrrrrrrrsk", "kskrrrrrrksk",
-              ".k.krrrrk.k.", "...krk.krk..", "..kkk...kkk.", "............"],
-    "lancer": ["G...........", "gG..........", "Gg...kkk....", ".k..krrrk...", ".k..kssk....", ".k..kskk....",
-               ".k.kkrrkk...", ".ksrrRRrrk..", ".k.krrrrk...", ".k.krrrrk...", ".k..krrk....", ".k..krrk....",
-               ".k.krkkrk...", ".k.kd..dk...", ".k.kk..kk...", "............"],
-    "shield": ["............", "....kkkk....", "...kgGGgk...", "...kgkkgk...", "...kggggk.kk", "....kkkk.kGk",
-               "..kkrrrrkkGk", ".krrRRRrkgGk", ".ksrrrrrkgGk", ".k.krrrrkgGk", "...krrrk.kgk", "...krkrk..k.",
-               "...kdkdk....", "...kdkdk....", "..kkk.kkk...", "............"],
-    "keg": [".......y....", "......o.....", ".....k......", "...kkkkk....", "..kWWWWWk...", "..kdddddk...",
-            ".kWWWWWWWk..", ".kwwwwwwwk..", ".kWWWWWWWk..", ".kdddddddk..", ".kwwwwwwwk..", ".kWWWWWWWk..",
-            "..kdddddk...", "..kwwwwwk...", "...kkkkk....", "............"],
-    "colosse": ["..y.y.y.....", "..yyyyy.....", "..kkkkkk....", ".kgGGGGgk...", ".kgkyykgk.kk", "..kkkkkk.kGk",
-                ".kkddddkkkGk", "kddgggddkgGk", "ksddddddkgGk", "k.kddddkkgGk", "..kddddk.kgk", "..kdkkdk..k.",
-                "..kdk.kdk...", "..kdk.kdk...", ".kkk...kkk..", "............"],
-    "bomb": ["............", "........y...", ".......o....", "......k.....", "....kkkk....", "...kdddgk...",
-             "..kddddgGk..", "..kddddggk..", ".kddddddgk..", ".kdddddddk..", ".kdddddddk..", "..kdddddk...",
-             "..kkdddkk...", "....kkk.....", "............", "............"],
-    "chien": ["............", "............", "............", "............", "............", ".........kk.",
-              "........kWWk", "kk.....kWkWk", ".kWkkkkkWWWy", "..kWWWWWWWk.", "..kWwwwwWk..", "..kWWWWWWk..",
-              "..kWk..kWk..", "..kWk..kWk..", "..kk....kk..", "............"],
-    "arbaletrier": ["............", "............", "....kkk.....", "...kgggk....", "...kssk.....", "...kskk.....",
-                    "..kkddkk.kk.", ".kgddddkkWWk", ".ksddddkWkk.", "..kddddk.k..", "...kddk.....", "...kddk.....",
-                    "..kdkkdk....", "..kd..dk....", "..kk..kk....", "............"],
-    "poudrier": ["............", "......y.....", ".....o......", "...kkkkk....", "..kWWWWWk...", "..kkrrrkk...",
-                 ".krRRRRrk...", ".krkyykrk...", "krrrrrrrrk..", "kWWWWWWWrk..", "kwwwwwwwsk..", "kWWWWWWWrk..",
-                 ".krrrrrrk...", "..krk.krk...", ".kkk...kkk..", "............"],
-    "dummy": ["............", ".....kkk....", "....kWWWk...", "....kWWWk...", ".....kkk....", "kkkkkkWkkkkk",
-              "kWWWWWWWWWWk", "kkkkknnnkkkk", "....knnnk...", "...knRyRnk..", "...knyRynk..", "...knRyRnk..",
-              "....knnnk...", ".....kWk....", "...kkkWkkk..", "............"],
-}
-
+# ---- The figurines (tools/art/figurines.py) and the rock ----
 
 def write_png(path, width, height, pixels):
     """pixels: rows of (r, g, b, a) tuples."""
@@ -197,25 +156,14 @@ ROCK = [  # one cell of the board, 19x19; drawn under the figurines
 
 ROCK_COLOURS = {"L": "918a96", "M": "6e6874", "D": "55505c", "K": "0e0a14"}
 
-PAD = 2  # transparent columns on each side of a figurine, room for its wobble
-
-
 def build_sprites(folder):
+    import figurines
+    import pixels
+
     rock = [[(0, 0, 0, 0) if ch == "." else tuple(int(ROCK_COLOURS[ch][i:i + 2], 16) for i in (0, 2, 4)) + (255,) for ch in row] for row in ROCK]
     write_png(folder / "rock.png", 19, 19, rock)
-    for kind, rows in FIGURINES.items():
-        pixels = []
-        for row in rows:
-            row = "." * PAD + row + "." * PAD
-            line = []
-            for ch in row:
-                if ch == ".":
-                    line.append((0, 0, 0, 0))
-                else:
-                    h = COLOURS[ch]
-                    line.append((int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255))
-            pixels.append(line)
-        write_png(folder / f"{kind}.png", len(rows[0]) + 2 * PAD, len(rows), pixels)
+    for kind, rows in figurines.FIGURINES.items():
+        pixels.write_png(folder / f"{kind}.png", figurines.render(rows))
 
 
 # ---- The emblems, drawn in a unit square (-1..1) and sampled on 16x16 pixels ----

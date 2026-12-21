@@ -359,6 +359,9 @@ the feel kit and its timing, the semantic colours, and the rule that Godot draws
   their cell, about half its height, so they hide nothing behind them. Bosses a little larger (about 16×22). The
   owner tried larger, near-complete figures (24×32) and found the minimalist ones better-looking as well as simpler
   to make.
+- **The style sheet** (team decision, 2026-12-21): [docs/art/style.md](../art/style.md) sets the light (top left,
+  three tones a material), the ink outline, the materials and one silhouette per thing, for figurines and emblems.
+  The boss is drawn at 16×22.
 - **Bases.** A pixel ellipse about 22×8 pixels under the feet, drawn by Godot: a coloured rim (brass for the hero,
   oxblood for enemies, walnut for inert pieces, double gold for a boss), a dark top, the facing notch, the back arc.
 - **Post-process** (light, each part can be switched off): soft scanlines on the pixel grid, a faint bloom on what is
@@ -419,6 +422,8 @@ gold and red differ strongly in lightness.
 - **Statuses** (later layers): small pixel icons over the figurine's head, at most two.
 - **Relics.** Small pixel plaques in five slots at the top; a relic shakes and rings when it adds to a hit.
 - **Spells.** Square pixel icons in the bar, with the AP cost in a corner.
+- **Emblems** (team decision, 2026-12-21): one per spell and one per relic, 18×18 in their own material colours,
+  never tinted, at a whole scale ([the style sheet](../art/style.md#emblems-spells-and-relics)).
 
 ### 3.4 Information hierarchy, UI and typography
 

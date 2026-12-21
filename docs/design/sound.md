@@ -111,12 +111,17 @@ Every gesture on the table's things answers, in their material, without ever cha
 | `Hover(thing, slot, rare, who)` | The pointer reaches a thing | Card: a papery flick; relic: a small clink; pack: a rustle; door: a knuckle on wood; token: two chips; figurine: its own knock, very soft; button: a small wooden key. `slot` steps the pitch along a row |
 | `Unhover()` | The pointer leaves every thing | A hover not yet heard stays silent |
 | `Lift(thing, slot, rare, who)` | A thing is picked up | Unstuck from the felt and a rising swish (or a clink), a music-box tine by slot |
+| `Press(thing, rare)` | The button goes down on a thing (the plate sinks, 40 ms) | A low, short click; the taking is the flow's `take` |
 | `Drop(thing, slot, rare, placed, who)` | A thing is set down | A flat slap or a clack; `placed` adds a lute note of the chord, back in place is softer |
-| `Rare(rare)` | A rare thing shows itself (dealt, revealed) | The glint: music-box tines up the chord and a breath of sparkle, on the pulse; 2 adds tines and a bell |
+| `Rare(rare)` | A rare thing shows itself (dealt, revealed) | The glint, at once, its tines spread along the plate's light sweep (420 ms), a breath of sparkle; 2 adds tines and a bell |
 | `Aim(who, lethal)` | A spell's aim lands on a figurine | Its knock and a muted mallet; lethal adds a low lute note |
 | `Cue("pop" / "swish" / "thud" / "tick", n)` | Feel's small feedback | A pop by size (0–2), a swish by its flight (ms), a thud by weight (1–3), a counter's tick climbing the chord |
 
 `rare`: 0 common, 1 rare, 2 above. A rare thing hovered or placed glints softly too.
+
+The plates call nothing: `Audio` listens to their hand (`Fx/Tactile.Touched`): `HoverIn` is a hover (its slot: the
+plate's `Slot`, its place in the row), `Press` a press, `Reveal` the glint; leaving, releasing and a rare plate's idle twinkle
+stay silent.
 
 **Never tiring (prototype defaults):** a hover sounds only once the pointer rests 35 ms (under the 100 ms
 guardrail), so a fast sweep plays only the last thing; two hovers are at least 60 ms apart; the same thing hovered

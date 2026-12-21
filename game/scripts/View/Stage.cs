@@ -460,10 +460,15 @@ sealed partial class Stage : Node2D
 
 	void Base(UnitView u, float cx, float cy, bool hov, bool aimed)
 	{
+		// A base is a token (the cards' Fx.Token): a disc in the unit's colour, white when hovered, gold when aimed at.
 		var rim = u.IsHero ? new Color("c9a45c") : u.Inert ? new Color("7a5c3b") : new Color("8a2b33");
-		Ellipse(cx, cy + 1, 7, 2, new Color("0b0710"));
-		Ellipse(cx, cy, 7, 2, aimed ? Ui.Gold : hov ? new Color("f3eadb") : rim);
-		Ellipse(cx, cy, 6, 1, new Color("29232f"));
+		var face = aimed ? Ui.Gold : hov ? new Color("f3eadb") : rim;
+		var at = new Rect2(cx - 7, cy - 2, 15, 6);
+		if (alpha >= 1)
+			Arena.Game.Fx.Token.Draw(this, Arena.Game.Fx.Token.Shape.Disc, at, face, shadow: 0.8f);
+		else
+			DrawTexture(Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Disc, new Vector2I(15, 6), face), at.Position, Ui.A(Colors.White, alpha));
+		Ellipse(cx, cy, 5, 1, Ui.A(new Color("29232f"), 0.85f));
 	}
 
 	void Ellipse(float cx, float cy, int rx, int ry, Color col)

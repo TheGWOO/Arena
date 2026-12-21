@@ -217,28 +217,47 @@ sealed partial class SoundEngine
 	}
 
 	/// <summary>
-	/// A rare thing shows itself (dealt face up, revealed in a pack): its glint, on the music's pulse. 1: a shimmer of
-	/// three music-box tines up the chord and a breath of sparkle; 2: five tines, a bell and a longer tail.
+	/// A thing pressed (the mouse button down on it, before it is taken): a low, short click, as the plate sinks (40 ms).
+	/// The taking itself is the flow's <c>take</c>.
+	/// </summary>
+	public void Press(Thing thing, int rare = 0)
+	{
+		if (Quiet)
+			return;
+		pending = null;
+		voiceGain = Repeat("press") * TouchLevel();
+		var low = thing is Thing.Door ? 0.8 : 1;
+		Tone(sfx, f: 520 * low * Rnd(0.97, 1.03), f2: 380 * low, a: 0.001, d: 0.035, v: 0.07);
+		Noise(sfx, ft: "lowpass", f: 1500, a: 0.001, d: 0.012, v: 0.06);
+		voiceGain = 1;
+	}
+
+	/// <summary>
+	/// A rare thing shows itself (it lands dealt, a pack opens): its glint, at once, spread along the plate's light
+	/// sweep (420 ms). 1: three music-box tines up the chord and a breath of sparkle; 2: five tines, a bell, a longer tail.
 	/// </summary>
 	public void Rare(int rare)
 	{
 		if (Quiet || rare <= 0)
 			return;
 		voiceGain = Repeat("rare") * (Now < foregroundUntil ? 0.5 : 1);
-		Glint(rare, 1, Grid(0.02));
+		Glint(rare, 1, 0, 0.38);
 		voiceGain = 1;
 	}
 
-	/// <summary>The rarity's glint, at a level (<paramref name="v"/>, 0 to 1) and a delay in seconds.</summary>
-	void Glint(int rare, double v, double at)
+	/// <summary>
+	/// The rarity's glint, at a level (<paramref name="v"/>, 0 to 1), a delay and a span in seconds (its tines spread
+	/// across it: short on a hover, the light sweep's length on a reveal).
+	/// </summary>
+	void Glint(int rare, double v, double at, double span = 0.1)
 	{
 		var tines = rare >= 2 ? 5 : 3;
 		var top = rare >= 2 ? 9 : 7;
 		for (var i = 0; i < tines; i++)
-			MusicBoxTone(LadderF(top + i) * 2, 0.03 * v * (1 - 0.1 * i), at + i * 0.045 * Rnd(0.9, 1.1));
-		Noise(sfx, at, ft: "highpass", f: 6000, a: 0.03, d: 0.18 + 0.1 * rare, v: 0.02 * v);
+			MusicBoxTone(LadderF(top + i) * 2, 0.03 * v * (1 - 0.1 * i), at + i * span / tines * Rnd(0.9, 1.1));
+		Noise(sfx, at, ft: "highpass", f: 6000, f2: 9000, a: span * 0.4, d: span * 0.6 + 0.1 * rare, v: 0.02 * v);
 		if (rare >= 2)
-			Glock(LadderF(top + tines) * 2, 0.04 * v, at + tines * 0.045 + 0.02, 0.9);
+			Glock(LadderF(top + tines) * 2, 0.04 * v, at + span + 0.02, 0.9);
 	}
 
 	/// <summary>
