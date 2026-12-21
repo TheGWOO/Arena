@@ -35,8 +35,8 @@ public sealed partial class FightScreen
 		if (dangerFight != Fight || dangerVersion != Fight.Version)
 		{
 			(dangerFight, dangerVersion) = (Fight, Fight.Version);
-			// Only where the hero can end this turn: that is the decision; the rest of the board is noise.
-			DangerMap = Reach.Keys.Append(Fight.Hero).Select(c => (c, d: Fight.Danger(c))).Where(x => x.d > 0).ToDictionary(x => x.c, x => x.d);
+			// A spell can take the hero beyond walking range. Cache the whole board once per state.
+			DangerMap = Fight.DangerMap();
 			var trial = Fight.Clone();
 			Strikers = trial.EndTurn().OfType<EnemyStruck>().Where(e => e.Cells.Contains(Fight.Hero)).Select(e => e.UnitId).ToHashSet();
 			IncomingDamage = DangerMap.GetValueOrDefault(Fight.Hero);

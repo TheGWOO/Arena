@@ -15,8 +15,8 @@ sealed partial class Stage : Node2D
 {
 	static readonly (int X, int Y)[] Braziers =
 	[
-		(Ui.LBX - 6, Ui.LBY - 2), (Ui.LBX + Ui.N * Ui.CS + 1, Ui.LBY - 2),
-		(Ui.LBX - 6, Ui.LBY + Ui.N * Ui.CS - 9), (Ui.LBX + Ui.N * Ui.CS + 1, Ui.LBY + Ui.N * Ui.CS - 9),
+		(Ui.LBX - 8, Ui.LBY), (Ui.LBX + Ui.N * Ui.CS + 3, Ui.LBY),
+		(Ui.LBX - 8, Ui.LBY + Ui.N * Ui.CS - 7), (Ui.LBX + Ui.N * Ui.CS + 3, Ui.LBY + Ui.N * Ui.CS - 7),
 	];
 
 	public FightScreen Screen { get; set; } = null!;
@@ -180,21 +180,51 @@ sealed partial class Stage : Node2D
 		}
 	}
 
-	// ---- The reading layer: marching dither for reach and danger, solid outlines for the cast ----
+	// ---- Reading: the centre for a step, corners for targets, bottom for danger, rim for the cast. ----
 
 	int Crawl => (int)Math.Floor(S.Clock.Now / 140);
 
-	void Dither(Cell cell, Color col, int step)
+	static readonly Color Threat = new("ab273d"), Near = new("ff7060"), Far = new("c26569"), Walk = new("84cefe");
+
+	// Each cell has an 18×18 face and a one-pixel joint. Centre is the meeting point of the four middle pixels.
+	static Vector2 Centre(Cell c) => new(Ui.LBX + c.X * Ui.CS + Ui.CS / 2, Ui.LBY + c.Y * Ui.CS + Ui.CS / 2);
+
+	// Reserve rows 14–16 for the slashes. Over the aimed unit use rows 2–4, clear of the Base and Mult.
+	int SlashRow(Cell cell) =>
+		S.Preview is { Spell.Base: > 0 } && S.Aimed is { } a && a.X == cell.X && a.Y == cell.Y + 1 ? 2 : 14;
+
+	void Danger()
 	{
-		var crawl = Crawl;
-		var x0 = Ui.LBX + cell.X * Ui.CS;
-		var y0 = Ui.LBY + cell.Y * Ui.CS;
-		for (var j = 1; j < Ui.CS - 2; j++)
+		// Red wash for the hovered foe's reach. Keep every other foe's warning in view.
+		var focus = S.Selected is null && S.HoverReach.Count > 0;
+		if (focus)
 		{
-			for (var i = 1; i < Ui.CS - 2; i++)
+			foreach (var cell in S.HoverReach)
+				R(Ui.LBX + cell.X * Ui.CS, Ui.LBY + cell.Y * Ui.CS, Ui.CS - 1, Ui.CS - 1, Ui.A(Ui.Red, 0.21f));
+		}
+		var slot = S.Selected ?? S.HoverSlot;
+		var teleport = slot is { } i && S.Bar[i].Effect == Arena.Core.Content.SpellEffect.Teleport;
+		var targets = S.Selected is null ? S.HoverTargets : S.Targets;
+		foreach (var (cell, damage) in S.DangerMap)
+		{
+			if (cell == S.Fight.Hero)
 			{
-				if ((i + j + crawl) % step == 0)
-					R(x0 + i, y0 + j, 1, 1, col);
+				// The figurine and its loss own this cell.
+				Frame(cell, Ui.Red);
+				continue;
+			}
+			var near = S.Reach.ContainsKey(cell) || S.Preview?.HeroTo == cell || teleport && targets.Contains(cell);
+			var c = Centre(cell);
+			if (near)
+				R(c.X - 9, c.Y - 9, 18, 18, Ui.A(Threat, focus ? 0.16f : 0.32f));
+			var y = Ui.LBY + cell.Y * Ui.CS + SlashRow(cell) + 2;
+			var colour = near ? Near : Far;
+			var count = damage >= 10 ? 3 : 2;
+			var x = c.X - (count == 3 ? 5 : 3);
+			for (var k = 0; k < count; k++)
+			{
+				for (var j = 0; j < 3; j++)
+					R(x + k * 3 + j, y - j, near ? 2 : 1, 1, colour);
 			}
 		}
 	}
@@ -210,14 +240,13 @@ sealed partial class Stage : Node2D
 		R(x + cs - 2, y, 1, cs - 1, col);
 	}
 
-	static Vector2 Centre(Cell c) => new(Ui.LBX + c.X * Ui.CS + Ui.CS / 2 - 1, Ui.LBY + c.Y * Ui.CS + Ui.CS / 2 - 1);
-
 	/// <summary>A checker of single pixels: the grammar's dither, for an area.</summary>
 	void Speckle(Cell cell, Color col)
 	{
 		var x0 = Ui.LBX + cell.X * Ui.CS;
 		var y0 = Ui.LBY + cell.Y * Ui.CS;
-		for (var j = 2; j < Ui.CS - 2; j += 2)
+		var top = SlashRow(cell) == 2 && S.DangerMap.ContainsKey(cell) ? 6 : 2;
+		for (var j = top; j < Ui.CS - 5; j += 2)
 		{
 			for (var i = 2 + (j / 2 % 2); i < Ui.CS - 2; i += 2)
 				R(x0 + i, y0 + j, 1, 1, col);
@@ -241,9 +270,7 @@ sealed partial class Stage : Node2D
 	}
 
 	/// <summary>
-	/// The reading layer, one meaning per shape (docs/design/graphic-grammar.md): hatching for danger, a dot for a
-	/// step, corner brackets for a target, dither for an area, an outline for the hovered cell. One mode at a time:
-	/// walking shows the dots and the path, aiming the brackets and the area; the danger stays in both.
+	/// Walking shows the discs and the path, aiming the brackets and the area. Danger stays in both.
 	/// </summary>
 	void Reading()
 	{
@@ -251,29 +278,25 @@ sealed partial class Stage : Node2D
 		var aiming = S.Selected is not null || S.HoverSlot is not null && S.HoverTargets.Count > 0;
 
 		if (S.ShowDanger)
-		{
-			// Danger: hatching, faint while aiming. Hovering an enemy shows its reach alone.
-			var reach = S.Selected is null ? S.HoverReach : new HashSet<Cell>();
-			alpha = reach.Count > 0 ? 0.3f : aiming ? 0.55f : 1;
-			foreach (var (cell, d) in S.DangerMap)
-				Dither(cell, Ui.Red, d >= 10 ? 2 : 3);
-			alpha = 1;
-			foreach (var cell in reach)
-				Dither(cell, Ui.A(Ui.Red, 0.8f), 4);
-			if (S.DangerMap.ContainsKey(S.Fight.Hero))
-				Frame(S.Fight.Hero, Ui.Red);
-		}
+			Danger();
 
 		if (planning && S.Selected is null && S.HoveredUnit is { } hid && S.Fight.UnitById(hid) is { IsObject: false } foe)
 			HalfPlanes(foe);
 
+		foreach (var cell in S.Blast)
+			Speckle(cell, Ui.Ember);
+
 		if (planning && !aiming)
 		{
-			// Walking: a blue dot on each cell in reach (rosy where it is dangerous), the path to the hovered one.
+			// The same disc as a movement point, even when the cell is dangerous.
 			foreach (var cell in S.Reach.Keys)
 			{
+				if (S.HoverPath.Count > 0 && cell == S.HoverPath[^1])
+					continue;
 				var c = Centre(cell);
-				R(c.X - 1, c.Y - 1, 2, 2, S.DangerMap.ContainsKey(cell) ? new Color("c9707a") : Ui.Blue);
+				if (S.ShownDelayed.Count > 0 && S.ShownDelayed.Any(area => area.Count > 0 && area[0] == cell))
+					c.X += 4;
+				Token.Draw(this, Token.Shape.Disc, new Rect2(c.X - 3, c.Y - 3, 6, 6), Walk, shadow: 0);
 			}
 			var from = S.Fight.Hero;
 			foreach (var step in S.HoverPath)
@@ -304,9 +327,6 @@ sealed partial class Stage : Node2D
 				Brackets(cell, Ui.A(Ui.Gold, unit ? 1 : 0.5f), Arm(unit ? 4 : 2));
 			}
 		}
-
-		foreach (var cell in S.Blast)
-			Speckle(cell, Ui.Ember);
 
 		foreach (var (cell, start) in S.StrikeFlashes)
 		{
@@ -436,23 +456,27 @@ sealed partial class Stage : Node2D
 	/// <summary>A marching dotted line between two cells' centres, with an arrowhead or a ring at its end.</summary>
 	void Dotted(Cell from, Cell to, Color col, bool arrow = false, bool ring = false)
 	{
-		var a = Centre(from);
-		var b = Centre(to);
+		var a = Centre(from) - Vector2.One;
+		var b = Centre(to) - Vector2.One;
 		var dir = (b - a).Normalized();
 		var length = a.DistanceTo(b);
 		for (float i = 6 + Crawl % 4; i < length - 5; i += 4)
 		{
 			var p = (a + dir * i).Round();
+			var x = (int)p.X - Ui.LBX;
+			var y = (int)p.Y - Ui.LBY;
+			var cell = new Cell(x / Ui.CS, y / Ui.CS);
+			if (S.DangerMap.ContainsKey(cell) && y % Ui.CS - SlashRow(cell) is >= -1 and <= 2)
+				continue;
 			R(p.X, p.Y, 2, 2, col);
 		}
-		var end = (b - dir * 3).Round();
 		if (arrow)
 		{
 			var side = new Vector2(-dir.Y, dir.X);
 			for (var k = 0; k < 4; k++)
 			{
-				var p = (end - dir * k + side * k).Round();
-				var q = (end - dir * k - side * k).Round();
+				var p = (b - dir * k + side * k).Round();
+				var q = (b - dir * k - side * k).Round();
 				R(p.X, p.Y, 2, 2, col);
 				R(q.X, q.Y, 2, 2, col);
 			}
@@ -492,7 +516,7 @@ sealed partial class Stage : Node2D
 		var glow = 0.6f + 0.4f * MathF.Sin((float)(S.Clock.Now * 0.005));
 		foreach (var cell in S.ShownRunes)
 		{
-			var c = Centre(cell);
+			var c = Centre(cell) + Vector2.Up;
 			var col = Ui.A(Ui.Teal, glow);
 			for (var k = 0; k <= 5; k++)
 			{
@@ -505,27 +529,36 @@ sealed partial class Stage : Node2D
 		}
 	}
 
-	/// <summary>Braziers at the four corners: their flames flicker by noise and throw embers.</summary>
+	/// <summary>Braziers at the four corners. The wind moves the tips, a chain raises the core and throws embers.</summary>
 	void BrazierFires()
 	{
 		var t = S.Clock.Now;
 		for (var i = 0; i < Braziers.Length; i++)
 		{
 			var (x, y) = Braziers[i];
-			R(x, y + 3, 5, 9, new Color("0b0710"));
-			R(x + 1, y + 4, 3, 8, new Color("4d4558"));
-			R(x + 1, y + 4, 1, 8, new Color("6c6378"));
-			R(x - 1, y + 2, 7, 2, new Color("7a5c2b"));
-			R(x - 1, y + 2, 7, 1, new Color("c9a45c"));
-			var hgt = 2 + (int)MathF.Round(Flick(i, t) * 3 + S.Heat * 2);
-			for (var k = 0; k < hgt; k++)
+			R(x - 1, y + 1, 7, 9, new Color("281727"));
+			R(x, y + 2, 5, 7, new Color("562b36"));
+			R(x, y + 2, 1, 7, new Color("98503c"));
+			R(x - 2, y + 7, 9, 1, new Color("86483e"));
+			R(x - 2, y + 2, 9, 2, new Color("773334"));
+			R(x - 3, y, 11, 2, new Color("d06a38"));
+			R(x - 3, y, 11, 1, new Color("ffad4e"));
+			var height = 6 + (int)MathF.Round(Flick(i, t) * 2 + S.Heat * 3);
+			var wind = (int)Math.Round(Math.Sin(t * 0.008 + i));
+			for (var k = 0; k < height; k++)
 			{
-				var wdt = k == 0 ? 5 : k < hgt - 1 ? 3 : 1;
-				var xo = MathF.Round(MathF.Sin((float)(t * 0.02) + k + i) * 0.6f);
-				R(x + (5 - wdt) / 2 + xo, y + 1 - k, wdt, 1, k == 0 ? Ui.Ember : k < 2 ? Ui.Gold : new Color("fff2b0"));
+				var half = Math.Min(4, (height - k) / 2);
+				var cx = x + 2 + (k > 3 ? wind : 0);
+				R(cx - half, y - k - 1, 2 * half + 1, 1, Ui.Ember);
+				if (half > 0)
+					R(cx - half + 1, y - k - 1, 2 * half - 1, 1, Ui.Gold);
+				if (k < 3)
+					R(cx - 2 + k, y - k - 1, 5 - 2 * k, 1, new Color("fff1a7"));
 			}
+			R(x - 1 - wind, y - 5, 1, 3, Ui.Ember);
+			R(x + 5 - wind, y - 4, 1, 2, Ui.Gold);
 			if (!S.Clock.Frozen && Random.Shared.NextSingle() < 0.02f + S.Heat * 0.15f)
-				S.Fx.EmberAt(x + 2.5f, y - hgt, 1, 1, t);
+				S.Fx.EmberAt(x + 2.5f, y - height, 1, 1, t);
 		}
 	}
 
@@ -590,6 +623,9 @@ sealed partial class Stage : Node2D
 			if (cells.Count == 0)
 				continue;
 			var c = Centre(cells[0]);
+			if (S.Reach.ContainsKey(cells[0]))
+				c.X -= 4;
+			c.Y += 1;
 			Arena.Game.Fx.Glyphs.Draw(this, "kw_differe", c.X - 2, c.Y - 3, Ui.A(Ui.Ink, 0.8f));
 			Arena.Game.Fx.Glyphs.Draw(this, "kw_differe", c.X - 3, c.Y - 4, Ui.Gold);
 		}
