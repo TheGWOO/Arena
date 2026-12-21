@@ -9,17 +9,26 @@ namespace Arena.Core.Tests;
 public class PoolTests
 {
 	static SpellDef Spell(string id, SpellEffect effect, int @base = 0, int amount = 0, int min = 0, int max = 0,
-		Aim aim = Aim.Cell, int mult = 0) =>
-		new(id, id, 1, 1, min, max, Pattern.Any, false, aim, Area.Cell, @base, effect, amount, false, [], "", Mult: mult);
+		Aim aim = Aim.Cell, int mult = 0, SpellStatus status = SpellStatus.None, bool delay = false, Area area = Area.Cell, int uses = 1) =>
+		new(id, id, 1, uses, min, max, Pattern.Any, false, aim, area, @base, effect, amount, false, [], "", Mult: mult,
+			Status: status, Delay: delay);
 
 	static readonly SpellDef Detonate = Spell("detonate", SpellEffect.Detonate);
 	static readonly SpellDef Burst = Spell("burst", SpellEffect.Burst, min: 1, max: 4, aim: Aim.Rock);
 	static readonly SpellDef Drain = Spell("drain", SpellEffect.Drain, @base: 10, amount: 4, min: 1, max: 1, aim: Aim.Unit);
 	static readonly SpellDef Rage = Spell("rage", SpellEffect.Rage, amount: 8, mult: 2);
+	static readonly SpellDef Mark = Spell("mark", SpellEffect.None, min: 1, max: 6, aim: Aim.Unit, status: SpellStatus.Prey, uses: 2);
+	static readonly SpellDef Slow = Spell("slow", SpellEffect.None, @base: 5, min: 1, max: 4, aim: Aim.Unit, status: SpellStatus.Slowed);
+	static readonly SpellDef Hunt = Spell("hunt", SpellEffect.None, @base: 10, min: 1, max: 7, aim: Aim.Prey);
+	static readonly SpellDef Knell = Spell("knell", SpellEffect.None, @base: 10, min: 1, max: 4, delay: true, area: Area.Cross);
+	static readonly SpellDef Rewind = Spell("rewind", SpellEffect.Rewind);
 
 	// After the test bar, so its slots keep their numbers.
-	static readonly SpellDef[] Extra = [Detonate, Burst, Drain, Rage];
-	const int DetonateSlot = 16, BurstSlot = 17, DrainSlot = 18, RageSlot = 19;
+	static readonly SpellDef[] Extra = [Detonate, Burst, Drain, Rage, Mark, Slow, Hunt, Knell, Rewind];
+	const int DetonateSlot = 16, BurstSlot = 17, DrainSlot = 18, RageSlot = 19, MarkSlot = 20, SlowSlot = 21, HuntSlot = 22,
+		KnellSlot = 23, RewindSlot = 24;
+
+	static RelicEffect Kind(EffectKind kind, int amount = 0) => Rule(kind, amount);
 
 	static Fight MakePool(string[] layout, params RelicDef[] relics)
 	{
@@ -151,5 +160,125 @@ public class PoolTests
 		Assert.Equal([Figure.Explosion], Detonate.Figures);
 		Assert.Equal([Figure.Explosion], Burst.Figures);
 		Assert.Equal([Figure.Dos], Drain.Figures);
+	}
+
+	static readonly string[] Two = ["...M...", ".......", ".......", "...H...", ".......", ".......", "...M..."];
+
+	[Fact]
+	public void Marking_makes_one_prey_and_its_spell_hits_get_the_prey_mult()
+	{
+		var fight = MakePool(Two);
+
+		var events = fight.CastAt(MarkSlot, 3, 0);
+		fight.CastAt(MarkSlot, 3, 6);
+
+		Assert.Equal(SpellStatus.Prey, Assert.Single(events.OfType<StatusApplied>()).Status);
+		Assert.Equal([fight.At(3, 6)], fight.Units.Where(u => u.Prey));
+		Assert.Empty(events.Hits());
+		Assert.Equal(2L, fight.CastAt(ThrowSlot, 3, 6).Hits()[0].Mult);
+	}
+
+	[Fact]
+	public void A_relic_reads_the_prey_tag()
+	{
+		var fight = MakePool(Two, Relic(Number(EffectKind.Mult, 3, Per.None, "proie")));
+		fight.CastAt(MarkSlot, 3, 0);
+
+		Assert.Equal(5L, fight.CastAt(ThrowSlot, 3, 0).Hits()[0].Mult);
+	}
+
+	[Fact]
+	public void A_spell_aimed_at_the_prey_targets_it_alone()
+	{
+		var fight = MakePool(Two);
+		Assert.Empty(fight.CastTargets(HuntSlot));
+
+		fight.CastAt(MarkSlot, 3, 6);
+
+		Assert.Equal([new Cell(3, 6)], fight.CastTargets(HuntSlot));
+	}
+
+	[Fact]
+	public void An_exposed_prey_is_struck_from_its_back_and_its_guard_never_blocks()
+	{
+		var fight = MakePool([".......", ".......", "...G...", "...H...", ".......", ".......", "......."], Relic(Kind(EffectKind.PreyExposed)));
+		fight.CastAt(MarkSlot, 3, 2);
+
+		var hit = Assert.Single(fight.CastAt(StrikeSlot, 3, 2).Hits());
+
+		Assert.Equal([Figure.Dos], hit.Figures);
+		Assert.False(hit.Blocked);
+	}
+
+	[Fact]
+	public void The_prey_killed_fires_its_trigger_and_the_mark_can_pass_on()
+	{
+		var fight = MakePool([".......", ".......", "...W...", "...H...", ".......", ".M.....", "......M"],
+			Relic(On(TriggerEvent.KilledPrey, TriggerAction.GainAp, 2), Kind(EffectKind.PreyPasses)));
+		fight.CastAt(MarkSlot, 3, 2);
+		var ap = fight.ActionPoints;
+
+		fight.CastAt(StrikeSlot, 3, 2);
+
+		Assert.Equal(ap - 1 + 2, fight.ActionPoints);
+		Assert.True(fight.At(1, 5).Prey);
+	}
+
+	[Fact]
+	public void A_slowed_enemy_stays_put_for_one_enemy_phase()
+	{
+		var fight = MakePool(["...B...", ".......", ".......", "...H...", ".......", ".......", "......."]);
+		fight.CastAt(SlowSlot, 3, 0);
+
+		fight.EndTurn();
+		Assert.NotNull(fight.UnitAt(new Cell(3, 0)));
+		Assert.False(fight.At(3, 0).Slowed);
+		fight.EndTurn();
+		Assert.Null(fight.UnitAt(new Cell(3, 0)));
+	}
+
+	[Fact]
+	public void A_delayed_spell_lands_at_the_start_of_the_next_turn_in_its_mult()
+	{
+		var fight = MakePool(["...M...", ".......", "...M...", "...H...", ".......", ".......", "......."],
+			Relic(Number(EffectKind.Base, 5, Per.None, "delayed")));
+
+		var cast = fight.CastAt(KnellSlot, 3, 1);
+		Assert.Empty(cast.Hits());
+		Assert.Single(fight.Clone().Delayed);
+
+		var events = fight.EndTurn();
+		var hits = events.Hits().Where(h => h.HeroTurn).ToList();
+
+		Assert.Single(events.OfType<DelayedLanded>());
+		Assert.Equal(2, hits.Count);
+		Assert.All(hits, h => Assert.Equal(15L, h.Base));
+		Assert.Equal(30L, fight.TurnTotal);
+		Assert.Empty(fight.Delayed);
+	}
+
+	[Fact]
+	public void Rewinding_leaps_back_to_where_the_turn_began()
+	{
+		var fight = MakePool(Two, Relic(On(TriggerEvent.Teleported, TriggerAction.GainMp)));
+		Assert.False(fight.CanCast(RewindSlot));
+		fight.Move(new Cell(5, 3));
+
+		fight.CastAt(RewindSlot, 5, 3);
+
+		Assert.Equal(new Cell(3, 3), fight.Hero);
+		Assert.Equal(2, fight.MovementPoints);
+	}
+
+	[Fact]
+	public void Part_of_the_mult_and_the_unspent_ap_can_carry_to_the_next_turn()
+	{
+		var fight = MakePool(Two, Relic(Kind(EffectKind.MultCarry, 70), Kind(EffectKind.ApCarry, 2)));
+		fight.CastAt(RageSlot, 3, 3);
+
+		var carried = Assert.Single(fight.EndTurn().OfType<Carried>());
+
+		Assert.Equal((2L, 2), (carried.Mult, carried.Ap));
+		Assert.Equal((2L, 8), (fight.TurnMult, fight.ActionPoints));
 	}
 }

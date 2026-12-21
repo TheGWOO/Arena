@@ -27,6 +27,14 @@ public sealed partial class GameContent
 		["cell"] = Aim.Cell,
 		["empty"] = Aim.Empty,
 		["rock"] = Aim.Rock,
+		["prey"] = Aim.Prey,
+	};
+
+	static readonly Dictionary<string, SpellStatus> Statuses = new()
+	{
+		["none"] = SpellStatus.None,
+		["prey"] = SpellStatus.Prey,
+		["slowed"] = SpellStatus.Slowed,
 	};
 
 	static readonly Dictionary<string, SpellEffect> SpellEffects = new()
@@ -43,6 +51,7 @@ public sealed partial class GameContent
 		["burst"] = SpellEffect.Burst,
 		["drain"] = SpellEffect.Drain,
 		["rage"] = SpellEffect.Rage,
+		["rewind"] = SpellEffect.Rewind,
 	};
 
 	static readonly Dictionary<string, EffectKind> EffectKinds = new()
@@ -58,6 +67,10 @@ public sealed partial class GameContent
 		["blast_push"] = EffectKind.BlastPush,
 		["blast_safe"] = EffectKind.BlastSafe,
 		["ranged_push"] = EffectKind.RangedPush,
+		["prey_passes"] = EffectKind.PreyPasses,
+		["prey_exposed"] = EffectKind.PreyExposed,
+		["mult_carry"] = EffectKind.MultCarry,
+		["ap_carry"] = EffectKind.ApCarry,
 	};
 
 	static readonly Dictionary<string, Per> Pers = new()
@@ -86,6 +99,7 @@ public sealed partial class GameContent
 		["exploded"] = TriggerEvent.Exploded,
 		["cast"] = TriggerEvent.Cast,
 		["rune"] = TriggerEvent.Rune,
+		["killed_prey"] = TriggerEvent.KilledPrey,
 	};
 
 	static readonly Dictionary<string, TriggerAction> Actions = new()
@@ -101,7 +115,8 @@ public sealed partial class GameContent
 	/// <summary>The tags a hit can carry; a modifier naming another tag is a content error.</summary>
 	public static readonly IReadOnlySet<string> HitTags = new HashSet<string>
 	{
-		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far",
+		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far", "proie", "slowed",
+		"delayed",
 	};
 
 	static IReadOnlyList<string> ReadZones(Fields f) => f.StringList("zones", required: false);
@@ -140,7 +155,9 @@ public sealed partial class GameContent
 			ReadZones(f),
 			f.String("text"),
 			f.Bool("rare", fallback: false),
-			f.Int("mult", 0, 100, fallback: 0));
+			f.Int("mult", 0, 100, fallback: 0),
+			f.Choice("status", Statuses, SpellStatus.None),
+			f.Bool("delay", fallback: false));
 		var self = SpellDef.IsSelfEffect(spell.Effect);
 		var amounts = spell.Effect is SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed or SpellEffect.Drain or SpellEffect.Rage;
 		if (amounts && spell.Amount == 0)
@@ -152,9 +169,15 @@ public sealed partial class GameContent
 		if (places && (spell.Aim != Aim.Empty || spell.Area != Area.Cell || spell.OnSelf))
 			f.Error("aim", "teleporting and placing aim at one free cell");
 		if (self != spell.OnSelf && spell.Area == Area.Cell)
-			f.Error("range", "bleed, detonate and rage, and only they, are cast on the hero alone (range [0, 0])");
+			f.Error("range", "bleed, detonate, rage and rewind, and only they, are cast on the hero alone (range [0, 0])");
 		if (self && spell.Area != Area.Cell)
-			f.Error("area", "bleed, detonate and rage cover the hero's cell alone");
+			f.Error("area", "bleed, detonate, rage and rewind cover the hero's cell alone");
+		if (spell.Aim == Aim.Prey && (spell.Area != Area.Cell || spell.OnSelf || spell.Base == 0))
+			f.Error("aim", "a spell aimed at the prey strikes it alone, away from the hero");
+		if (spell.Status != SpellStatus.None && (spell.OnSelf && spell.Area == Area.Cell || spell.Aim is Aim.Empty or Aim.Rock))
+			f.Error("status", "a status is left on the units a spell hits");
+		if (spell.Delay && (spell.Base == 0 || spell.Effect != SpellEffect.None || spell.Status != SpellStatus.None || spell.OnSelf))
+			f.Error("delay", "a delayed spell only strikes, away from the hero");
 		if (spell.OnSelf && spell.Aim != Aim.Cell)
 			f.Error("aim", "a spell cast on the hero aims at its cell");
 		if (!spell.OnSelf && min < 1)
@@ -208,9 +231,11 @@ public sealed partial class GameContent
 			if (kind is EffectKind.On && effect.Do is TriggerAction.GainAp or TriggerAction.GainMp or TriggerAction.AddMult
 				or TriggerAction.Heal && effect.Amount <= 0)
 				e.Error("amount", "this trigger needs an amount above 0");
-			if (kind is EffectKind.BlastPush or EffectKind.RangedPush && effect.Amount <= 0)
-				e.Error("amount", "a push rule needs an amount above 0");
-			if ((kind is EffectKind.PushTurns or EffectKind.BlastSafe || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
+			if (kind is EffectKind.BlastPush or EffectKind.RangedPush or EffectKind.ApCarry && effect.Amount <= 0)
+				e.Error("amount", "this rule needs an amount above 0");
+			if (kind is EffectKind.MultCarry && effect.Amount is <= 0 or > 100)
+				e.Error("amount", "a Mult carried over is a percentage, 1 to 100");
+			if ((kind is EffectKind.PushTurns or EffectKind.BlastSafe or EffectKind.PreyPasses or EffectKind.PreyExposed || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
 				e.Error("amount", "this effect takes no amount");
 			e.RejectUnknown();
 			effects.Add(effect);

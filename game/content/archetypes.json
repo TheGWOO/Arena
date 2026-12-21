@@ -7,7 +7,7 @@
     { "id": "geomancien", "name": "Géomancien", "colour": "79a24a" },
     { "id": "tireur", "name": "Tireur", "colour": "cfe8c0" },
     { "id": "sang", "name": "Sang", "colour": "a3365a" },
-    { "id": "traque", "name": "Traque", "colour": "c08a3e" },
-    { "id": "horloger", "name": "Horloger", "colour": "4f9a8c" }
+    { "id": "traque", "name": "Traque", "colour": "b59a3c" },
+    { "id": "horloger", "name": "Horloger", "colour": "5f9c86" }
   ]
 }

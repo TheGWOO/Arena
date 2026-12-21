@@ -6,6 +6,52 @@ namespace Arena.Core.Fights;
 // The hero's spells and relics: casting, striking, placing, the turn's Mult and the relics' triggers.
 public sealed partial class Fight
 {
+	/// <summary>A delayed spell waiting to land: where it was aimed, the cells it covers and the cast's direction.</summary>
+	public sealed record DelayedStrike(SpellDef Spell, Cell Target, IReadOnlyList<Cell> Cells, Direction Direction);
+
+	readonly List<DelayedStrike> delayed = [];
+
+	/// <summary>The delayed spells that land at the start of the hero's next turn, in cast order.</summary>
+	public IReadOnlyList<DelayedStrike> Delayed => delayed;
+
+	/// <summary>The hero's cell when this turn began: where a rewind leads.</summary>
+	public Cell TurnStart { get; private set; }
+
+	partial void CopyBuild(Fight other)
+	{
+		delayed.AddRange(other.delayed);
+		TurnStart = other.TurnStart;
+	}
+
+	partial void FightStarting() => TurnStart = Hero;
+
+	/// <summary>
+	/// The hero's turn begins: the Mult and AP carried over (their relics), then the delayed spells land, in the new
+	/// turn's Mult, from where the hero stands.
+	/// </summary>
+	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft)
+	{
+		TurnStart = Hero;
+		var action = HeroAction(events);
+		var percent = Math.Min(100, Effects(EffectKind.MultCarry).Sum(e => e.Amount));
+		var mult = Math.Max(1, lastMult * percent / 100);
+		var ap = Math.Min(apLeft, Effects(EffectKind.ApCarry).Sum(e => e.Amount));
+		if (mult > 1 || ap > 0)
+		{
+			action.Mult = mult;
+			if (!geometryOnly)
+				ActionPoints += ap;
+			events.Add(new Carried(mult, ap));
+		}
+		var landing = delayed.ToList();
+		delayed.Clear();
+		foreach (var strike in landing)
+		{
+			events.Add(new DelayedLanded(strike.Cells, strike.Spell));
+			StrikeArea(action, strike.Spell, strike.Target, strike.Cells, strike.Direction, late: true);
+		}
+		Close(action);
+	}
 	/// <summary>How many times the spell in this slot has been cast this turn.</summary>
 	public int UsesThisTurn(int slot) => uses.GetValueOrDefault(slot);
 	public bool CanCast(int slot)
@@ -19,6 +65,7 @@ public sealed partial class Fight
 		{
 			SpellEffect.Bleed or SpellEffect.Rage => Hp > spell.Amount,
 			SpellEffect.Detonate => Bombs().Any(),
+			SpellEffect.Rewind => TurnStart != Hero && IsFree(TurnStart),
 			_ => true,
 		};
 	}
@@ -52,6 +99,7 @@ public sealed partial class Fight
 		Aim.Unit => UnitAt(c) is not null,
 		Aim.Empty => IsFree(c),
 		Aim.Rock => rocks.Contains(c),
+		Aim.Prey => UnitAt(c) is { Prey: true },
 		_ => !rocks.Contains(c),
 	};
 
@@ -148,22 +196,24 @@ public sealed partial class Fight
 				}
 				Explode(action);
 				break;
+			case SpellEffect.Rewind:
+				action.Events.Add(new HeroMoved(Hero, TurnStart, Leap: true));
+				Hero = TurnStart;
+				Trigger(action, TriggerEvent.Teleported, null, default);
+				break;
 			case SpellEffect.Burst:
 				rocks.Remove(target);
 				action.Events.Add(new RockBurst(target));
 				Blast(action, target);
 				Explode(action);
 				break;
+			case SpellEffect.None when spell.Delay:
+				var cells = AreaOf(slot, target);
+				delayed.Add(new DelayedStrike(spell, target, cells, direction));
+				action.Events.Add(new DelayedPlaced(cells, spell));
+				break;
 			default:
-				var area = AreaOf(slot, target);
-				if (spell.IsArea)
-					LeaveRunes(action, area);
-				foreach (var unit in area.Select(UnitAt).OfType<Unit>().ToList())
-				{
-					// Pushes go away from where the spell lands: along the cast for the aimed cell and lines, outward for the rest.
-					var push = spell.Area == Area.Line || unit.Cell == target ? direction : target.Toward(unit.Cell) ?? direction;
-					Strike(action, spell, unit, push);
-				}
+				StrikeArea(action, spell, target, AreaOf(slot, target), direction, late: false);
 				break;
 		}
 
@@ -205,24 +255,46 @@ public sealed partial class Fight
 		_ => 1,
 	};
 
-	void Strike(Action action, SpellDef spell, Unit unit, Direction direction)
+	/// <summary>A spell strikes every unit on its cells (after leaving runes, for an area).</summary>
+	void StrikeArea(Action action, SpellDef spell, Cell target, IReadOnlyList<Cell> cells, Direction direction, bool late)
+	{
+		if (spell.IsArea)
+			LeaveRunes(action, cells);
+		foreach (var unit in cells.Select(UnitAt).OfType<Unit>().ToList())
+		{
+			// Pushes go away from where the spell lands: along the cast for the aimed cell and lines, outward for the rest.
+			var push = spell.Area == Area.Line || unit.Cell == target ? direction : target.Toward(unit.Cell) ?? direction;
+			Strike(action, spell, unit, push, late);
+		}
+	}
+
+	void Strike(Action action, SpellDef spell, Unit unit, Direction direction, bool late = false)
 	{
 		if (!units.Contains(unit))
 			return;
 		if (spell.Base > 0)
 		{
-			var behind = !unit.IsObject && IsBehind(unit);
+			var prey = unit.Prey && !unit.IsObject;
+			var exposed = prey && Effects(EffectKind.PreyExposed).Any();
+			var behind = !unit.IsObject && (IsBehind(unit) || exposed);
 			var distance = Hero.Manhattan(unit.Cell);
 			List<string> tags = [.. spell.HitTags, "spell"];
 			if (behind)
 				tags.Add("dos");
 			if (distance >= Rules.FarDistance)
 				tags.Add("far");
-			var blocked = unit.Def.Has(Quirk.FrontGuard) && IsInFront(unit);
+			if (prey)
+				tags.Add("proie");
+			if (unit.Slowed)
+				tags.Add("slowed");
+			if (late)
+				tags.Add("delayed");
+			var blocked = !behind && unit.Def.Has(Quirk.FrontGuard) && IsInFront(unit);
 			if (behind)
 				Raise(action, Rules.FigureMult, Figure.Dos);
 			var @base = spell.Base + Bonus(EffectKind.Base, tags, distance);
-			Deal(action, unit, HitKind.Spell, @base, HitMult(action, tags, distance), behind ? [Figure.Dos] : [], blocked);
+			var mult = HitMult(action, tags, distance) + (prey ? Rules.PreyMult : 0);
+			Deal(action, unit, HitKind.Spell, @base, mult, behind ? [Figure.Dos] : [], blocked);
 			if (spell.Effect == SpellEffect.Drain && !unit.IsObject && !blocked)
 				Heal(action, spell.Amount);
 		}
@@ -241,7 +313,23 @@ public sealed partial class Fight
 		}
 		if (spell.Turns && units.Contains(unit) && Hero.Toward(unit.Cell) is { } away)
 			Face(action, unit, away);
+		if (spell.Status != SpellStatus.None && units.Contains(unit) && !unit.IsObject)
+			Mark(action, unit, spell.Status);
 		Explode(action);
+	}
+
+	/// <summary>Leaves a state on a unit; there is one prey at most, so a new one clears the old.</summary>
+	void Mark(Action action, Unit unit, SpellStatus status)
+	{
+		if (status == SpellStatus.Prey)
+		{
+			foreach (var other in units)
+				other.Prey = false;
+			unit.Prey = true;
+		}
+		else
+			unit.Slowed = true;
+		action.Events.Add(new StatusApplied(unit.Id, status));
 	}
 
 	/// <summary>A spell aimed at a free cell: teleport there, or place something.</summary>
@@ -451,6 +539,14 @@ public sealed partial class Fight
 			action.Explosions.Enqueue(unit);
 		if (unit.IsObject)
 			return;
+		if (unit.Prey)
+		{
+			unit.Prey = false;
+			if (Effects(EffectKind.PreyPasses).Any()
+				&& Enemies.OrderBy(e => e.Cell.Manhattan(unit.Cell)).ThenBy(e => e.Id).FirstOrDefault() is { } next)
+				Mark(action, next, SpellStatus.Prey);
+			Trigger(action, TriggerEvent.KilledPrey, unit, default);
+		}
 		Trigger(action, TriggerEvent.Killed, unit, default);
 		if (figures.Contains(Figure.Dos))
 			Trigger(action, TriggerEvent.KilledFromBehind, unit, default);
