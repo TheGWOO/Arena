@@ -4,7 +4,7 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>A row of square pips (the floor's fights, the par) as small slab tokens: full ones raised in their colour,
-/// the others sockets.</summary>
+/// the others sockets. Under 5 px (a spell's cost in the bar), flat squares.</summary>
 [Tool]
 sealed partial class Pips : Control
 {
@@ -34,6 +34,14 @@ sealed partial class Pips : Control
 		{
 			var x = i * (PipSize + Gap) + (AlignRight ? Size.X - (count * (PipSize + Gap) - Gap) : 0);
 			var at = new Rect2(x, y, PipSize, PipSize);
+			if (PipSize < 5)
+			{
+				// too small for a token (its notched corners would leave a cross): a flat square with its light
+				Ui.R(this, x, y, PipSize, PipSize, i < full ? colour : Ui.Line);
+				if (i < full)
+					Ui.R(this, x, y, PipSize, 1, new Color(1, 1, 1, 0.35f));
+				continue;
+			}
 			if (i >= full)
 			{
 				Token.Draw(this, Token.Shape.Slab, at, colour, sunk: true);
