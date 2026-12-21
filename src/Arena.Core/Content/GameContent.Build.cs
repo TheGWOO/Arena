@@ -26,6 +26,7 @@ public sealed partial class GameContent
 		["unit"] = Aim.Unit,
 		["cell"] = Aim.Cell,
 		["empty"] = Aim.Empty,
+		["rock"] = Aim.Rock,
 	};
 
 	static readonly Dictionary<string, SpellEffect> SpellEffects = new()
@@ -38,6 +39,10 @@ public sealed partial class GameContent
 		["place_rock"] = SpellEffect.PlaceRock,
 		["place_bomb"] = SpellEffect.PlaceBomb,
 		["bleed"] = SpellEffect.Bleed,
+		["detonate"] = SpellEffect.Detonate,
+		["burst"] = SpellEffect.Burst,
+		["drain"] = SpellEffect.Drain,
+		["rage"] = SpellEffect.Rage,
 	};
 
 	static readonly Dictionary<string, EffectKind> EffectKinds = new()
@@ -50,6 +55,9 @@ public sealed partial class GameContent
 		["runes"] = EffectKind.Runes,
 		["push_turns"] = EffectKind.PushTurns,
 		["on"] = EffectKind.On,
+		["blast_push"] = EffectKind.BlastPush,
+		["blast_safe"] = EffectKind.BlastSafe,
+		["ranged_push"] = EffectKind.RangedPush,
 	};
 
 	static readonly Dictionary<string, Per> Pers = new()
@@ -57,6 +65,7 @@ public sealed partial class GameContent
 		["distance"] = Per.Distance,
 		["missing_hp"] = Per.MissingHp,
 		["mp_left"] = Per.MpLeft,
+		["adjacent_enemies"] = Per.AdjacentEnemies,
 	};
 
 	static readonly Dictionary<string, Stat> Stats = new()
@@ -115,7 +124,8 @@ public sealed partial class GameContent
 		var effect = f.Choice("effect", SpellEffects, SpellEffect.None);
 		var area = f.Choice("area", Areas, Area.Cell);
 		var places = effect is SpellEffect.Teleport or SpellEffect.PlaceRock or SpellEffect.PlaceBomb;
-		var aim = f.Choice("aim", Aims, places ? Aim.Empty : area != Area.Cell || max == 0 ? Aim.Cell : Aim.Unit);
+		var aim = f.Choice("aim", Aims, effect == SpellEffect.Burst ? Aim.Rock
+			: places ? Aim.Empty : area != Area.Cell || max == 0 ? Aim.Cell : Aim.Unit);
 		var spell = new SpellDef(
 			f.String("id"),
 			f.String("name"),
@@ -132,23 +142,35 @@ public sealed partial class GameContent
 			f.Int("amount", 0, 50, fallback: 0),
 			f.Bool("turns", fallback: false),
 			ReadZones(f),
-			f.String("text"));
-		if (spell.Effect is SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed && spell.Amount == 0)
-			f.Error("amount", "push, pull and bleed need an amount");
+			f.String("text"),
+			f.Bool("rare", fallback: false),
+			f.Int("mult", 0, 100, fallback: 0));
+		var self = SpellDef.IsSelfEffect(spell.Effect);
+		var amounts = spell.Effect is SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed or SpellEffect.Drain or SpellEffect.Rage;
+		if (amounts && spell.Amount == 0)
+			f.Error("amount", "push, pull, bleed, drain and rage need an amount");
 		if (spell.Effect is SpellEffect.Pull && spell.Pattern != Pattern.Line)
 			f.Error("pattern", "a pull needs a target in line");
 		if (spell.Area == Area.Line && spell.Pattern != Pattern.Line)
 			f.Error("pattern", "a line area needs a target in line");
 		if (places && (spell.Aim != Aim.Empty || spell.Area != Area.Cell || spell.OnSelf))
 			f.Error("aim", "teleporting and placing aim at one free cell");
-		if (spell.Effect is SpellEffect.Bleed != spell.OnSelf && spell.Area == Area.Cell)
-			f.Error("range", "a bleed, and only a bleed, is cast on the hero alone (range [0, 0])");
+		if (self != spell.OnSelf && spell.Area == Area.Cell)
+			f.Error("range", "bleed, detonate and rage, and only they, are cast on the hero alone (range [0, 0])");
+		if (self && spell.Area != Area.Cell)
+			f.Error("area", "bleed, detonate and rage cover the hero's cell alone");
 		if (spell.OnSelf && spell.Aim != Aim.Cell)
 			f.Error("aim", "a spell cast on the hero aims at its cell");
 		if (!spell.OnSelf && min < 1)
 			f.Error("range", "a spell cast away from the hero has a minimum of at least 1");
-		if (spell.Amount != 0 && spell.Effect is not (SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed))
-			f.Error("amount", "only push, pull and bleed have an amount");
+		if (spell.Amount != 0 && !amounts)
+			f.Error("amount", "only push, pull, bleed, drain and rage have an amount");
+		if (spell.Effect == SpellEffect.Rage != spell.Mult > 0)
+			f.Error("mult", "a rage, and only a rage, raises the turn's Mult (mult above 0)");
+		if (spell.Effect == SpellEffect.Burst != (spell.Aim == Aim.Rock) || spell.Aim == Aim.Rock && (spell.Area != Area.Cell || spell.OnSelf))
+			f.Error("aim", "a burst, and only a burst, aims at one rock");
+		if (spell.Effect == SpellEffect.Drain && spell.Base == 0)
+			f.Error("base", "a drain heals on its hits: it needs a base");
 		return spell;
 	}
 
@@ -190,7 +212,9 @@ public sealed partial class GameContent
 			if (kind is EffectKind.On && effect.Do is TriggerAction.GainAp or TriggerAction.GainMp or TriggerAction.AddMult
 				or TriggerAction.Heal && effect.Amount <= 0)
 				e.Error("amount", "this trigger needs an amount above 0");
-			if ((kind is EffectKind.PushTurns || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
+			if (kind is EffectKind.BlastPush or EffectKind.RangedPush && effect.Amount <= 0)
+				e.Error("amount", "a push rule needs an amount above 0");
+			if ((kind is EffectKind.PushTurns or EffectKind.BlastSafe || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
 				e.Error("amount", "this effect takes no amount");
 			e.RejectUnknown();
 			effects.Add(effect);
