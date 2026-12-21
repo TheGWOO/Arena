@@ -18,7 +18,7 @@ public class RunTests
 		return run;
 	}
 
-	static Run InShop(ulong seed, int gold = 0)
+	static Run InShop(ulong seed)
 	{
 		var run = WonFirstFight(seed);
 		run.Skip();

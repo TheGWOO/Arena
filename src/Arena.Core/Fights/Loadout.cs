@@ -9,9 +9,10 @@ namespace Arena.Core.Fights;
 /// <param name="MaxHpLost">Max HP given up to pacts, on top of the relics' trades.</param>
 public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnlyList<RelicDef> Relics, int Hp, int MaxHpLost = 0)
 {
-	public static Loadout Fresh(GameContent content, HeroDef? hero = null)
+	/// <summary>The first hero's start: its bar, no relic, full HP.</summary>
+	public static Loadout Fresh(GameContent content)
 	{
-		hero ??= content.Heroes[0];
+		var hero = content.Heroes[0];
 		var bar = hero.Bar.Select(id => content.Spells[id]).ToList();
 		return new Loadout(hero, bar, [], hero.Hp);
 	}

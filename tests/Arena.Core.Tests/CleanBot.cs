@@ -1,5 +1,4 @@
 using Arena.Core.Fights;
-using Arena.Core.Grid;
 
 namespace Arena.Core.Tests;
 
