@@ -218,7 +218,7 @@ sealed partial class SoundEngine
 				// A high tier's charge before it lands (the flow's wait, n ms; the deal's flight follows): drawn in.
 				Charge(n);
 				break;
-			case "skip":
+			case "skip" or "hurry":
 				// A click hurries a rarity's moment (the flow): its charge or its moment fades out in 80 ms.
 				Hurry();
 				break;

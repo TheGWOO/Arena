@@ -153,7 +153,7 @@ Levels (`Sound/Rarity.cs`) are the core's tiers (`Content.Rarity`, `Tactile.Tier
 The charge follows the screen's (feel, "Rarity's moment": the room darkens, light gathers at the card's place); the
 sound reads its length from `n`, so it follows the flow's numbers.
 
-- **A click cuts it:** the flow's `skip` fades the charge or the moment (air, thump, bells, lute, swell, roll) in
+- **A click cuts it:** the flow's `hurry` (or `skip`) fades the charge or the moment (air, thump, bells, lute, swell, roll) in
   80 ms, lets the music's breath go and gives the tune back; only the room's tail remains (−8 dB in 0.1 s). A
   legendary landing hurried, or a second one while the moment plays, sounds **gilt**: a thump and two bells, five
   tines, a bell and a lute fifth (−22 dB), as short as its hurried light.
@@ -164,7 +164,7 @@ sound reads its length from `n`, so it follows the flow's numbers.
   **Take** (`Cue("take", tier)`): it glints as it lands, 1, 3 or 5 tines; a legendary adds a bell and a strum.
 
 **Who owns each timing:** the flow (écran, `View/Flow.cs`) owns *when*: it holds a high tier's charge and plays
-`rare_slowmo` (n = its ms) as it starts, calls the plate's Reveal as it lands, and plays `skip` when a click hurries a
+`rare_slowmo` (n = its ms) as it starts, calls the plate's Reveal as it lands, and plays `hurry` when a click hurries a
 moment; the light (éclat, `Fx/`, and écran's `View/RarityFx`) owns the shapes and lengths, and the flash's instant
 (`LegendaryPeakMs`, mirrored in `Rarity.cs`); the sound owns no delay: it follows those cues, puts its accent on the
 flash, and only its leap waits for the music's pulse (at most an eighth, 263 ms; it falls on the halo's rise, which
