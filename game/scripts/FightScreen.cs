@@ -905,8 +905,10 @@ public sealed partial class FightScreen : Node2D
 		{
 			// A figurine under the pointer answers: a one-pixel hop, then it stays up.
 			HoverHopAt = Clock.Real;
-			audio.Cue("figure_hover", entered == HeroId ? 0 : 1);
+			audio.Hover(Thing.Figurine, who: KindOf(entered));
 		}
+		else if (unit is null && HoveredUnit is not null && ui is null)
+			audio.Unhover();
 		HoveredUnit = unit;
 		if (Hovered != cell || uiChanged)
 		{
@@ -922,7 +924,10 @@ public sealed partial class FightScreen : Node2D
 			if (aimed is not null)
 			{
 				AimAt = Clock.Real;
-				audio.Cue("aim_lock", AimedUnit is null ? 0 : 1);
+				if (AimedUnit is { } target && IsFigure(target))
+					audio.Aim(KindOf(target));
+				else
+					audio.Cue("aim_lock", 0);
 			}
 		}
 		var pointer = Planning && cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
@@ -951,6 +956,9 @@ public sealed partial class FightScreen : Node2D
 	internal const double PressMs = 120, HoverHopMs = 120, AimMs = 90, SelectMs = 90, NopeMs = 160;
 
 	bool IsFigure(int id) => id == HeroId || Fight.UnitById(id) is { IsObject: false };
+
+	/// <summary>A figurine's kind (its sprite's name), which the sound reads as its material.</summary>
+	string? KindOf(int id) => id == HeroId ? hero.Kind : units.TryGetValue(id, out var v) ? v.Kind : null;
 
 	/// <summary>A cell that cannot be played: a grey cross on it, and the hero shakes its head.</summary>
 	void Refuse(Cell cell)

@@ -20,9 +20,9 @@ Real ms (the interface's time) unless said; cues are the sound's (`audio.Cue`), 
 
 | Gesture | Answer | ms | Cue |
 |---------|--------|----|-----|
-| Pointer enters a figurine | a 1 px hop, then it stays 1 px up; its base and HP plate rims turn white | 120 | `figure_hover` |
+| Pointer enters a figurine | a 1 px hop, then it stays 1 px up; its base and HP plate rims turn white | 120 | `Hover(Figurine, kind)` |
 | A spell taken in hand | the hero stands up 1 px while it is in hand, a white glint; the reach's brackets grow from dots | 40, 90 | `select` |
-| Aim on a valid target | gold brackets close on the cell from 3 px out; the figurine aimed at quivers (a pixel), its base and plate rims turn gold | 90 | `aim_lock` |
+| Aim on a valid target | gold brackets close on the cell from 3 px out; the figurine aimed at quivers (a pixel), its base and plate rims turn gold | 90 | `Aim(kind)`; `aim_lock` on an empty cell |
 | Click on a playable cell | the tile sinks 1 px and lights up | 120 | `cell_press` |
 | Click on an unplayable cell | a grey cross fades on it, the hero shakes its head (1 px, twice) | 160, 140 | `nope` |
 | Each step of a hop | 3 grains of dust where it lands | - | `tap` |
