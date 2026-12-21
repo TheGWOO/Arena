@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=35 format=3]
+[gd_resource type="Theme" load_steps=34 format=3]
 
 [ext_resource type="FontFile" path="res://art/fonts/arena-pixel.ttf" id="1_pixel"]
 [ext_resource type="Texture2D" path="res://art/ui/grabber.png" id="2_grabber"]
@@ -227,11 +227,6 @@ bg_color = Color(0.957, 0.925, 0.875, 1)
 anti_aliasing = false
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
-
-[sub_resource type="StyleBoxFlat" id="separator"]
-content_margin_top = 1.0
-content_margin_bottom = 1.0
-bg_color = Color(0.231, 0.2, 0.263, 1)
 
 [sub_resource type="StyleBoxLine" id="hline"]
 color = Color(0.231, 0.2, 0.263, 1)
