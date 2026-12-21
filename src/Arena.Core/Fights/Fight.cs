@@ -49,7 +49,6 @@ public sealed class Fight
 		TurnTotal = other.TurnTotal;
 		BestTurn = other.BestTurn;
 		StartEnemyHp = other.StartEnemyHp;
-		CastsThisTurn = other.CastsThisTurn;
 		Hero = other.Hero;
 		Hp = other.Hp;
 		ActionPoints = other.ActionPoints;
@@ -93,8 +92,6 @@ public sealed class Fight
 
 	/// <summary>How much a turn's total deserves, against this fight's enemy HP.</summary>
 	public Tier TierOfTurn(long total) => Significance.OfTurn(Rules, total, StartEnemyHp);
-
-	public int CastsThisTurn { get; private set; }
 
 	/// <summary>The turns a fight should take; past it, the enemies grow fiercer each turn (<see cref="Fury"/>).</summary>
 	public int Par => Tableau.Par > 0 ? Tableau.Par : Rules.Par;
@@ -249,6 +246,18 @@ public sealed class Fight
 			return [];
 		var spell = Bar[slot];
 		return RangeCells(slot).Where(r => r.Sight && Aimable(spell, r.Cell)).Select(r => r.Cell).ToList();
+	}
+
+	/// <summary>Whether the spell in this slot can be aimed at this cell: one of <see cref="CastTargets"/>, checked alone.</summary>
+	public bool CanCastAt(int slot, Cell target)
+	{
+		if (!CanCast(slot))
+			return false;
+		var spell = Bar[slot];
+		if (spell.OnSelf)
+			return target == Hero && Aimable(spell, target);
+		return InBounds(target) && target != Hero && !rocks.Contains(target) && InPattern(spell, target)
+			&& (!spell.LineOfSight || HasLineOfSight(Hero, target)) && Aimable(spell, target);
 	}
 
 	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
@@ -408,7 +417,7 @@ public sealed class Fight
 
 	public IReadOnlyList<FightEvent> Cast(int slot, Cell target)
 	{
-		if (!CastTargets(slot).Contains(target))
+		if (!CanCastAt(slot, target))
 			throw new InvalidOperationException($"Slot {slot} cannot be cast at {target}.");
 		var spell = Bar[slot];
 		var direction = Hero.LineTo(target) ?? Hero.Toward(target) ?? Direction.Down;
@@ -417,7 +426,6 @@ public sealed class Fight
 
 		ActionPoints -= spell.Cost;
 		uses[slot] = UsesThisTurn(slot) + 1;
-		CastsThisTurn++;
 		moves.Clear();
 		Version++;
 		Trigger(action, TriggerEvent.Cast, null, default);
@@ -564,7 +572,7 @@ public sealed class Fight
 	int PerValue(Per per, int distance) => per switch
 	{
 		Per.Distance => distance,
-		Per.MissingHp => (MaxHp - Hp) / 10,
+		Per.MissingHp => (MaxHp - Hp) / Rules.MissingHpStep,
 		Per.MpLeft => MovementPoints,
 		_ => 1,
 	};
@@ -580,7 +588,7 @@ public sealed class Fight
 			List<string> tags = [.. spell.HitTags, "spell"];
 			if (behind)
 				tags.Add("dos");
-			if (distance >= 4)
+			if (distance >= Rules.FarDistance)
 				tags.Add("far");
 			var blocked = unit.Def.Has(Quirk.FrontGuard) && IsInFront(unit);
 			if (behind)
@@ -624,13 +632,13 @@ public sealed class Fight
 				break;
 			case SpellEffect.PlaceRock:
 				rocks.Add(target);
-				action.Events.Add(new Placed(target, "rock"));
+				action.Events.Add(new Placed(target, Placement.Rock));
 				break;
 			case SpellEffect.PlaceBomb:
 				var bomb = content.Enemies[GameContent.BombId];
 				var unit = new Unit(++nextId, bomb, target, Direction.Down, 0, bomb.Hp);
 				units.Add(unit);
-				action.Events.Add(new Placed(target, "bomb", unit.Id));
+				action.Events.Add(new Placed(target, Placement.Bomb, unit.Id));
 				break;
 		}
 	}
@@ -653,7 +661,7 @@ public sealed class Fight
 			Hp -= spell.Amount;
 			action.Events.Add(new HeroPaid(spell.Amount, Hp));
 		}
-		Gain(action, "ap", 2);
+		Gain(action, HeroStat.Ap, Rules.BleedAp);
 	}
 
 	/// <summary>
@@ -710,15 +718,15 @@ public sealed class Fight
 			switch (effect.Do)
 			{
 				case TriggerAction.GainAp:
-					Gain(action, "ap", effect.Amount);
+					Gain(action, HeroStat.Ap, effect.Amount);
 					break;
 				case TriggerAction.GainMp:
-					Gain(action, "mp", effect.Amount);
+					Gain(action, HeroStat.Mp, effect.Amount);
 					break;
 				case TriggerAction.PlaceRock when subject is not null && subject.Cell != Hero && !rocks.Contains(subject.Cell)
 					&& UnitAt(subject.Cell) is null:
 					rocks.Add(subject.Cell);
-					action.Events.Add(new Placed(subject.Cell, "rock"));
+					action.Events.Add(new Placed(subject.Cell, Placement.Rock));
 					break;
 				case TriggerAction.PushOn when subject is not null && units.Contains(subject):
 					Displace(action, subject, direction, Math.Max(1, effect.Amount), echo: true);
@@ -729,17 +737,17 @@ public sealed class Fight
 				case TriggerAction.Heal when !geometryOnly && Hp < MaxHp:
 					var healed = Math.Min(effect.Amount, MaxHp - Hp);
 					Hp += healed;
-					action.Events.Add(new Gained("hp", healed));
+					action.Events.Add(new Gained(HeroStat.Hp, healed));
 					break;
 			}
 		}
 	}
 
-	void Gain(Action action, string stat, int amount)
+	void Gain(Action action, HeroStat stat, int amount)
 	{
 		if (geometryOnly || amount <= 0)
 			return;
-		if (stat == "ap")
+		if (stat == HeroStat.Ap)
 			ActionPoints += amount;
 		else
 			MovementPoints += amount;
@@ -751,7 +759,7 @@ public sealed class Fight
 		if (!Effects(EffectKind.Runes).Any())
 			return;
 		foreach (var c in cells.Where(c => InBounds(c) && !rocks.Contains(c) && runes.Add(c)))
-			action.Events.Add(new Placed(c, "rune"));
+			action.Events.Add(new Placed(c, Placement.Rune));
 	}
 
 	/// <summary>A unit has just entered a cell (walking, pushed, pulled, swapped): a rune there strikes it.</summary>
@@ -936,7 +944,7 @@ public sealed class Fight
 		ActionPoints = Loadout.ActionPoints;
 		MovementPoints = Loadout.MovementPoints;
 		uses.Clear();
-		(TurnMult, TurnTotal, CastsThisTurn) = (1, 0, 0);
+		(TurnMult, TurnTotal) = (1, 0);
 	}
 
 	IEnumerable<Cell> Around(Cell c)

@@ -26,7 +26,7 @@ public sealed class Unit(int id, EnemyDef def, Cell cell, Direction facing, int 
 
 public enum FightStatus { Playing, Won, Lost }
 
-/// <summary>What raises the turn's Mult (docs/design/mechanics.md §8): the three figures, and modifiers.</summary>
+/// <summary>What raises the turn's Mult (docs/design/mechanics.md §3): the three figures, and modifiers.</summary>
 public enum Figure
 {
 	/// <summary>The hero strikes from the unit's back half-plane.</summary>

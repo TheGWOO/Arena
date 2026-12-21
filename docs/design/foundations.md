@@ -151,7 +151,7 @@ Ranked by how much they shape the foundations.
 
 ## 2. What to keep, change or drop
 
-From the current [vision](../vision.md), [round design](arena-round.md) and first prototype.
+From the [vision](../vision.md), the round's design and the first prototype as they stood then.
 
 | Current element | Verdict | Why |
 |-----------------|---------|-----|
@@ -823,8 +823,8 @@ Read end to end, the foundations had a few gaps. Claude's calls, under the owner
 Not blocking the first prototype: the other levers of [3.4](#other-levers-to-explore) (enemies as a layer, time,
 allies, curses, the route, new enemies per level); three figures or two (a toggle in the prototype); optional
 challenges; health as a price; spell variants; unlocks as onboarding; interest; the endless mode; the final name. Once
-the prototypes have spoken, the vision is rewritten from section 0 and [arena-round.md](arena-round.md) is
-superseded by a fight design doc.
+the prototypes have spoken, the vision is rewritten from section 0; the round's design has given way to
+[mechanics](mechanics.md).
 
 ---
 
@@ -835,8 +835,8 @@ All numbers are prototype defaults in `game/content/`, for the bot and the owner
 
 ### P1. "The first stage" (recommended next)
 
-> **Agreed and being built (2026-12-20).** The rules as built are in [fight.md](fight.md); where they differ from
-> this section (the chain, two figures, the preview), fight.md is current.
+> **Agreed and built (2026-12-20).** The rules as built are in [mechanics](mechanics.md) (§3 and §7); where they
+> differ from this section (the turn's Mult, the figures, the preview), mechanics.md is current.
 
 **Question:** *is the core fun, do chained finite fights stay short and tense without a turn limit, and do the layers
 start to combine into a direction?*
@@ -960,6 +960,7 @@ changes only with the owner.
 | 2026-12-20 | The pressure: carried HP, par, escalation past par, backstop. | Claude, delegated ("je te laisse établir ça toi-même") | [5.2](#52-pressure-without-a-turn-limit) |
 | 2026-12-20 | The other stacking rules, intents with number, cells and order, facing that follows intent, enemies that hurt each other, stages of three tableaux with doors and shops, characters as leanings. | Claude, delegated ("suis tes recommandations") | [3.4](#34-how-modifiers-insert-stack-and-combine), [5](#5-the-systems) |
 | 2026-12-20 | The coherence fixes (crossfire hit, escalation past par) and the candidate prototypes, P1 first. | Claude, delegated | [7](#7-coherence-check-and-what-remains-open), [8](#8-candidate-prototypes) |
-| 2026-12-20 | P1 as built: three milestones (the fight, the stage, the ambience); the feel kit inside it. | Owner (agreed Claude's plan) | [fight.md](fight.md) |
-| 2026-12-20 | **The chain:** a figure raises the cast's Mult for the rest of the cast, so the total swells for a reason. Two core figures (dos, mur); *in a line* leaves the core (the chain rewards lines already). A toggle compares. | Owner (agreed Claude's recommendation) | [fight.md](fight.md#a-cast) |
-| 2026-12-20 | Before a cast: geometry, figure glyphs and the spell's Base × first Mult; never damage, total or kills (the art direction's later rule wins). | Owner (agreed) | [fight.md](fight.md#a-cast) |
+| 2026-12-20 | P1 as built: three milestones (the fight, the stage, the ambience); the feel kit inside it. | Owner (agreed Claude's plan) | [mechanics §7](mechanics.md#7-p1s-run-third-pass) |
+| 2026-12-20 | **The chain:** a figure raises the cast's Mult for the rest of the cast, so the total swells for a reason. Two core figures (dos, mur); *in a line* leaves the core (the chain rewards lines already). A toggle compares. Since replaced by the turn's Mult. | Owner (agreed Claude's recommendation) | [mechanics §3](mechanics.md#hits-base--mult) |
+| 2026-12-20 | Before a cast: geometry, figure glyphs and the spell's Base × first Mult; never damage, total or kills (the art direction's later rule wins). | Owner (agreed) | `Fights/CastPreview.cs` |
+| 2026-12-21 | `arena-round.md` and `fight.md` removed: they described past cores (the round, the cast's chain). The rules live in [mechanics](mechanics.md), the past in git. | Team decision (phase 3) | [mechanics](mechanics.md) |

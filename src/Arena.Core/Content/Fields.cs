@@ -14,6 +14,9 @@ sealed class Fields(string file, string record, JsonElement obj, List<ContentErr
 
 	public List<ContentError> Problems => problems;
 
+	/// <summary>Whether the object holds this field (it is not marked read).</summary>
+	public bool Has(string field) => obj.TryGetProperty(field, out _);
+
 	public void Error(string field, string reason) => problems.Add(new ContentError(file, record, field, reason));
 
 	JsonElement? Get(string field, bool required)
@@ -116,6 +119,21 @@ sealed class Fields(string file, string record, JsonElement obj, List<ContentErr
 			Error(field, $"must satisfy {lowest} <= min <= max <= {highest}, got [{min}, {max}]");
 		return (min, max);
 	}
+
+	/// <summary>A required nested object, as its own strict reader named <c>record.field</c> (empty if missing or wrong).</summary>
+	public Fields Object(string field)
+	{
+		var name = $"{record}.{field}";
+		if (Get(field, required: true) is not { } value)
+			return new Fields(file, name, Empty, []);
+		if (value.ValueKind == JsonValueKind.Object)
+			return new Fields(file, name, value, problems);
+		Error(field, "must be an object");
+		return new Fields(file, name, Empty, []);
+	}
+
+	/// <summary>An empty object, to read a missing record from: every field falls back.</summary>
+	public static readonly JsonElement Empty = JsonDocument.Parse("{}").RootElement.Clone();
 
 	/// <summary>Each object in an array, as its own strict reader named <c>record.field[i]</c>.</summary>
 	public IEnumerable<Fields> Objects(string field, bool required)

@@ -50,7 +50,7 @@ static class FightBot
 				if (d == depth || p.Fight.Status != FightStatus.Playing)
 					continue;
 				foreach (var child in Casts(start, p))
-					children.TryAdd(Key(child.Fight), child);
+					children.TryAdd(BotMoves.Key(child.Fight), child);
 			}
 			layer = children.Values.OrderByDescending(p => p.Value).Take(width).ToList();
 		}
@@ -88,35 +88,16 @@ static class FightBot
 
 	static IEnumerable<Plan> Casts(Fight start, Plan p)
 	{
-		var f = p.Fight;
-		foreach (var move in f.ReachableCells().Keys.Select(c => (Cell?)c).Prepend(null))
+		foreach (var cast in BotMoves.Casts(p.Fight))
 		{
-			var moved = f.Clone();
-			if (move is { } m)
-				moved.Move(m);
-			for (var slot = 0; slot < moved.Bar.Count; slot++)
-			{
-				foreach (var target in moved.CastTargets(slot))
-				{
-					var after = moved.Clone();
-					var events = after.Cast(slot, target);
-					if (!events.Any(e => e is Hit or UnitMoved or UnitTurned or Placed or HeroMoved or Gained))
-						continue;
-					var script = new List<string>(p.Script);
-					var steps = new List<Func<Fight, IReadOnlyList<FightEvent>>>(p.Steps);
-					if (move is { } c)
-					{
-						script.Add($"cell:{c.X},{c.Y};idle");
-						steps.Add(x => x.Move(c));
-					}
-					var (s, t) = (slot, target);
-					steps.Add(x => x.Cast(s, t));
-					script.Add($"key:{slot + 1};cell:{target.X},{target.Y};idle");
-					// A setup (a turn, a placed bomb, a higher Mult) is worth a little before it pays.
-					var value = Value(start, after) + 2.0 * (after.TurnMult - 1) + 0.5 * after.ActionPoints;
-					yield return new Plan(after, steps, script, value);
-				}
-			}
+			var steps = new List<Func<Fight, IReadOnlyList<FightEvent>>>(p.Steps);
+			if (cast.Move is { } c)
+				steps.Add(x => x.Move(c));
+			steps.Add(x => x.Cast(cast.Slot, cast.Target));
+			var after = cast.After;
+			// A setup (a turn, a placed bomb, a higher Mult) is worth a little before it pays.
+			var value = Value(start, after) + 2.0 * (after.TurnMult - 1) + 0.5 * after.ActionPoints;
+			yield return new Plan(after, steps, [.. p.Script, .. BotMoves.Script(cast)], value);
 		}
 	}
 
@@ -129,6 +110,4 @@ static class FightBot
 
 	static int Nearest(Fight fight, Cell c) => fight.Enemies.Select(u => u.Cell.Manhattan(c)).DefaultIfEmpty(0).Min();
 
-	static string Key(Fight f) =>
-		$"{f.Hero}|{f.ActionPoints}|{f.MovementPoints}|{f.Hp}|{f.TurnMult}|{string.Join(";", f.Units.Select(u => $"{u.Id}{u.Cell}{u.Hp}{u.Facing}"))}|{f.Rocks.Count}|{f.Runes.Count}";
 }

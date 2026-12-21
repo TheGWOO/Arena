@@ -14,5 +14,8 @@
   "good_turn": 25,
   "big_turn": 50,
   "huge_turn": 100,
-  "record_gain": 150
+  "record_gain": 150,
+  "bleed_ap": 2,
+  "far_distance": 4,
+  "missing_hp_step": 10
 }

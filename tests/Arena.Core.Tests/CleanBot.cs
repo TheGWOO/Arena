@@ -1,5 +1,4 @@
 using Arena.Core.Fights;
-using Arena.Core.Grid;
 
 namespace Arena.Core.Tests;
 
@@ -27,7 +26,7 @@ static class CleanBot
 					if (done.Fight.Status == FightStatus.Won && done.Fight.Hp >= plan.StartHp)
 						return new Result(true, turn, done.Script);
 					if (done.Fight.Status == FightStatus.Playing && done.Fight.Hp >= plan.StartHp)
-						next.TryAdd(Key(done.Fight), done);
+						next.TryAdd(BotMoves.Key(done.Fight), done);
 				}
 			}
 			frontier = next.Values.OrderBy(p => Score(p.Fight)).Take(beam).ToList();
@@ -54,7 +53,7 @@ static class CleanBot
 				if (d == depth)
 					continue;
 				foreach (var child in Casts(p))
-					children.TryAdd(Key(child.Fight), child);
+					children.TryAdd(BotMoves.Key(child.Fight), child);
 			}
 			layer = children.Values.OrderBy(p => Score(p.Fight)).Take(width).ToList();
 		}
@@ -83,35 +82,10 @@ static class CleanBot
 	}
 
 	/// <summary>Every (walk, cast) that does something: from where the hero stands, or after a walk.</summary>
-	static IEnumerable<Plan> Casts(Plan p)
-	{
-		var f = p.Fight;
-		foreach (var move in f.ReachableCells().Keys.Select(c => (Cell?)c).Prepend(null))
-		{
-			var moved = f.Clone();
-			if (move is { } m)
-				moved.Move(m);
-			for (var slot = 0; slot < moved.Bar.Count; slot++)
-			{
-				foreach (var target in moved.CastTargets(slot))
-				{
-					var after = moved.Clone();
-					var events = after.Cast(slot, target);
-					if (!events.Any(e => e is Hit or UnitMoved or UnitTurned or Placed or HeroMoved or Gained))
-						continue;
-					var script = new List<string>(p.Script);
-					if (move is { } c)
-						script.Add($"cell:{c.X},{c.Y};idle");
-					script.Add($"key:{slot + 1};cell:{target.X},{target.Y};idle");
-					yield return p with { Fight = after, Script = script };
-				}
-			}
-		}
-	}
+	static IEnumerable<Plan> Casts(Plan p) =>
+		BotMoves.Casts(p.Fight).Select(cast => p with { Fight = cast.After, Script = [.. p.Script, .. BotMoves.Script(cast)] });
 
 	static double Score(Fight f) =>
 		f.Enemies.Sum(u => (double)u.Hp) + 30 * f.Enemies.Count() - 0.5 * f.TurnMult - 0.1 * f.ActionPoints + 5 * (f.MaxHp - f.Hp);
 
-	static string Key(Fight f) =>
-		$"{f.Hero}|{f.ActionPoints}|{f.MovementPoints}|{f.Hp}|{f.TurnMult}|{string.Join(";", f.Units.Select(u => $"{u.Id}{u.Cell}{u.Hp}{u.Facing}"))}|{f.Rocks.Count}|{f.Runes.Count}";
 }

@@ -27,6 +27,9 @@ public static partial class KeywordText
 	[GeneratedRegex(@"\{([a-z_]+)(?:\|([^{}|]+))?\}")]
 	private static partial Regex KeywordTag();
 
+	[GeneratedRegex(@"\{(\w+):([^{}]+)\}")]
+	private static partial Regex ColourTag();
+
 	/// <summary>The keyword tags of a text, in order, known or not.</summary>
 	public static IEnumerable<Mark> Marks(string text) =>
 		KeywordTag().Matches(text).Select(m => new Mark(m.Groups[1].Value, m.Groups[2].Success ? m.Groups[2].Value : m.Groups[1].Value));
@@ -41,7 +44,13 @@ public static partial class KeywordText
 			if (!IsKeyword(mark.Id))
 				yield return $"unknown keyword '{mark.Id}' (expected one of: {string.Join(", ", Vocabulary)})";
 		}
-		var bare = Regex.Replace(KeywordTag().Replace(text, ""), @"\{(\w+):[^{}]+\}", "");
+		var untagged = KeywordTag().Replace(text, "");
+		foreach (Match colour in ColourTag().Matches(untagged))
+		{
+			if (!Colours.Contains(colour.Groups[1].Value))
+				yield return $"unknown colour '{colour.Groups[1].Value}' (expected one of: {string.Join(", ", Colours)})";
+		}
+		var bare = ColourTag().Replace(untagged, "");
 		if (bare.Contains('{') || bare.Contains('}'))
 			yield return "a brace that is not a keyword {id} or {id|words}";
 	}
@@ -66,5 +75,5 @@ public static partial class KeywordText
 
 	/// <summary>A text as plain words: each tag gives way to its words.</summary>
 	public static string Plain(string text) =>
-		Regex.Replace(KeywordTag().Replace(text, m => m.Groups[2].Success ? m.Groups[2].Value : m.Groups[1].Value), @"\{(\w+):([^{}]+)\}", "$2");
+		ColourTag().Replace(KeywordTag().Replace(text, m => m.Groups[2].Success ? m.Groups[2].Value : m.Groups[1].Value), "$2");
 }

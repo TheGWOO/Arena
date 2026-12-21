@@ -19,7 +19,7 @@ public enum RunStatus
 	Pack,
 
 	/// <summary>Between two fights: pick the next one among <see cref="Run.Doors"/>.</summary>
-	Path,
+	Doors,
 
 	Won,
 	Lost,
@@ -28,7 +28,7 @@ public enum RunStatus
 /// <summary>How a spell can be improved.</summary>
 public enum UpgradeKind
 {
-	/// <summary>+Base (half the spell's Base, at least 4).</summary>
+	/// <summary>+Base (a share of the spell's Base, <see cref="UpgradeRules"/>).</summary>
 	Base,
 
 	/// <summary>One AP cheaper (never below 1).</summary>
@@ -47,8 +47,8 @@ public enum UpgradeKind
 /// <summary>An improvement of the spell in one slot of the bar.</summary>
 public sealed record SpellUpgrade(int Slot, UpgradeKind Kind, int Amount);
 
-/// <summary>The bar's slots and the relics (by index) that share an archetype with an offer.</summary>
-public sealed record BuildEcho(IReadOnlyList<int> Slots, IReadOnlyList<int> Relics);
+/// <summary>The bar's slots that share an archetype with an offer.</summary>
+public sealed record BuildEcho(IReadOnlyList<int> Slots);
 
 /// <summary>One thing offered: a spell for the bar, a relic, or an upgrade of a spell held; free, or at a price in gold.</summary>
 public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgrade = null, int Price = 0)
@@ -63,7 +63,7 @@ public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgra
 
 /// <summary>
 /// A run: the steps of <c>run.json</c> in order, each fight picked among its step's doors, HP carried over. After each
-/// won fight: a free pick of the door's kind (or skip), then the shop (docs/design/mechanics.md §8). Deterministic from
+/// won fight: a free pick of the door's kind (or skip), then the shop (docs/design/mechanics.md §7). Deterministic from
 /// its seed and the player's choices.
 /// </summary>
 public sealed class Run
@@ -115,12 +115,12 @@ public sealed class Run
 	public Fight Fight { get; private set; } = null!;
 	public IReadOnlyList<Offer> Offers => offers;
 
-	/// <summary>The fights the next step offers, while <see cref="Status"/> is <see cref="RunStatus.Path"/>.</summary>
+	/// <summary>The fights the next step offers, while <see cref="Status"/> is <see cref="RunStatus.Doors"/>.</summary>
 	public IReadOnlyList<TableauDef> Doors =>
-		Status == RunStatus.Path ? content.Run.Steps[FightIndex].Select(content.Tableau).ToList() : [];
+		Status == RunStatus.Doors ? content.Run.Steps[FightIndex].Select(content.Tableau).ToList() : [];
 
 	/// <summary>The kind of reward the current free offers are: the won tableau's (spell, relic or upgrade).</summary>
-	public string RewardKind => tableau.Reward;
+	public Reward RewardKind => tableau.Reward;
 
 	// ---- The shop ----
 
@@ -260,27 +260,38 @@ public sealed class Run
 	{
 		var newBar = bar.ToList();
 		var newRelics = relics.ToList();
-		if (offer.Upgrade is { } upgrade)
-			newBar[upgrade.Slot] = Upgraded(newBar[upgrade.Slot], upgrade);
-		else if (offer.Spell is { } spell)
-			Preview(newBar, spell, replace, content.Rules.MaxSpells);
-		else
-			Preview(newRelics, offer.Relic!, replace, content.Rules.MaxRelics);
+		Apply(newBar, newRelics, offer, replace);
 		var loadout = new Loadout(Hero, newBar, newRelics, Hp, MaxHpLost);
 		return loadout with { Hp = Math.Min(Hp, loadout.MaxHp) };
 	}
 
-	static void Preview<T>(List<T> list, T item, int replace, int max)
+	/// <summary>Puts the offer in the bar or the relics; false if they are full and <paramref name="replace"/> names none.</summary>
+	bool Apply(List<SpellDef> spells, List<RelicDef> held, Offer offer, int replace)
+	{
+		if (offer.Upgrade is { } upgrade)
+		{
+			spells[upgrade.Slot] = Upgraded(spells[upgrade.Slot], upgrade);
+			return true;
+		}
+		return offer.Spell is { } spell
+			? Put(spells, spell, replace, content.Rules.MaxSpells)
+			: Put(held, offer.Relic!, replace, content.Rules.MaxRelics);
+	}
+
+	static bool Put<T>(List<T> list, T item, int replace, int max)
 	{
 		if (list.Count < max)
 			list.Add(item);
 		else if (replace >= 0 && replace < list.Count)
 			list[replace] = item;
+		else
+			return false;
+		return true;
 	}
 
 	/// <summary>
-	/// What in the build shares an archetype with this offer: the bar's slots and the relics that light up in the
-	/// archetype's colour when the offer is hovered. An upgrade echoes its own slot.
+	/// What in the bar shares an archetype with this offer: the slots that light up in the archetype's colour when the
+	/// offer is hovered. An upgrade echoes its own slot.
 	/// </summary>
 	public BuildEcho Echo(Offer offer)
 	{
@@ -289,30 +300,14 @@ public sealed class Run
 		var slots = Enumerable.Range(0, bar.Count)
 			.Where(i => offer.Upgrade?.Slot == i || offer.Upgrade is null && Shares(bar[i].Zones) && bar[i].Id != offer.Id)
 			.ToList();
-		var held = Enumerable.Range(0, relics.Count).Where(i => Shares(relics[i].Zones)).ToList();
-		return new BuildEcho(slots, held);
+		return new BuildEcho(slots);
 	}
 
 	void Take(Offer offer, int replace)
 	{
-		if (offer.Upgrade is { } upgrade)
-			bar[upgrade.Slot] = Upgraded(bar[upgrade.Slot], upgrade);
-		else if (offer.Spell is { } spell)
-			Put(bar, spell, replace);
-		else
-			Put(relics, offer.Relic!, replace);
-		Hp = Math.Min(Hp, MaxHp);
-	}
-
-	void Put<T>(List<T> list, T item, int replace)
-	{
-		var max = item is SpellDef ? content.Rules.MaxSpells : content.Rules.MaxRelics;
-		if (list.Count < max)
-			list.Add(item);
-		else if (replace >= 0 && replace < list.Count)
-			list[replace] = item;
-		else
+		if (!Apply(bar, relics, offer, replace))
 			throw new InvalidOperationException("Full: name what it replaces.");
+		Hp = Math.Min(Hp, MaxHp);
 	}
 
 	// ---- The shop ----
@@ -358,8 +353,8 @@ public sealed class Run
 	}
 
 	/// <summary>Whether the pact can be taken: it must leave the hero alive, with some max HP.</summary>
-	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= 10
-		&& (p.Gain != "relic" || relics.Count < content.Rules.MaxRelics && RelicPool(rare: false).Any());
+	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= content.Shop.PactMaxHpFloor
+		&& (p.Gain != Reward.Relic || relics.Count < content.Rules.MaxRelics && RelicPool(rare: false).Any());
 
 	/// <summary>Takes the pact: pays its cost, gets its gain.</summary>
 	public void TakePact()
@@ -372,12 +367,12 @@ public sealed class Run
 		MaxHpLost += pact.MaxHp;
 		enemyHpNext += pact.EnemyHp;
 		Gold += pact.Gold;
-		if (pact.Gain == "relic")
+		if (pact.Gain == Reward.Relic)
 		{
 			var pool = RelicPool(rare: false).ToList();
 			relics.Add(pool[random.NextBelow(pool.Count)]);
 		}
-		else if (pact.Gain == "upgrade" && UpgradeOffers().FirstOrDefault() is { } upgrade)
+		else if (pact.Gain == Reward.Upgrade && UpgradeOffers().FirstOrDefault() is { } upgrade)
 			Take(upgrade, -1);
 		Hp = Math.Min(Hp, MaxHp);
 	}
@@ -419,7 +414,7 @@ public sealed class Run
 		if (doors.Count == 1)
 			StartFight(content.Tableau(doors[0]));
 		else
-			Status = RunStatus.Path;
+			Status = RunStatus.Doors;
 	}
 
 	/// <summary>Picks the next fight among the step's doors.</summary>
@@ -456,9 +451,9 @@ public sealed class Run
 	/// <summary>The free loot after a win, of the kind the door promised.</summary>
 	List<Offer> MakeOffers() => RewardKind switch
 	{
-		"upgrade" => UpgradeOffers(),
-		"spell" => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), 3),
-		"relic" => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), 3),
+		Reward.Upgrade => UpgradeOffers(),
+		Reward.Spell => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), content.Shop.LootSize),
+		Reward.Relic => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
 		_ => [],
 	};
 
@@ -471,7 +466,7 @@ public sealed class Run
 			picks.AddRange(ZoneOffers(SpellPool(), 1));
 		if (count > 1)
 		{
-			var rare = random.NextBelow(4) == 0 && RelicPool(rare: true).Any();
+			var rare = random.NextBelow(content.Shop.RareOdds) == 0 && RelicPool(rare: true).Any();
 			picks.AddRange(ZoneOffers(RelicOffers(rare), 1, picks));
 		}
 		if (count > 2)
@@ -483,8 +478,8 @@ public sealed class Run
 	{
 		IEnumerable<Offer> pool = pack.Kind switch
 		{
-			"spell" => SpellPool(pack.Zone),
-			"relic" => RelicOffers(pack.Rare, pack.Zone),
+			PackKind.Spell => SpellPool(pack.Zone),
+			PackKind.Relic => RelicOffers(pack.Rare, pack.Zone),
 			_ => SpellPool(pack.Zone).Concat(RelicOffers(pack.Rare, pack.Zone)),
 		};
 		return ZoneOffers(pool.Select(o => o with { Price = 0 }), pack.Size);
@@ -524,26 +519,27 @@ public sealed class Run
 		return picks;
 	}
 
-	/// <summary>Three upgrades of the spells held, on different spells while there are enough.</summary>
+	/// <summary>Upgrades of the spells held, on different spells while there are enough (<see cref="UpgradeRules"/>).</summary>
 	List<Offer> UpgradeOffers()
 	{
+		var rules = content.Shop.Upgrades;
 		var pool = new List<SpellUpgrade>();
 		for (var slot = 0; slot < bar.Count; slot++)
 		{
 			var s = bar[slot];
 			if (s.Base > 0)
-				pool.Add(new SpellUpgrade(slot, UpgradeKind.Base, Math.Max(4, s.Base / 2)));
+				pool.Add(new SpellUpgrade(slot, UpgradeKind.Base, Math.Max(rules.BaseMin, s.Base * rules.BasePercent / 100)));
 			if (s.Cost > 1)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Cost, 1));
-			if (!s.Unlimited && s.Uses < 3)
+			if (!s.Unlimited && s.Uses < rules.MaxUses)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Uses, 1));
-			if (s.RangeMax >= 2 && s.RangeMax < 7)
+			if (s.RangeBoostable && s.RangeMax < rules.MaxRange)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Range, 1));
 			if (s.Effect is SpellEffect.Push or SpellEffect.Pull)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Amount, 1));
 		}
 		var picks = new List<SpellUpgrade>();
-		while (picks.Count < 3 && pool.Count > 0)
+		while (picks.Count < rules.Offers && pool.Count > 0)
 		{
 			var fresh = pool.Where(u => picks.All(p => p.Slot != u.Slot)).ToList();
 			var from = fresh.Count > 0 ? fresh : pool;

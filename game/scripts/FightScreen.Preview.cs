@@ -49,7 +49,7 @@ public sealed partial class FightScreen
 		var centres = new List<Cell>();
 		if (Preview is { } p)
 		{
-			centres.AddRange(p.Placed.Where(x => x.What == "bomb").Select(x => x.Cell));
+			centres.AddRange(p.Placed.Where(x => x.What == Placement.Bomb).Select(x => x.Cell));
 			centres.AddRange(p.Hits.Where(h => Fight.UnitById(h.UnitId)?.Def.Has(Quirk.Explodes) == true).Select(h => h.Cell));
 		}
 		else if (Selected is null && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { } u && u.Def.Has(Quirk.Explodes))
