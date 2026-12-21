@@ -85,6 +85,22 @@ public abstract partial class Plate : Control
 			RelicPlate.Measure(r, content.Rules);
 	}
 
+	/// <summary>A line across the face. Keep the pixel title when it fits and use the tooltip font for prose.</summary>
+	protected void Caption(string value, float y, Color colour, bool title = false)
+	{
+		if (title && Write(value, 0, 0, colour, draw: false) <= PlateSize.X - 8)
+		{
+			Ui.Write(this, value, PlateSize.X / 2, y, 10, colour);
+			return;
+		}
+		var font = ThemeDB.FallbackFont;
+		var size = 10;
+		while (size > 8 && font.GetStringSize(value, fontSize: size).X > PlateSize.X - 8)
+			size--;
+		var at = new Vector2(4, MathF.Round(y + (font.GetAscent(size) - font.GetDescent(size)) / 2));
+		DrawString(font, at, value, HorizontalAlignment.Center, PlateSize.X - 8, size, colour);
+	}
+
 	/// <summary>After a change of what it shows: its footprint again, and a redraw.</summary>
 	protected void Changed()
 	{

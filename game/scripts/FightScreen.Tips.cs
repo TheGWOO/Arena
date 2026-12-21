@@ -28,38 +28,60 @@ public sealed partial class FightScreen
 			if (Fight.UnitById(id) is { } u)
 				return UnitInfo(u);
 		}
-		if (Hovered is { } rune && Fight.IsRune(rune) && Fight.UnitAt(rune) is null)
-			return ["Rune", $"{Fight.Loadout.Effects.Where(e => e.Kind == EffectKind.Runes).Sum(e => e.Amount)} Base à l'ennemi qui y entre."];
-		if (Hovered is { } cell && HoverUi is null && Selected is null && Fight.UnitAt(cell) is null && CellInfo(cell) is { } about)
+		// During targeting the arrival and danger markers own the cell. At rest, terrain and danger can coexist.
+		if (Hovered is { } cell && HoverUi is null && Selected is null && Fight.UnitAt(cell) is null)
+		{
+			var about = CellInfo(cell);
+			if (Fight.IsRune(cell))
+				about = ["Rune", $"{Fight.Loadout.Effects.Where(e => e.Kind == EffectKind.Runes).Sum(e => e.Amount)} Base à l'ennemi qui y entre."];
+			if (DangerMap.GetValueOrDefault(cell) is > 0 and var hurt)
+			{
+				about ??= ["Finir ici"];
+				about.Insert(1, $"{{red:-{hurt} PV}} en fin de tour");
+			}
 			return about;
-		if (Hovered is { } danger && HoverUi is null && Selected is null && DangerMap.GetValueOrDefault(danger) is > 0 and var hurt)
-			return ["Finir ici", $"{{red:-{hurt} PV}}"];
+		}
 		switch (HoverUi)
 		{
 			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Bar.Count:
-				var sp = Bar[int.Parse(s[5..])];
-				return [sp.Name, $"{{gold:{sp.Cost} PA}} · {Ui.Reach(sp)}", .. SpellNote(sp)];
+				var slot = int.Parse(s[5..]);
+				return SpellInfo(BarReading(Bar[slot]), slot);
 			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
 				var relic = run.Relics[int.Parse(r[5..])];
 				// a growing relic says what it gives now
-				return Hud.GrownLabel(relic, hud.GrownStacks(relic.Id)) is { } now ? [relic.Name, relic.Text, $"Actuel : {now}"] : [relic.Name, relic.Text];
+				var description = RelicInfo(relic);
+				if (Hud.GrownLabel(relic, hud.GrownStacks(relic.Id)) is { } now)
+					description.Add($"Actuel · {now}");
+				return description;
 			case "trait" when Fight.Loadout.Hero.Trait is { } heroTrait:
-				return [heroTrait.Name, heroTrait.Text];
+				return [heroTrait.Name, CardText.Relic(heroTrait)];
 			case "hp":
 				return [$"PV {run.Hp}/{run.MaxHp}", $"+{content.Rules.HealAfterFight} après une victoire."];
 			case { } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer:
 				return OfferInfo(offer);
 			case "opened" when run.OpenedPack is { } opened:
-				return [opened.Name];
-			case "placing" when Pending is { } placing && (placing.Shop ? run.Cards[placing.Index] : run.Offers[placing.Index]) is { } placed:
-				return [placed.Name];
+				return [opened.Name, $"Déjà payé · {opened.Price} or. Garde une carte."];
+			case "placing" when PendingOffer is { } placed:
+				return OfferInfo(placed);
 			case "pack" when run.Pack is { } pack:
-				return [pack.Name, pack.Zone != "" ? $"Choisis 1 parmi {pack.Size}, {Ui.ZoneName(pack.Zone)}." : $"Choisis 1 parmi {pack.Size}."];
+				var kind = pack.Kind switch { PackKind.Spell => "sort", PackKind.Relic => "relique", _ => "choix" };
+				var zone = pack.Zone == "" ? "" : $" · {Ui.ZoneName(pack.Zone)}";
+				return [pack.Name, $"Garde 1 {kind} parmi {pack.Size}{zone}.", "Payé à l’ouverture, sans remboursement.", Balance(pack.Price)];
 			case "pact" when run.Pact is { } pact:
 				return [pact.Name, PactLine(pact), "Jamais obligatoire."];
 			case { } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count:
-				return [run.LegendaryPromised(run.Doors[door]) ? "Une légendaire" : run.Doors[door].Reward switch { Reward.Spell => "Sorts", Reward.Relic => "Reliques", Reward.Rare => "Reliques rares", _ => "La forge" },
-					run.Doors[door].HpPercent > 100 ? $"{{red:PV ennemis +{run.Doors[door].HpPercent - 100} %}}" : "Ennemis de base"];
+				var behind = run.Doors[door];
+				var gain = run.LegendaryPromised(behind) ? "Une légendaire" : behind.Reward switch
+				{
+					Reward.Spell => "Sorts",
+					Reward.Relic => "Reliques",
+					Reward.Rare => "Reliques · rare si disponible",
+					_ => "La forge",
+				};
+				var foes = string.Concat(behind.Layout).Select(content.EnemyByGlyph)
+					.Where(enemy => enemy is { IsObject: false }).Select(enemy => enemy!.Name);
+				return [gain, string.Join(" · ", foes),
+					behind.HpPercent > 100 ? $"{{red:PV ennemis +{behind.HpPercent - 100} %}}" : "Ennemis de base"];
 			case "ap":
 				return [$"{{gold:{ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];
 			case "mp":
@@ -69,9 +91,11 @@ public sealed partial class FightScreen
 			case "incoming":
 				return IncomingDamage > 0 ? [$"{{red:-{IncomingDamage} PV}} si tu finis ici"] : ["À l'abri ici"];
 			case "gold":
-				return [$"{run.Gold} or", $"+{content.Shop.GoldPerFight} par victoire, +{content.Shop.GoldClean} sans dégâts."];
+				return [$"{run.Gold} or", $"Victoire +{content.Shop.GoldPerFight} or · Boss +{content.Shop.GoldBoss} or", $"Bonus sans dégâts · +{content.Shop.GoldClean} or"];
 			case "total":
-				return ["Le tour", "{teal:Base} × {mult|Mult du tour}.", $"Record : {Ui.Number(Math.Max(run.BestTurn, Fight.BestTurn))}"];
+				return [$"Mult du tour ×{Ui.Number(Fight.TurnMult)}", "{teal:Base} × Mult = dégâts du coup.",
+					$"Dos, collision ou explosion : +{Fight.Rules.FigureMult} dès ce coup et pour le reste du tour.",
+					$"Record en un tour · {Ui.Number(Math.Max(run.BestTurn, Fight.BestTurn))}"];
 			case "turn":
 				return Fight.Fury > 0
 					? [$"Tour {Fight.Turn} · Fureur {Fight.Fury}", "{red:Les ennemis s'enragent :} {fureur}."]
@@ -83,36 +107,26 @@ public sealed partial class FightScreen
 			case "run":
 				return ["La partie · Tab"];
 			case "climb":
-				return [run.Endless ? "Boss du palier" : "Boss final", $"{{red:{Ui.Number(run.Endless ? run.StageBossHp : run.FinalBossHp)} PV}}"];
+				return [$"Étage {run.Stage + 1} · Combat {run.Step + 1}/{run.StepCount}", $"Combat du boss · {{red:{Ui.Number(run.StageBossHp)} PV}} au total"];
 		}
 		return null;
 	}
 
-	/// <summary>
-	/// The keywords the hovered thing's definitions explain, beside its tooltip: those its lines name, then those its
-	/// spell shows by code (its plate's icons), each once.
-	/// </summary>
-	internal IReadOnlyList<string> HoverKeywords(IEnumerable<string> lines)
-	{
-		var keys = lines.SelectMany(Keywords.In).ToList();
-		var spell = HoverSpell?.Spell ?? (HoverUi is { } o && o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { Spell: { } sp } ? sp : null);
-		if (spell is not null)
-			keys.AddRange(Keywords.Of(spell));
-		return keys.Distinct().ToList();
-	}
+	/// <summary>Fight.Bar already carries the range modifier. Run.Bar and offers carry only upgrades.</summary>
+	internal SpellDef BarReading(SpellDef sp) =>
+		CardText.Effective(sp, Between ? run.Loadout.RangeBonus : 0, (Between ? run.Loadout : Fight.Loadout).PushBonus);
 
-	/// <summary>A spell's one line of text, only where no icon says it (docs/design/spells.md §2).</summary>
-	static string[] SpellNote(SpellDef sp) => sp.Effect is SpellEffect.PlaceBomb or SpellEffect.Bleed or SpellEffect.Swap ? [sp.Text] : [];
+	List<string> SpellInfo(SpellDef sp, int? slot = null) =>
+	[
+		slot is null ? sp.Name : $"{sp.Name} · Touche {slot + 1}",
+		CardText.Effect(sp, content.Rules),
+		$"{{gold:{sp.Cost} PA}} · {CardText.Uses(sp)}",
+		CardText.Reach(sp),
+	];
 
-	/// <summary>The spell whose sheet the pointer asks for: a bar slot (an offer is its own sheet already).</summary>
-	internal (SpellDef Spell, SpellDef? Was, int RangeBonus)? HoverSpell
-	{
-		get
-		{
-			var bonus = run.Loadout.RangeBonus;
-			return HoverSlot is { } slot ? (Bar[slot], null, bonus) : null;
-		}
-	}
+	string Balance(int price) => run.Gold >= price
+		? $"{{gold:Solde · {run.Gold} → {run.Gold - price} or}}"
+		: $"{{red:Il manque {price - run.Gold} or.}}";
 
 	/// <summary>A pact's trade in its values' colours: what it costs › what it gives.</summary>
 	static string PactLine(PactDef p)
@@ -123,7 +137,7 @@ public sealed partial class FightScreen
 		if (p.MaxHp > 0)
 			costs.Add($"-{p.MaxHp} PV max");
 		if (p.EnemyHp > 0)
-			costs.Add($"{{red:combat suivant +{p.EnemyHp} % PV}}");
+			costs.Add($"{{red:prochains ennemis +{p.EnemyHp} % PV}}");
 		var gains = new List<string>();
 		if (p.Gold > 0)
 			gains.Add($"{{gold:+{p.Gold} or}}");
@@ -158,7 +172,7 @@ public sealed partial class FightScreen
 			{ } s when s.StartsWith("spell") => PlateKind.Spell,
 			{ } r when r.StartsWith("relic") => PlateKind.Relic,
 			{ } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer => Of(offer),
-			"placing" when Pending is { } p && (p.Shop ? run.Cards[p.Index] : run.Offers[p.Index]) is { } placed => Of(placed),
+			"placing" when PendingOffer is { } placed => Of(placed),
 			"pack" when run.Pack is { } pack => Holds(pack),
 			"opened" when run.OpenedPack is { } opened => Holds(opened),
 			"pact" => PlateKind.Pact,
@@ -178,21 +192,41 @@ public sealed partial class FightScreen
 		: was.Uses != now.Uses ? $"{{gold:{was.Uses}×/tour › {now.Uses}×/tour}}"
 		: was.Cost != now.Cost ? $"{{gold:{was.Cost} PA › {now.Cost} PA}}"
 		: was.RangeMax != now.RangeMax ? $"{{gold:Portée {was.RangeMax} › {now.RangeMax}}}"
-		: $"{{gold:{was.Amount} › {now.Amount}}}";
+		: now.Effect is SpellEffect.Push or SpellEffect.Pull ? $"{{gold:Déplacement {was.Amount} › {now.Amount} cases}}"
+		: $"{{gold:{was.Amount} › {now.Amount} PV}}";
+
+	/// <summary>Separate the Mult of a single hit from the one kept for the rest of the turn.</summary>
+	static List<string> RelicInfo(RelicDef relic)
+	{
+		var info = new List<string> { relic.Name, CardText.Relic(relic) };
+		if (relic.Effects is [{ Kind: EffectKind.Times, Tags: ["collision"], Per: Per.None, Grow: null } e])
+			info.Add($"Exemple · Si la collision porte le tour à ×2, ce seul coup passe à ×{2 * e.Amount}.");
+		return info;
+	}
 
 	/// <summary>An offer's tooltip: its name, then what it does (an upgrade: what it changes).</summary>
-	static List<string> OfferInfo(Offer offer)
+	List<string> OfferInfo(Offer offer)
 	{
+		List<string> info;
 		if (offer.Spell is { } sp)
 		{
+			var from = BarReading(sp);
 			if (offer.Upgrade is { } up)
 			{
-				var now = Run.Upgraded(sp, up);
-				return [now.Name, UpgradeLine(sp, now)];
+				var now = BarReading(Run.Upgraded(sp, up));
+				info = SpellInfo(now);
+				info.Insert(1, UpgradeLine(from, now));
 			}
-			return [sp.Name, Overlay.SpellLine(sp)];
+			else
+				info = SpellInfo(from);
 		}
-		return [offer.Name, offer.Text];
+		else
+			info = RelicInfo(offer.Relic!);
+		if (run.Status == RunStatus.Shop && offer.Price > 0)
+			info.Add(Balance(offer.Price));
+		if (Pending is null && run.NeedsReplace(offer))
+			info.Add(offer.IsRelic ? "Remplace une relique." : "Remplace un sort.");
+		return info;
 	}
 
 	List<string> UnitInfo(Unit u)

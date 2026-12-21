@@ -1,3 +1,4 @@
+using Arena.Core.Runs;
 using Arena.Game.Fx;
 using Godot;
 
@@ -47,19 +48,20 @@ sealed partial class Overlay
 		var left = Column(columns);
 		var right = Column(columns);
 		into = left;
-		Line("Vide la barre des ennemis pour gagner. Chaque coup : {teal:Base} × {mult|Mult du tour}.");
-		Line("Les ennemis avancent puis frappent. {red:Rouge} : ce que coûte une case si tu finis ton tour dessus.");
+		Line("Vide la barre des ennemis. Dégâts = {teal:Base} × Mult du coup.");
+		Line("Les ennemis avancent puis frappent. Le {red:rouge} indique le danger en fin de tour.");
 		Gap();
 		Title("Mots-clés", "Pixel", Ui.Gold);
 		KeywordGrid(f.Rules, "mult", "dos", "tourner", "collision", "explosion", "meche", "vue", "garde", "fureur");
 		into = right;
 		Title("Sorts", "Pixel", Ui.Teal);
-		Grid(s.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", $"{Ui.Reach(sp)} · {SpellLine(sp)}")).ToArray());
+		Grid(s.Bar.Select(s.BarReading).Select((sp, i) =>
+			($"{i + 1} {sp.Name} · {sp.Cost} PA", $"Portée {CardText.Range(sp)} · {CardText.Effect(sp, f.Rules)}")).ToArray());
 		if (s.Run.Relics.Count > 0)
 		{
 			Gap();
 			Title("Reliques", "Pixel", Ui.Gold);
-			Grid(s.Run.Relics.Select(r => (r.Name, r.Text)).ToArray());
+			Grid(s.Run.Relics.Select(r => (r.Name, CardText.Relic(r))).ToArray());
 			// a relic above common names itself in its tier's colour
 			var names = ((GridContainer)into.GetChild(into.GetChildCount() - 1)).GetChildren().OfType<Label>().ToList();
 			for (var i = 0; i < names.Count && i < s.Run.Relics.Count; i++)
@@ -69,10 +71,20 @@ sealed partial class Overlay
 		into = left;
 		Gap();
 		Title("Touches", "Pixel", Ui.Blue);
-		Grid(4,
-			("Espace", "fin du tour"), ("Z", "annuler le pas"),
-			("R", "rejouer"), ("Clic droit", "lâcher le sort"),
-			("Clic", "accélérer"), ("Échap", "pause"));
+		if (s.PendingOffer is { } pending)
+			Grid(4, ($"1–{(pending.IsRelic ? s.Run.Relics.Count : s.Bar.Count)}", "choisir"),
+				("Échap", "annuler"), ("Même touche", "confirmer"));
+		else if (s.DoorsOpen)
+			Grid(4, ($"1–{s.Run.Doors.Count}", "choisir une porte"));
+		else if (s.Run.Status == RunStatus.Shop)
+			Grid(4, ("Chiffre", "acheter"), ("R", "relancer"), ("Espace", "quitter la boutique"));
+		else if (s.RewardOpen)
+			Grid(4, ("Chiffre", "prendre"), ("Espace", "renoncer au choix"));
+		else
+			Grid(4,
+				("Espace", "fin du tour"), ("Z", "annuler le pas"),
+				("R", "rejouer"), ("Clic droit", "lâcher le sort"),
+				("Clic", "accélérer"), ("Échap", "pause"));
 		into = runBody;
 		runPanel.ResetSize();
 		CallDeferred(MethodName.CentreRunPanel);

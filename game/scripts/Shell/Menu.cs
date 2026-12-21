@@ -62,10 +62,10 @@ public partial class Menu : Control
 
 		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		row.AddThemeConstantOverride("separation", 8);
-		var settings = Look.Slab("gear", "", () => OpenSettings?.Invoke());
-		play = Look.Slab("play", "ESPACE", () => Play?.Invoke(), gold: true);
-		play.CustomMinimumSize = new Vector2(150, Look.SlabHeight);
-		var quit = Look.Slab("power", "", () => Quit?.Invoke(), back: true);
+		var settings = Look.Slab("gear", "RÉGLAGES", () => OpenSettings?.Invoke());
+		play = Look.Slab("play", "JOUER", () => Play?.Invoke(), gold: true, key: "ESPACE");
+		play.CustomMinimumSize = new Vector2(160, Look.SlabHeight);
+		var quit = Look.Slab("power", "QUITTER", () => Quit?.Invoke(), back: true);
 		row.AddChild(settings);
 		row.AddChild(play);
 		row.AddChild(quit);

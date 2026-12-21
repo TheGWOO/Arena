@@ -19,12 +19,12 @@ public partial class PauseMenu : Control
 		AddChild(Look.Veil());
 		var area = Look.SafeArea();
 		AddChild(area);
-		resume = Look.Slab("play", "ÉCHAP", () => Resume?.Invoke(), gold: true, back: true);
+		resume = Look.Slab("play", "REPRENDRE", () => Resume?.Invoke(), gold: true, back: true, key: "ÉCHAP");
 		var column = Look.Column(
 			resume,
-			Look.Slab("gear", "", () => OpenSettings?.Invoke()),
-			Look.Slab("home", "", () => ToMenu?.Invoke(), back: true),
-			Look.Slab("power", "", () => Quit?.Invoke(), back: true));
+			Look.Slab("gear", "RÉGLAGES", () => OpenSettings?.Invoke()),
+			Look.Slab("home", "MENU PRINCIPAL", () => ToMenu?.Invoke(), back: true),
+			Look.Slab("power", "QUITTER", () => Quit?.Invoke(), back: true));
 		area.AddChild(column);
 		Look.Middle(column);
 		Look.Focus(resume);

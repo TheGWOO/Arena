@@ -5,15 +5,18 @@ using Godot;
 namespace Arena.Game.Shell;
 
 /// <summary>
-/// The settings, over the menu or the paused run: a glyph a row, a gold slider (ten steps) or a box, no words; back
+/// The settings, over the menu or the paused run: a named row for each gold slider or box; back
 /// with Échap. ↑/↓ move, ←/→ change, Entrée flips a box. Changes apply and save at once (<see cref="Settings"/>).
 /// </summary>
 public partial class SettingsPanel : Control
 {
 	public event Action? Closed;
 
-	static readonly (string Key, string Glyph)[] Levels = [("master", "speaker"), ("music", "note"), ("effects", "spark"), ("shake", "shake")];
-	static readonly (string Key, string Glyph)[] Switches = [("screen_fx", "screen"), ("full_screen", "full")];
+	static readonly (string Key, string Glyph, string Caption)[] Levels = [
+		("master", "speaker", "VOLUME GÉNÉRAL"), ("music", "note", "MUSIQUE"),
+		("effects", "spark", "BRUITAGES"), ("shake", "shake", "SECOUSSES")];
+	static readonly (string Key, string Glyph, string Caption)[] Switches = [
+		("screen_fx", "screen", "EFFETS D'ÉCRAN"), ("full_screen", "full", "PLEIN ÉCRAN")];
 
 	public override void _Ready()
 	{
@@ -34,16 +37,16 @@ public partial class SettingsPanel : Control
 		rows.AddThemeConstantOverride("separation", 8);
 		panel.AddChild(rows);
 		HSlider? first = null;
-		foreach (var (key, glyph) in Levels)
+		foreach (var (key, glyph, caption) in Levels)
 		{
 			var slider = Slider(key);
 			first ??= slider;
-			rows.AddChild(Row(glyph, slider, key == "music" ? "M" : null));
+			rows.AddChild(Row(glyph, caption, slider, key == "music" ? "M" : null));
 		}
-		foreach (var (key, glyph) in Switches)
-			rows.AddChild(Row(glyph, Box(key), key == "full_screen" ? "F11" : null));
+		foreach (var (key, glyph, caption) in Switches)
+			rows.AddChild(Row(glyph, caption, Box(key), key == "full_screen" ? "F11" : null));
 		rows.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
-		rows.AddChild(Look.Slab("back", "ÉCHAP", Close, back: true));
+		rows.AddChild(Look.Slab("back", "RETOUR", Close, back: true, key: "ÉCHAP"));
 		area.AddChild(panel);
 		Look.Middle(panel);
 		if (first is not null)
@@ -51,7 +54,7 @@ public partial class SettingsPanel : Control
 	}
 
 	/// <summary>A row: the glyph, the control, and the key that does the same anywhere (M, F11), if any.</summary>
-	static HBoxContainer Row(string glyph, Control control, string? key = null)
+	static HBoxContainer Row(string glyph, string caption, Control control, string? key = null)
 	{
 		// One pitch for every row, slider or box.
 		var line = new HBoxContainer { CustomMinimumSize = new Vector2(0, 16) };
@@ -67,6 +70,7 @@ public partial class SettingsPanel : Control
 		control.FocusEntered += () => icon.Texture = Glyphs.Texture(glyph, Ui.Text);
 		control.FocusExited += () => icon.Texture = Glyphs.Texture(glyph, Ui.Dim);
 		line.AddChild(icon);
+		line.AddChild(new Label { Text = caption, ThemeTypeVariation = "Pixel", CustomMinimumSize = new Vector2(100, 0) });
 		line.AddChild(control);
 		// The keys sit in one column at the right edge, the boxes' rows stretched to reach it.
 		line.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });

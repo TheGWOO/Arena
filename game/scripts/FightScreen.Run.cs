@@ -57,6 +57,8 @@ public sealed partial class FightScreen
 		Meter = new MeterState();
 		MeterOn = 0;
 		Pending = null;
+		Replacement = null;
+		ConfirmSkip = false;
 		recordBefore = run.BestTurn;
 		castSpell = null;
 		Selected = null;
@@ -131,6 +133,7 @@ public sealed partial class FightScreen
 		{
 			case RunStatus.Reward or RunStatus.Shop:
 				RewardOpen = true;
+				rewardAt = Clock.Real;
 				Refresh();
 				break;
 			case RunStatus.Won or RunStatus.Lost when Ended is { } ended:
@@ -167,6 +170,7 @@ public sealed partial class FightScreen
 	{
 		if (!RewardOpen || Pending is not null)
 			return;
+		ConfirmSkip = false;
 		if (run.Status == RunStatus.Shop)
 		{
 			ShopPick(index);
@@ -177,6 +181,7 @@ public sealed partial class FightScreen
 		if (run.NeedsReplace(run.Offers[index]))
 		{
 			Pending = (false, index);
+			overlay.Invalidate();
 			audio.Play("pick");
 			return;
 		}
@@ -224,6 +229,7 @@ public sealed partial class FightScreen
 		if (run.NeedsReplace(run.Cards[index]!))
 		{
 			Pending = (true, index);
+			overlay.Invalidate();
 			audio.Play("pick");
 			return;
 		}
@@ -233,18 +239,36 @@ public sealed partial class FightScreen
 		AfterReward();
 	}
 
-	/// <summary>Completes a pending offer: it replaces the spell or relic in this slot.</summary>
+	/// <summary>Only a second press on the same slot (or the named confirmation) gives it up.</summary>
+	internal int? Replacement { get; private set; }
+
+	internal Offer? PendingOffer => Pending switch
+	{
+		{ Shop: true } p => run.Cards[p.Index],
+		{ } p => run.Offers[p.Index],
+		null => null,
+	};
+
 	public void Replace(int slot)
 	{
-		if (Pending is not { } p)
+		if (Pending is not { } p || PendingOffer is not { } offer)
 			return;
+		if (slot < 0 || slot >= (offer.IsRelic ? run.Relics.Count : run.Bar.Count))
+			return;
+		if (Replacement != slot)
+		{
+			Replacement = slot;
+			audio.Play("pick");
+			return;
+		}
+		overlay.Accept(offer.IsRelic ? hud.RelicCentre(slot) : hud.SlotCentre(slot));
 		Pending = null;
-		var offer = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
-		overlay.Take(slot, offer.IsRelic ? hud.RelicCentre(slot) : hud.SlotCentre(slot));
+		Replacement = null;
 		if (p.Shop)
+		{
 			audio.Play("coin");
-		if (p.Shop)
 			run.Buy(p.Index, slot);
+		}
 		else
 			run.Choose(p.Index, slot);
 		AfterReward();
@@ -254,13 +278,14 @@ public sealed partial class FightScreen
 	public void CancelReplace()
 	{
 		Pending = null;
+		Replacement = null;
 		overlay.Invalidate();
 	}
 
 	/// <summary>Pays gold for new cards in the shop.</summary>
 	public void Reroll()
 	{
-		if (!RewardOpen || run.Status != RunStatus.Shop || !run.CanReroll)
+		if (!RewardOpen || Pending is not null || !run.CanReroll)
 		{
 			audio.Play("nope");
 			return;
@@ -270,11 +295,24 @@ public sealed partial class FightScreen
 		overlay.Invalidate();
 	}
 
+	/// <summary>A hurried continuation, a click on the old end-turn button or a paid pack requires confirmation.</summary>
+	internal bool ConfirmSkip { get; private set; }
+
+	// A key that landed during the deal is likely the player's attempt to hurry the victory.
+	const int DealGuardMs = 450;
+	double rewardAt;
+
 	/// <summary>Skips the free offers or the pack, or leaves the shop.</summary>
-	public void Skip()
+	public void Skip(bool click = false)
 	{
 		if (!RewardOpen || Pending is not null)
 			return;
+		if (run.Status != RunStatus.Shop && !ConfirmSkip && (click || run.Status == RunStatus.Pack || Clock.Real - rewardAt < DealGuardMs))
+		{
+			ConfirmSkip = true;
+			audio.Play("pick");
+			return;
+		}
 		if (run.Status == RunStatus.Shop)
 			run.Leave();
 		else
@@ -288,7 +326,7 @@ public sealed partial class FightScreen
 		if (Pending is not null)
 			CancelReplace();
 		else
-			Skip();
+			Skip(click: true);
 	}
 
 	/// <summary>Picks the next fight among the doors.</summary>
@@ -321,6 +359,7 @@ public sealed partial class FightScreen
 	/// <summary>After a pick: the bar shows it; the shop or the pack stays open, else the doors, else the next fight.</summary>
 	void AfterReward()
 	{
+		ConfirmSkip = false;
 		hud.Setup(run.Bar, run.Relics);
 		overlay.Invalidate();
 		if (run.Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack)
@@ -335,7 +374,7 @@ public sealed partial class FightScreen
 	/// <summary>Pays gold to heal, in the shop.</summary>
 	public void Rest()
 	{
-		if (!RewardOpen || !run.CanRest)
+		if (!RewardOpen || Pending is not null || !run.CanRest)
 		{
 			audio.Play("nope");
 			return;
@@ -353,13 +392,17 @@ public sealed partial class FightScreen
 	{
 		get
 		{
-			if (!RewardOpen || HoverUi is not { } tip)
+			if (!RewardOpen)
 				return null;
-			if (Pending is { } p)
+			var tip = HoverUi ?? "";
+			if (PendingOffer is { } pending)
 			{
-				var pending = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
+				if (Replacement is { } selected)
+					return (pending, selected);
 				var kind = pending.IsRelic ? "relic" : "spell";
-				return tip.StartsWith(kind) && int.TryParse(tip[5..], out var slot) ? (pending, slot) : null;
+				if (tip.StartsWith(kind) && int.TryParse(tip[5..], out var slot) && slot >= 0 && slot < (pending.IsRelic ? run.Relics.Count : run.Bar.Count))
+					return (pending, slot);
+				return null;
 			}
 			return tip.StartsWith("offer") && OfferAt(int.Parse(tip[5..])) is { } offer ? (offer, -1) : null;
 		}

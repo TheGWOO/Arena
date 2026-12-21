@@ -19,9 +19,6 @@ sealed partial class Overlay
 	PanelContainer? definitions;
 	VBoxContainer? definitionList;
 
-	/// <summary>A spell's line: its Base when it strikes, then its own text from the content.</summary>
-	public static string SpellLine(SpellDef sp) => sp.Base > 0 ? $"{{teal:Base {sp.Base}}} · {sp.Text}" : sp.Text;
-
 	void Tooltip()
 	{
 		var info = s.RunOpen || s.Busy ? null : s.HoverInfo();
@@ -43,24 +40,11 @@ sealed partial class Overlay
 			tipTier = colour is null ? TipTier() : Arena.Game.Fx.Tactile.Tier.Common;
 			tipTitle.Modulate = colour ?? Colors.White;
 			Mark(s.HoverKind(), s.HoverRare());
-			var spell = s.HoverSpell;
-			plate.Visible = spell is not null;
-			if (spell is { } sp)
-			{
-				plate.Rules = s.Content.Rules;
-				plate.Setup(sp.Spell, sp.Was, sp.RangeBonus);
-			}
-			// With a plate, the body is the glance line and what follows goes under the plate.
-			var body = spell is null ? info.Skip(1) : info.Skip(1).Take(1);
-			var note = spell is null ? [] : info.Skip(2).ToList();
-			tipBody.Text = Ui.Rich(string.Join("\n", body));
-			tipBody.Visible = body.Any();
-			tipNote.Text = Ui.Rich(string.Join("\n", note));
-			tipNote.Visible = note.Count > 0;
+			tipBody.Text = Ui.Rich(string.Join("\n", info.Skip(1)));
+			tipBody.Visible = info.Count > 1;
 			Wrap(tipBody);
-			Wrap(tipNote);
 			tooltip.ResetSize();
-			Define(s.HoverKeywords(info));
+			Define(info.SelectMany(Keywords.In).Distinct().ToList());
 		}
 		tooltip.Visible = true;
 		// a tier above common names it in its colour (the legendary's turns with its prism)
@@ -166,9 +150,9 @@ sealed partial class Overlay
 	List<Control> Choices()
 	{
 		var list = offers.GetChildren().OfType<Control>().Where(c => c.IsVisibleInTree()).ToList();
-		foreach (var c in new Control[] { shown, rest, reroll })
+		foreach (var c in new Control[] { shown, rest, reroll, confirm, nextFight, boss })
 		{
-			if (c.IsVisibleInTree())
+			if (c.IsVisibleInTree() && c is not Label { Text: "" })
 				list.Add(c);
 		}
 		return list;

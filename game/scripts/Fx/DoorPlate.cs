@@ -7,7 +7,7 @@ namespace Arena.Game.Fx;
 /// <summary>
 /// A door to the next fight, a tall plate: an arch standing on the table, its reward at the top in its kind's
 /// shape (spell: a square plate; relic: a round medallion; upgrade: a plate and a gold chevron), the foes waiting on
-/// their red bases, and the extra HP in red. A boss's arch has a red rim. No words.
+/// their red bases, and the extra HP in red. A boss's arch has a red rim.
 /// </summary>
 [GlobalClass]
 public sealed partial class DoorPlate : Plate
@@ -66,6 +66,15 @@ public sealed partial class DoorPlate : Plate
 				break;
 		}
 
+		var gain = d.Reward switch
+		{
+			Reward.Relic or Reward.Rare => "RELIQUE",
+			Reward.Spell => "SORT",
+			Reward.Upgrade => "FORGE",
+			_ => "",
+		};
+		Caption(gain, 51, d.Reward == Reward.Rare ? Gold : Text, title: true);
+
 		// the foes on their bases (tokens, as on the board), up to four a row; each figurine at its own size, its feet
 		// on its next-to-last row, standing on the base
 		const int pitch = 17;
@@ -74,7 +83,7 @@ public sealed partial class DoorPlate : Plate
 			var row = i / 4;
 			var inRow = Math.Min(4, foes.Count - row * 4);
 			var cx = MathF.Round(w / 2 - inRow * pitch / 2f + (i % 4) * pitch + pitch / 2f);
-			var baseY = 71 + row * 22;
+			var baseY = 77 + row * 21;
 			Token.Draw(this, Token.Shape.Disc, new Rect2(cx - 7, baseY - 3, 15, 6), Base);
 			var t = foes[i];
 			var (fw, fh) = (t.GetWidth(), t.GetHeight());

@@ -37,8 +37,8 @@ players (red, ember and gold blur together for deuteranopes).
   brace that opens no tag, is a content error.
 - **A text names, the panel explains.** A content text never repeats a definition: Garde is just `{garde|Garde}.`.
 - **The definitions:**
-  - the keywords named in the tooltip's lines come first, in order; for a spell, those its plate shows by code
-    (`Keywords.Of`) follow, rarest first, with dos last;
+  - only the words in the tooltip's own lines qualify. A spell describes its action directly. Do not infer
+    collision or a back hit from a possible chain of events;
   - each keyword appears once, at most 3 (`Overlay.MaxDefinitions`);
   - no nested panels: inside a definition, keywords are plain words.
 - **Numbers** in the definitions come from the rules (`Rules`), never written by hand.
@@ -66,8 +66,8 @@ resource cache (`TakeOverPath`).
 - **Cards** (plates, medallions) draw keywords with `Keywords.Chip` / `Keywords.Glyph`, so the icon on a plate and the
   pictogram in the text are the same drawing.
 - **The run panel** (Tab) lists the main keywords as chips with the same definitions (`Overlay.KeywordGrid`).
-- **The spell sheet** ([spells.md](spells.md) §2): what the plate shows by code needs no sentence. The definitions
-  explain the plate's icons.
+- **Spell sheets** use the same action and actual values on the bar and on offers. The optional paragraph
+  beside a spell explains unfamiliar states, never an inventory of possible figures.
 
 ## Edge cases
 
@@ -109,6 +109,9 @@ way:
 3. A closed vocabulary checked by the core. The texts name keywords and never repeat their definitions.
 4. Phase 4's ten (vitrine): proie and chute are figures (gold: they add Mult), entravé moves (blue: it stops the
    steps), différé, trou and caisse are on the board, charge, vole, lourd and carapace work against you (red).
+5. **Team decision (2026-12-21)** after the first playtest. Give the action in words, apply the build's range
+   and displacement bonuses once, and spell out the difference between a gain for the turn and a multiplier
+   on one kind of hit. Use the same reading on the bar, in the shop and on Tab.
 
 ## Open questions
 

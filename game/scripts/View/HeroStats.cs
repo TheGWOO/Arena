@@ -73,7 +73,10 @@ sealed partial class HeroStats : Control
 					Token.Draw(this, shape, at, colour);
 			}
 			var shown = next != left ? next : left - blink;
-			Ui.Write(this, shown.ToString(), w, y + 3, 10, next < left ? Ui.Red : next > left ? Colors.White : colour, align: HorizontalAlignment.Right);
+			var label = shown != left ? $"{left}›{shown}" : $"{shown} {(shape == Token.Shape.Gem ? "PA" : "PM")}";
+			if (Math.Max(max, next) * Step + Ui.Pixel.GetStringSize(label, fontSize: 10).X > w)
+				label = shown.ToString();
+			Ui.Write(this, label, w, y + 3, 10, next < left ? Ui.Red : next > left ? Colors.White : colour, align: HorizontalAlignment.Right);
 		}
 	}
 }

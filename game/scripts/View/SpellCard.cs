@@ -6,13 +6,15 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// One of the bar's six fixed slots (scenes/ui/spell_card.tscn): the spell's emblem, its key, its uses left and its
-/// AP as small gold pips. Its name and text are in its tooltip. An empty slot is drawn hollow.
+/// AP in a gold gem. Its name and text are in its tooltip. An empty slot is drawn hollow.
 /// </summary>
 sealed partial class SpellCard : Button
 {
 	TextureRect icon = null!, shade = null!;
 	Label key = null!, uses = null!;
-	Pips cost = null!;
+	Control cost = null!;
+	int ap;
+	Color gem = Ui.Gold;
 	bool empty;
 	double pulseFrom = -1;
 
@@ -26,7 +28,12 @@ sealed partial class SpellCard : Button
 		icon = GetNode<TextureRect>("%Icon");
 		key = GetNode<Label>("%Key");
 		uses = GetNode<Label>("%Uses");
-		cost = GetNode<Pips>("%Cost");
+		cost = GetNode<Control>("%Cost");
+		cost.Draw += () =>
+		{
+			Token.Draw(cost, Token.Shape.Gem, new Rect2(Vector2.Zero, cost.Size), gem);
+			Ui.Write(cost, ap.ToString(), 8, 8, 10, Ui.Ink);
+		};
 		// under the hand the emblem lifts off its slot a pixel, its shadow staying behind (as the plates do)
 		shade = new TextureRect
 		{
@@ -49,6 +56,12 @@ sealed partial class SpellCard : Button
 			var chip = new StyleBoxFlat { BgColor = new Color(0.102f, 0.078f, 0.125f, 0.85f) };
 			chip.SetContentMarginAll(0);
 			chip.ContentMarginLeft = chip.ContentMarginRight = 1;
+			if (label == key)
+			{
+				chip.SetBorderWidthAll(1);
+				chip.BorderColor = Ui.Line2;
+				key.CustomMinimumSize = new Vector2(11, 11);
+			}
 			label.AddThemeStyleboxOverride("normal", chip);
 		}
 	}
@@ -84,8 +97,9 @@ sealed partial class SpellCard : Button
 		icon.Visible = cost.Visible = true;
 		key.Text = (slot + 1).ToString();
 		Fit(key);
-		cost.Count = spell.Cost;
-		cost.Full = spell.Cost;
+		ap = spell.Cost;
+		gem = Ui.Gold;
+		cost.QueueRedraw();
 		Disabled = false;
 		Modulate = Colors.White;
 	}
@@ -175,7 +189,7 @@ sealed partial class SpellCard : Button
 			raised = selected;
 			Position = new Vector2(Slot * Spacing, selected ? -3 : 0);
 		}
-		key.Modulate = selected ? Ui.Gold : Colors.White;
+		key.Modulate = Colors.White;
 		// colour stays the emblem's: dimmed in grey when it cannot be cast, never tinted with a meaning colour
 		icon.Modulate = usable || selected ? Colors.White : new Color(0.45f, 0.45f, 0.45f);
 		if (selected != framed)
@@ -183,7 +197,12 @@ sealed partial class SpellCard : Button
 			framed = selected;
 			QueueRedraw();
 		}
-		cost.Colour = usable ? (selected ? Ui.Gold : new Color("9c7a30")) : affordable ? Ui.Line2 : Ui.Red;
+		var colour = affordable ? Ui.Gold : Ui.Red;
+		if (gem != colour)
+		{
+			gem = colour;
+			cost.QueueRedraw();
+		}
 		Modulate = new Color(1, 1, 1, (usable ? 1 : 0.6f) * (Echoed == false ? 0.4f : 1));
 	}
 }

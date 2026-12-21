@@ -382,7 +382,45 @@ differs by silhouette, checked in grey; spells and relics never meet.
 everywhere: a door's reward, a pack's sealed fan, what a pact gives, a tooltip's header. Never a plain disc: a disc
 read as a zero (`-15♥ › O`).
 
-### A plate's anatomy
+### Reading pass after the first playtest (team decision, 2026-12-21)
+
+This supersedes the phase 5 plate and tooltip layouts below, the shell's key-only slabs and the shop's
+unlabelled shelves. Keep the 640×360 canvas, the enamel and the rarity reveal.
+
+- Use buttons with verbs, named settings and secondary key hints. Focus may change a style but never a
+  container child's position. In the bar the upper left diamond is the AP cost, as on a spell offer.
+  The shortcut sits in a square on the opposite corner.
+- Give a spell a name, numeric range (self 0, contact 1), Base when relevant and a short action. A relic has
+  its name, emblem and a sentence when it fits. Keep the shorthand for a long effect or accumulated growth.
+  In both cases hovering gives the whole effect in one place. A reader need not decode the old trigger and
+  figure glyphs. See [the comparison](../research/dofus.md#wording-and-placement).
+- Keep the turn's Mult visible independently of the resolved total. No predicted damage. Give the player
+  the first actionable hint in the arena itself, with no blocking step.
+- Leave the upper left for the stage. Name the free choice, direct purchases, pack, pact and services.
+  A purchase shows the gold left. The next fight and boss total stay visible while reading the pack.
+  Leaving a reward is never the highlighted action. A click, a key during the first 450 ms of the deal
+  or discarding a paid pick asks for confirmation. A deliberate Space after the free deal skips in one
+  press. Keep the exit to the next fight a single action.
+- A replacement first selects what would leave, then asks for confirmation. Show both names, protect
+  the pending purchase from services, and fly the incoming piece to its slot. Escape cancels.
+
+Verification with a first-time player, no explanation and no paused timer in combat. Ask which key casts
+Grappin, how many AP it costs, how far it reaches and what it moves. Then ask which Mult survives a
+collision, what remains after a pack purchase, and which of five relics would be lost. Target four out
+of five readers answering each correctly on the first attempt, no accidental loss and no extra action
+to start or finish an ordinary fight. These are acceptance targets, not playtest results.
+
+Reproducible checks on the prototype, after the build and import. Use the normal headless launch with the
+arguments below after `--`. The last step checks placement and reports the screen it saw.
+
+| Arguments | Expected |
+|---|---|
+| `--seed 9 --play "win;wait:0.1;keyname:Space;wait:0.6;tips"` | Reward, still selectable |
+| `--seed 1 --screen pack --play "wait:0.6;keyname:Space;wait:0.5;tips"` | Pack, still selectable |
+| `--seed 1 --screen relics --kit elan,dague,voile,quilles,crescendo --play "wait:0.6;key:1;wait:0.9;key:6;keyname:R;key:1;wait:0.5;tips"` | Full inventory, original purchase pending, first slot selected |
+| `--seed 1 --kit grappin,bombe,feinte --play "win;wait:0.6;key:1;wait:0.8;key:6;wait:0.5;tips"` | Full bar, sixth slot selected |
+
+### A plate's anatomy (phase 5 baseline)
 
 | When | Spell | Relic | Upgrade |
 |------|-------|-------|---------|
@@ -396,7 +434,7 @@ small figure (a gold disc read as a coin).
 **No name on the face.** Each emblem is unique, so the emblem is the name, as Balatro's jokers and Into the Breach's
 weapons do; names run to 20 letters, which the 74 px face holds only at a size nobody reads. The name heads the tooltip.
 
-### The tooltip's anatomy
+### The tooltip's anatomy (phase 5 baseline)
 
 Where it stands: [flow.md §Tooltips](flow.md#tooltips). What it says, top to bottom, ≤156 px:
 
