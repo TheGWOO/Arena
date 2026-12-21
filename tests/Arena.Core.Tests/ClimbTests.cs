@@ -126,6 +126,19 @@ public class ClimbTests
 	}
 
 	[Fact]
+	public void A_run_starts_with_the_hero_chosen_its_bar_and_its_body()
+	{
+		var hero = Shipped.Heroes[^1];
+
+		var run = Run.Start(Shipped, 1, hero: hero);
+
+		Assert.Equal(hero, run.Hero);
+		Assert.Equal(hero.Bar, run.Bar.Select(s => s.Id));
+		Assert.Equal((hero.Hp, hero.Hp), (run.MaxHp, run.Fight.Hp));
+		Assert.Equal(hero.MovementPoints, run.Loadout.MovementPoints);
+	}
+
+	[Fact]
 	public void Dying_in_the_endless_climb_ends_a_run_still_won()
 	{
 		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 4));

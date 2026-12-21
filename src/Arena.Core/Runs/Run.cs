@@ -197,12 +197,12 @@ public sealed class Run
 	public int MaxHp => Loadout.MaxHp;
 
 	/// <summary>
-	/// Starts a run on its first step (or another, for playtests: with the hearts of the bosses before it, healed),
-	/// on that step's first door.
+	/// Starts a run with a hero (the first one by default) on its first step (or another, for playtests: with the
+	/// hearts of the bosses before it, healed), on that step's first door.
 	/// </summary>
-	public static Run Start(GameContent content, ulong seed, int startAt = 0)
+	public static Run Start(GameContent content, ulong seed, int startAt = 0, HeroDef? hero = null)
 	{
-		var run = new Run(content, seed, content.Heroes[0]) { FightIndex = startAt };
+		var run = new Run(content, seed, hero ?? content.Heroes[0]) { FightIndex = startAt };
 		run.Hearts = Enumerable.Range(0, startAt).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
