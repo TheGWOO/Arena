@@ -123,7 +123,7 @@ public partial class Main : Node
 
 	public override void _Process(double delta)
 	{
-		// The shell's smoke turns slowly; a run drives its own over the safe area.
+		// The shell's smoke turns slowly; a run lays its own over the whole window.
 		smokeTime += (float)delta * 0.25f;
 		smoke.Material.SetShaderParameter("t", smokeTime);
 	}
@@ -150,6 +150,7 @@ public partial class Main : Node
 		screen.Ended += Ended;
 		screen.PauseAsked += Pause;
 		screen.ShakeScale = Settings.Shake;
+		screen.ScreenFx = Settings.ScreenFx;
 		AddChild(screen);
 		Place(screen);
 		run = screen;
@@ -302,8 +303,10 @@ public partial class Main : Node
 		audio.MasterVolume = Settings.Master;
 		audio.MusicVolume = Settings.Music;
 		audio.EffectsVolume = Settings.Effects;
-		if (run is not null)
-			run.ShakeScale = Settings.Shake;
+		if (run is null)
+			return;
+		run.ShakeScale = Settings.Shake;
+		run.ScreenFx = Settings.ScreenFx;
 	}
 
 	/// <summary>M: the music off, or back to its last level.</summary>
