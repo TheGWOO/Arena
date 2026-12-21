@@ -407,6 +407,7 @@ static class Scenes
 				var slot = i;
 				s.At(3 + 0.3 * i, e => e.Hover(Thing.Button, slot));
 			}
+			s.At(4.3, e => e.Cue("slab_down", 40));
 			s.At(4.4, e => e.Cue("click"));
 			s.At(4.45, e => e.Cue("start"));
 			s.Set(4.5, c => c.Room = Room.Fight);
@@ -449,6 +450,7 @@ static class Scenes
 			s.At(t + 2.8, e => e.Aim("brute"));
 			s.Play(t + 3.1, "cell_press", 1);
 			s.Play(t + 3.3, "whoosh", 80);
+			s.Play(t + 3.75, "slide", 210);
 			var end = s.Cast(t + 3.3, 7, [0, 1, 2, 3, 4], turn: 3, who: "brute", kill: true, raiseBy: 2);
 			s.Play(end, "spin");
 			s.Play(end + 0.12, "victory");
@@ -506,6 +508,25 @@ static class Scenes
 			s.At(s0 + 13, e => e.Hover(Thing.Figurine, who: "colosse"));
 			s.Cast(s0 + 14, 3, [1], turn: 0, who: "colosse");
 		}, SkipIntro: false),
+		new("23-menus-and-push.wav", 10, s =>
+		{
+			// The menus' slabs: hovered, pressed (down 40 ms, released 120 ms later) as a click, then as a back; Escape
+			// (no slab). Then pushes of one, two and four cells (70 ms a cell).
+			s.At(0, e => e.MusicOn = false);
+			for (var k = 0; k < 2; k++)
+			{
+				var t = 0.5 + 1.2 * k;
+				var back = k == 1;
+				var slot = k;
+				s.At(t, e => e.Hover(Thing.Button, slot));
+				s.At(t + 0.5, e => e.Cue("slab_down", 40));
+				s.At(t + 0.62, e => e.Cue(back ? "back" : "click"));
+			}
+			s.At(3.2, e => e.Cue("back"));
+			int[] cells = [1, 2, 4];
+			for (var k = 0; k < cells.Length; k++)
+				s.Play(4.5 + 1.5 * k, "slide", 70 * cells[k]);
+		}),
 		new("20-hover-under-cast.wav", 10, s =>
 		{
 			// The mix: the pointer wanders over the spell bar during a cast; the hits and the stamp stay in front.

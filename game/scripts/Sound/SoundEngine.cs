@@ -463,6 +463,9 @@ sealed partial class SoundEngine
 				break;
 			case "slide":
 				Noise(sfx, ft: "lowpass", f: 1200 * Rnd(0.9, 1.1), f2: 500, a: 0.02, d: Math.Max(0.06, n / 1000.0), v: 0.25);
+				// The base's grit on the stone, a grain every 30-50 ms along the slide (the picture's dust).
+				for (var g = Rnd(0.01, 0.03); g < n / 1000.0; g += Rnd(0.03, 0.05))
+					Noise(sfx, g, f: 3200 * Rnd(0.8, 1.25), q: 2.5, a: 0.001, d: 0.006, v: 0.05 * Rnd(0.6, 1));
 				break;
 			case "impact":
 				Knock(who, 0.4, hard: 1);
@@ -752,13 +755,16 @@ sealed partial class SoundEngine
 				Splash();
 				break;
 			case "click":
-				// A menu button pressed: a small wooden key and a soft mallet on the chord's root.
-				Knock("hero", 0.1, 0, 0.5);
+				// A menu button released: a soft mallet on the chord; the key's knock, if its slab went down already
+				// (`slab_down`), is only the key coming back up.
+				var keyDown = SlabWasDown();
+				Knock("hero", keyDown ? 0.035 : 0.1, 0, keyDown ? 0 : 0.5);
 				Mallet(LadderF(3), 0.06, 0.005);
 				break;
 			case "back":
-				// Back or close: the same key, a step lower.
-				Knock("hero", 0.08, 0, 0.3);
+				// Back or close: the same key, a step lower (Escape has no slab: its knock is whole).
+				var backDown = SlabWasDown();
+				Knock("hero", backDown ? 0.03 : 0.08, 0, backDown ? 0 : 0.3);
 				Mallet(LadderF(1), 0.05, 0.005);
 				break;
 			case "toggle":

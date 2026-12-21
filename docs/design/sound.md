@@ -66,6 +66,8 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   gliding in 50 ms. `test` plays a hit's knock and note for the effects' slider; the music is its own test.
 - **Interface:** `hover`, `click`, `back`, `toggle` (n = 1 on), `slider` (n = 0 to 10, its pitch follows the value),
   `start` (a run begins), `pause_in` / `pause_out`. Wooden keys and soft mallets on the chord: the table's own sounds.
+  A menu slab (team decision, 2026-12-21) is a key: `slab_down` as it sinks (40 ms) carries the knock; `click` or
+  `back` on the release is the mallet's note over a light knock of the key coming up. Escape, with no slab, knocks whole.
 
 ### Sound effects
 
@@ -116,6 +118,13 @@ Every gesture on the table's things answers, in their material, without ever cha
 | `Rare(rare)` | A rare thing shows itself (dealt, revealed) | The glint, at once, its tines spread along the plate's light sweep (420 ms), a breath of sparkle; 2 adds tines and a bell |
 | `Aim(who, lethal)` | A spell's aim lands on a figurine | Its knock and a muted mallet; lethal adds a low lute note |
 | `Cue("pop" / "swish" / "thud" / "tick", n)` | Feel's small feedback | A pop by size (0–2), a swish by its flight (ms), a thud by weight (1–3), a counter's tick climbing the chord |
+| `Cue("take", rare)` | A choice taken (the flow's pick, 260 ms) | It stands for `Lift` and `Drop` there; a rare one glints as it lands |
+
+Feel's board cues: `figure_hover` (Hover of a figurine; better called as `Hover(Thing.Figurine, who)`), `aim_lock` (the
+brackets close on an empty cell: a dry metal click), `cell_press` (a stone's soft give, under the step's tap),
+`slowmo` (a peak hit's slow motion: the music's breath held low, a falling sub), `whoosh` (a ranged spell's trail, n
+its flight in ms, the air rising into the hit), `undo` (the hero forming again in 140 ms: a reversed shimmer, two
+tines, a knock). A push's `slide` (n = 70 ms a cell) has the base's grit, a grain every 30–50 ms.
 
 `rare`: 0 common, 1 rare, 2 above. A rare thing hovered or placed glints softly too.
 
@@ -130,7 +139,8 @@ three timbres per thing, never the same twice in a row, and a random ±3 % of pi
 button's hover, with the same rules.
 
 **The hit stays in front:** touches drop to 30 % for 0.45 s after a hit and 0.7 s after a stamp, and soften with
-the chain's heat (down to 40 %). Hovers sit about 20 dB under a hit.
+the chain's heat (down to 40 %). Measured on a run without music (`22-run`): touches peak at −25 to −35 dB, hits
+near −7, the stamp near −5, a rare's glint −18.
 
 ### Layering
 
@@ -159,7 +169,7 @@ it to Godot.
 ## Verification
 
 `dotnet run --project tools/sound -- <folder> [names]` renders the theme in each mood and a sample cast to WAV files, without
-Godot, to listen to and compare.
+Godot, to listen to and compare. `15` to `23` render the touch layer; `22-run` plays it over a short run.
 
 ## Open questions
 
@@ -167,3 +177,5 @@ Godot, to listen to and compare.
 2. **To try:** the chain plays *the theme's own tune* (each hit the next note of the melody, transposed up as the
    chain grows) instead of an arpeggio: more singular, less obvious as "higher = bigger".
 3. A spell's own sound signature (lance, hook, wind, swap) once spells settle.
+4. **To hear in play:** whether the 35 ms dwell feels instant on a hover; whether the rare's glint, at every reveal,
+   stays a treat or grows into a « ding »; whether a slab's knock on the press and note on the release read as one key.
