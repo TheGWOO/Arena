@@ -196,7 +196,7 @@ static partial class Keywords
 	private static partial Regex KeywordTag();
 
 	/// <summary>A tag, left as it is, or a value outside tags: a number and what it counts.</summary>
-	[GeneratedRegex(@"\{[^{}]*\}|(?<![\w.,])[+\-−×]?\d+(?: ?%)? (Mult|Base|PA|PM|PV)\b")]
+	[GeneratedRegex(@"\{[^{}]*\}|(?<![\w.,])[+\-−×]?\d+(?: ?%)? (?:(Mult|Base|PA|PM|PV)\b|(?=\{mult[|}]))")]
 	private static partial Regex Value();
 
 	/// <summary>
@@ -205,13 +205,17 @@ static partial class Keywords
 	/// </summary>
 	public static string Rich(string text)
 	{
-		text = Value().Replace(text, m => m.Groups[1].Success ? $"{{{ValueColour(m.Groups[1].Value)}:{m.Value.Replace(' ', '\u00a0')}}}" : m.Value);
+		// A number never parts from its unit or its percent sign; a value before the turn's Mult is gold like it.
+		text = Value().Replace(text.Replace(" %", "\u00a0%"), m => m.Value.StartsWith('{')
+			? m.Value
+			: $"{{{(m.Groups[1].Success ? ValueColour(m.Groups[1].Value) : "gold")}:{m.Value.Replace(' ', '\u00a0')}}}");
 		return KeywordTag().Replace(text, m =>
 		{
 			var id = m.Groups[1].Value;
 			if (!Infos.TryGetValue(id, out var info))
 				return m.Value;
-			var words = m.Groups[2].Success ? m.Groups[2].Value : info.Word.ToLowerInvariant();
+			// A keyword's words stay on one line.
+			var words = (m.Groups[2].Success ? m.Groups[2].Value : info.Word.ToLowerInvariant()).Replace(' ', '\u00a0');
 			var c = Colour(info.Family);
 			return $"[color=#{c.ToHtml(false)}][img]{Glyph(id, c).ResourcePath}[/img]\u00a0{words}[/color]";
 		});

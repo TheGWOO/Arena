@@ -95,6 +95,30 @@ sealed partial class Overlay
 		return null;
 	}
 
+	/// <summary>
+	/// The run panel's keywords: each its pictogram and word in its family's colour, then its definition, as beside a
+	/// tooltip.
+	/// </summary>
+	void KeywordGrid(Rules rules, params string[] keys)
+	{
+		var grid = new GridContainer { Columns = 2, MouseFilter = MouseFilterEnum.Ignore };
+		grid.AddThemeConstantOverride("h_separation", 10);
+		grid.AddThemeConstantOverride("v_separation", 3);
+		foreach (var id in keys)
+		{
+			var key = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+			key.AddThemeConstantOverride("separation", 3);
+			key.AddChild(new TextureRect { Texture = Keywords.Glyph(id), StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Ignore });
+			key.AddChild(new Label { Text = Keywords.Word(id), ThemeTypeVariation = "Pixel", Modulate = Keywords.Colour(id) });
+			grid.AddChild(key);
+			var define = Keywords.Bare(Keywords.Define(id, rules));
+			var rich = Rich($"{char.ToUpperInvariant(define[0])}{define[1..]}");
+			rich.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+			grid.AddChild(rich);
+		}
+		into.AddChild(grid);
+	}
+
 	/// <summary>Fills the definitions' panel with the first keywords, each its pictogram, word and few words.</summary>
 	void Define(IReadOnlyList<string> keys)
 	{
