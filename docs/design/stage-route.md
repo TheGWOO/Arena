@@ -11,7 +11,7 @@ the same place during a fight and when its loot, shop, pack and doors appear.
 
 ## Player experience
 
-Two short lines above the turn counter. The first shows the stage, the steps up to its skull and where you are.
+Two short lines above the turn counter. The first shows the stage, the steps up to the boss and where you are.
 The fork names both kinds of loot before you commit. Once you enter, only the taken door remains. The second
 line names the boss and gives one clue the player can use to choose spells or a position. It wears the
 [stands' crest](art-direction.md). A prism keeps its existing meaning of a guaranteed legendary. The large
@@ -26,8 +26,8 @@ No map to open, extra input, wait or tutorial. A player can ignore the strip and
   only when leaving the shop. Show the next stage from the beaten boss's loot onward.
 - The final victory stays on the last boss until the player continues. For endless play, use the absolute stage
   number and the run's repeating stage order. Never announce the next stage after a loss.
-- Use `Run.NextDoors` and `Run.StageBoss` for the upcoming choice and the current boss. After a boss, preview
-  the next stage's boss from its steps, since the current stage still owns the shop. The door labels describe
+- Use `Run.NextDoors` and `Run.StageBoss` for the upcoming choice and the current boss. After a boss, the
+  run's forecast looks up the next stage's boss, since the current stage still owns the shop. The door labels describe
   the fights' loot. Shop stock can change independently.
 - The current data marks a boss **tableau**. Its unique heavy enemy supplies the name from `enemies.json`.
   Show a neutral boss label if the lead is ambiguous. Hint at the guard's blocked front, a way to open the
@@ -46,6 +46,26 @@ counter once fighting resumes.
 With the initial prices, saving 6 and earning 3 reaches the rare pack's 9. Buying a common spell for 4 leaves
 2, enough for a forge upgrade at 4 after a win. Test both lines on the same seed. A boss pays the boss rate,
 and after a boss the preview must return to the opener's rate.
+
+## Reading the shop with the route
+
+**Team decision (2026-12-21).** The top left answers where to go and what to save. The bottom right gives
+enemy HP for the actual doors in order, then the total for the boss fight including allies. Keep those
+numbers visible with a paid pack. When the boss is next, show just that total. The tooltip over the route
+uses the same stage, step and boss. Use starting totals throughout. The live bar shows remaining HP.
+The hero tooltip follows the hero's current HP in combat and the run's HP between fights.
+
+The run applies an accepted enemy HP pact to its next board before rounding each unit's HP. Preview the
+same board at the same scale. Never change the base boss total used to scale endless play. The preview
+must agree with the fight both before and after the pact, and drop the bonus for subsequent fights.
+
+Keep the top left of an occupied landing cell for initiative. Show the post-swap HP loss on its right.
+The current cell still shows the risk of staying put. A safe destination carries no loss marker.
+
+For automated checks, start a content smoke test before reading the player's settings or save. The scripted
+win shortcut must let the arena settle before sending it away. During the final 40 ms of the arrival the
+player can already act, but the world is still returning to its resting position.
+Release the generator playback when its owner leaves the tree so a scripted exit can finish cleanly.
 
 ## Verification
 

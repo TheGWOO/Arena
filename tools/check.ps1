@@ -20,36 +20,56 @@ Invoke-Step 'Godot boot' {
 	}
 }
 
-Invoke-Step 'Combat previews and input' {
+Invoke-Step 'Combat previews, input and shop decisions' {
 	# Check the game's projection of the rules, through the same input path as the player.
-	function Test-CombatScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @()) {
-		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after 500 '--' --hero bretteur --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps" 2>&1 | Out-String
-		foreach ($pattern in $Patterns) {
+	function Test-ArenaScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @()) {
+		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after 500 '--' --hero bretteur --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps;quit" 2>&1 | Out-String
+		foreach ($pattern in $Patterns + 'step quit:') {
 			if ($LASTEXITCODE -ne 0 -or $output -notmatch $pattern) {
 				Write-Host $output
-				throw "Missing combat trace or failed script: $pattern"
+				throw "Missing game trace or failed script: $pattern"
 			}
 		}
 	}
 
-	Test-CombatScript 'cell:3,5;idle;key:4;hovercell:3,1;wait:0.3;cell:3,1;idle;keyname:Space;idle;wait:0.3' @(
+	Test-ArenaScript 'cell:3,5;idle;key:4;hovercell:3,1;wait:0.3;cell:3,1;idle;keyname:Space;idle;wait:0.3' @(
 		'aim echange: landing \(3,1\) loss 8,'
 		'turn 2, .*HP 52, busy False, hero \(3,1\)'
 	) @('--kit', 'echange')
-	Test-CombatScript 'key:4;hovercell:2,5;wait:0.4;key:1;hovercell:3,5;wait:0.4;key:2;hovercell:3,5;wait:0.4;idle' @(
+	Test-ArenaScript 'key:4;hovercell:3,5;wait:0.3;hovercell:3,2;wait:0.3;cell:3,2;idle;keyname:Space;idle;wait:0.3' @(
+		'aim echange: landing \(3,5\) loss 0,'
+		'aim echange: landing \(3,2\) loss 10,'
+		'turn 2, .*HP 80, busy False, hero \(3,2\)'
+	) @('--tableau', '6', '--kit', 'echange')
+	Test-ArenaScript 'key:4;hovercell:2,5;wait:0.4;key:1;hovercell:3,5;wait:0.4;key:2;hovercell:3,5;wait:0.4;idle' @(
 		'aim bombe: .*area 8, figure -'
 		'aim entaille: .*blasts \[\(3,5\)\], area 8, figure -'
 		'aim bourrade: .*blasts \[\(3,4\) \(2,3\) \(4,3\)\], area 15, figure Explosion \+1'
 	) @('--tableau', '6', '--kit', 'bombe')
-	Test-CombatScript 'key:3;cell:3,1;key:3;cell:3,1;idle;wait:0.5' @(
+	Test-ArenaScript 'key:3;cell:3,1;key:3;cell:3,1;idle;wait:0.5' @(
 		'step cell:3,1: .*busy True, .*AP 3,'
 		'turn 1, .*busy False, .*AP 0,'
 	)
+	# A hurried space protects the reward. A paid pack asks again even after the deal has settled.
+	Test-ArenaScript 'win;wait:0.1;keyname:Space;wait:0.6;key:2;wait:0.7;pack;wait:0.7;keyname:Space;wait:0.3;key:1;wait:0.4' @(
+		'offer Reward: gold 6, .*confirm skip True'
+		'offer Pack: gold 3, .*confirm skip True'
+		'offer Shop: gold 3, .*confirm skip False'
+	)
+	# Five relics. Slot six is invalid, R must keep the original offer, only a second press spends the gold.
+	Test-ArenaScript 'key:2;wait:0.7;key:6;keyname:R;key:1;wait:0.3;key:1;wait:0.4' @(
+		'offer Shop: gold 6, pending 2, slot 1'
+		'offer Shop: gold 0, pending 0, slot 0'
+	) @('--screen', 'relics', '--kit', 'elan,dague,voile,quilles,crescendo')
+	Test-ArenaScript 'win;wait:0.6;key:1;wait:0.8;key:6;wait:0.5;keyname:Escape;wait:0.3' @(
+		'offer Reward: gold 6, pending 1, slot 6'
+		'step quit: .*\r?\noffer Reward: gold 6, pending 0, slot 0'
+	) @('--kit', 'grappin,bombe,feinte')
 }
 
 Invoke-Step 'Tooltips' {
 	# Every tooltip on each screen against its placement rule (docs/design/flow.md, "Tooltips"): the fight, the fight
-	# with ten relics (the most a run may hold, two abreast), the opener's loot, shop, doors and pack, the forge and the relics' shop.
+	# with ten test relics (two abreast), the opener's loot, shop, doors and pack, the forge and the relics' shop.
 	# Pin the hero as well as the seed. The player's last hero changes the spells, the trait and the bot's fight.
 	$small = @('--hero', 'bretteur', '--seed', '7', '--kit', 'couronne,bombe')
 	$cases = [ordered]@{

@@ -213,6 +213,27 @@ public sealed partial class Run
 	TableauDef? BossOf(int stage) => content.Run.Stages[stage % StageCount].Steps
 		.SelectMany(step => step).Select(content.Tableau).FirstOrDefault(t => t.Boss);
 
+	/// <summary>What to prepare for. Loot and purchases look ahead, even at a stage boundary.
+	/// The live boss keeps its actual starting total. Endless scaling always uses the unmodified totals.</summary>
+	public (int Stage, int Step, TableauDef? Boss, long BossHp) ForecastStage()
+	{
+		var between = Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors;
+		var (stage, step, _) = Place(FightIndex + (between && Status != RunStatus.Doors ? 1 : 0));
+		var boss = stage == Stage ? StageBoss : BossOf(stage);
+		var hp = !between && Fight.Tableau.Boss ? Fight.StartEnemyHp
+			: between && enemyHpNext != 0 && boss is not null && NextDoors.Contains(boss) ? DoorHp(boss)
+			: BossHp(stage);
+		return (stage, step, boss, hp);
+	}
+
+	/// <summary>A door's enemy HP before choosing it. Apply a pact before each enemy's two rounding steps.</summary>
+	public long DoorHp(TableauDef door)
+	{
+		var stage = Place(Status == RunStatus.Doors ? FightIndex : FightIndex + 1).Stage;
+		var board = Status == RunStatus.Fighting ? door : WithPact(door);
+		return Fight.Start(content, board, Loadout, ScaleOf(stage)).StartEnemyHp;
+	}
+
 	/// <summary>The kind of reward the current free offers are: the won tableau's; a boss's is rare unless it names one.</summary>
 	public Reward RewardKind => tableau.Reward == Reward.None && tableau.Boss ? Reward.Rare : tableau.Reward;
 
@@ -332,12 +353,14 @@ public sealed partial class Run
 	/// <summary>The endless climb's growth stops here, so a fight's numbers stay within an int.</summary>
 	const long MaxPercent = 1_000_000;
 
+	TableauDef WithPact(TableauDef board) => enemyHpNext == 0 ? board
+		: board with { HpPercent = board.HpPercent * (100 + enemyHpNext) / 100 };
+
 	void StartFight(TableauDef next)
 	{
 		tableau = next;
 		Status = RunStatus.Fighting;
-		var board = enemyHpNext == 0 ? tableau : tableau with { HpPercent = tableau.HpPercent * (100 + enemyHpNext) / 100 };
-		Fight = Fight.Start(content, board, Loadout, Scale);
+		Fight = Fight.Start(content, WithPact(tableau), Loadout, Scale);
 	}
 
 	/// <summary>Restarts the current fight from its first turn, with the HP the run had when it began.</summary>

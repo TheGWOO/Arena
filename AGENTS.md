@@ -11,7 +11,7 @@ short, finite fights chain into a run with rewards and a shop. It is built with 
 with all game logic in an engine-free core library.
 
 **Current phase (2026-12-21): prepare a stage.** The owner played the full prototype after phases 1–6. The team
-is turning that feedback into a separate playable Windows build under the
+integrated the changes and verified a separate playable Windows build under the
 [autonomy mandate](#autonomy-mandate-owner-2026-12-21). Priorities are a first turn the player can read and act
 on, distinct short fights and a build that keeps evolving **within a run**. Read
 `docs/README.md` first, then `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.

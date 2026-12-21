@@ -17,7 +17,8 @@ public sealed partial class FightScreen
 	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>win</c> (end it as won at once, and open its loot), <c>pack</c> (open
 	/// the shop's pack), <c>tips</c> (hover every tooltip on screen and check where it stands; quits, non-zero on a
 	/// problem), <c>at:x,y</c> (place the screen there on the canvas, as the shell may), <c>shot:file.png</c> and
-	/// <c>film:dir/name,count,ms</c> (that many shots, name-00.png on, one every ms: a moment frame by frame).
+	/// <c>film:dir/name,count,ms</c> (that many shots, name-00.png on, one every ms: a moment frame by frame),
+	/// <c>quit</c> (close after the script's last trace).
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -31,6 +32,9 @@ public sealed partial class FightScreen
 			{
 				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, run {run.Status}, "
 					+ $"HP {Fight.Hp}, busy {Busy}, hero {Fight.Hero}, AP {Fight.ActionPoints}, gold {run.Gold}");
+				if (RewardOpen)
+					GD.Print($"offer {run.Status}: gold {run.Gold}, pending {Pending?.Index + 1 ?? 0}, "
+						+ $"slot {Replacement + 1 ?? 0}, confirm skip {ConfirmSkip}, boss {Route.BossHp}");
 				if (Preview is { } preview && !Busy)
 					GD.Print($"aim {preview.Spell.Id}: landing {preview.HeroTo?.ToString() ?? "-"} loss {LandingDanger}, "
 						+ $"blasts [{string.Join(" ", preview.BlastCentres)}], area {Blast.Count}, figure {PreviewFigure ?? "-"}");
@@ -70,8 +74,9 @@ public sealed partial class FightScreen
 					Position = ParseVector(arg);
 					break;
 				case "win":
-					// not while the arena still slides in: it must be there to go away
-					while (Flow.Covering)
+					// The board takes input just before the arrival tween forgets its home position.
+					// A scripted win must wait for that final settle or the next board can stay offscreen.
+					while (Flow.Covering || Flow.Pieces.World.HasMeta("fx_world") && !Flow.Between)
 						await Frames(1);
 					WinNow();
 					break;
@@ -88,7 +93,11 @@ public sealed partial class FightScreen
 					break;
 				case "tips":
 					await CheckTips();
-					break;
+					return;
+				case "quit":
+					await audio.StopOutput();
+					GetTree().Quit();
+					return;
 				case "shot":
 					await Frames(2);
 					await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -165,6 +174,7 @@ public sealed partial class FightScreen
 			}
 		}
 		GD.Print($"tips: {shown} shown, {problems} problems ({run.Status}, {run.Phase})");
+		await audio.StopOutput();
 		GetTree().Quit(problems == 0 ? 0 : 1);
 	}
 

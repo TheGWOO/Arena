@@ -19,6 +19,7 @@ sealed partial class Audio : Node
 
 	/// <summary>The sound that plays: the first <c>Audio</c> in the tree.</summary>
 	public static Audio? Instance { get; private set; }
+	AudioStreamPlayer? player;
 	AudioStreamGeneratorPlayback? output;
 	float[] left = [], right = [];
 	readonly List<(ulong At, string Name, int N)> later = [];
@@ -62,10 +63,19 @@ sealed partial class Audio : Node
 		var master = AudioServer.GetBusIndex("Master");
 		if (AudioServer.GetBusEffectCount(master) == 0)
 			AudioServer.AddBusEffect(master, new AudioEffectCompressor { Threshold = -14, Ratio = 4 });
-		var player = new AudioStreamPlayer { Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = Latency }, Bus = "Master" };
+		player = new AudioStreamPlayer { Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = Latency }, Bus = "Master" };
 		AddChild(player);
 		player.Play();
 		output = player.GetStreamPlayback() as AudioStreamGeneratorPlayback;
+	}
+
+	/// <summary>Let the mixer drain its last buffer before the tree shuts down.</summary>
+	public async Task StopOutput()
+	{
+		player?.Stop();
+		output?.Dispose();
+		output = null;
+		await ToSignal(GetTree().CreateTimer(Latency * 2), SceneTreeTimer.SignalName.Timeout);
 	}
 
 	public override void _ExitTree()

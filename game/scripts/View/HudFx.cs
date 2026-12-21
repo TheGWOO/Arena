@@ -193,7 +193,8 @@ sealed partial class HudFx : Node2D
 				continue;
 			var text = $"-{d}";
 			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 2;
-			var x = Ui.BX + c.X * Ui.C + 1;
+			// A swap still shows the outgoing enemy's initiative at top left while aiming.
+			var x = Ui.BX + c.X * Ui.C + (c == landing ? Ui.C - w - 1 : 1);
 			var y = Ui.BY + c.Y * Ui.C + 1;
 			Ui.R(this, x, y, w, 10, Ui.Red);
 			Ui.Write(this, text, x + 2, y + 5, 10, Ui.White, align: HorizontalAlignment.Left);

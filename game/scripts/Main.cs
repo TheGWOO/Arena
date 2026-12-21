@@ -77,16 +77,8 @@ public partial class Main : Node
 		GD.Print($"{CoreInfo.Name} {CoreInfo.Version}");
 		ProcessMode = ProcessModeEnum.Always;
 		AddChild(new Display());
-		Settings.Load();
 		content = GameContent.Load(new GodotContent());
 		var args = OS.GetCmdlineUserArgs();
-		bosses = Bosses();
-		if (args.Any(DevOptions.Contains))
-		{
-			keepProgress = false;
-			bosses = Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
-		}
-		hero = LastHero();
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
 
@@ -106,6 +98,14 @@ public partial class Main : Node
 			return;
 		}
 
+		// The smoke check above never opens the player's settings or progress.
+		Settings.Load();
+		var dev = args.Any(DevOptions.Contains);
+		keepProgress = !dev;
+		bosses = !dev ? Bosses()
+			: Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
+		hero = LastHero();
+
 		// The sound and the smoke live from the splash to quit, under every screen and run.
 		audio = new Audio();
 		AddChild(audio);
@@ -123,7 +123,6 @@ public partial class Main : Node
 		layer.AddChild(veil);
 		veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
-		var dev = args.Any(DevOptions.Contains);
 		if (Arg(args, "--window") == "full")
 			Display.FullScreen = true;
 		else if (dev)
@@ -405,7 +404,11 @@ public partial class Main : Node
 		backdrop.To(t, mood, 400);
 	}
 
-	void Quit() => GetTree().Quit();
+	async void Quit()
+	{
+		await audio.StopOutput();
+		GetTree().Quit();
+	}
 
 	/// <summary>Applies the settings the shell owns: the window's mode (not while working on the game) and the volumes.</summary>
 	void Apply(bool dev)
@@ -494,7 +497,7 @@ public partial class Main : Node
 		GD.Print($"display: window {DisplayServer.WindowGetSize()} canvas {Display.Size} scale {Display.Scale}");
 		GetViewport().GetTexture().GetImage().SavePng(shot);
 		GD.Print($"shot: {shot}");
-		GetTree().Quit();
+		Quit();
 	}
 
 	static string? Arg(string[] args, string name)

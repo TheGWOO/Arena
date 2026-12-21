@@ -11,8 +11,8 @@ climb (Balatro's). It serves the foundations' *clear notches*, *titans* and *num
 ## Player experience
 
 - Three **stages** (étages) of three fights. Each ends on a boss; the third boss is the **final boss**.
-- From the first door, the HUD shows the climb: 3 × 3 pips, the current one lit, and the final boss at the end; its HP
-  in the climb's tip (a number in the band read as a score). The titan is promised from the first second.
+- From the first door the HUD shows the [stage route](stage-route.md), both possible rewards and a clue
+  for the stage boss. The shop compares enemy HP and includes any accepted pact in the next fight's total.
 - Crossing a stage is the jump you feel: the same brute comes back with three times the HP and a mark of its stage.
 - Beating the final boss **wins the run**. Then: **continue** into the endless climb, or stop. Either way the run is won.
 - The endless climb has no end but death: stages keep coming, the numbers run to the absurd (12.4k, 3.1M…).
@@ -87,7 +87,7 @@ boss1, then s2…, s3….
 
 - **Plateau** writes the scaling into `Fight.Start` (a `Scale(HpPercent, DamagePercent, Stage)` passed by `Run`), the
   tableaux of each stage, the bosses. `Stage` is the titan mark to draw.
-- **Vitrine** draws: the climb's pips and the final boss in the HUD, the stage mark on enemies, the win card with
+- **Vitrine** draws the stage route and its boss in the HUD, the stage mark on enemies, the win card with
   *continue*, the rare reward on a door, abbreviated numbers past 10,000.
 - **Build**: the rare relics (one per loot of a hard door or a boss) and the legendaries (bosses), [pool.md](pool.md) §10.
 - **Garde**: a sound for crossing a stage, for the heart, for the win.

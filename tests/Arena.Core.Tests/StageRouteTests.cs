@@ -36,11 +36,13 @@ public class StageRouteTests
 		run.Skip();
 		run.Leave();
 		Assert.Equal(RunStatus.Doors, run.Status);
+		var expectedHp = Read(run).DoorHp[door];
 		Assert.Equal(budget, Read(run).Plan);
 		Assert.Equal(1, Read(run).Step);
 		Assert.Equal(start.Labels, Read(run).Labels);
 
 		run.ChooseDoor(door);
+		Assert.Equal(expectedHp, run.Fight.StartEnemyHp);
 		Assert.Equal(reward, Read(run).Labels[1]);
 		Assert.Null(Read(run).Plan);
 		run.Win();
@@ -67,7 +69,9 @@ public class StageRouteTests
 			if (run.Status == RunStatus.Shop)
 			{
 				Assert.Equal(Shipped.Shop.GoldPerFight, start.Plan?.Win);
+				var opener = Assert.Single(start.DoorHp);
 				run.Leave();
+				Assert.Equal(opener, run.Fight.StartEnemyHp);
 			}
 			while (!run.Fight.Tableau.Boss)
 			{
@@ -78,6 +82,7 @@ public class StageRouteTests
 					run.ChooseDoor(0);
 			}
 			Assert.Equal(start.Boss, Read(run).Boss);
+			Assert.Equal(start.BossHp, run.Fight.StartEnemyHp);
 			Assert.Equal(run.LegendaryPromised(run.Fight.Tableau), start.Promised);
 			run.Win();
 			if (run.Status == RunStatus.Won)
@@ -88,6 +93,30 @@ public class StageRouteTests
 			Assert.Equal(stage + 1, Read(run).Stage);
 			run.Skip();
 		}
+	}
+
+	[Fact]
+	public void A_pact_changes_the_announced_total_only_for_its_fight()
+	{
+		var run = Run.Start(Shipped, 1, startAt: 1, open: Unlocks.Archetypes(Shipped, 0));
+		run.Win();
+		run.Skip();
+		Assert.Equal("fardeau", run.Pact?.Id);
+		var before = Read(run).BossHp;
+		Assert.Equal(run.StageBossHp, before);
+		run.TakePact();
+		var promised = Read(run).BossHp;
+		Assert.True(promised > before);
+		Assert.Equal(before, run.StageBossHp);
+		Assert.Equal(promised, run.DoorHp(Assert.Single(run.NextDoors)));
+		run.Leave();
+		Assert.Equal(promised, run.Fight.StartEnemyHp);
+		Assert.Equal(promised, Read(run).BossHp);
+		run.Win();
+		var second = Read(run);
+		run.Skip();
+		run.Leave();
+		Assert.Equal(run.StageBossHp, second.BossHp);
 	}
 
 	[Fact]

@@ -1,4 +1,3 @@
-using Arena.Core.Runs;
 using Arena.Game.Fx;
 using Godot;
 
@@ -14,16 +13,7 @@ sealed partial class Climb : Control
 	static readonly Color BossColour = new("ff8774");
 	Hud hud = null!;
 	StageRoute route = null!;
-	(Run Run, RunStatus Status, int Stage, int Step, bool Promised) shown;
-
-	/// <summary>The stages, the fights of a stage, where the run is (stage and step, from 0).</summary>
-	public int Stages { get; set; } = 3;
-	public int Steps { get; set; } = 3;
-	public int Stage { get; set; }
-	public int Step { get; set; }
-
-	/// <summary>The stage's boss will offer a legendary.</summary>
-	public bool Promised { get; set; }
+	int Stages => hud.Screen.Run.StageCount;
 
 	public override void _Ready()
 	{
@@ -35,12 +25,10 @@ sealed partial class Climb : Control
 
 	public override void _Process(double delta)
 	{
-		var run = hud.Screen.Run;
-		var state = (run, run.Status, Stage, Step, Promised);
-		if (shown != state)
+		var next = hud.Screen.Route;
+		if (!ReferenceEquals(next, route))
 		{
-			shown = state;
-			route = StageRoute.Read(hud.Screen.Content, run);
+			route = next;
 			QueueRedraw();
 		}
 		else if (route.Promised)

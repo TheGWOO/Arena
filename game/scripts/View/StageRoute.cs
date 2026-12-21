@@ -4,27 +4,15 @@ using Arena.Core.Runs;
 namespace Arena.Game.View;
 
 /// <summary>What the stage strip says. Reading it never opens a door or rolls an offer.</summary>
-sealed record StageRoute(int Stage, int Step, IReadOnlyList<string> Labels, string Boss, string Hint, bool Promised,
-	StageRoute.Budget? Plan)
+sealed record StageRoute(int Stage, int Step, IReadOnlyList<string> Labels, string Boss, long BossHp, string Hint, bool Promised,
+	StageRoute.Budget? Plan, IReadOnlyList<long> DoorHp)
 {
 	/// <summary>Prices to plan for, independent of the actual stock drawn after the next fight.</summary>
 	public sealed record Budget(int Win, int Clean, int? Forge, int? RarePack);
 
 	public static StageRoute Read(GameContent content, Run run)
 	{
-		// The shop still belongs to the last win. At the doors Leave has already moved the run on.
-		var stage = run.Stage;
-		var step = run.Step;
-		if (run.Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack)
-		{
-			step++;
-			if (step == run.StepCount)
-			{
-				stage++;
-				step = 0;
-			}
-		}
-
+		var (stage, step, boss, hp) = run.ForecastStage();
 		var steps = content.Run.Stages[stage % run.StageCount].Steps;
 		var next = run.NextDoors;
 		var nextStep = stage != run.Stage ? 0 : run.Status == RunStatus.Doors ? run.Step : run.Step + 1;
@@ -41,14 +29,13 @@ sealed record StageRoute(int Stage, int Step, IReadOnlyList<string> Labels, stri
 			labels.Add(string.Join("/", doors.Select(d => Label(d, doors.Count > 1)).Distinct()));
 		}
 
-		// During a boss's shop StageBoss still names the one we just beat.
-		var boss = stage == run.Stage ? run.StageBoss
-			: steps.SelectMany(s => s).Select(content.Tableau).FirstOrDefault(t => t.Boss);
 		var lead = boss is null ? null : Lead(content, boss);
 		var hint = HintFor(content, boss, lead);
-		return new StageRoute(stage, step, labels, lead?.Name ?? "Boss", hint,
+		return new StageRoute(stage, step, labels, lead?.Name ?? "Boss", hp, hint,
 			boss is not null && run.Status != RunStatus.Won && run.LegendaryPromised(boss),
-			run.Status is RunStatus.Shop or RunStatus.Doors ? Prices(run.ShopRules, next) : null);
+			run.Status is RunStatus.Shop or RunStatus.Doors ? Prices(run.ShopRules, next) : null,
+			run.Status is RunStatus.Shop or RunStatus.Pack or RunStatus.Doors
+				? next.Select(door => door.Boss ? hp : run.DoorHp(door)).ToList() : []);
 	}
 
 	static string HintFor(GameContent content, TableauDef? boss, EnemyDef? lead)

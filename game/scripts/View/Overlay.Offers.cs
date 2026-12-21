@@ -357,9 +357,10 @@ sealed partial class Overlay
 		sideTitle = Header(reward, 472, 82, 160);
 		sideNote = Header(reward, 472, 98, 160);
 		serviceNote = Header(reward, 472, 194, 160);
-		nextFight = Header(reward, 472, 244, 160);
+		// The opened pack's rarity seal extends below the plate to y=248.
+		nextFight = Header(reward, 472, 252, 160);
 		nextFight.Modulate = Ui.Gold;
-		boss = Header(reward, 472, 260, 160);
+		boss = Header(reward, 472, 268, 160);
 		confirm = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 30) };
 		confirm.Pressed += () =>
 		{
@@ -405,6 +406,8 @@ sealed partial class Overlay
 			}
 			return;
 		}
+		if (run.Status is RunStatus.Shop or RunStatus.Pack)
+			(nextFight.Text, boss.Text) = ShopForecast(run);
 		if (run.Status == RunStatus.Shop)
 		{
 			heading.Text = run.Phase switch
@@ -416,7 +419,6 @@ sealed partial class Overlay
 			sideTitle.Text = "SERVICES";
 			sideNote.Text = $"SOLDE · {run.Gold} OR";
 			serviceNote.Text = run.ShopRules.RerollStep > 0 ? $"+{run.ShopRules.RerollStep} OR PAR RELANCE" : "";
-			(nextFight.Text, boss.Text) = ShopForecast(run);
 			if (run.Cards.All(c => c is null))
 				detail.Text = run.CanReroll ? "ÉTAL VIDE · R POUR RELANCER" : "ÉTAL VIDE";
 			return;
@@ -440,13 +442,22 @@ sealed partial class Overlay
 		}
 	}
 
-	/// <summary>Room for the next doors before committing gold. The stage total excludes pact modifiers.</summary>
-	static (string Next, string Boss) ShopForecast(Run run)
+	/// <summary>The route gives the rewards. The shelves compare the actual enemy totals in the same order.</summary>
+	(string Next, string Boss) ShopForecast(Run run)
 	{
-		if (run.Step + 1 == run.StepCount)
-			return ("À SUIVRE", $"ÉTAGE {run.Stage + 2}");
-		var next = $"À SUIVRE · COMBAT {run.Step + 2}/{run.StepCount}";
-		return (next, run.StageBossHp > 0 ? $"BOSS DE FIN D’ÉTAGE\n{Ui.Number(run.StageBossHp)} PV AVEC ALLIÉS" : "");
+		var doors = run.NextDoors;
+		if (doors.Count == 0)
+			return ("", "");
+		var route = s.Route;
+		if (doors is [{ Boss: true }])
+		{
+			var pact = route.BossHp != run.StageBossHp ? "\nPACTE INCLUS" : "";
+			return ("BOSS ET ALLIÉS", $"{Ui.Number(route.BossHp)} PV AU TOTAL{pact}");
+		}
+		var next = doors.Count == 1 ? $"À SUIVRE · {Ui.Number(route.DoorHp[0])}"
+			: string.Join("  /  ", route.DoorHp.Select((hp, i) => $"{i + 1} › {Ui.Number(hp)}"));
+		var total = route.BossHp > 0 ? $"\nBOSS ET ALLIÉS · {Ui.Number(route.BossHp)}" : "";
+		return ("PV DES ENNEMIS", next + total);
 	}
 
 	/// <summary>Between two shelves of a row, each of one kind.</summary>

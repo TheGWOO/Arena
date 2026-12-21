@@ -411,13 +411,13 @@ of five readers answering each correctly on the first attempt, no accidental los
 to start or finish an ordinary fight. These are acceptance targets, not playtest results.
 
 Reproducible checks on the prototype, after the build and import. Use the normal headless launch with the
-arguments below after `--`. The last step checks placement and reports the screen it saw.
+arguments below after `-- --hero bretteur --unlock 0`. The last step checks placement and reports the screen it saw.
 
 | Arguments | Expected |
 |---|---|
 | `--seed 9 --play "win;wait:0.1;keyname:Space;wait:0.6;tips"` | Reward, still selectable |
 | `--seed 1 --screen pack --play "wait:0.6;keyname:Space;wait:0.5;tips"` | Pack, still selectable |
-| `--seed 1 --screen relics --kit elan,dague,voile,quilles,crescendo --play "wait:0.6;key:1;wait:0.9;key:6;keyname:R;key:1;wait:0.5;tips"` | Full inventory, original purchase pending, first slot selected |
+| `--seed 1 --screen relics --kit elan,dague,voile,quilles,crescendo --play "wait:0.6;key:2;wait:0.9;key:6;keyname:R;key:1;wait:0.5;tips"` | Full inventory, Vampire pending for 6 gold, first slot selected |
 | `--seed 1 --kit grappin,bombe,feinte --play "win;wait:0.6;key:1;wait:0.8;key:6;wait:0.5;tips"` | Full bar, sixth slot selected |
 
 ### A plate's anatomy (phase 5 baseline)

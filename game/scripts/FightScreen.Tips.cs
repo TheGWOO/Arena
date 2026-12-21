@@ -56,7 +56,8 @@ public sealed partial class FightScreen
 			case "trait" when Fight.Loadout.Hero.Trait is { } heroTrait:
 				return [heroTrait.Name, CardText.Relic(heroTrait)];
 			case "hp":
-				return [$"PV {run.Hp}/{run.MaxHp}", $"+{content.Rules.HealAfterFight} après une victoire."];
+				var stats = Between ? $"PV {run.Hp}/{run.MaxHp}" : $"PV {Fight.Hp}/{Fight.MaxHp}";
+				return [stats, $"+{content.Rules.HealAfterFight} après une victoire."];
 			case { } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer:
 				return OfferInfo(offer);
 			case "opened" when run.OpenedPack is { } opened:
@@ -80,8 +81,7 @@ public sealed partial class FightScreen
 				};
 				var foes = string.Concat(behind.Layout).Select(content.EnemyByGlyph)
 					.Where(enemy => enemy is { IsObject: false }).Select(enemy => enemy!.Name);
-				return [gain, string.Join(" · ", foes),
-					behind.HpPercent > 100 ? $"{{red:PV ennemis +{behind.HpPercent - 100} %}}" : "Ennemis de base"];
+				return [gain, string.Join(" · ", foes), $"{{red:{Ui.Number(Route.DoorHp[door])} PV}} au total"];
 			case "ap":
 				return [$"{{gold:{ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];
 			case "mp":
@@ -91,7 +91,7 @@ public sealed partial class FightScreen
 			case "incoming":
 				return IncomingDamage > 0 ? [$"{{red:-{IncomingDamage} PV}} si tu finis ici"] : ["À l'abri ici"];
 			case "gold":
-				return [$"{run.Gold} or", $"Victoire +{content.Shop.GoldPerFight} or · Boss +{content.Shop.GoldBoss} or", $"Bonus sans dégâts · +{content.Shop.GoldClean} or"];
+				return [$"{run.Gold} or", $"Victoire +{content.Shop.GoldPerFight} or · Boss +{content.Shop.GoldBoss} or", $"Sans perte nette de PV · +{content.Shop.GoldClean} or"];
 			case "total":
 				return [$"Mult du tour ×{Ui.Number(Fight.TurnMult)}", "{teal:Base} × Mult = dégâts du coup.",
 					$"Dos, collision ou explosion : +{Fight.Rules.FigureMult} dès ce coup et pour le reste du tour.",
@@ -107,7 +107,9 @@ public sealed partial class FightScreen
 			case "run":
 				return ["La partie · Tab"];
 			case "climb":
-				return [$"Étage {run.Stage + 1} · Combat {run.Step + 1}/{run.StepCount}", $"Combat du boss · {{red:{Ui.Number(run.StageBossHp)} PV}} au total"];
+				var route = Route;
+				return [$"Étage {route.Stage + 1} · Combat {route.Step + 1}/{route.Labels.Count}",
+					$"{route.Boss} et alliés · {{red:{Ui.Number(route.BossHp)} PV}}"];
 		}
 		return null;
 	}

@@ -301,9 +301,6 @@ sealed partial class Hud : Control
 	public override void _Process(double delta)
 	{
 		var f = s.Fight;
-		(climb.Stages, climb.Steps, climb.Stage, climb.Step) = (s.Run.StageCount, s.Run.StepCount, s.Run.Stage, s.Run.Step);
-		// the next boss promises a legendary (the run's rendezvous): its skull wears the prism
-		climb.Promised = s.Content.Tableaux.FirstOrDefault(t => t.Boss) is { } boss && s.Run.LegendaryPromised(boss);
 		climb.Modulate = floorPips.Modulate;
 
 		Preview();

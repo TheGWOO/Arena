@@ -9,7 +9,7 @@
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
 | 3. P1 to a full prototype | The four phases below, one at a time, then phases 5 and 6. | Built and played (2026-12-21) |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
-| 5. Prepare a stage | Make the next fight matter to the decisions made now. | In progress (2026-12-21) |
+| 5. Prepare a stage | Make the next fight matter to the decisions made now. | Integrated for playtest (2026-12-21) |
 
 ## Prepare a stage (2026-12-21)
 
@@ -57,6 +57,24 @@ attempts against 0 of 72 on the forge route, with a median of six turns against 
 In stage three the split was 12 of 70 against 4 of 60. Check whether the player can see the risk and
 has a reason to take it. These samples measure bot play with the full pool. They cannot establish how a
 first-time player will fare.
+
+### Playable checks (2026-12-21)
+
+The Bretteur on seed 1 with the first-run pool completed stage one through Godot's regular controls.
+`FightBot` supplied the moves. The three wins took 3, 5 and 3 turns with no HP lost. Taking Feinte, buying
+Grappin for 4, choosing the forge and spending 4 on an upgrade left 2 gold before the Colosse. Stage two
+opened at 90 HP and 9 gold. Godot's simpler greedy `auto` player lost to that boss on turn 9 on the same
+route. The route allows a fast solution, but a player chasing immediate damage can still stall at the guard.
+
+Separate scripted wins checked the economy and screens. Saving through the first shop left 10 after a
+clean hard door, enough to open the 9-gold rare pack. Fardeau changed the Colosse fight from 238 to 308
+enemy HP. The shop, tooltip and fight agreed. The check script also covers queued casts, swaps, blast
+areas, declining a pack, and selecting and confirming a replacement. The 640×360 and 1920×1080 captures
+check fit. The reading targets in [graphic grammar](design/graphic-grammar.md) still need human players.
+
+The Windows playtest lives in its own `build/Arena-Playtest/` folder. Keep `Arena.exe` together with
+`data_Arena_windows_x86_64/`. The exported game passed its isolated headless smoke check and a scripted
+opener with two casts and 60 tooltip placements. The previous Windows build remains separate.
 
 ## The four phases (owner's notes, 2026-12-21)
 

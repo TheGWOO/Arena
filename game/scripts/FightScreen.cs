@@ -13,9 +13,9 @@ namespace Arena.Game;
 /// The run's screen (scenes/fight.tscn): it forwards the player's input to the core's <see cref="Run"/> and its
 /// current <see cref="Fight"/>, and plays back the events the core returns, beat by beat. It holds no rule. The stage,
 /// the interface and the overlay are its child scenes; they read its state.
-/// Mouse: click a blue cell to walk; click a spell (or press 1–5) then a gold cell to cast; right click drops the
-/// spell. Space ends the turn, Z undoes a step, R restarts the fight, Tab opens the run panel. During a resolution, a
-/// click skips to its end. Between fights, 1–5 take a card, R rerolls the shop, Space skips or goes on.
+/// Click a blue cell to walk. Click a spell (or press 1–6) then a gold cell to cast. Right click drops the
+/// spell. Space ends the turn, Z undoes a step, R restarts the fight, Tab opens the run panel. During playback
+/// one valid action can be queued. Between fights, numbers select cards, R rerolls the shop and Space continues.
 /// One screen plays one run: the shell makes a new one for each run and frees it after (<see cref="Ended"/>).
 /// </summary>
 public sealed partial class FightScreen : Node2D
@@ -90,6 +90,23 @@ public sealed partial class FightScreen : Node2D
 	int ladder;
 
 	internal Run Run => run;
+
+	// All three views read the same forecast. Recompute on a transition, a pact or a change to the relic pool.
+	(Run Run, RunStatus Status, int Fight, PactDef? Pact, int Relics) routeKey;
+	StageRoute route = null!;
+	internal StageRoute Route
+	{
+		get
+		{
+			var key = (run, run.Status, run.FightIndex, run.Pact, run.Relics.Count);
+			if (key != routeKey)
+			{
+				routeKey = key;
+				route = StageRoute.Read(content, run);
+			}
+			return route;
+		}
+	}
 	internal Hud Hud => hud;
 	internal Fight Fight => run.Fight;
 	internal Clock Clock { get; } = new();
