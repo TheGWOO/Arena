@@ -146,3 +146,7 @@ shows beside a solid neighbour. Adjacent holes still have a lit bottom edge per 
   at compression, crest and recovery. Check interior gaps at 1600×900 (2.5×) and the
   last boss before and after the floor breaks at 1920×1080. Inspect the nearest corners,
   the row behind the void, marker clearance and the absence of light leaking through joints.
+
+**Team decision (2026-12-22).** Recede the projected bed and its shadow as outside rows or
+columns vanish. Keep a continuous opening under interior holes and the last surviving tile
+on a partly collapsed edge. Keep input fixed.

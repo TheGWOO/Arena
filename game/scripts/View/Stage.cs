@@ -13,6 +13,8 @@ sealed partial class Stage : Node2D
 	static readonly Color Gold = new("ffbc50"), Mint = new("6ef8c6"), Coral = new("ff7060"), Ice = new("ffefb0");
 	readonly ColorRect[] blocks = new ColorRect[Ui.N * Ui.N];
 	readonly ShaderMaterial jade = new();
+	readonly ColorRect shade = new();
+	Rect2I footprint;
 	readonly float[] heights = new float[Ui.N * Ui.N];
 	static readonly StringName Neighbours = "neighbours";
 	// Include the largest lateral shear plus a pixel of coverage at the smallest scale.
@@ -26,19 +28,11 @@ sealed partial class Stage : Node2D
 	{
 		TextureFilter = TextureFilterEnum.Nearest;
 		jade.Shader = GD.Load<Shader>("res://shaders/jade.gdshader");
-		var first = AmberGrid.At(0, 0);
-		var near = AmberGrid.At(0, Ui.N);
-		var shade = new ColorRect
-		{
-			Material = jade, ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore,
-			Position = new Vector2(near.X, first.Y) - new Vector2(30, 20),
-			Size = new Vector2(AmberGrid.At(Ui.N, Ui.N).X - near.X + 60, near.Y - first.Y + 60),
-		};
+		shade.Material = jade;
+		shade.ShowBehindParent = true;
+		shade.MouseFilter = Control.MouseFilterEnum.Ignore;
 		AddChild(shade);
 		shade.SetInstanceShaderParameter(Motion, new Vector4(0, 0, 0, -1));
-		shade.SetInstanceShaderParameter("shape", new Vector4(AmberGrid.At(Ui.N, 0).X - first.X,
-			AmberGrid.At(Ui.N, Ui.N).X - near.X, near.X - first.X, near.Y - first.Y));
-		// The continuous shadow is also the bed below missing stones.
 		for (int y = 0; y < Ui.N; y++)
 		{
 			// Draw the far corners first. The camera sees the inside of a raised stone.
@@ -82,11 +76,37 @@ sealed partial class Stage : Node2D
 		(Ui.CellCentre(u.X, u.Y) + new Vector2(u.Ox, 9 + u.Oy - u.Ride)).Round();
 	Vector2 Centre(Cell c) => Ui.CellCentre(c.X, c.Y) - new Vector2(0, S.FloorHeight(c.X, c.Y));
 
+	// Keep the shadow under internal openings, but withdraw it with each lost outside edge.
+	void SampleFloor()
+	{
+		int left = Ui.N, top = Ui.N, right = 0, bottom = 0;
+		for (int y = 0; y < Ui.N; y++) for (int x = 0; x < Ui.N; x++)
+		{
+			bool gap = S.ShownHoles.Contains(new Cell(x, y));
+			heights[y * Ui.N + x] = gap ? Bed : S.FloorHeight(x, y);
+			if (gap) continue;
+			left = Math.Min(left, x);
+			top = Math.Min(top, y);
+			right = Math.Max(right, x + 1);
+			bottom = Math.Max(bottom, y + 1);
+		}
+		var bounds = new Rect2I(left, top, right - left, bottom - top);
+		if (footprint == bounds) return;
+		footprint = bounds;
+		shade.Visible = left < right;
+		if (left >= right) return;
+		var far = AmberGrid.At(left, top);
+		var near = AmberGrid.At(left, bottom);
+		float backWidth = AmberGrid.At(right, top).X - far.X;
+		float frontWidth = AmberGrid.At(right, bottom).X - near.X;
+		shade.Position = new Vector2(near.X - 30, far.Y - 20);
+		shade.Size = new Vector2(frontWidth + 60, near.Y - far.Y + 60);
+		shade.SetInstanceShaderParameter("shape", new Vector4(backWidth, frontWidth, near.X - far.X, near.Y - far.Y));
+	}
+
 	public override void _Draw()
 	{
-		for (int y = 0; y < Ui.N; y++) for (int x = 0; x < Ui.N; x++)
-			heights[y * Ui.N + x] = S.ShownHoles.Contains(new Cell(x, y)) ? Bed : S.FloorHeight(x, y);
-
+		SampleFloor();
 		var aiming = S.Selected != null || S.HoverSlot is not null && S.HoverTargets.Count > 0;
 		var targets = S.Selected == null ? S.HoverTargets : S.Targets;
 		int? inspected = !aiming && S.ShowDanger && S.HoveredUnit is { } id && S.Fight.UnitById(id) is { IsObject: false } foe
