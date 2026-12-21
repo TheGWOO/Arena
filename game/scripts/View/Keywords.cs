@@ -205,7 +205,7 @@ static partial class Keywords
 	/// </summary>
 	public static string Rich(string text)
 	{
-		text = Value().Replace(text, m => m.Groups[1].Success ? $"{{{ValueColour(m.Groups[1].Value)}:{m.Value}}}" : m.Value);
+		text = Value().Replace(text, m => m.Groups[1].Success ? $"{{{ValueColour(m.Groups[1].Value)}:{m.Value.Replace(' ', '\u00a0')}}}" : m.Value);
 		return KeywordTag().Replace(text, m =>
 		{
 			var id = m.Groups[1].Value;

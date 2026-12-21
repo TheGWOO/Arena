@@ -114,7 +114,9 @@ sealed partial class Overlay
 		}
 		foreach (var id in keys.Take(MaxDefinitions))
 		{
-			var text = $"{{{id}|{Keywords.Word(id)}}} {Keywords.Bare(Keywords.Define(id, s.Fight.Rules))}";
+			// The word as a title, its definition under it.
+			var define = Keywords.Bare(Keywords.Define(id, s.Fight.Rules));
+			var text = $"{{{id}|{Keywords.Word(id)}}}\n{char.ToUpperInvariant(define[0])}{define[1..]}";
 			definitionList.AddChild(new RichTextLabel
 			{
 				BbcodeEnabled = true,
