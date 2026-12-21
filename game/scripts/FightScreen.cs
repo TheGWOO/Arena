@@ -807,8 +807,6 @@ public sealed partial class FightScreen : Node2D
 		postRect.Size = seen.Size;
 		postRect.Visible = ScreenFx;
 		post.SetShaderParameter("canvas", seen.Size);
-		// The smoke sizes itself to the window; it stays centred on it wherever the shell puts the screen.
-		smoke.Position = (seen.Position + (seen.Size - smoke.Size) / 2).Round();
 		Listen();
 		audio.Quiet = skipping;
 
