@@ -1,378 +1,449 @@
-"""The figurines: hand-drawn grids, one letter per pixel, looking right (docs/art/style.md).
+"""The figurines: hand-drawn grids, one palette letter per pixel (tools/art/palette.py), looking right.
 
-Each letter is a colour; most materials have three tones, lit (upper case), mid and shade, the light coming from the
-top left. The ink outline ('k') is drawn by hand, so the gaps between legs and arms stay open. A figurine stands in
-12x16 with its feet on row 14 (row 15 empty); the boss in 16x22, feet on row 20. The game pads each side by 2 pixels
-for the wobble.
+The style (docs/art/style.md): flat colours, no shading; a one-pixel outline drawn by hand with 'k', open at the
+legs' ends where they touch the ground, then painted in a darker colour of what it borders (palette.outline); three or four colours a figurine, besides the ink; a big head,
+one-pixel legs, no feet. A figurine stands in 12x16 with its legs ending on row 14 (row 15 empty); a boss in 16x22,
+the final boss in 22x28. The game pads each side by 2 pixels, room for the wobble and the lean.
+
+Each figurine has three frames, all the same size: rest, breath and act. The breath and the act are derived from the
+rest unless drawn by hand in FRAMES: the breath drops the upper body one pixel (a row of the torso is taken out, so
+the legs stay planted), the act leans it one pixel forward.
 """
 
+from palette import PALETTE, outline
 from pixels import CLEAR, hex_rgba
 
 
 def grid(text):
-    return [r.strip() for r in text.strip().splitlines()]
+    rows = [r.strip() for r in text.strip().splitlines()]
+    assert all(len(r) == len(rows[0]) for r in rows), [len(r) for r in rows]
+    return rows
 
-
-COLOURS = {
-    "k": "1b1424",
-    "G": "eef2f7", "g": "a3afc0", "d": "5c6678",      # steel
-    "I": "8d97ab", "i": "555e72", "j": "2e3343",      # iron
-    "B": "8cbcf0", "b": "4f86c6", "c": "2c5590",      # hero blue
-    "R": "e8676a", "r": "b03a44", "q": "6e1f2c",      # enemy red
-    "S": "f6d2aa", "s": "d9a477", "z": "9a6a48",      # skin
-    "W": "c98f52", "w": "9a6438", "h": "643c22",      # wood, leather
-    "M": "eccf8e", "m": "bf9550", "n": "7c5a28",      # brass
-    "L": "f4ecdf", "l": "cdbfae", "x": "8c7e7c",      # bone, linen
-    "y": "ffe08a", "o": "ff8a2a", "e": "b4441c",      # ember
-    "F": "d6a066", "f": "a8723e", "v": "6a4424",      # fur
-    "V": "7a6b94", "P": "4a3f60", "u": "2f2742",      # raven, black-violet feathers
-    "T": "a8a096", "t": "777070", "p": "4a4450",      # stone
-    "A": "b5d77e", "a": "79a24a", "Z": "44622a",      # moss
-    "O": "d19256", "N": "8e5428", "H": "4e2a16",      # bronze
-}
 
 FIGURINES = {
+    # the Bretteur: a plumed hat, a cape, a rapier held up
     "hero": grid("""
-        ....kk....k.
-        ...kMmk..kGk
-        ..kGGGgk.kGk
-        ..kGkkkk.kGk
-        ..kGggdk.kgk
-        ...kdddk.kgk
-        .kBBBBbbkMMn
-        kcBBBbbckSwk
-        kcMMMmmnk.k.
-        kcBBbbbck...
-        kcBbbbbck...
-        .kGgkGgk....
-        .kGdkGdk....
-        kWwhkWwhk...
-        kkkkkkkkk...
+        ............
+        .kk.........
+        kWWk......k.
+        .kWWkkkk.kWk
+        ..kkBBBBkkWk
+        .kBBBBBBBkWk
+        kbbbbbbbbkWk
+        .khSSSSSk.Wk
+        .khSSS*Sk.Wk
+        ..kSSSSSkkWk
+        .kbBBBBBkYYY
+        kbbBBBBBBSSk
+        kbbBBBBBkkok
+        .kkbkkbk..k.
+        ..kbkkbk....
         ............
     """),
+    # the Rôdeur: a pointed hood, a short bow held forward
+    "rodeur": grid("""
+        ............
+        ..k.........
+        .kBk........
+        .kBBkk......
+        kBBBBBk...k.
+        kBBBBBBk.kOk
+        kBbSSSSk.kOk
+        kBbSSS*SkkOk
+        .kbSSSSkkLOk
+        .kbBBBBBSLOk
+        kbbBBBBkkLOk
+        kbbBBBBk.kOk
+        .kkbkkbk..k.
+        ..kbkkbk....
+        ..kbkkbk....
+        ............
+    """),
+    # a horned brute, fists low
     "brute": grid("""
-        ..k......k..
+        ............
+        ............
+        .kk......kk.
         .kLk....kLk.
-        .kLkkkkkklk.
-        ..kRRRRrrk..
-        ..kRykkyrk..
-        ..krLrrLqk..
-        .kkrrrrrqkk.
-        kRRRRrrrrrqk
-        kRrrrrrrrrqk
-        kRrwwwwwwrqk
-        kRqkwwwwkrqk
-        kqk.wwhh.kqk
-        .k.krrkqrk..
-        ...krqkrqk..
-        ..kkkkkkkkk.
+        ..kLkkkkLk..
+        ..krrrrrrk..
+        .krrYrrYrrk.
+        .krrrrrrrrk.
+        krrkLkkLkrrk
+        krrrrrrrrrrk
+        kRkrrrrrrkRk
+        kRkrrrrrrkRk
+        .k.krkkrk.k.
+        ...krkkrk...
+        ...krkkrk...
         ............
     """),
+    # throws a javelin, held overhead
     "lanceur": grid("""
         ............
-        .kkkkkkkkkk.
-        kWwwwSwwGGGk
-        .kkkkrkkkkk.
-        ....krkRRrk.
-        ....krkRSsk.
-        ....krkRSkk.
-        ....krrrrrk.
-        ...kRRrrrqk.
-        ...kRrrrrqk.
-        ...kRrrrqk..
-        ...kwwwwhk..
-        ...krqkrqk..
-        ...khwkhwk..
-        ...kkkkkkk..
+        kkkkkkkkkkk.
+        kOOOOOOOGGWk
+        .kkkkSkkkkk.
+        ...kkSkk....
+        ..krrrrrk...
+        ..krrS*Sk...
+        ..krSSSSk...
+        .krrrrrrk...
+        .krrrrrrk...
+        .krrrrrrk...
+        .kRRRRRRk...
+        ..krkkrk....
+        ..krkkrk....
+        ..krkkrk....
         ............
     """),
+    # a helmet and a tower shield
     "garde": grid("""
         ............
+        ............
         ...kkkk.....
-        ..kGGGgk....
-        ..kGkkkk.kkk
-        ..kGggdkkIik
-        ..kgdddkkIik
-        .kRRrrqkkIik
-        kGRRrrrqkIik
-        kGRrrrrqkIik
-        kdMMmmnqkIik
-        .kRrrrqkkIik
-        .kRrkrqkkIik
-        .kGdkGdkkiik
-        kWwhkWwhkjjk
-        kkkkkkkkkkkk
+        ..kGGGGk....
+        ..kGGGGGkkkk
+        ..kG****kGgk
+        ..kGGGGkkGgk
+        .krrrrrkkGgk
+        krrrrrrkkGgk
+        krrrrrrkkRgk
+        krrrrrrkkGgk
+        .kRRRRkkkGgk
+        ..krkrk.kGgk
+        ..krkrk.kGgk
+        ..krkrk..kk.
         ............
     """),
+    # fast: a hound, ears up
     "chien": grid("""
         ............
         ............
         ............
         ............
         ............
-        .........kk.
-        ........kFfk
-        kk.....kFFFk
-        kFkkkkrFFkFk
-        .kFFFFFrFFFk
-        ..kFfffffffk
-        ..kfffffffk.
-        ..kfk...kfk.
-        ..kvk...kvk.
-        ..kkk...kkk.
+        ........k.k.
+        .......kTkTk
+        kk.....kTTTk
+        kTk...kTTRTh
+        .kTkkkkTTTTk
+        ..kTTTTTTTk.
+        ..kTTTTTTk..
+        ..kTkkkkTk..
+        ..kTk..kTk..
+        ..kTk..kTk..
         ............
     """),
+    # shoots from afar: a hood, a crossbow
     "arbaletrier": grid("""
         ............
+        ............
         ...kkkk.....
-        ..kWWwwk....
-        ..kWwwwhk...
-        ..kWkSShk...
-        ..kwkSkhk.k.
-        ...khhhk.kMk
-        ..kRRRrkkkMk
-        .kRRrrSwwwGk
-        .kRrrrrkkkMk
-        .kRrrrrq.kMk
-        ..kwwwwh..k.
-        ..krqkrqk...
-        ..khwkhwk...
-        ..kkkkkkk...
+        ..krrrrk....
+        .krrrrrrk...
+        .krrSSSSk...
+        .krSSS*Sk...
+        ..kSSSSSk.k.
+        ..krrrrkkkGk
+        .krrrrSOOOGk
+        .krrrrkkkkGk
+        .kRRRRk...k.
+        ..krkkrk....
+        ..krkkrk....
+        ..krkkrk....
         ............
     """),
+    # explodes at its death: a lit bomb for a helmet
     "poudrier": grid("""
-        .........y..
-        ........o...
-        ....kkkl....
-        ...kIIiik...
-        ..kIIiiijk..
-        ..kIiiiijk..
-        .kSkijjjkSk.
-        .kSkkkkkkSk.
-        .krkSSSSkrk.
-        .krkSkSzkrk.
-        .kRRrrrrrqk.
-        ..kRrrrrqk..
-        ..kwwwwwhk..
-        ..krqkkrqk..
+        .........Y..
+        ........F...
+        .......O....
+        ....kkkk....
+        ...kddddk...
+        ..kdWddddk..
+        ..kddddddk..
         ..kkkkkkkk..
+        ..kSSSS*Sk..
+        ..krrrrrrk..
+        .krrrrrrrrk.
+        .kRrrrrrrRk.
+        ..krkkkrk...
+        ..krk.krk...
+        ..krk.krk...
         ............
     """),
+    # an object: a powder keg, its fuse lit
     "tonneau": grid("""
-        .......y....
-        ......o.....
-        .....l......
-        ...kkkkk....
-        ..kWwwwhk...
-        ..kMmmmnk...
-        .kWWwwwwhk..
-        .kWwwwwwhk..
-        .kWwwwwwhk..
-        .kMmmmmmnk..
-        .kWwwwwwhk..
-        .kWwwwwwhk..
-        ..kMmmmnk...
-        ..kWwwwhk...
-        ...kkkkk....
+        ............
+        .......Y....
+        ......F.....
+        .....O......
+        ...kkkkkk...
+        ..kOOOOOOk..
+        ..kddddddk..
+        .kOOOOOOOOk.
+        .kOOOOOOOOk.
+        .kddddddddk.
+        .kOOOOOOOOk.
+        .kOOOOOOOOk.
+        ..kddddddk..
+        ..kOOOOOOk..
+        ...kkkkkk...
         ............
     """),
+    # an object: the hero's bomb
     "bomb": grid("""
         ............
         ............
         ............
-        .........y..
-        ........o...
-        .......l....
-        ......kmk...
-        ....kkMnkk..
-        ...kIIiiijk.
-        ..kIIiiiiijk
-        ..kIGiiiiijk
-        ..kIiiiiijjk
-        ..kiiiiijjjk
-        ...kiijjjjk.
+        .........Y..
+        ........F...
+        .......O....
+        ......kgk...
+        ....kkkgkk..
+        ...kddddddk.
+        ..kdWddddddk
+        ..kddddddddk
+        ..kddddddddk
+        ..kddddddddk
+        ...kddddddk.
         ....kkkkkk..
         ............
     """),
+    # an object: a straw mannequin with a target
     "dummy": grid("""
         ............
         .....kkk....
-        ....kFFfk...
-        ....kFffk...
+        ....kLLLk...
+        ....kLLLk...
         .....kkk....
-        kkkkkkWkkkkk
-        kWWWWWwwwwhk
-        kkkkkLlxkkkk
-        ....kLlxk...
-        ...kLRrrxk..
-        ...kRrLrqk..
-        ...kLrrqxk..
-        ....kLlxk...
-        .....kwk....
-        ...kkkwkkk..
+        kkkkkkOkkkkk
+        kOOOOOOOOOOk
+        kkkkkLLLkkkk
+        ....kLLLk...
+        ...kLRRRLk..
+        ...kLRWRLk..
+        ...kLRRRLk..
+        ....kLLLk...
+        .....kOk....
+        .....kOk....
         ............
     """),
-    "colosse": grid("""
-        ................
-        ...k.k.k.k......
-        ..kMkMkMkMk.....
-        ..kMMMmMmnk.....
-        .kGGGGGgggdk....
-        .kGkkkkkkkdk....
-        .kGkokkkokdk....
-        .kGgggggggdkkkk.
-        kGGGddddddGkIIik
-        kGGgkRRRrrkkIIik
-        kGgdkRrrrqkkIiik
-        kGgdkRrrrqkkIiik
-        kgddkRrrrqkkIiik
-        kGGdkMMmmnkkIiik
-        .kkkkRrrrqkkIiik
-        ....kRrrrqkkIiik
-        ....kRrqrqkkIiik
-        ....kGgkGgkkiijk
-        ....kGdkGdk.kjjk
-        ....kGdkGdk..kk.
-        ...kWwhkWwhk....
-        ...kkkkkkkkk....
-    """),
-    # a charger: a horned bull-man, head low
+    # charges: a bull, head low, horns up
     "taureau": grid("""
         ............
         ............
-        ..kkk.......
-        .kRRRkk...k.
-        kRRRRrrkkkLk
-        kRRrrrkLLLlk
-        kRrrrkRkkkxk
-        kRrrrkRyrrk.
-        kRrrqkRrrrqk
-        kRrqkkrrrqqk
-        kMmnk.kqqMsk
-        kRrrqkkkkkk.
-        krqk.krqk...
-        khhk.khhk...
-        kkkk.kkkk...
+        ............
+        ............
+        ..........k.
+        .........kLk
+        ..kkkkkk.kLk
+        .kEEEEEEkkEk
+        kEEEEEEEEEEk
+        kEEEEEEEEyEk
+        kEEEEEEEEEEk
+        .kEEEEEEkLLk
+        .kok..kokkk.
+        .kok..kok...
+        .kok..kok...
         ............
     """),
     # flies: a raven, wing raised
     "corbeau": grid("""
         ............
-        kk.k........
-        kVkVkk......
-        kVVPVVkkkk..
-        kVPPPVkVVVk.
-        kVPPPVkVRVIk
-        .kuPPVkVVPk.
-        ..kuPVVVPPk.
-        ..kVPPPPPuk.
-        kkkVPPPPuuk.
-        kVVPPPPuuk..
-        .kkkuuukkk..
-        ....kRkRk...
-        ....kkkkk...
+        ............
+        ..k.........
+        .kPk........
+        .kPPk..kkk..
+        ..kPPkkVVVk.
+        ...kPPVVVRYk
+        ..kVVVVVVVk.
+        .kVVVVVVVVk.
+        kVVVVVVVVk..
+        .kkkVVVVk...
+        ....kkkk....
+        .....kYk....
+        .....kYk....
         ............
         ............
     """),
-    # heavy: a squat block of stone, moss on the shoulders
+    # heavy: a squat block of stone, moss on its shoulders
     "golem": grid("""
         ............
         ............
         ............
         ....kkkk....
-        .kkkTTtpkkk.
-        kAAkTyotkaZk
-        kTAAkkkkAaZk
-        kTtTTTttttpk
-        kTtTTRrtttpk
-        kTtTtrqttppk
-        kTtkTtttktpk
-        kTTkTttpkTpk
-        ktpkkkkkktpk
-        kkkkTpkTpkkk
-        ...kkkkkkk..
+        ...kggggk...
+        ...kggCgk...
+        .kkkggggkkk.
+        kAAgggggggAk
+        kggkgggggkgk
+        kggkgggggkgk
+        kggkgggggkgk
+        .kk.kggggk..
+        ...kggkggk..
+        ...kggkggk..
+        ...kggkggk..
         ............
     """),
-    # a boss with a shell: a horned beetle, 16x22, feet on row 20
+    # the first boss: a crowned giant with a tower shield, 16x22
+    "colosse": grid("""
+        ................
+        ................
+        ...k.k.k.k......
+        ..kYkYkYkYk.....
+        ..kYYYYYYYk.....
+        .kGGGGGGGGGk....
+        .kG*******Gk....
+        .kG*Y***Y*Gk....
+        .kGGGGGGGGGkkkk.
+        kGGkrrrrrkGkGgk.
+        kGGkrrrrrkkkGgk.
+        kGkrrrrrrrkkGgk.
+        kGkrrrrrrrkkRgk.
+        kGkrrrrrrrkkGgk.
+        .kkrrrrrrrkkGgk.
+        ...kRRRRRkkkGgk.
+        ...kRRRRRk.kGgk.
+        ...kGGkGGk.kGgk.
+        ...kGGkGGk.kGgk.
+        ...kGGkGGk..kk..
+        ...kGGkGGk......
+        ................
+    """),
+    # the second boss, with a shell: a horned beetle, 16x22
     "scarabee": grid("""
         ................
         ................
-        ..........kkkkk.
-        ...kkkkk.kIIIIik
-        .kkGOOOOkkIkkkik
-        kGOOOOOONkIk.kik
-        kOOONNNNHkIk.kjk
-        kOONNNNHkOIk..k.
-        kONNNNNHkONNk...
-        kONNNNNHkONNkkk.
-        kONNNNNHkONNkIik
-        kNNNNNNHkNNkIIik
-        kNNNNNHHkNHkIRik
-        kHHHHHHHkHHkijjk
-        .kHHHHHkkkkkkkk.
-        .kRRrrrrrrrrrqk.
-        kRRkkrk..krkkrrk
-        kRk.kRk..kRk.kRk
-        krk.krk..krk.krk
-        kqk.kqk..kqk.kqk
-        kkk.kkk..kkk.kkk
+        ................
+        ................
+        ................
+        ............kk..
+        ...........kLLk.
+        ...kkkkkk.kLk.k.
+        ..kVVVVVVkkLk...
+        .kVPVVVVVVkLk...
+        kVPVVVVVVVVkk...
+        kVVVVVVVVVkrrk..
+        kVVVVVVVVVkrYrk.
+        kVVVVVVVVVkrrrk.
+        kVVVVVVVVVkrrk..
+        .kVVVVVVVVkkk...
+        ..kkkkkkkkkk....
+        ..krk.krk.krk...
+        ..krk.krk.krk...
+        ..krk.krk.krk...
+        ..krk.krk.krk...
         ................
     """),
-    # the final boss: a horned titan, 22x28, feet on row 26
+    # the final boss: a horned titan, 22x28
     "behemoth": grid("""
         ......................
-        .kk................kk.
-        kLLk..............kxxk
-        kLlk..............klxk
-        kLlxk............kLlxk
-        .kLlxk..kkkkkk..kLlxk.
-        ..kLlxkkRRRrrqkkLlxk..
-        ...kxxkRRRRrrrqkLLk...
-        ....kkRRRRrrqqqqkk....
-        ...kkkRkkkkkkkkqkkk...
-        ..kRRkRyokrrkyoqkqqk..
-        .kRRRkRrrrrrrrrqkqqqk.
-        kRRRrrkRLrrrrxqkrrqqqk
-        kRRrrrrkLkkkkxkrrrrqqk
-        kRRrrrkMMMMnnnnkrrrqqk
-        kRrrrrkMGGIIiijkrrrrqk
-        kRrrrrkMGIIiiijkrrrrqk
-        kRrrrrkMGIIiiijkrrrrqk
-        kRrrrqkMIIIiijjkrrrrqk
-        kRrrrqkMIIIiijjkrrrrqk
-        kRrrrqkkMIIijjnkrrrrqk
-        kRrrqk.kMIijjnk.krrrqk
-        kLlqkkwwkMnnnkwwkkrlxk
-        kLkLkWwwwkMnkwwwhkxkxk
-        ....kRrrqk..krrrqk....
-        ....kWwwhk..kwwwhk....
-        ....kkkkkk..kkkkkk....
         ......................
-    """),
-    # the second hero, the Rôdeur: hood and short cape in leather, a short bow held forward
-    "rodeur": grid("""
-        ..k.........
-        .kWk.....kk.
-        kWWWwkk.kWWk
-        kWwwwWWkLkWk
-        .kwhSkSkL.Wk
-        kWwhSsskL.Wk
-        kWhBBBbkLkWk
-        kwhBBbBbSSwk
-        kwhBbbbklkwk
-        kkhwwwhkl.wk
-        .kBBbbcklkwk
-        .kBbkBckkwhk
-        .kBbkBck.kk.
-        kWwhkWwhk...
-        kkkkkkkkk...
-        ............
+        .kk................kk.
+        kLLk..............kLLk
+        .kLLk............kLLk.
+        ..kLLk..kkkkkk..kLLk..
+        ...kLLkkrrrrrrkkLLk...
+        ....kkrrrrrrrrrrkk....
+        .....krrYrrrrYrrk.....
+        .....krrrrrrrrrrk.....
+        .....krrkLkkLkrrk.....
+        ....kkrrrrrrrrrrkk....
+        ..kkrrrrrrrrrrrrrrkk..
+        .krrrrkrrrrrrrrkrrrrk.
+        krrrrkrrrrrrrrrrkrrrrk
+        krrrrkrrrrrrrrrrkrrrrk
+        kRRRRkrrrrrrrrrrkRRRRk
+        kRRRRkrrrrrrrrrrkRRRRk
+        kRRRk.krrrrrrrrk.kRRRk
+        .kkk..krrrrrrrrk..kkk.
+        ......kRRRRRRRRk......
+        ......kRRRkkRRRk......
+        .......krrkkrrk.......
+        .......krrkkrrk.......
+        .......krrkkrrk.......
+        .......krrkkrrk.......
+        .......krrkkrrk.......
+        ......................
     """),
 }
 
-PAD = 2  # transparent columns on each side of a figurine, room for its wobble
+# Hand-drawn frames where the derived ones fall short: the hero's plume sways as it breathes.
+FRAMES = {
+    "hero": {
+        "breath": grid("""
+            ............
+            ............
+            .kk.......k.
+            kWWkkkkk.kWk
+            .kkkBBBBkkWk
+            .kBBBBBBBkWk
+            kbbbbbbbbkWk
+            .khSSSSSk.Wk
+            .khSSS*Sk.Wk
+            ..kSSSSSkkWk
+            .kbBBBBBkYYY
+            kbbBBBBBBSSk
+            kbbBBBBBkkok
+            .kkbkkbk..k.
+            ..kbkkbk....
+            ............
+        """),
+    },
+}
+
+PAD = 2  # transparent columns on each side of a figurine, room for its wobble and its lean
+
+# The first row of each figurine's legs: what stays planted while the body above breathes and leans. Objects have
+# none: they neither breathe nor lean.
+LEGS = {
+    "hero": 13, "rodeur": 12, "brute": 12, "lanceur": 12, "garde": 12, "chien": 12, "arbaletrier": 12, "poudrier": 12,
+    "taureau": 12, "corbeau": 12, "golem": 12, "colosse": 17, "scarabee": 17, "behemoth": 22,
+}
+
+# The torso row the breath takes out, where the row just above the legs is not the right one.
+WAIST = {"taureau": 10, "corbeau": 9, "golem": 10, "scarabee": 15, "behemoth": 20}
+
+
+def breath(kind, rows):
+    """The rest frame with the upper body one pixel lower: a torso row taken out, an empty row on top."""
+    if kind not in LEGS:
+        return rows
+    cut = WAIST.get(kind, LEGS[kind] - 1)
+    return ["." * len(rows[0])] + rows[:cut] + rows[cut + 1:]
+
+
+def image(rows):
+    """A grid as an image, its outline in colour, padded on its sides; the act frame may lean into the padding."""
+    out = []
+    for row in outline(rows):
+        line = [CLEAR] * PAD + [hex_rgba(PALETTE[c]) if c != "." else CLEAR for c in row] + [CLEAR] * PAD
+        out.append(line)
+    return out
 
 
 def render(rows):
-    """A figurine's image, padded on its sides."""
-    return [[CLEAR] * PAD + [hex_rgba(COLOURS[c]) if c != "." else CLEAR for c in row] + [CLEAR] * PAD for row in rows]
+    """A figurine's rest frame, padded on its sides."""
+    return image(rows)
+
+
+def frames(kind):
+    """The three frames of a figurine (rest, breath, act), as images of the same size."""
+    rows = FIGURINES[kind]
+    drawn = FRAMES.get(kind, {})
+    rest = image(rows)
+    br = image(drawn.get("breath") or breath(kind, rows))
+    # act: shift the image itself, so the lean may use the padding
+    a = drawn.get("act") or rows
+    ac = image(a)
+    if "act" not in drawn and kind in LEGS:
+        ac = [[CLEAR] + line[:-1] if y < LEGS[kind] else line for y, line in enumerate(ac)]
+    return [rest, br, ac]
+
+
+def strip(kind):
+    """The frames side by side: rest, breath, act."""
+    imgs = frames(kind)
+    return [sum((img[y] for img in imgs), []) for y in range(len(imgs[0]))]
