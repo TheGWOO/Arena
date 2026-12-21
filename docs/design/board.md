@@ -1,0 +1,171 @@
+# The board
+
+> Status: draft. Every rule and number here is a **team decision (2026-12-21)** unless marked otherwise.
+
+## Purpose
+
+The world the hero fights in: the cells of the 7×7 grid, the enemies and the titans they grow into, each level's boss,
+and the final boss that wins the run. It serves *placement is power* (new uses for push and line of sight), *titans*
+(the same enemy, grown and marked) and *clear notches* (each level brings one new thing to the board).
+
+## Player experience
+
+- **Holes** cut the arena into shapes: an island, a bridge, a pit in the middle. Push an enemy into one and it is gone,
+  its remaining HP scored at once.
+- **Crates** are rocks that break: a collision or an explosion opens them, and with them a line of sight.
+- A level's enemies come back **marked**: the brute you know, one or two notches bigger, with its numbers on it.
+- New enemies answer the new cells: one **flies** over holes, one is too **heavy** to fall, one **charges** in a
+  straight line and falls if a hole is in the way.
+- Each boss is one sentence. The last one eats the arena's edge every turn.
+
+## Rules
+
+### Cells
+
+| Cell | Glyph | Walk | Sight | Spells aim at it | Pushed unit |
+|------|-------|------|-------|------------------|-------------|
+| Floor | `.` | yes | open | yes | passes |
+| Rock | `#` | no | blocks | no | stops: **collision** |
+| **Hole** (*trou*) | `_` | no | open | yes (hits nothing) | **falls** |
+| **Crate** (*caisse*) | `X` | no | blocks | no | stops: **collision**, and the crate **breaks** into floor |
+| **Cracked** (*fissure*) | runtime only | yes | open | yes | passes |
+
+- **Fall** (*chute*): a unit pushed or pulled into a hole leaves the board, defeated. An enemy's fall is a **figure**:
+  +1 to the turn's Mult (like a collision), then a hit of exactly its remaining HP (never multiplied), counted in the
+  turn's total. It triggers `killed`, not `killed from behind`. A powder-carrier that falls does **not** explode.
+  Objects (barrel, bomb) fall without a hit, a figure or an explosion: a bomb in the void is defused.
+- Why a fall kills and scores: Into the Breach's chasms kill outright, Dofus's holes only block. Killing keeps the
+  hole a real tool against titans at every level; scoring the HP keeps the turn's total the one measure, so a fall
+  feels like the biggest hit of the turn, not a way around the numbers.
+- **The hero never falls:** enemies don't push, and no spell may put the hero on a hole (teleport and swap need a cell
+  the hero can stand on).
+- **Crate breaks** on a collision against it (the pushed unit takes the collision hit as against a rock) or an
+  explosion among its eight neighbours. Spells don't target it; enemies walk around it.
+- Holes and crates are part of the grid, like rocks: line spells stop at a crate, pass over a hole; runes are never
+  left on a hole.
+
+### Enemies: the new quirks and attack
+
+| Word | Kind | Rule |
+|------|------|------|
+| `flies` (*vole*) | quirk | Walks over holes and may stop on one; pushed over a hole, it passes. Never falls. |
+| `heavy` (*lourd*) | quirk | Never falls: a hole stops its push like a wall (a **collision**). Every boss is heavy. |
+| `carapace` | quirk | Spell and rune hits on it deal nothing until a collision or an explosion strikes it; then it is **open** until the hero's turn ends. |
+| `charge` | attack | If aligned with the hero, with no rock, crate or unit between, it runs straight until next to the hero and strikes. A hole on the way: it falls (no score, it is the enemy phase). Not aligned: it walks up to its steps to a cell from which it can charge, and waits. |
+
+### New enemies
+
+| Id | Name | Glyph | HP | Attack | Steps | Damage | Quirks | Answer |
+|----|------|-------|----|--------|-------|--------|--------|--------|
+| `taureau` | Taureau | `T` | 50 | charge | 2 | 8 | | Stay off its lines, or bait it across a hole. |
+| `corbeau` | Corbeau | `V` | 22 | melee | 4 | 4 | flies | Frail: kill it; holes don't help. |
+| `golem` | Golem | `M` | 90 | melee | 1 | 10 | heavy | Slow: outrun it, crush it on rocks with collisions. |
+
+### Bosses
+
+One sentence each (*foundations* §5.6, key and window). All are heavy.
+
+| Level | Id | Name | Glyph | Sentence | Key → window |
+|-------|----|------|-------|----------|--------------|
+| 1 | `colosse` | Colosse | `C` | *Garde.* (exists) | its back, or a collision → the turn's burst |
+| 2 | `scarabee` | Scarabée | `S` | *Carapace.* | a collision or a barrel → open for the rest of the turn |
+| 3, final | `behemoth` | Béhémoth | `W` | *Garde. Le bord s'effondre à chaque tour.* | its back, while the arena shrinks |
+
+- **The crumbling edge** (*le bord s'effondre*, a tableau flag `crumble`): at the start of the fight, one side of the
+  outer ring is **cracked**. At the start of each later turn, the cracked cells become holes and the next side
+  cracks: top, right, bottom, left, then the next ring inward. A unit on a collapsing cell falls (enemy phase, no
+  score); a heavy unit or the hero keeps its cell cracked until it leaves. Rocks and crates collapse too. It is a clock
+  that also feeds the holes: lure an enemy onto a crack.
+- The final boss wins the run (the climb, `climb.md`). In the endless levels after it, the three bosses come back,
+  marked.
+
+### Titans: the level's scale
+
+A fight starts with a **scale** from the level (`climb.md` sets the numbers):
+
+`Fight.Start(content, tableau, loadout, scale)`, `scale = Scale(HpPercent, DamagePercent, Mark)`, default
+`(100, 100, 0)`.
+
+- An enemy's HP: `def.Hp × tableau.HpPercent / 100 × scale.HpPercent / 100` (objects keep theirs).
+- An enemy's damage: `def.Damage × scale.DamagePercent / 100`, then the fury.
+- `Mark`: the titan notch shown on every enemy of the fight (0 none, 1, 2, 3+ in the endless). Display only.
+- The tableau's `hp_percent` stays the notch *inside* a level (first fight, hard door, boss).
+- **Large bodies (2×2) are not built** in this phase: a core addition for pushes, paths and sight, against a gain the
+  mark and the numbers already give. Left in `docs/ideas.md`.
+
+### Tableaux by level
+
+- **Level 1** (no mark): rocks and, late, crates; the six known enemies; boss Colosse.
+- **Level 2** (mark 1): holes and their shapes (island, bridge, central pit, cut corners); Taureau, Corbeau; boss
+  Scarabée among barrels.
+- **Level 3** (mark 2): everything, plus Golem; boss Béhémoth, crumbling edge.
+- Each tableau: 2 to 4 enemies, playable in 3 to 5 turns by the bots, the hero on the bottom row. How many per level:
+  `climb.md`.
+
+## Data
+
+- `tableaux.json`: layout glyphs `_` and `X`; `"crumble": true`.
+- `enemies.json`: `"attack": "charge"`, quirks `flies`, `heavy`, `carapace`; the three enemies and two bosses above.
+- The scale: from the run (`run.json`, owned by the climb), passed to `Fight.Start`.
+
+## Interactions
+
+- **Cast** (`Fight.Cast.cs`, build): `Displace` steps with the board's `CanEnter(unit, cell)` instead of `IsFree`,
+  calls `Fall(action, unit)` when the unit enters a hole, and `Shatter(cell)` when the collision is against a crate;
+  `Explode` calls `Shatter` on the eight neighbours; `Deal` asks `Shielded(unit)` for the carapace. Swap and teleport
+  keep using `IsFree` (holes aren't free).
+- **Events** (new): `UnitFell(id, cell)`, `CellChanged(cell, terrain)` (a crate breaks, a crack collapses),
+  `Cracked(cells)`; `HitKind.Fall`, `Figure.Fall`.
+- **Bots** (`FightBot`, `BotMoves`, the climb's): they read the events and the danger map; a push into a hole is a
+  move they find through `Preview`.
+- **Significance:** a fall's hit counts in the turn's total like any hit.
+
+## What each new thing asks of the others
+
+| Thing | Art (vitrine) | Sound (garde): material, cue |
+|-------|---------------|------------------------------|
+| Hole | a cut in the floor: dark void, a lit rim on the far edge, the near edge's lip | — |
+| Crate | a wooden crate, iron corners, the rock's footprint | Wood, 1.1 |
+| Cracked | floor with a bright crack that widens; reads as "next" | stone rumble when it cracks |
+| Fall | the figure shrinks and drops into the void, a puff; its HP flies to the total | descending whoosh, a far thud |
+| Crate breaks | planks burst outward, the cell becomes floor | wood crack, splinters |
+| Collapse | the side drops away, dust | low rumble, stones falling |
+| Titan mark | 1–3 gold pips above the figurine; the figurine ~8 % bigger per mark | — |
+| Taureau | a bull-headed brute, head low, horns forward | Clay, 1.2; hooves on the charge |
+| Corbeau | a black bird, wings half open, hovering (no shadow contact) | Straw, 0.7; wing flaps |
+| Golem | a squat stone body, moss, glowing eyes | Stone, 1.4 |
+| Scarabée | a beetle shell, bronze, closed plates that crack open | Metal, 1.6; the shell cracking |
+| Béhémoth | the largest figure: horned, guarded front plate, the final boss | Stone, 2.0 |
+| `charge`, `flies`, `heavy`, `carapace`, `trou`, `caisse`, `chute` | a keyword glyph each | — |
+
+## Edge cases
+
+- A unit pushed along a line of holes falls into the first one.
+- A flier stands on a hole: walkers treat it as occupied; a swap with it is not allowed (the hero would stand on a
+  hole).
+- Taureau charging over a rune: the rune strikes it, then it goes on.
+- Taureau's charge path blocked by a unit that moved earlier in the phase: it charges until next to that unit and does
+  not strike.
+- A crate next to an exploding barrel and a crate hit by a collision in the same cast break once.
+- Crumbling under a bomb: the bomb falls, defused.
+- The crumbling edge never takes the hero's cell; when the board is down to the hero's ring, the fight's par and fury
+  are already past.
+
+## Tuning
+
+`rules.json` (owned by the board): none new yet. In content: the enemies' numbers, `crumble`, the tableaux. The scale's
+numbers: the climb.
+
+## Verification
+
+- One xUnit test per rule: fall (enemy scores its HP, object defused, powder-carrier silent, heavy collides, flier
+  passes), crate (collision breaks it, explosion breaks it, blocks sight), carapace (closed, opened by a collision, shut
+  next turn), charge (aligned, blocked, over a hole), crumble (order, the hero's cell kept), scale (HP, damage, mark).
+- Content checks: one hero, not on a hole; no walker or object on a hole; `crumble` only with a boss.
+- The bots play each new tableau within 3 to 5 turns (the climb's simulations).
+
+## Open questions
+
+- Is the fall too strong at level 2? If the bots clear holed tableaux in one turn, fewer holes next to enemies, or
+  more heavy and flying enemies.
+- A spell that digs or fills a hole (the build).
