@@ -27,7 +27,7 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		foreach ($pattern in $Patterns + 'step quit:') {
 			if ($LASTEXITCODE -ne 0 -or $output -notmatch $pattern) {
 				Write-Host $output
-				throw "Missing game trace or failed script: $pattern"
+				throw "Missing game trace or failed script (Godot exit $LASTEXITCODE): $pattern"
 			}
 		}
 	}

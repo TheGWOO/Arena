@@ -155,7 +155,9 @@ sealed partial class HudFx : Node2D
 		}
 
 		bool Clear(Arena.Core.Grid.Cell c) => S.Fight.InBounds(c) && S.Fight.UnitAt(c) is null && c != S.Fight.Hero
-			&& c != p.HeroTo && S.DangerMap.GetValueOrDefault(c) == 0;
+			&& c != p.HeroTo && !S.ShownRocks.Contains(c)
+			// Stage moves this cell's danger slashes to the far corner while aiming.
+			&& (S.DangerMap.GetValueOrDefault(c) == 0 || c == above && figure is null);
 	}
 
 	/// <summary>

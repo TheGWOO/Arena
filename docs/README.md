@@ -5,6 +5,11 @@ follows them, not the other way around.
 
 ## Current state (2026-12-21)
 
+**Ambre branch · team decision (2026-12-21).** The [visual overhaul](design/ambre.md) covers the
+whole integrated prototype, including [combat and HUD](design/ambre-hud.md), the [cast](design/ambre-cast.md)
+and [illustrated choices](design/ambre-prints.md). The run's content and rules stay at the integrated
+revision. Ambre has its own save directory.
+
 - **The concept** was chosen by the owner on 2026-12-20, after a search across several directions
   ([concept search](research/concept-search.md), in French). Only the concept and its pillars are decided; the name,
   the numbers, the look and the engine are proposals ([vision](vision.md)).

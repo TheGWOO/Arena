@@ -2,6 +2,11 @@
 
 > Updated 2026-12-21, after the owner's playtest of phase 6.
 
+**Ambre branch · team decision (2026-12-21).** The [visual overhaul](design/ambre.md) covers the
+whole integrated prototype, including [combat and HUD](design/ambre-hud.md), the [cast](design/ambre-cast.md)
+and [illustrated choices](design/ambre-prints.md). The run's content and rules stay at the integrated
+revision. Ambre has its own save directory.
+
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |

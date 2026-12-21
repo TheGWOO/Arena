@@ -91,9 +91,12 @@ public sealed partial class RelicPlate : Plate
 				DrawColoredPolygon([right, centre, bottom], new Color("8f1937"));
 				DrawPolyline([tip, left, bottom, right, tip], new Color("ffb55e"), 1);
 				DrawLine(left + new Vector2(4, 0), tip + new Vector2(0, 8), Text, 2);
-				var cost = p.Hp > 0 ? $"-{p.Hp} PV" : p.MaxHp > 0 ? $"-{p.MaxHp} PV MAX" : $"+{p.EnemyHp}% PV ENNEMIS";
+				var cost = p.Hp > 0 ? $"-{p.Hp} PV" : p.MaxHp > 0 ? $"-{p.MaxHp} PV MAX" : $"+{p.EnemyHp}% PV";
 				var gift = p.Gold > 0 ? $"+{p.Gold} OR" : p.Gain == Reward.Relic ? "RELIQUE" : "FORGE";
-				Letter(cost, 4, 57, w - 8, 11, new Color("ff8974"), true);
+				var penalty = new Color("ff8974");
+				Letter(cost, 4, p.EnemyHp > 0 ? 50 : 57, w - 8, 11, penalty, true);
+				if (p.EnemyHp > 0)
+					Letter("ENNEMIS", 4, 61, w - 8, 10, penalty, true);
 				Letter(gift, 4, 75, w - 8, 15, Gold, true);
 				break;
 			case Shown.Pack when pack is { } k:

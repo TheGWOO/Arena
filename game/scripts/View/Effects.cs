@@ -4,7 +4,7 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// The mock-up's effects: pop-ups, particles (dust, chips, rings), embers, the total's flames, the trauma shake and
-/// the edge flash. Positions are on the 640×360 canvas, except embers, which live on the 320×180 stage.
+/// the edge flash. Positions are on the 640×360 canvas, including the embers.
 /// </summary>
 sealed class Effects
 {
@@ -70,7 +70,7 @@ sealed class Effects
 
 	public void Ring(float x, float y, Color col, double now) => Parts.Add(new Part("ring", x, y, 0, 0, 0, now, 380, col));
 
-	/// <summary>Embers rise from a point of the stage (320×180 pixels).</summary>
+	/// <summary>Embers rise from a point of the stage (640×360 pixels).</summary>
 	public void EmberAt(float x, float y, int n, float spread, double now)
 	{
 		for (var i = 0; i < n; i++)

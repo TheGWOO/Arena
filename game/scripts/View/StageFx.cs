@@ -17,8 +17,7 @@ sealed partial class StageFx : Node2D
 	}
 
 	/// <summary>
-	/// A spell in flight: a bright head and a tail of four stage pixels fading behind it; after it lands the tail
-	/// catches up (80 ms) and is gone.
+	/// Connect the samples so even a long cast reads in its few frames. The tail catches up on the same clock.
 	/// </summary>
 	void Streaks()
 	{
@@ -34,14 +33,27 @@ sealed partial class StageFx : Node2D
 				var p = s.From.Lerp(s.To, k) - new Vector2(0, s.Arc * MathF.Sin(k * MathF.PI));
 				return (p / Ui.PX).Round();
 			}
-			for (var i = 0; i < 5; i++)
+			var head = At(age);
+			var from = head;
+			for (var i = 1; i <= 6; i++)
 			{
-				var t = age - i * s.Life / 8;
-				if (t < 0 || t > s.Life)
-					continue;
-				var p = At(t);
-				var col = i == 0 ? Ui.White : Ui.A(s.Col, 1 - i / 5f);
-				R(p.X, p.Y, i < 2 ? 2 : 1, i < 2 ? 2 : 1, col);
+				var t = age - i * s.Life / 14;
+				var to = At(t);
+				var fade = 1 - i / 7f;
+				if (from != to)
+				{
+					DrawLine(from, to, Ui.A(Ui.Ember, .5f * fade), 6 * fade, true);
+					DrawLine(from, to, Ui.A(s.Col, fade), 1 + 2 * fade, true);
+				}
+				from = to;
+				if (t <= 0)
+					break;
+			}
+			if (age <= s.Life)
+			{
+				R(head.X - 5, head.Y - 1, 11, 3, s.Col);
+				R(head.X - 1, head.Y - 5, 3, 11, s.Col);
+				R(head.X - 2, head.Y - 2, 5, 5, Ui.White);
 			}
 		}
 	}

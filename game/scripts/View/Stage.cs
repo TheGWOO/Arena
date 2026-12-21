@@ -11,13 +11,13 @@ sealed partial class Stage : Node2D
 	public FightScreen Screen { get; set; } = null!;
 	FightScreen S => Screen;
 	static readonly Color Gold = new("ffbc50"), Mint = new("6ef8c6"), Coral = new("ff7060"), Ice = new("ffefb0");
-	readonly ColorRect[] seams = new ColorRect[49];
+	readonly ColorRect[] seams = new ColorRect[Ui.N * Ui.N];
 	readonly Vector2[] corners = new Vector2[8];
 	public override void _Ready()
 	{
 		Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/jade.gdshader") };
 		var effect = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/seam.gdshader") };
-		for (int i = 0; i < 49; i++)
+		for (int i = 0; i < seams.Length; i++)
 		{
 			seams[i] = new ColorRect { Material = effect, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
 			AddChild(seams[i]);
@@ -37,7 +37,7 @@ sealed partial class Stage : Node2D
 	{
 		var aiming = S.Selected != null || S.HoverSlot is not null && S.HoverTargets.Count > 0;
 		var targets = S.Selected == null ? S.HoverTargets : S.Targets;
-		for (int y = 0; y < 7; y++) for (int x = 0; x < 7; x++)
+		for (int y = 0; y < Ui.N; y++) for (int x = 0; x < Ui.N; x++)
 		{
 			var c = new Cell(x, y);
 			DrawTile(c, aiming, targets.Contains(c));
@@ -91,10 +91,14 @@ sealed partial class Stage : Node2D
 			var dir = new Vector2(d.X, d.Y);
 			var mid = p - new Vector2(0, 10);
 			var edge = new Vector2(dir.X * 20, dir.Y * 17);
-			var tip = mid + edge;
+			// The centre of the near edge belongs to the HP plate.
+			var tip = mid + edge + (dir.Y > 0 ? new Vector2(19, -2) : Vector2.Zero);
 			var bar = dir.Orthogonal() * 6;
 			var back = unit != null && S.Fight.IsBehind(unit) ? Gold : new Color("bf8546");
-			DrawLine(mid - edge - bar, mid - edge + bar, back, 2);
+			var rear = mid - edge + (dir.Y < 0 ? new Vector2(19, -2) : Vector2.Zero);
+			if (dir.Y != 0)
+				bar *= .65f;
+			DrawLine(rear - bar, rear + bar, back, 2);
 			if (unit?.Def.Has(Arena.Core.Content.Quirk.FrontGuard) == true)
 				DrawLine(tip - bar, tip + bar, Ui.Blue, 3);
 			DrawColoredPolygon([tip + dir * 3, tip - dir * 1.6f + dir.Orthogonal() * 3, tip - dir * 1.6f - dir.Orthogonal() * 3], new Color("ffba7d"));
@@ -114,7 +118,7 @@ sealed partial class Stage : Node2D
 		float w = e.X - d.X;
 		var m = (a + b + d + e) * .25f;
 		float hot = Mathf.Clamp(h / 7, 0, 1);
-		var seam = seams[y * 7 + x];
+		var seam = seams[y * Ui.N + x];
 		seam.Visible = h > 2 && !S.ShownHoles.Contains(c) && S.Prism;
 		if (S.ShownHoles.Contains(c))
 		{

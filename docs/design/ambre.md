@@ -19,3 +19,16 @@ Keep the rules, short turns, immediate input, escalating chain, rarity and shop 
   Let the print dominate a reward, and the comparison dominate the shop. Check small offers and full builds.
 - Acceptance includes projected picking, scripted preview and replacement checks, screenshots of the shell,
   dense fights, targeting, rewards and shops, and a separate packaged Windows launch with isolated saves.
+
+## Integrated pass
+
+**Team decision (2026-12-21).** Give this build its own Godot user directory, `Arena-Ambre`, so its
+settings and unlocks start fresh and the previous prototype remains playable independently. Keep the
+display at 640×360 logical units with an off-screen position for scripted shots. Exercise nine points
+per tile, including the corners, in the headless smoke check.
+
+In combat keep the six spells on the left. Between fights lay them out along the bottom to compare
+offers with the hand. Stack explanations in the space left of the spread whenever possible. A full
+run sheet splits the glossary from equipment. Keep all six spells and five relics visible. At pack
+size keep the numeric range and words intact by shrinking the footprint diagram. Check the shortest
+available line against each spell in the content survey.

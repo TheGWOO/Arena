@@ -67,7 +67,10 @@ public sealed partial class SpellPlate : Plate
 			Plaque(8, 8, 30, 15, 3, Gold);
 			Letter($"{s.Cost} PA", 8, 15, 30, 10, Ink, true);
 			Letter(s.Name, 43, 15, Width - 50, 15, Text);
-			var room = Width - 50;
+			// A pack keeps all three lines by shrinking the diagram, never the description.
+			int step = Width < 120 ? 6 : 10;
+			var diagram = Width - 6 - step * 3;
+			var room = diagram - 12;
 			if (s.Base > 0)
 			{
 				var digits = s.Base.ToString();
@@ -79,7 +82,7 @@ public sealed partial class SpellPlate : Plate
 				Letter(action, 9, foot + 15, room, 13, Teal);
 			Letter(s.Base > 0 ? action : extra, 9, foot + 31, room, 11, Text);
 			Letter($"Portée {CardText.Range(s)}", 9, foot + 46, room, 11, Dim);
-			Diagram(s, Width - 36, foot + 15);
+			Diagram(s, diagram, foot + 30 - step * 1.5f, step);
 		}
 		else
 		{
@@ -99,7 +102,7 @@ public sealed partial class SpellPlate : Plate
 			new(x + w - cut, y + h), new(x + cut, y + h), new(x, y + h - cut), new(x, y + cut)], c);
 	}
 
-	void Diagram(SpellDef s, float x, float y)
+	void Diagram(SpellDef s, float x, float y, int step)
 	{
 		for (var row = 0; row < 3; row++)
 		{
@@ -113,7 +116,7 @@ public sealed partial class SpellPlate : Plate
 					Area.Line => row == 1,
 					_ => centre,
 				};
-				Plaque(x + col * 10, y + row * 10, 9, 9, 1, active ? Gold : new Color("42374f"));
+				Plaque(x + col * step, y + row * step, step - 1, step - 1, 1, active ? Gold : new Color("42374f"));
 			}
 		}
 	}
@@ -121,10 +124,10 @@ public sealed partial class SpellPlate : Plate
 	/// <summary>The Base in its box (20 px, teal fill), top-left at (x, y), the rim in <paramref name="rim"/>; returns its width.</summary>
 	float BaseBox(string label, float x, float y, Color rim, Color? ink = null)
 	{
-		var tw = Write(label, 0, 0, Text, 20, draw: false);
+		var tw = Stat(label, 0, 0, Text, 20, draw: false);
 		R(x, y, tw + 7, 22, rim);
 		R(x + 1, y + 1, tw + 5, 20, TealFill);
-		Write(label, x + 4, y + 1, ink ?? Text, 20);
+		Stat(label, x + 4, y + 1, ink ?? Text, 20);
 		return tw + 7;
 	}
 
@@ -169,12 +172,12 @@ public sealed partial class SpellPlate : Plate
 	float Change(SpellDef s, SpellDef b, float x, float y, bool draw)
 	{
 		var start = x;
-		float Arrow(float at) => at + Write("›", at + 2, y + 6, Dim, draw: draw) + 4;
-		float Big(string t, float at, Color c) => at + Write(t, at, y + 1, c, 20, draw);
+		float Arrow(float at) => at + Stat("›", at + 2, y + 6, Dim, draw: draw) + 4;
+		float Big(string t, float at, Color c) => at + Stat(t, at, y + 1, c, 20, draw);
 		if (b.Base != s.Base)
 		{
 			if (!draw)
-				return BaseWidth(b.Base) + BaseWidth(s.Base) + 14;
+				return BaseWidth(b.Base) + BaseWidth(s.Base) + Arrow(0);
 			x += BaseBox(b.Base.ToString(), x, y, Rim2, Dim);
 			x = Arrow(x);
 			x += BaseBox(s.Base.ToString(), x, y, Gold, Gold);
@@ -207,7 +210,14 @@ public sealed partial class SpellPlate : Plate
 		return x - start;
 	}
 
-	float BaseWidth(int n) => Write(n.ToString(), 0, 0, Text, 20, draw: false) + 7;
+	float Stat(string value, float x, float y, Color colour, int size = 10, bool draw = true)
+	{
+		if (draw)
+			Ui.Write(this, value, x, y + size / 2f, size, colour, align: HorizontalAlignment.Left);
+		return Heading.GetStringSize(value, fontSize: size).X;
+	}
+
+	float BaseWidth(int n) => Stat(n.ToString(), 0, 0, Text, 20, draw: false) + 7;
 
 	/// <summary>The pictogram of an effect whose amount an upgrade raises: its keyword (push, pull), or a glyph.</summary>
 	static string EffectKeyword(SpellDef s) => s.Effect switch
@@ -265,7 +275,11 @@ public sealed partial class SpellPlate : Plate
 	/// <summary>Check the vocabulary even for a spell never drawn in a smoke run.</summary>
 	public void Measure(SpellDef s)
 	{
-		_ = Summary(s);
+		var (action, extra) = Summary(s);
+		// Smallest widths in the pack and the shop, at the smallest allowed type.
+		foreach (var line in new[] { action, extra, $"Portée {CardText.Range(s)}" })
+			if (Heading.GetStringSize(line, fontSize: 8).X > 72)
+				Missed($"label too wide on {s.Id}: {line}", false);
 		if (!ResourceLoader.Exists(PathFor(s.Id)))
 			Missed($"print {s.Id}", false);
 		if (!Enum.IsDefined(s.Aim))

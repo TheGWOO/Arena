@@ -8,7 +8,7 @@ effect and reach at the foot. Spell diagrams describe the shape of the cast. The
 of a self-centred ring is empty. A remote circle includes its centre. Line diagrams are
 schematic, with the numeric reach alongside.
 
-OfferCard sets each plate's footprint before dealing. A spread of three can use 120–136
+OfferCard sets each plate's footprint before dealing. A spread of three can use 110–136
 by 158–178 canvas pixels. Dense racks retain 82 by 100 or 122, with the full description
 beside the card on hover. Keep upgrades pointed with a before/after, relics round with
 a large medal and a complete sentence when it fits, packs stacked, pacts forked and doors
