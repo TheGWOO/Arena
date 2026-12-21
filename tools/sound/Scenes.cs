@@ -528,7 +528,62 @@ static class Scenes
 			s.Set(18.5, c => c.Won = true);
 			s.Play(21, "endless");
 		}),
+		new("25-rarity.wav", 16, s => Ladder(s, true)),
+		new("26-rarity-dry.wav", 16, s => Ladder(s, false)),
+		new("27-legendary-cut.wav", 9, s =>
+		{
+			// A legendary dealt and cut by a click 300 ms in; then one heard whole; then two in a row (the second is epic).
+			s.Set(0, c => c.Room = Room.Choice);
+			Row(s, 1, 1, Rarity.Legendary);
+			s.At(1 + Kit(1) + 0.3, e => e.Cue("hurry"));
+			Row(s, 3, 1, Rarity.Legendary);
+			Row(s, 6.5, 0, Rarity.Legendary);
+			s.At(6.5 + Kit(2), e => e.Rare(Rarity.Legendary));
+		}),
+		new("28-rarity-touch.wav", 13, s =>
+		{
+			// Hovered then taken, common to legendary, over the antechamber.
+			s.Set(0, c => c.Room = Room.Choice);
+			for (var l = 0; l <= Rarity.Legendary; l++)
+			{
+				var level = l;
+				s.At(0.8 + 0.9 * l, e => e.Hover(Thing.Card, l, level));
+				s.Play(6 + 1.4 * l, "take", level);
+			}
+		}),
+		new("29-won-then-legendary.wav", 10, s =>
+		{
+			// The real sequence: a fight won, the arena slides away, the loot is dealt with a legendary in the middle.
+			var t = s.Cast(0.5, 3, [1], turn: 2, who: "brute", kill: true);
+			s.Play(t, "spin");
+			s.Play(t + 0.12, "victory");
+			s.Play(t + 1.4, "away");
+			s.Set(t + 1.4, c => c.Room = Room.Choice);
+			s.Play(t + 1.75, "arrive");
+			Row(s, t + 2.3, 1, Rarity.Legendary);
+		}),
 	];
+
+	/// <summary>The rarities' arrivals, common to legendary, each in a row of three where it is the middle card.</summary>
+	static void Ladder(Score s, bool music)
+	{
+		s.Set(0, c => c.Room = Room.Choice);
+		if (!music)
+			s.At(0, e => e.MusicOn = false);
+		for (var l = 0; l <= Rarity.Legendary; l++)
+			Row(s, 1 + 3 * l, 1, l);
+	}
+
+	/// <summary>A row of three cards dealt at <paramref name="t"/> as the flow does; the one at <paramref name="slot"/> has <paramref name="level"/>.</summary>
+	static void Row(Score s, double t, int slot, int level)
+	{
+		for (var i = 0; i < 3; i++)
+			s.Play(t + Kit(i) - 0.18, "deal", i);
+		s.At(t + Kit(slot), e => e.Rare(level));
+	}
+
+	/// <summary>When card <paramref name="i"/> lands, from the deal's start (Kit.DealDelay + Kit.DealMs).</summary>
+	static double Kit(int i) => 0.06 + 0.05 * i + 0.18;
 
 	public static void Render(Scene scene, string path)
 	{
