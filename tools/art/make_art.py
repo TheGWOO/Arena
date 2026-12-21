@@ -10,6 +10,7 @@ Writes, under game/art/:
   icons/<kind>.png        the 16x16 generic icons (gem, drop, up...), white, tinted in the game
   emblems/spells/<id>.png the 18x18 emblems of the spells, in colour (tools/art/emblems.py)
   emblems/relics/<id>.png the 18x18 emblems of the relics, in colour (tools/art/emblems.py)
+  emblems/things/<id>.png the 18x18 emblems of the shop's things: pack_spell, pack_relic, reroll, rest
 
 The grids below are the source of these files; edit them here and run the script again.
 """
@@ -277,7 +278,7 @@ def build_emblems(folder):
     import emblems
     import pixels
 
-    for kind, table in (("spells", emblems.SPELLS), ("relics", emblems.RELICS)):
+    for kind, table in (("spells", emblems.SPELLS), ("relics", emblems.RELICS), ("things", emblems.THINGS)):
         for name, rows in table.items():
             pixels.write_png(folder / kind / f"{name}.png", emblems.render(rows))
 

@@ -2,8 +2,8 @@
 
 Format (docs/art/style.md): the 16x16 drawing gets a one-pixel ink outline on its four sides, so each file is 18x18;
 the light comes from the top left. A material letter in lower case is shaded by its neighbours (lit on its top and
-left edges, in shade on its bottom and right edges, mid inside); in upper case it is forced lit. '+' lights and '-'
-shades the material around it, 'k' is an ink line inside the drawing, '.' is empty.
+left edges, in shade on its bottom and right edges, mid inside); in upper case it is forced lit. '+' lights, '=' sets
+mid and '-' shades the material around it (bone if none), 'k' is an ink line inside the drawing, '.' is empty.
 """
 
 from pixels import CLEAR, blank, hex_rgba
@@ -54,7 +54,7 @@ def shade(rows):
             ch = rows[y][x]
             if ch.lower() in MATERIALS:
                 mat[y][x] = ch.lower()
-            elif ch in "+-":
+            elif ch in "+=-":
                 mat[y][x] = _around(rows, x, y)
 
     def same(x, y, m):
@@ -75,6 +75,8 @@ def shade(rows):
                 tone = lit
             elif ch == "-":
                 tone = dark
+            elif ch == "=":
+                tone = mid
             elif not same(x, y - 1, m) or not same(x - 1, y, m):
                 tone = lit
             elif not same(x, y + 1, m) or not same(x + 1, y, m):
@@ -894,5 +896,87 @@ RELICS = {
         .b..............
         b...............
         ................
+    """),
+}
+
+
+# ---- Things of the shop: by id (pack_<kind of game/content/shop.json>, reroll, rest) ----
+
+THINGS = {
+    # a pack of spells: a grimoire
+    "pack_spell": grid("""
+        ..mmuuuuuuuumm..
+        ..m-uuuuuuuuumb.
+        ..u-uuuuuuuuuub.
+        ..u-uuuuuuuuuub.
+        ..u-uuuummuuuub.
+        ..u-uuumMMmuuub.
+        ..u-uummMMmmuub.
+        ..u-uuumMMmuuub.
+        ..u-uuuummuuuub.
+        ..u-uuuuuuuuuub.
+        ..u-uuuuuuuuuub.
+        ..m-uuuuuuuuumb.
+        ..mmuuuuuuuummb.
+        ...kbbbbbbbbbbb.
+        ...kbbbbbbbbbbb.
+        ................
+    """),
+    # a pack of relics: a chest
+    "pack_relic": grid("""
+        ................
+        ................
+        ....wwwwwwww....
+        ..wwwwwwwwwwww..
+        ..wmmwwwwwwmmw..
+        ..wmmwwwwwwmmw..
+        ..kkkkkkkkkkkk..
+        ..wmmwwmmwwmmw..
+        ..wmmwwmmwwmmw..
+        ..wmmwwkmwwmmw..
+        ..wmmwwwwwwmmw..
+        ..wmmwwwwwwmmw..
+        ..wmmwwwwwwmmw..
+        ..mmmmmmmmmmmm..
+        ................
+        ................
+    """),
+    # the shop's reroll: a die
+    "reroll": grid("""
+        .......BB.......
+        .....BBBBBB.....
+        ...BBBBBBBBBB...
+        .BBBBBBBBBBBBBB.
+        =BBBBBBkkBBBBBB-
+        ===BBBBBBBBBB---
+        =====BBBBBB-----
+        ==k====BB----kk-
+        ===k====--------
+        ========--------
+        ========---kk---
+        =====k==--------
+        .=====k=-------.
+        ...=====-kk--...
+        .....===---.....
+        .......=-.......
+    """),
+    # the shop's rest: a campfire
+    "rest": grid("""
+        .......e........
+        ......ee........
+        ......eee..e....
+        .....eeee.ee....
+        ....eeeeeeeee...
+        ....eeEEEeeee...
+        ...eeEEEEEeeee..
+        ...eeEEEEEEeee..
+        ...eeEEEEEEeee..
+        ....eeEEEEeee...
+        .ww..eeeeeee.ww.
+        .wwww..eee.wwww.
+        ...wwwwwwwwww...
+        ...wwwwwwwwww...
+        .wwww......wwww.
+        .ww..........ww.
     """),
 }
