@@ -60,6 +60,23 @@ that swells over the chain into the enemies' HP bar. Decided details and the rem
 art** (in the spirit of Celeste or Fez): simple pictograms, flat sprites and drawn assets, outlines in a tone of each
 asset's own colour rather than black. The board and its lights stay as they were. The rules: [art/style.md](art/style.md).
 
+### Rarity (2026-12-21)
+
+After phase 5, when the game had only two tiers (common and rare), the owner asked for more tiers and their look:
+
+> « Je pense qu'il faudra sûrement penser à plus de raretés à terme, et à leur représentation. Je préfèrerai des
+> effets de shaders vraiment juicy, un peu moins pixel art pour ces effets peut être mais à tester (mixer pixel art et
+> effets de rendus plus propres est souvent un bon mix). Un joueur doit vraiment distinguer ça et comprendre, et avoir
+> un plaisir à voir un item rare. Évidemment ce plaisir doit être relatif à la rareté. »
+
+Earlier, for phase 2: « une carte de reward doit donner envie, d'autant plus si elle est rare » ; « Balatro est aussi
+un bon exemple coté juicy, avec des effets de shaders intéressants qui communiquent bien les cartes plus rares ou avec
+des effets additionnels. »
+
+So: more tiers, each told apart at a glance and understood without text; juicy shader effects that may leave strict
+pixel art (sprites and pictograms stay flat, [art/style.md](art/style.md)); a pleasure in seeing a rare item that grows
+with its tier. Built by phase 6 ([roadmap](roadmap.md)).
+
 ### The run's end (2026-12-21)
 
 The run climbs through levels up to a somewhat « final » boss; beating it wins the run, and the player may go on in an
