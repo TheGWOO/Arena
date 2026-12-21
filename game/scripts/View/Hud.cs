@@ -70,9 +70,9 @@ sealed partial class Hud : Control
 		undo = GetNode<Button>("%UndoButton");
 
 		// The turn's number stands on a slab token (Fx.Token), a counter on the table rather than a label.
-		var turnPanel = GetNode<Control>("TurnPanel");
-		turnPanel.Draw += () => Arena.Game.Fx.Token.Draw(turnPanel, Arena.Game.Fx.Token.Shape.Slab,
-			new Rect2(turn.Position.X, 5, turn.Size.X, 24), Ui.Panel2, shadow: 0.7f);
+		// As the label's own box, so it leaves with the label between two fights.
+		var slab = Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Slab, new Vector2I((int)turn.Size.X, (int)turn.Size.Y - 4), Ui.Panel2);
+		turn.AddThemeStyleboxOverride("normal", new StyleBoxTexture { Texture = slab, ExpandMarginTop = -2, ExpandMarginBottom = -2 });
 		turn.HorizontalAlignment = HorizontalAlignment.Center;
 		// The purse: a gold disc token in place of the flat coin glyph.
 		var goldBox = GetNode<Control>("TurnPanel/GoldBox");
