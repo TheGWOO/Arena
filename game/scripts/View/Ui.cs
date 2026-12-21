@@ -107,14 +107,39 @@ static class Ui
 		g.DrawString(font, pos, s, HorizontalAlignment.Left, -1, size, col);
 	}
 
-	/// <summary>A number grouped by thousands ("25 240"), abbreviated past ten million ("12.5M").</summary>
-	public static string Number(long n) => Math.Abs(n) switch
+	/// <summary>
+	/// A number where there is room (the goal bar, a hit, the total, a hover): exact and grouped by thousands below
+	/// 100 000 ("25 240"), then three figures and a suffix ("312K", "47.8M", "4.2B").
+	/// </summary>
+	public static string Number(long n) => Math.Abs(n) < 100_000 ? n.ToString("#,0", Grouped) : Abbreviated(n, 3);
+
+	/// <summary>A number on a badge (an HP plate, the queue, an aimed cell's tags): four glyphs at most ("54", "1.2K", "312K").</summary>
+	public static string Badge(long n) => Math.Abs(n) < 1000 ? n.ToString(Invariant) : Abbreviated(n, 2);
+
+	static readonly (double Size, string Suffix)[] Suffixes = [(1e15, "Q"), (1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")];
+
+	/// <summary>
+	/// <paramref name="n"/> with K, M, B, T or Q: two figures ("1.2K", "12K") or three ("1.24K", "12.4K"), never more
+	/// than three digits before the suffix ("312K"). Rounded down, so a badge never shows more than is left.
+	/// </summary>
+	static string Abbreviated(long n, int figures)
 	{
-		< 1000 => n.ToString(System.Globalization.CultureInfo.InvariantCulture),
-		< 10_000_000 => n.ToString("#,0", Grouped),
-		< 1_000_000_000 => Short(n / 1_000_000.0) + "M",
-		_ => Short(n / 1_000_000_000.0) + "B",
-	};
+		var sign = n < 0 ? "-" : "";
+		var a = Math.Abs((double)n);
+		foreach (var (size, suffix) in Suffixes)
+		{
+			if (a < size)
+				continue;
+			var v = a / size;
+			var decimals = Math.Max(0, figures - 1 - (int)Math.Floor(Math.Log10(v)));
+			var scale = Math.Pow(10, decimals);
+			var shown = Math.Floor(v * scale + 1e-9) / scale;
+			return sign + shown.ToString("0." + new string('#', decimals), Invariant) + suffix;
+		}
+		return n.ToString(Invariant);
+	}
+
+	static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
 
 	static readonly System.Globalization.NumberFormatInfo Grouped = new() { NumberGroupSeparator = " ", NumberGroupSizes = [3] };
 
@@ -147,8 +172,6 @@ static class Ui
 	}
 
 	public static Vector2 GlyphSize(string name) => new(Glyphs[name][0].Length, Glyphs[name].Length);
-
-	static string Short(double v) => v < 100 ? v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : Math.Floor(v).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
 	static readonly Dictionary<string, string> Tags = new()
 	{

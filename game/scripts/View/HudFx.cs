@@ -52,7 +52,7 @@ sealed partial class HudFx : Node2D
 			var x = foot.X;
 			var y = foot.Y + 4;
 			var hp = u.IsHero ? (long)MathF.Round(S.HeroHpShown) : (long)MathF.Round(u.Hpd);
-			var text = Ui.Number(hp);
+			var text = Ui.Badge(hp);
 			var w = Ui.Pixel.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X + 5;
 			// Struck: the plate blanches and jumps 2 pixels, then settles (PlateMs). Hovered: a white rim; aimed: gold.
 			var struck = (float)Math.Clamp((S.Clock.Now - u.PlateAt) / PlateMs, 0, 1);
@@ -84,8 +84,8 @@ sealed partial class HudFx : Node2D
 			return;
 		var cx = MathF.Round(Ui.BX + (cell.X + 0.5f) * Ui.C);
 		var py = Ui.BY + cell.Y * Ui.C;
-		Tag(cx - 23, py - 12, Ui.Number(p.Base), Ui.Teal);
-		Tag(cx + 1, py - 12, $"×{Ui.Number(p.FirstMult)}", Ui.Gold);
+		Tag(cx - 23, py - 12, Ui.Badge(p.Base), Ui.Teal);
+		Tag(cx + 1, py - 12, $"×{Ui.Badge(p.FirstMult)}", Ui.Gold);
 		if (S.PreviewFigure is { } figure)
 			Ui.Write(this, figure, cx, py - 20, 10, figure.StartsWith("Bloqu") ? Ui.Dim : Ui.Gold, Ui.Ink);
 
