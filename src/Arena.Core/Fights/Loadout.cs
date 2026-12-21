@@ -7,7 +7,9 @@ namespace Arena.Core.Fights;
 /// trades are folded into <see cref="MaxHp"/>, <see cref="ActionPoints"/> and <see cref="MovementPoints"/>.
 /// </summary>
 /// <param name="MaxHpLost">Max HP given up to pacts, on top of the relics' trades.</param>
-public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnlyList<RelicDef> Relics, int Hp, int MaxHpLost = 0)
+/// <param name="Stacks">How many times each growing relic (by id) has grown so far in the run.</param>
+public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnlyList<RelicDef> Relics, int Hp, int MaxHpLost = 0,
+	IReadOnlyDictionary<string, int>? Stacks = null)
 {
 	/// <summary>The first hero's start: its bar, no relic, full HP.</summary>
 	public static Loadout Fresh(GameContent content)
@@ -17,8 +19,20 @@ public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnl
 		return new Loadout(hero, bar, [], hero.Hp);
 	}
 
-	/// <summary>Every modifier held: the relics', then the hero's trait.</summary>
-	public IEnumerable<RelicEffect> Effects => Relics.SelectMany(r => r.Effects).Concat(Hero.Trait?.Effects ?? []);
+	/// <summary>Every modifier held, grown by <see cref="Stacks"/>: the relics', then the hero's trait.</summary>
+	public IEnumerable<RelicEffect> Effects => EffectsWith(Stacks);
+
+	/// <summary>Every modifier held, each growing effect at its amount after these stacks.</summary>
+	public IEnumerable<RelicEffect> EffectsWith(IReadOnlyDictionary<string, int>? stacks) =>
+		Held.SelectMany(r => r.Effects.Select(e => e.Grow is null ? e : e with { Amount = e.Grown(StacksOf(r, stacks)) }));
+
+	/// <summary>The relics held, then the hero's trait (a relic built in).</summary>
+	public IEnumerable<RelicDef> Held => Hero.Trait is { } trait ? Relics.Append(trait) : Relics;
+
+	/// <summary>How many times this relic has grown.</summary>
+	public int StacksOf(RelicDef relic) => StacksOf(relic, Stacks);
+
+	static int StacksOf(RelicDef relic, IReadOnlyDictionary<string, int>? stacks) => stacks?.GetValueOrDefault(relic.Id) ?? 0;
 
 	int StatBonus(Stat stat) => Effects.Where(e => e.Kind == EffectKind.Stat && e.Stat == stat).Sum(e => e.Amount);
 

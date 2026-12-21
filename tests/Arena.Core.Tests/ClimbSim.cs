@@ -24,7 +24,6 @@ public class ClimbSim(ITestOutputHelper output)
 {
 	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
 
-	static readonly string[] Focuses = ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang"];
 
 	[SimFact]
 	public void Climb() => Report(Shipped);
@@ -33,11 +32,16 @@ public class ClimbSim(ITestOutputHelper output)
 	{
 		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 5;
 		var endless = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_ENDLESS"), out var e) ? e : 0;
+		// ARENA_SIM_HERO picks the hero (the first by default); every archetype of the content is a focus.
+		var heroId = Environment.GetEnvironmentVariable("ARENA_SIM_HERO");
+		var hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? content.Heroes[0];
+		var focuses = content.Archetypes.Keys.Order(StringComparer.Ordinal).ToList();
+		output.WriteLine($"hero {hero.Id}");
 		var reports = new List<RunBot.Report>();
-		foreach (var focus in Focuses)
+		foreach (var focus in focuses)
 		{
 			for (ulong seed = 1; seed <= (ulong)seeds; seed++)
-				reports.Add(RunBot.Play(content, seed, focus, endless: endless));
+				reports.Add(RunBot.Play(content, seed, focus, endless: endless, hero: hero));
 		}
 
 		output.WriteLine($"{reports.Count} runs, {seeds} seeds per archetype");
