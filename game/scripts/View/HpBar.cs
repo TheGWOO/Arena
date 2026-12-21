@@ -1,26 +1,37 @@
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>Ten segments of health; the bar turns from red to a hot red under a third.</summary>
+/// <summary>
+/// An enemy's health in the queue, as the hero's: a red slab in its sunk trough, grooved in ten so the tenths still
+/// count at a glance.
+/// </summary>
 sealed partial class HpBar : Control
 {
+	const int Segments = 10;
+	static readonly Color Trough = new("3a1c20"), Red = new("c9433b"), Groove = new(0, 0, 0, 0.45f);
+
 	float ratio = 1;
 
 	public float Ratio { get => ratio; set { if (Math.Abs(ratio - value) > 0.001f) { ratio = value; QueueRedraw(); } } }
 
 	public override void _Draw()
 	{
-		const int segments = 10;
-		var w = (Size.X - (segments - 1)) / segments;
-		var full = (int)Math.Ceiling(segments * Math.Clamp(ratio, 0, 1));
-		for (var i = 0; i < segments; i++)
+		var w = MathF.Round(Size.X);
+		var h = MathF.Round(Size.Y);
+		if (w < 4 || h < 1)
+			return;
+		Token.Draw(this, Token.Shape.Slab, new Rect2(0, 0, w, h), Trough, sunk: true);
+		var full = (int)Math.Ceiling(Segments * Math.Clamp(ratio, 0, 1));
+		var lit = MathF.Round(w * full / Segments);
+		if (lit >= 2)
+			Token.Draw(this, Token.Shape.Slab, new Rect2(0, 0, lit, h), Red, shadow: 0);
+		for (var i = 1; i < Segments; i++)
 		{
-			var x = MathF.Round(i * (w + 1));
-			var lit = i < full;
-			Ui.R(this, x, 0, MathF.Round(w), Size.Y, lit ? new Color("c9433b") : Ui.Line);
-			if (lit)
-				Ui.R(this, x, 0, MathF.Round(w), 1, new Color("ff8a7a"));
+			var x = MathF.Round(w * i / Segments);
+			if (x < lit)
+				Ui.R(this, x, 0, 1, h, Groove);
 		}
 	}
 }
