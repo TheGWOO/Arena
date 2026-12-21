@@ -98,10 +98,11 @@ public sealed partial class DoorPlate : Plate
 		if (d.HpPercent > 100)
 		{
 			var label = $"+{d.HpPercent - 100}%";
-			var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 10).X;
+			int size = Wide ? 13 : 10;
+			var tw = Ui.Display.GetStringSize(label, fontSize: size).X;
 			var x = (w - tw - 9) / 2;
 			Glyphs.Draw(this, "heart", x, h - 19, Red);
-			Write(label, x + 9, h - 19, Red);
+			Ui.Write(this, label, x + 10, h - 16, size, Red, align: HorizontalAlignment.Left);
 		}
 	}
 

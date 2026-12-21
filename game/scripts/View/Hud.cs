@@ -377,6 +377,7 @@ sealed partial class Hud : Control
 		var purse = gold.GetParent<Control>();
 		stats.Compact = between;
 		undo.Visible = !between;
+		relics.Scale = Vector2.One;
 		relics.Columns = Columns(relicCount);
 		relics.Size = Vector2.Zero;
 		if (between)
@@ -403,8 +404,9 @@ sealed partial class Hud : Control
 			// Oversized development kits may exceed the run’s five medallions.
 			if (relicCount > 5)
 			{
-				relics.Columns = 3;
-				relics.Position = new Vector2(552, 174);
+				relics.Columns = 10;
+				relics.Scale = Vector2.One * .5f;
+				relics.Position = new Vector2(5, 236);
 			}
 		}
 		run.QueueRedraw();

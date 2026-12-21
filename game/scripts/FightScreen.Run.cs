@@ -49,6 +49,7 @@ public sealed partial class FightScreen
 		RewardOpen = false;
 		victory = false;
 		breathAt = -1;
+		rippleAt = double.NegativeInfinity;
 		GoldInFlight = 0;
 		units.Clear();
 		foreach (var u in Fight.Units)

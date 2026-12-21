@@ -19,8 +19,8 @@ void fragment() {
 	float v=.5+.5*sin(wave);
 	float rim=pow(max(0.,1.-abs(sin(.5*f+.14*cos(q.x*6.-time)))),3.);
 	float mask=smoothstep(.02,.48,length(p*vec2(1.12,.85)));
-	float light=(v*.46+rim*.43+.12*sin(q.y*4.+time))*(.56+.56*mask)+.19+.13*heat+.21*glow;
-	light=mix(light,light*.55+.08*lamp,warm);
+	float light=(v*.46+rim*.43+.12*sin(q.y*4.+time))*(.56+.56*mask)+.105+.22*heat+.21*glow;
+	light=mix(light,light*.43+.105*lamp,warm);
 	light=mix(light, floor(light*16.)/16., .42);
 	vec3 ink=mix(vec3(.135,.035,.115),vec3(.58,.095,.16),smoothstep(.0,.52,light));
 	ink=mix(ink,vec3(.95,.25,.115),smoothstep(.4,.88,light));

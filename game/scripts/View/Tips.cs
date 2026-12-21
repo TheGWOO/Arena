@@ -61,7 +61,35 @@ sealed partial class Overlay
 		var size = tooltip.Size.Max(tooltip.GetCombinedMinimumSize());
 		var defs = definitions is { Visible: true } ? definitions.Size.Max(definitions.GetCombinedMinimumSize()) : Vector2.Zero;
 		var (anchor, neighbours) = TipAnchor(mouse);
-		var placed = TipPlace.Place(anchor, size, defs, TipBounds, neighbours);
+		// Spare pieces and the other offers even when hovering a different group, e.g. the player's hand.
+		var clear = new List<Rect2>(neighbours);
+		if (s.Planning && !s.Between)
+		{
+			foreach (var unit in s.AllViews().Where(u => !u.Dead && !u.Gone))
+				clear.Add(new Rect2(Stage.Foot(unit) - new Vector2(22, 32), new Vector2(44, 44)));
+			foreach (var cell in s.ShownRocks)
+				clear.Add(new Rect2(Ui.CellCentre(cell.X, cell.Y) - new Vector2(16, 16), new Vector2(32, 32)));
+		}
+		if (s.Between)
+			clear.AddRange(Choices().Select(Local));
+		// The wide deal leaves a reading column on the left. Keep the equipped hand and the skip button visible.
+		if (anchor.Size.X >= 110 && anchor.Size.Y >= 148 && s.Between)
+		{
+			float height = size.Y + (defs == Vector2.Zero ? 0 : TipPlace.Inner + defs.Y);
+			float width = Math.Max(size.X, defs.X);
+			if (width <= 166 && height <= 288)
+			{
+				float y = Math.Min(96, 300 - height);
+				tooltip.Position = new Vector2(8, y);
+				if (definitions is { Visible: true })
+					definitions.Position = new Vector2(8, y + size.Y + TipPlace.Inner);
+				if (neighbours.All(rect => !rect.Intersects(new Rect2(8, y, width, height))))
+					return;
+			}
+		}
+		var placed = TipPlace.Place(anchor, size, defs, TipBounds, clear);
+		if (placed.Covered > 0)
+			placed = TipPlace.Place(anchor, size, defs, TipBounds, neighbours);
 		tooltip.Position = placed.Tip.Position;
 		if (definitions is { Visible: true })
 			definitions.Position = placed.Defs.Position;
@@ -124,7 +152,7 @@ sealed partial class Overlay
 	public static readonly Rect2 TipBounds = new(4, 4, Ui.W - 8, Ui.H - 8);
 
 	/// <summary>A tooltip's text wider than this wraps.</summary>
-	const int TipWidth = 150;
+	const int TipWidth = 146;
 
 	/// <summary>A tooltip line at its own width up to <see cref="TipWidth"/>, wrapped past it.</summary>
 	static void Wrap(RichTextLabel label)
@@ -186,7 +214,7 @@ sealed partial class Overlay
 	{
 		var grid = new GridContainer { Columns = 2, MouseFilter = MouseFilterEnum.Ignore };
 		grid.AddThemeConstantOverride("h_separation", 10);
-		grid.AddThemeConstantOverride("v_separation", 3);
+		grid.AddThemeConstantOverride("v_separation", 1);
 		foreach (var id in keys)
 		{
 			var key = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -256,6 +284,8 @@ sealed partial class Overlay
 			rects.Add(("definitions", definitions.GetRect()));
 		foreach (var (name, rect) in rects)
 		{
+			if (s.Between && anchor.Size.X >= 110 && anchor.Size.Y >= 148 && rect.End.Y > 304)
+				return $"{name} {rect} covers the hand during a wide deal";
 			if (!TipBounds.Encloses(rect))
 				return $"{name} {rect} leaves the screen";
 			if (TipPlace.Overlap(rect, anchor) > 0)

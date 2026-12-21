@@ -112,15 +112,15 @@ public static class Kit
 	}
 
 	/// <summary>A panel opens (laid out already): it rises a few pixels and settles.</summary>
-	public static void PanelIn(Tween t, Control panel)
+	public static void PanelIn(Tween t, Control panel, Vector2? scale = null)
 	{
 		var at = panel.Position;
 		panel.PivotOffset = panel.Size / 2;
 		panel.Position = at + new Vector2(0, 6);
-		panel.Scale = new Vector2(0.97f, 0.97f);
+		panel.Scale = (scale ?? Vector2.One) * .97f;
 		panel.Modulate = Colors.Transparent;
 		t.TweenProperty(panel, "position", at, PanelInTime).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-		t.TweenProperty(panel, "scale", Vector2.One, PanelInTime).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+		t.TweenProperty(panel, "scale", scale ?? Vector2.One, PanelInTime).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 		t.TweenProperty(panel, "modulate", Colors.White, 0.08);
 	}
 

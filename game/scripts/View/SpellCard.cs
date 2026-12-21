@@ -20,6 +20,7 @@ sealed partial class SpellCard : Button
 	public override void _Ready()
 	{
 		Hud.Bare(this);
+		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		MouseEntered += QueueRedraw;
 		MouseExited += QueueRedraw;
 	}
@@ -135,8 +136,8 @@ sealed partial class SpellCard : Button
 		var tier = Tactile.TierOf(spell.Rarity);
 		Tactile.Fillet(this, face, tier, 1);
 		Tactile.SmallSeal(this, 20, y + 40, tier);
-		if ((Disabled && !selected) || echoed == false)
-			Hud.Stamp(this, 0, y, 40, 40, Ui.A(Hud.Ink, Disabled ? 0.48f : 0.24f));
+		if (Disabled && !selected)
+			Hud.Stamp(this, 0, y, 40, 40, Ui.A(Hud.Ink, 0.48f));
 
 		// Different corners keep the cost, limited casts and keyboard shortcut distinct.
 		Hud.Stamp(this, -1, y - 1, 15, 14, Hud.Ink);

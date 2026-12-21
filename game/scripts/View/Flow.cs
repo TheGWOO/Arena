@@ -169,10 +169,10 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	}
 
 	/// <summary>A panel opens: the offers, the shop, the doors, the run panel.</summary>
-	public void PanelIn(Control panel)
+	public void PanelIn(Control panel, Vector2? scale = null)
 	{
 		audio.Cue("panel_in");
-		Kit.PanelIn(Start(panel), panel);
+		Kit.PanelIn(Start(panel), panel, scale);
 	}
 
 	/// <summary>A panel closes; <paramref name="done"/> runs once it is gone (or at once if the panel is freed).</summary>

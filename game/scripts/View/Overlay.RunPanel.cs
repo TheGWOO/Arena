@@ -19,7 +19,8 @@ sealed partial class Overlay
 		if (runNext)
 		{
 			runNext = false;
-			s.Flow.PanelIn(runPanel);
+			CentreRunPanel();
+			s.Flow.PanelIn(runPanel, runPanel.Scale);
 		}
 		if (runBody.GetChildCount() == 0)
 			BuildRunPanel();
@@ -94,6 +95,9 @@ sealed partial class Overlay
 	{
 		var size = runPanel.GetCombinedMinimumSize();
 		runPanel.Size = size;
+		float fit = Math.Min(1, Math.Min((Ui.W - 8) / size.X, (Ui.H - 8) / size.Y));
+		runPanel.PivotOffset = size / 2;
+		runPanel.Scale = Vector2.One * fit;
 		runPanel.Position = ((new Vector2(Ui.W, Ui.H) - size) / 2).Round();
 	}
 
@@ -103,7 +107,7 @@ sealed partial class Overlay
 	static VBoxContainer Column(Container parent)
 	{
 		var column = new VBoxContainer { CustomMinimumSize = new Vector2(292, 0), MouseFilter = MouseFilterEnum.Ignore };
-		column.AddThemeConstantOverride("separation", 3);
+		column.AddThemeConstantOverride("separation", 2);
 		parent.AddChild(column);
 		return column;
 	}
@@ -127,7 +131,7 @@ sealed partial class Overlay
 	{
 		var grid = new GridContainer { Columns = columns };
 		grid.AddThemeConstantOverride("h_separation", 10);
-		grid.AddThemeConstantOverride("v_separation", 3);
+		grid.AddThemeConstantOverride("v_separation", 2);
 		foreach (var (key, text) in lines)
 		{
 			grid.AddChild(new Label { Text = key, ThemeTypeVariation = "Pixel" });

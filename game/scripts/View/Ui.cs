@@ -12,8 +12,8 @@ static class Ui
 	/// <summary>Canvas size; canvas pixels per stage pixel; cells per side; stage pixels per cell.</summary>
 	public const int W = 640, H = 360, PX = 1, N = 7, CS = 42;
 
-	/// <summary>The board's top-left on the stage (LBX, LBY) and on the canvas (BX, BY); C is a cell on the canvas.</summary>
-	public const int LBX = 208, LBY = 44, BX = LBX * PX, BY = LBY * PX, C = CS * PX;
+	/// <summary>Nominal pitch for particle lengths. Actual placement always goes through AmberGrid.</summary>
+	public const int C = CS * PX;
 
 	public static readonly Color Gold = new("ffbb40"), Red = new("ff594c"), Teal = new("65e9bb"), Blue = new("79aee8"),
 		Ember = new("ff8a2a"), Ink = new("170f21"), Panel = new("261328"), Panel2 = new("36192f"), Line = new("61334a"),

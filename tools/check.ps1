@@ -14,7 +14,7 @@ Invoke-Step 'Godot import' { & $godot --headless --path $GameDir --import 2>&1 |
 Invoke-Step 'Godot boot' {
 	# --quit-after is a safety net so a broken scene can never hang the check; --smoke validates the content and quits.
 	$output = & $godot --headless --path $GameDir --quit-after 600 '--' --smoke 2>&1 | Out-String
-	if ($LASTEXITCODE -ne 0 -or $output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing') {
+	if ($LASTEXITCODE -ne 0 -or $output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing' -or $output -notmatch 'Picking on projected floor: 441 matches') {
 		Write-Host $output
 		throw 'The game did not boot cleanly: no Arena.Core banner, content problems or missing art.'
 	}
@@ -75,6 +75,7 @@ Invoke-Step 'Tooltips' {
 	$cases = [ordered]@{
 		fight = $small
 		full  = @('--hero', 'rodeur', '--seed', '7', '--kit', 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne')
+		prints = @('--hero', 'bretteur', '--seed', '4440', '--screen', 'loot')
 		loot  = $small + @('--screen', 'loot')
 		shop  = $small + @('--screen', 'shop')
 		doors = $small + @('--screen', 'doors')
@@ -92,6 +93,7 @@ Invoke-Step 'Tooltips' {
 		$expected = switch ($case.Key) {
 			'fight' { 'Fighting' }
 			'full'  { 'Fighting' }
+			'prints' { 'Reward' }
 			'loot'  { 'Reward' }
 			'doors' { 'Doors' }
 			'pack'  { 'Pack' }

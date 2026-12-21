@@ -7,7 +7,7 @@ namespace Arena.Game.Fx;
 /// <summary>
 /// A relic's plate, the twin of <see cref="SpellPlate"/> (82×122): the round medallion (gold rim if rare), name and effect
 /// in plain language, with a shorthand for long effects and the plate's frame in enamel. Also the shop's pact (a banner on
-/// its rod, a red medallion, cost › gain) and pack (stacked plates, "1/3"). The full sentence stays in the hover. The shop's
+/// its rod, a cut ruby, cost over gain) and pack (stacked plates, "1/3"). The full sentence stays in the hover. The shop's
 /// plates are shorter, their code lines closer.
 /// </summary>
 [GlobalClass]
@@ -47,7 +47,7 @@ public sealed partial class RelicPlate : Plate
 		Changed();
 	}
 
-	static readonly Color MultFill = new("3a2c0e"), Blue = new("79aee8"), RedFill = new("3a1416");
+	static readonly Color MultFill = new("3a2c0e"), Blue = new("79aee8");
 
 	// ---- a code: pieces laid on a line ----
 
@@ -81,10 +81,20 @@ public sealed partial class RelicPlate : Plate
 				// a contract: a banner, its foot cut in a V
 				Body(Banner, [], PactRim, face: PactFace);
 				Rod();
-				Medallion(Red, RedFill);
-				var (dc, _, dz) = Disc;
-				DrawTextureRect(Art.Icon("drop"), new Rect2(dc - new Vector2(8, 8) * dz, new Vector2(16, 16) * dz), false, Red);
-				Code([PactLine(p)]);
+				// Cut ruby, with the sacrifice above the payoff regardless of the price's length.
+				Vector2 tip = new(w / 2, 9);
+				Vector2 left = tip + new Vector2(-14, 21), right = tip + new Vector2(14, 21);
+				Vector2 bottom = tip + new Vector2(0, 36), centre = tip + new Vector2(0, 24);
+				DrawColoredPolygon([tip, left, centre], new Color("ff6950"));
+				DrawColoredPolygon([tip, right, centre], new Color("c31d41"));
+				DrawColoredPolygon([left, centre, bottom], new Color("ed3144"));
+				DrawColoredPolygon([right, centre, bottom], new Color("8f1937"));
+				DrawPolyline([tip, left, bottom, right, tip], new Color("ffb55e"), 1);
+				DrawLine(left + new Vector2(4, 0), tip + new Vector2(0, 8), Text, 2);
+				var cost = p.Hp > 0 ? $"-{p.Hp} PV" : p.MaxHp > 0 ? $"-{p.MaxHp} PV MAX" : $"+{p.EnemyHp}% PV ENNEMIS";
+				var gift = p.Gold > 0 ? $"+{p.Gold} OR" : p.Gain == Reward.Relic ? "RELIQUE" : "FORGE";
+				Letter(cost, 4, 57, w - 8, 11, new Color("ff8974"), true);
+				Letter(gift, 4, 75, w - 8, 15, Gold, true);
 				break;
 			case Shown.Pack when pack is { } k:
 				// a stack: two sheets behind the front one
@@ -251,7 +261,7 @@ public sealed partial class RelicPlate : Plate
 	}
 
 	/// <summary>
-	/// A pack: its emblem (art's: a grimoire for spells, a chest otherwise) big at the top of the front sheet, "1/N"
+	/// A pack: three prints face down, "1 SUR N"
 	/// under it, and at the foot a small fan of its sealed cards, as many as it holds, their kind's shape (a sheet for a
 	/// spell, a disc for a relic, both in turn for any), in its archetype's colour, gold if rare; the middle one raised.
 	/// </summary>
@@ -259,16 +269,23 @@ public sealed partial class RelicPlate : Plate
 	{
 		var tight = Short;
 		const float centre = 38;
-		var zoom = tight ? 2 : 3;
-		var size = 18 * zoom;
-		var at = new Vector2(centre - size / 2f, tight ? 10 : 12);
-		Emblem(this, Art.PackEmblem(k), at, zoom);
-
 		var n = Math.Max(1, k.Size);
-		var label = $"1/{n}";
-		var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 20).X;
-		Write(label, MathF.Round(centre - tw / 2), at.Y + size + (tight ? 0 : 2), Text, 20);
-
+		var metal = k.Rare ? Gold : k.Zone == "" ? Text : Archetypes.Colour(k.Zone);
+		var origin = new Vector2(centre, tight ? 32 : 40);
+		// Closed prints show their backs. No picture here can be mistaken for an offer inside.
+		for (int i = -1; i <= 1; i++)
+		{
+			int slot = i switch { -1 => -1, 0 => 1, _ => 0 };
+			DrawSetTransform(origin + new Vector2(slot * 12, Math.Abs(slot) * 3), slot * .31f);
+			R(-12, -16, 24, 33, Ink);
+			R(-11, -15, 22, 31, metal);
+			R(-10, -14, 20, 29, slot == 0 ? new Color("a22138") : new Color("4c213f"));
+			DrawColoredPolygon([new(0, -11), new(8, 0), new(0, 11), new(-8, 0)], Gold);
+			DrawColoredPolygon([new(0, -7), new(5, 0), new(0, 7), new(-5, 0)], Ink);
+			R(-1, -3, 2, 6, Text);
+		}
+		DrawSetTransform(Vector2.Zero);
+		Letter($"1 SUR {n}", 4, tight ? 63 : 76, 68, 13, metal, true);
 		const int cw = 11, ch = 14;
 		var mid = (n - 1) / 2f;
 		var step = n > 1 ? MathF.Min(13, 56f / (n - 1)) : 0;
@@ -508,25 +525,6 @@ public sealed partial class RelicPlate : Plate
 		else if (e.Per != Core.Content.Per.None)
 			Missed($"per {e.Per}", 0);
 		return (trigger, result);
-	}
-
-	static List<Piece> PactLine(PactDef p)
-	{
-		var line = new List<Piece>();
-		if (p.Hp > 0)
-			line.Add(new Chip("hp", -p.Hp));
-		if (p.MaxHp > 0)
-			line.Add(new Chip("maxhp", -p.MaxHp));
-		if (p.EnemyHp > 0)
-			line.Add(new Chip("foes", p.EnemyHp));
-		line.Add(new Note("›"));
-		if (p.Gold > 0)
-			line.Add(new Chip("gold", p.Gold));
-		if (p.Gain == Reward.Relic)
-			line.Add(new G("relic", Text));
-		else if (p.Gain == Reward.Upgrade)
-			line.Add(new G("upgrade", Gold));
-		return line;
 	}
 
 	// ---- laying the code out ----

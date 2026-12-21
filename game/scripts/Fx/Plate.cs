@@ -26,7 +26,7 @@ public abstract partial class Plate : Control
 	public float Width { get; init; } = PlateSize.X;
 
 	protected bool Wide => Width >= 110 && Height >= 148;
-	protected static readonly Font Heading = new SystemFont { FontNames = ["Segoe UI", "Arial"], FontWeight = 800 };
+	protected static Font Heading => Ui.Display;
 
 	/// <summary>Fit long names without cutting through an accent or dropping a word.</summary>
 	protected void Letter(string value, float x, float y, float width, int size, Color colour, bool centre = false)

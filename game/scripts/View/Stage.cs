@@ -158,7 +158,7 @@ sealed partial class Stage : Node2D
 		bool preview = S.PreviewArea.Contains(c);
 		if (walk && !aiming) col = col.Lerp(new Color("0e7065"), .29f);
 		if (danger && (walk || hero)) col = col.Lerp(new Color("823237"), .29f);
-		if (S.HoverReach.Contains(c)) col = col.Lerp(new Color("a13d47"), .3f);
+		if (!aiming && S.HoverReach.Contains(c)) col = col.Lerp(new Color("a13d47"), .3f);
 		if (target) col = col.Lerp(new Color("947033"), .48f);
 		if (preview || S.StrikeFlashes.Any(p => p.Cell == c && S.Clock.Now - p.Start < 160)) col = col.Lerp(new Color("e77735"), .5f);
 		if (focus) col = col.Lerp(target ? Gold : walk ? Mint : Ice, .17f);
@@ -183,9 +183,9 @@ sealed partial class Stage : Node2D
 		Rect(a - new Vector2(.7f, .7f), 2.3f, 2.3f, new Color("f4ac59c0"));
 		if (danger && !hero)
 		{
-			bool covered = S.Fight.UnitAt(c) is not null || S.Aimed == new Cell(x, y + 1);
+			bool covered = S.Preview is not null && S.Aimed == new Cell(x, y + 1);
 			var mark = m + (covered ? new Vector2(13, -11) : new Vector2(0, 13));
-			bool urgent = walk || focus || target || S.Preview?.HeroTo == c || S.HoverReach.Contains(c);
+			bool urgent = walk || focus || target || S.Preview?.HeroTo == c || (!aiming && S.HoverReach.Contains(c));
 			int n = S.DangerMap[c] >= 10 ? 3 : 2;
 			for (int k = 0; k < n; k++)
 			{
