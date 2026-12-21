@@ -37,6 +37,29 @@
   prototyping;** figurines, icons and sounds stay hand-made or procedural, and the AI pipeline of
   [3.7](#37-the-ai-production-pipeline) waits for the production phase.
 
+### The stands and the counter (team decision, 2026-12-21)
+
+The pit stays at its current size. On its sides, the stands give the climb a horizon. Each stage has a sky and
+a device on two pennants. The Colosse has a crescent and a shield (front guard), the Scarabée a green eclipse
+and a split shell (open for the turn on a collision, explosion or back hit), the Béhémoth a broken sun and a
+row of falling stones (the crumbling edge). The pennants light up as the boss draws near and wear a crown in its
+fight. The same signs can be drawn on the route with `Fx.BossCrest.Draw(canvas, stage, x, y, colour)`, a 9×11 mark
+at the top left given, with the run's zero-based stage. The endless climb repeats the stages. Keep the signs out of
+the combat grid and let tooltips cover scenery.
+
+The shop and its open packs use a separate counter with an awning, lamps and wood shelves. The light is warm,
+like the antechamber's music. The merchandise, services and prices are still live controls. The art carries no
+words. Scenery fades over the existing smoke as the room changes, without adding time to the transition. The
+backgrounds in `game/art/scenery/` are original flat pixel paintings. Keep the actors and emblems flat, the glow
+at the fires and the strongest motion for the hits.
+
+At rest, show the core's danger on every cell where the hero could stand. The first fight at `9299a56`, seed 1,
+had 37 such threats, including 9 in walking range and the hero's cell. Whole-cell hatching overwhelms this many cells.
+Reserve a narrow strip for the slashes instead. A faint mark still means danger, stronger where the hero can
+finish now, with the loss on hover. The blue MP disc takes the centre, the path takes over from the disc, aim
+uses the corners and the preview outlines the landing. The danger map describes ending the turn with the board
+as it is. A spell that changes the board needs its own landing prediction. Verify at 640×360 as well as 1280×720.
+
 ## How to read this
 
 0. [Pillars](#pillars): the frame and four intentions that every part leans on.
