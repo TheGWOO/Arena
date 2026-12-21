@@ -260,22 +260,33 @@ public sealed class Run
 	{
 		var newBar = bar.ToList();
 		var newRelics = relics.ToList();
-		if (offer.Upgrade is { } upgrade)
-			newBar[upgrade.Slot] = Upgraded(newBar[upgrade.Slot], upgrade);
-		else if (offer.Spell is { } spell)
-			Preview(newBar, spell, replace, content.Rules.MaxSpells);
-		else
-			Preview(newRelics, offer.Relic!, replace, content.Rules.MaxRelics);
+		Apply(newBar, newRelics, offer, replace);
 		var loadout = new Loadout(Hero, newBar, newRelics, Hp, MaxHpLost);
 		return loadout with { Hp = Math.Min(Hp, loadout.MaxHp) };
 	}
 
-	static void Preview<T>(List<T> list, T item, int replace, int max)
+	/// <summary>Puts the offer in the bar or the relics; false if they are full and <paramref name="replace"/> names none.</summary>
+	bool Apply(List<SpellDef> spells, List<RelicDef> held, Offer offer, int replace)
+	{
+		if (offer.Upgrade is { } upgrade)
+		{
+			spells[upgrade.Slot] = Upgraded(spells[upgrade.Slot], upgrade);
+			return true;
+		}
+		return offer.Spell is { } spell
+			? Put(spells, spell, replace, content.Rules.MaxSpells)
+			: Put(held, offer.Relic!, replace, content.Rules.MaxRelics);
+	}
+
+	static bool Put<T>(List<T> list, T item, int replace, int max)
 	{
 		if (list.Count < max)
 			list.Add(item);
 		else if (replace >= 0 && replace < list.Count)
 			list[replace] = item;
+		else
+			return false;
+		return true;
 	}
 
 	/// <summary>
@@ -295,24 +306,9 @@ public sealed class Run
 
 	void Take(Offer offer, int replace)
 	{
-		if (offer.Upgrade is { } upgrade)
-			bar[upgrade.Slot] = Upgraded(bar[upgrade.Slot], upgrade);
-		else if (offer.Spell is { } spell)
-			Put(bar, spell, replace);
-		else
-			Put(relics, offer.Relic!, replace);
-		Hp = Math.Min(Hp, MaxHp);
-	}
-
-	void Put<T>(List<T> list, T item, int replace)
-	{
-		var max = item is SpellDef ? content.Rules.MaxSpells : content.Rules.MaxRelics;
-		if (list.Count < max)
-			list.Add(item);
-		else if (replace >= 0 && replace < list.Count)
-			list[replace] = item;
-		else
+		if (!Apply(bar, relics, offer, replace))
 			throw new InvalidOperationException("Full: name what it replaces.");
+		Hp = Math.Min(Hp, MaxHp);
 	}
 
 	// ---- The shop ----
