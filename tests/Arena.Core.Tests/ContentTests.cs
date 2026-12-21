@@ -30,9 +30,11 @@ public class ContentTests
 	};
 
 	static string Shop(string pacts) => $$"""
-		{ "gold_start": 0, "gold_per_fight": 5, "gold_boss": 10, "gold_clean": 2, "spell_price": 4, "relic_price": 6, "rare_price": 9,
+		{ "gold_start": 0, "gold_per_fight": 5, "gold_boss": 10, "gold_clean": 2, "spell_price": 4, "relic_price": 6,
 		  "reroll_price": 1, "reroll_step": 1, "rest_price": 3, "rest_heal": 15, "cards": 3, "loot_size": 3,
-		  "rare_odds": 4, "pact_max_hp_floor": 10,
+		  "pact_max_hp_floor": 10,
+		  "rarity": { "weights": { "common": 6, "uncommon": 2, "rare": 1 }, "prices": { "uncommon": 1, "rare": 4 },
+		    "rare_odds": 4, "legendary_odds": 4, "legendary_by": 2 },
 		  "upgrades": { "offers": 3, "base_min": 4, "base_percent": 50, "max_uses": 3, "max_range": 7 },
 		  "packs": [], "pacts": {{pacts}} }
 		""";
@@ -51,6 +53,16 @@ public class ContentTests
 		Assert.Empty(content.Problems);
 		Assert.NotEmpty(content.Heroes);
 		Assert.NotEmpty(content.Tableaux);
+	}
+
+	[Fact]
+	public void An_unknown_rarity_is_a_content_error()
+	{
+		var problems = ProblemsWith(GameContent.SpellsFile, """
+			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t", "rarity": "mythic" } ] }
+			""");
+
+		Assert.Contains(problems, p => p.Field == "rarity");
 	}
 
 	[Fact]

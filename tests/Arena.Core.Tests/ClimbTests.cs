@@ -68,13 +68,15 @@ public class ClimbTests
 	}
 
 	[Fact]
-	public void A_hard_door_offers_rare_relics()
+	public void A_hard_door_offers_one_rare_relic_and_the_rest_below()
 	{
 		var run = Won(Run.Start(Climb, 1, startAt: 1));
 
 		Assert.Equal(RunStatus.Reward, run.Status);
-		Assert.NotEmpty(run.Offers);
-		Assert.All(run.Offers, o => Assert.True(o.Relic is { Rare: true }));
+		Assert.Equal(Shipped.Shop.LootSize, run.Offers.Count);
+		Assert.All(run.Offers, o => Assert.True(o.IsRelic));
+		Assert.Single(run.Offers, o => o.Rarity == Rarity.Rare);
+		Assert.Equal(run.Offers.Count - 1, run.Offers.Count(o => o.Rarity <= Rarity.Uncommon));
 	}
 
 	[Fact]

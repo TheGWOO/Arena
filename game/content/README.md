@@ -30,4 +30,5 @@ how the game shows it.
 | Enemy attack, quirk | `Attacks`, `Quirks` (`.Board`) | `Fights/Fight.Enemies.cs` | the keywords of its `text` |
 | Cell of a layout | `Floor`, `Rock`, `Hole`, `Crate`, `HeroGlyph` (`.Board`) | `Fight.Start`, `Fight.EnterCell` | `View/Stage.cs` |
 | Reward | `Rewards`, `PactGains` (`.Run`) | `Runs/Run.cs` (`MakeOffers`, `TakePact`) | `Fx/DoorPlate.cs`, `FightScreen.Tips.cs` |
+| Rarity (`"rarity"` of a spell, relic, pack) | `Rarities` (`Rarity.cs`) | `Runs/Run.cs` (the draws, `RareLoot`) | the plates' tier |
 | Pack kind | `PackKinds` (`.Run`) | `Run.PackOffers` | `Fx/RelicPlate.cs`, `Fx/Art.cs` (`PackEmblem`) |

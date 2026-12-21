@@ -23,8 +23,9 @@ static class RunBot
 	/// <param name="endless">How many stages of the endless climb to play after a win (0: stop at the win).</param>
 	/// <param name="hero">The hero (the first by default).</param>
 	/// <param name="open">The archetypes open to the offers (<see cref="Unlocks"/>); all by default.</param>
+	/// <param name="seen">Told what the run shows: a source ("loot", "shop", "pack") and its offers, with the run.</param>
 	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0,
-		HeroDef? hero = null, IReadOnlySet<string>? open = null)
+		HeroDef? hero = null, IReadOnlySet<string>? open = null, Action<Run, string, IReadOnlyList<Offer>>? seen = null)
 	{
 		var run = Run.Start(content, seed, hero: hero, open: open);
 		var fights = new List<string>();
@@ -60,6 +61,7 @@ static class RunBot
 						return Done(run.Status);
 					break;
 				case RunStatus.Reward or RunStatus.Pack:
+					seen?.Invoke(run, run.Status == RunStatus.Pack ? "pack" : "loot", run.Offers);
 					var index = Pick(run, run.Offers, focus);
 					if (index < 0)
 					{
@@ -73,6 +75,7 @@ static class RunBot
 					}
 					break;
 				case RunStatus.Shop:
+					seen?.Invoke(run, "shop", run.Cards.OfType<Offer>().ToList());
 					Shop(run, focus, picks);
 					if (run.Stage >= run.StageCount + endless && run.Status != RunStatus.Shop)
 						return Done(RunStatus.Won);
@@ -112,6 +115,12 @@ static class RunBot
 	{
 		if (focus == Kit)
 			return -1;
+		// A legendary bends the run: a player takes it, giving up something outside the focus if needed.
+		for (var i = 0; i < offers.Count; i++)
+		{
+			if (offers[i].Rarity == Rarity.Legendary && Wanted(run, offers[i], focus))
+				return i;
+		}
 		for (var i = 0; i < offers.Count; i++)
 		{
 			if (offers[i].Upgrade is null && offers[i].Zones.Contains(focus) && Wanted(run, offers[i], focus))

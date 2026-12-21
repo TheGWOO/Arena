@@ -68,7 +68,10 @@ public sealed partial class GameContent
 			var zone = p.String("zone", required: false);
 			var id = p.String("id");
 			Unique(p, id);
-			packs.Add(new PackDef(id, p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Bool("rare", fallback: false)));
+			var pack = new PackDef(id, p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Choice("rarity", Rarities, Rarity.Common));
+			if (pack.Rarity is Rarity.Uncommon or Rarity.Legendary)
+				p.Error("rarity", "a pack is common or rare: legendaries come from bosses only");
+			packs.Add(pack);
 			p.RejectUnknown();
 		}
 		var pacts = new List<PactDef>();
@@ -92,22 +95,40 @@ public sealed partial class GameContent
 			f.Int("gold_clean", 0, 100),
 			f.Int("spell_price", 0, 100),
 			f.Int("relic_price", 0, 100),
-			f.Int("rare_price", 0, 100),
 			f.Int("reroll_price", 0, 100),
 			f.Int("reroll_step", 0, 100),
 			f.Int("rest_price", 0, 100),
 			f.Int("rest_heal", 0, 1000),
 			f.Int("cards", 0, 5),
 			f.Int("loot_size", 0, 5),
-			f.Int("rare_odds", 1, 100),
 			f.Int("pact_max_hp_floor", 1, 1000),
 			ReadUpgrades(f.Object("upgrades")),
+			ReadRarity(f.Object("rarity")),
 			packs,
 			pacts,
 			f.Int("gold_boss", 0, 100),
 			f.Int("upgrade_price", 0, 100, fallback: 0));
 		f.RejectUnknown();
 		return shop;
+	}
+
+	static RarityRules ReadRarity(Fields f)
+	{
+		var weights = f.Object("weights");
+		var prices = f.Object("prices");
+		var rarity = new RarityRules(
+			weights.Int("common", 1, 100),
+			weights.Int("uncommon", 1, 100),
+			weights.Int("rare", 1, 100),
+			prices.Int("uncommon", 0, 100),
+			prices.Int("rare", 0, 100),
+			f.Int("rare_odds", 1, 100),
+			f.Int("legendary_odds", 1, 100),
+			f.Int("legendary_by", 0, 10));
+		weights.RejectUnknown();
+		prices.RejectUnknown();
+		f.RejectUnknown();
+		return rarity;
 	}
 
 	static UpgradeRules ReadUpgrades(Fields f)

@@ -111,11 +111,14 @@ public sealed record SpellDef(
 	bool Turns,
 	IReadOnlyList<string> Zones,
 	string Text,
-	bool Rare = false,
+	Rarity Rarity = Rarity.Common,
 	int Mult = 0,
 	SpellStatus Status = SpellStatus.None,
 	bool Delay = false)
 {
+	/// <summary>Rare or above.</summary>
+	public bool Rare => Rarity >= Rarity.Rare;
+
 	/// <summary>Effects cast on the hero alone (range [0, 0], one cell).</summary>
 	public static bool IsSelfEffect(SpellEffect effect) => effect is SpellEffect.Bleed or SpellEffect.Detonate or SpellEffect.Rage
 		or SpellEffect.Rewind;
@@ -295,8 +298,11 @@ public sealed record RelicEffect(
 		Grow is null || stacks <= 0 ? Amount : (int)Math.Min(int.MaxValue, Amount + (long)Grow.By * stacks);
 }
 
-public sealed record RelicDef(string Id, string Name, string Text, IReadOnlyList<string> Zones, IReadOnlyList<RelicEffect> Effects, bool Rare = false)
+public sealed record RelicDef(string Id, string Name, string Text, IReadOnlyList<string> Zones, IReadOnlyList<RelicEffect> Effects, Rarity Rarity = Rarity.Common)
 {
+	/// <summary>Rare or above: earned at the hard doors and the bosses.</summary>
+	public bool Rare => Rarity >= Rarity.Rare;
+
 	/// <summary>Whether one of its effects grows while held.</summary>
 	public bool Grows => Effects.Any(e => e.Grow is not null);
 }

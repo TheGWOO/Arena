@@ -5,7 +5,6 @@
   "gold_clean": 3,
   "spell_price": 4,
   "relic_price": 6,
-  "rare_price": 10,
   "upgrade_price": 4,
   "reroll_price": 1,
   "reroll_step": 1,
@@ -13,13 +12,17 @@
   "rest_heal": 15,
   "cards": 3,
   "loot_size": 3,
-  "rare_odds": 4,
   "pact_max_hp_floor": 10,
+  "rarity": {
+    "weights": { "common": 6, "uncommon": 2, "rare": 1 },
+    "prices": { "uncommon": 1, "rare": 4 },
+    "rare_odds": 4, "legendary_odds": 4, "legendary_by": 2
+  },
   "upgrades": { "offers": 3, "base_min": 4, "base_percent": 50, "max_uses": 3, "max_range": 7 },
   "packs": [
     { "id": "sorts", "name": "Paquet de sorts", "price": 3, "kind": "spell", "size": 3 },
     { "id": "reliques", "name": "Paquet de reliques", "price": 5, "kind": "relic", "size": 3 },
-    { "id": "rare", "name": "Paquet rare", "price": 9, "kind": "relic", "rare": true, "size": 2 },
+    { "id": "rare", "name": "Paquet rare", "price": 9, "kind": "relic", "rarity": "rare", "size": 2 },
     { "id": "choc", "name": "Paquet Choc", "price": 6, "zone": "choc", "size": 3 },
     { "id": "ombre", "name": "Paquet Ombre", "price": 6, "zone": "ombre", "size": 3 },
     { "id": "rafale", "name": "Paquet Rafale", "price": 6, "zone": "rafale", "size": 3 },

@@ -45,7 +45,11 @@ public enum PackKind
 
 /// <summary>A pack sold in the shop: open it to pick one of <see cref="Size"/> spells or relics, or none.</summary>
 /// <param name="Zone">Only items of this zone, or any zone if empty.</param>
-public sealed record PackDef(string Id, string Name, int Price, PackKind Kind, string Zone, int Size, bool Rare);
+public sealed record PackDef(string Id, string Name, int Price, PackKind Kind, string Zone, int Size, Rarity Rarity = Rarity.Common)
+{
+	/// <summary>Holds rare relics or above.</summary>
+	public bool Rare => Rarity >= Rarity.Rare;
+}
 
 /// <summary>
 /// A pact: a sacrifice the shop offers, never forced. It costs HP, max HP or a harder next fight, and gives gold, a
@@ -63,7 +67,6 @@ public sealed record UpgradeRules(int Offers, int BaseMin, int BasePercent, int 
 /// <summary>The economy between fights (prototype defaults, in <c>game/content/shop.json</c>).</summary>
 /// <param name="GoldBoss">What a won boss pays, instead of <see cref="GoldPerFight"/>.</param>
 /// <param name="LootSize">How many free offers a won fight gives.</param>
-/// <param name="RareOdds">A shop's relic card is rare one time in this many.</param>
 /// <param name="PactMaxHpFloor">A pact is offered only if it leaves at least this much max HP.</param>
 /// <param name="UpgradePrice">What an upgrade costs at the forge.</param>
 public sealed record ShopDef(
@@ -72,20 +75,56 @@ public sealed record ShopDef(
 	int GoldClean,
 	int SpellPrice,
 	int RelicPrice,
-	int RarePrice,
 	int RerollPrice,
 	int RerollStep,
 	int RestPrice,
 	int RestHeal,
 	int Cards,
 	int LootSize,
-	int RareOdds,
 	int PactMaxHpFloor,
 	UpgradeRules Upgrades,
+	RarityRules Rarity,
 	IReadOnlyList<PackDef> Packs,
 	IReadOnlyList<PactDef> Pacts,
 	int GoldBoss = 0,
 	int UpgradePrice = 0)
 {
-	public static readonly ShopDef None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, new UpgradeRules(0, 0, 0, 0, 0), [], []);
+	public static readonly ShopDef None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, new UpgradeRules(0, 0, 0, 0, 0), RarityRules.Flat, [], []);
+
+	/// <summary>What an offer costs in the shop: its kind's price, plus its tier's.</summary>
+	public int PriceOf(bool spell, Rarity rarity) => (spell ? SpellPrice : RelicPrice) + Rarity.Surcharge(rarity);
+}
+
+/// <summary>
+/// How often each tier is offered (docs/design/pool.md, « Rarity »). Spells, and relics below rare, are drawn by
+/// weight; a rare relic has its own card (a shop's first, one time in <see cref="RareOdds"/>; one in each loot of the
+/// hard doors and the bosses); a legendary comes from a boss's loot only, one time in <see cref="LegendaryOdds"/>, and
+/// surely by the run's <see cref="LegendaryBy"/>th boss if none was shown yet.
+/// </summary>
+public sealed record RarityRules(
+	int CommonWeight,
+	int UncommonWeight,
+	int RareWeight,
+	int UncommonPrice,
+	int RarePrice,
+	int RareOdds,
+	int LegendaryOdds,
+	int LegendaryBy)
+{
+	/// <summary>Every tier as likely, no surcharge, no legendary.</summary>
+	public static readonly RarityRules Flat = new(1, 1, 1, 0, 0, 1, 1, 0);
+
+	public int Weight(Rarity rarity) => rarity switch
+	{
+		Rarity.Common => CommonWeight,
+		Rarity.Uncommon => UncommonWeight,
+		_ => RareWeight,
+	};
+
+	public int Surcharge(Rarity rarity) => rarity switch
+	{
+		Rarity.Uncommon => UncommonPrice,
+		Rarity.Rare or Rarity.Legendary => RarePrice,
+		_ => 0,
+	};
 }
