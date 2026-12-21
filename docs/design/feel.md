@@ -40,10 +40,11 @@ Real ms (the interface's time) unless said; cues are the sound's (`audio.Cue`), 
 
 The cards' `Fx.Token` gives the board's pieces their matter: a base is a disc (the unit's colour; white hovered, gold
 aimed at), an HP plate a slab (dark for a foe, bronze for you; lit hovered, gold aimed at, blank when struck), an order
-tag a disc (red and lifting with the pulse when it would hit you).
+tag a disc (red and lifting with the pulse when it would hit you). Around the board, the queue's rows wear the same
+place disc and stand each portrait on its base, and the turn's number stands on a slab.
 
 ## Audit (2026-12-21): what still lacks, by impact
 
 1. **The menus' slabs** do not move under the pointer or the press.
 2. **A push** leaves no trail; **an enemy's strike** has no wind-up beyond its lean.
-3. The run panel, the queue's rows and the HUD's tokens (the HUD's tokens are the cards' work).
+3. The run panel; the queue's HP bars and the turn's par pips (`HpBar`, `Pips`: the cards').

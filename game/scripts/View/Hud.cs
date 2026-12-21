@@ -69,6 +69,12 @@ sealed partial class Hud : Control
 		end = GetNode<Button>("%EndButton");
 		undo = GetNode<Button>("%UndoButton");
 
+		// The turn's number stands on a slab token (Fx.Token), a counter on the table rather than a label.
+		var turnPanel = GetNode<Control>("TurnPanel");
+		turnPanel.Draw += () => Arena.Game.Fx.Token.Draw(turnPanel, Arena.Game.Fx.Token.Shape.Slab,
+			new Rect2(turn.Position.X, 5, turn.Size.X, 24), Ui.Panel2, shadow: 0.7f);
+		turn.HorizontalAlignment = HorizontalAlignment.Center;
+
 		end.Pressed += () => s.OnEndButton();
 		undo.Pressed += () => s.Undo();
 		run.Pressed += () => s.ToggleRunPanel();
