@@ -77,6 +77,7 @@ sealed partial class SpellCard : Button
 		empty = false;
 		SetMeta("tip", $"spell{slot}");
 		zones = spell.Zones;
+		tier = spell.Rare ? Tactile.Tier.Rare : Tactile.Tier.Common;
 		QueueRedraw();
 		// the emblem in colour (art's)
 		icon.Texture = Art.SpellEmblem(spell.Id);
@@ -96,6 +97,7 @@ sealed partial class SpellCard : Button
 		empty = true;
 		RemoveMeta("tip");
 		zones = [];
+		tier = Tactile.Tier.Common;
 		QueueRedraw();
 		icon.Visible = cost.Visible = false;
 		key.Text = (slot + 1).ToString();
@@ -115,6 +117,9 @@ sealed partial class SpellCard : Button
 
 	/// <summary>The spell's archetypes, its frame's enamel.</summary>
 	IReadOnlyList<string> zones = [];
+
+	/// <summary>The spell's rarity: a fillet inside the enamel and the small seal at the slot's foot (graphic-grammar.md, "Rarity").</summary>
+	Tactile.Tier tier;
 
 	/// <summary>Makes the slot pulse gold: the slot a new spell will fill.</summary>
 	public bool Pulse
@@ -137,6 +142,8 @@ sealed partial class SpellCard : Button
 	public override void _Draw()
 	{
 		Arena.Game.Fx.Archetypes.Enamel(this, zones, new Rect2(Vector2.Zero, Size));
+		Tactile.Fillet(this, new Rect2(new Vector2(2, 2), Size - new Vector2(4, 4)), tier, 1);
+		Tactile.SmallSeal(this, Size.X / 2, Size.Y, tier);
 		if (framed || pulseFrom >= 0 && Math.Sin(Time.GetTicksMsec() * 0.01) >= 0)
 			Frame(Ui.Gold, 1);
 	}

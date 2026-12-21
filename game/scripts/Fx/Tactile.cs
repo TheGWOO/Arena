@@ -155,6 +155,36 @@ public sealed partial class Tactile : Control
 			Gem(g, left + 2 + k * 10, top + 2, tier);
 	}
 
+	/// <summary>
+	/// The seal in small, for a thumbnail (a bar's slot): a plaque astride <paramref name="foot"/>, hanging 4 pixels
+	/// under it, holding one 3×3 gem a tier, in its metal.
+	/// </summary>
+	public static void SmallSeal(CanvasItem g, float x, float foot, Tier tier)
+	{
+		if (tier == Tier.Common)
+			return;
+		var n = (int)tier;
+		var w = n * 4 + 3;
+		var left = MathF.Round(x - w / 2f);
+		var top = foot - 3;
+		var (hi, lo) = tier switch
+		{
+			Tier.Uncommon => (new Color("ffffff"), new Color("5fa8c8")),
+			Tier.Rare => (new Color("ffe9a0"), new Color("e08a0c")),
+			_ => (new Color("2ce8f5"), new Color("f6757a")),
+		};
+		g.DrawRect(new Rect2(left, top, w, 7), new Color("1a1420"));
+		g.DrawRect(new Rect2(left + 1, top + 1, w - 2, 5), MetalOf(tier));
+		g.DrawRect(new Rect2(left + 2, top + 2, w - 4, 3), new Color("1a1420"));
+		for (var k = 0; k < n; k++)
+		{
+			var gx = left + 2 + k * 4;
+			g.DrawRect(new Rect2(gx + 1, top + 1, 1, 1), hi);
+			g.DrawRect(new Rect2(gx, top + 2, 3, 1), Colors.White);
+			g.DrawRect(new Rect2(gx + 1, top + 3, 1, 1), lo);
+		}
+	}
+
 	/// <summary>A tier's metal, the colour of its fillet, corners and seal: ice silver, cold against the warm enamels; gold (a legendary's too).</summary>
 	static Color MetalOf(Tier tier) => tier == Tier.Uncommon ? new Color("9cdcf0") : new Color("ffb81c");
 
@@ -180,15 +210,15 @@ public sealed partial class Tactile : Control
 	/// A two-pixel line inside a frame, <paramref name="r"/>'s edge, in the tier's metal: steel on an uncommon, gold above;
 	/// a rare's and a legendary's corners are clad too (<see cref="Corners"/>).
 	/// </summary>
-	public static void Fillet(CanvasItem g, Rect2 r, Tier tier)
+	public static void Fillet(CanvasItem g, Rect2 r, Tier tier, int width = 2)
 	{
 		if (tier == Tier.Common)
 			return;
 		var c = MetalOf(tier);
-		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, r.Size.X, 2), c);
-		g.DrawRect(new Rect2(r.Position.X, r.End.Y - 2, r.Size.X, 2), c);
-		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, 2, r.Size.Y), c);
-		g.DrawRect(new Rect2(r.End.X - 2, r.Position.Y, 2, r.Size.Y), c);
+		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, r.Size.X, width), c);
+		g.DrawRect(new Rect2(r.Position.X, r.End.Y - width, r.Size.X, width), c);
+		g.DrawRect(new Rect2(r.Position.X, r.Position.Y, width, r.Size.Y), c);
+		g.DrawRect(new Rect2(r.End.X - width, r.Position.Y, width, r.Size.Y), c);
 	}
 
 	/// <summary>A rare's and a legendary's clad corners: a gold L at each corner of <paramref name="r"/>, its heart lit.</summary>
