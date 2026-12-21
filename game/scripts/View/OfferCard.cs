@@ -116,12 +116,18 @@ sealed partial class OfferCard : Button
 		Lay<RelicPlate>("relic", relic.Rarity).Setup(relic);
 	}
 
-	/// <summary>A door to the next fight: its arch, what winning gives, who waits behind it, extra enemy HP.</summary>
-	public void Setup(int index, TableauDef door, GameContent content)
+	/// <summary>
+	/// A door to the next fight: its arch, what winning gives, who waits behind it, extra enemy HP. A door whose reward is
+	/// rare wears the rare's seal and light; one that promises a legendary (<paramref name="legendary"/>), the legendary's.
+	/// </summary>
+	public void Setup(int index, TableauDef door, GameContent content, bool legendary = false)
 	{
 		SetMeta("tip", $"door{index}");
 		Key(index, 0, true);
-		Lay<DoorPlate>("door").Setup(door, content);
+		var promise = legendary ? Rarity.Legendary : door.Reward == Reward.Rare ? Rarity.Rare : Rarity.Common;
+		var plate = Lay<DoorPlate>("door", promise);
+		plate.Rarity = Tactile.TierOf(promise);
+		plate.Setup(door, content);
 	}
 
 	/// <summary>The card's plate, in the hand at its top; the pointer goes through it to the card.</summary>
