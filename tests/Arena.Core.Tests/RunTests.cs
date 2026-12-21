@@ -206,10 +206,10 @@ public class RunTests
 		var run = WonFirstFight(7);
 		run.Skip();
 		run.Leave();
-		run.ChooseDoor(run.Doors.ToList().FindIndex(d => d.Reward == "upgrade"));
+		run.ChooseDoor(run.Doors.ToList().FindIndex(d => d.Reward == Reward.Upgrade));
 		FightBot.Play(run.Fight);
 		run.FinishFight();
-		Assert.Equal("upgrade", run.RewardKind);
+		Assert.Equal(Reward.Upgrade, run.RewardKind);
 		var upgrade = run.Offers[0].Upgrade!;
 		var before = run.Bar[upgrade.Slot];
 

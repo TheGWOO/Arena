@@ -120,7 +120,7 @@ static class Ui
 	/// A pack's emblem by what it holds (game/art/emblems/things): a grimoire for spells, a chest for relics or both.
 	/// </summary>
 	public static Texture2D PackEmblem(Arena.Core.Content.PackDef pack) =>
-		ThingEmblem(pack.Kind == "spell" ? "pack_spell" : "pack_relic");
+		ThingEmblem(pack.Kind == Arena.Core.Content.PackKind.Spell ? "pack_spell" : "pack_relic");
 
 	/// <summary>The shop's other things in colour (game/art/emblems/things): <c>reroll</c> a die, <c>rest</c> a campfire.</summary>
 	public static Texture2D ThingEmblem(string id) =>

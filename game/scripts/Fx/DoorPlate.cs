@@ -58,13 +58,13 @@ public sealed partial class DoorPlate : Control, IHeld
 		var token = new Rect2(c.X - 11, c.Y - 11, 22, 22);
 		switch (d.Reward)
 		{
-			case "relic":
+			case Reward.Relic:
 				Token.Draw(this, Token.Shape.Disc, token, Text);
 				break;
-			case "spell":
+			case Reward.Spell:
 				Token.Draw(this, Token.Shape.Slab, token, Text);
 				break;
-			case "upgrade":
+			case Reward.Upgrade:
 				Token.Draw(this, Token.Shape.Slab, token, Gold);
 				Glyphs.Draw(this, "chevron", c.X - 7, c.Y - 4, Box, 2);
 				break;

@@ -30,8 +30,6 @@ public sealed class GameContent
 	public RunDef Run { get; init; } = new([]);
 	public ShopDef Shop { get; init; } = ShopDef.None;
 
-	/// <summary>The kinds of reward a tableau can offer.</summary>
-	public static readonly IReadOnlySet<string> RewardKinds = new HashSet<string> { "spell", "relic", "upgrade" };
 	public IReadOnlyList<ContentError> Problems { get; init; } = [];
 
 	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
@@ -74,6 +72,26 @@ public sealed class GameContent
 		["place_rock"] = SpellEffect.PlaceRock,
 		["place_bomb"] = SpellEffect.PlaceBomb,
 		["bleed"] = SpellEffect.Bleed,
+	};
+
+	static readonly Dictionary<string, Reward> Rewards = new()
+	{
+		["spell"] = Reward.Spell,
+		["relic"] = Reward.Relic,
+		["upgrade"] = Reward.Upgrade,
+	};
+
+	static readonly Dictionary<string, Reward> PactGains = new()
+	{
+		["relic"] = Reward.Relic,
+		["upgrade"] = Reward.Upgrade,
+	};
+
+	static readonly Dictionary<string, PackKind> PackKinds = new()
+	{
+		["any"] = PackKind.Any,
+		["spell"] = PackKind.Spell,
+		["relic"] = PackKind.Relic,
 	};
 
 	static readonly Dictionary<string, Attack> Attacks = new()
@@ -329,7 +347,7 @@ public sealed class GameContent
 		f.StringList("layout"),
 		f.Int("hp_percent", 10, 1000, fallback: 100),
 		f.Bool("boss", fallback: false),
-		f.String("reward", required: false),
+		f.Choice("reward", Rewards, Reward.None),
 		f.Int("par", 0, 50, fallback: 0));
 
 	static RelicDef ReadRelic(Fields f)
@@ -368,11 +386,7 @@ public sealed class GameContent
 		var packs = new List<PackDef>();
 		foreach (var p in f.Objects("packs", required: true))
 		{
-			var kind = p.String("kind", required: false);
-			if (kind == "")
-				kind = "any";
-			if (kind is not ("spell" or "relic" or "any"))
-				p.Error("kind", $"unknown kind '{kind}' (expected spell, relic or any)");
+			var kind = p.Choice("kind", PackKinds, PackKind.Any);
 			var zone = p.String("zone", required: false);
 			if (zone != "" && !Zones.Contains(zone))
 				p.Error("zone", $"unknown zone '{zone}'");
@@ -382,14 +396,12 @@ public sealed class GameContent
 		var pacts = new List<PactDef>();
 		foreach (var p in f.Objects("pacts", required: true))
 		{
-			var gain = p.String("gain", required: false);
-			if (gain is not ("" or "relic" or "upgrade"))
-				p.Error("gain", $"unknown gain '{gain}' (expected relic or upgrade)");
+			var gain = p.Choice("gain", PactGains, Reward.None);
 			var pact = new PactDef(p.String("id"), p.String("name"), p.Int("hp", 0, 100, fallback: 0), p.Int("max_hp", 0, 100, fallback: 0),
 				p.Int("enemy_hp", 0, 500, fallback: 0), p.Int("gold", 0, 100, fallback: 0), gain);
 			if (pact.Hp + pact.MaxHp + pact.EnemyHp == 0)
 				p.Error("hp", "a pact costs something: hp, max_hp or enemy_hp");
-			if (pact.Gold == 0 && gain == "")
+			if (pact.Gold == 0 && gain == Reward.None)
 				p.Error("gold", "a pact gives something: gold or a gain");
 			pacts.Add(pact);
 			p.RejectUnknown();
@@ -443,8 +455,6 @@ public sealed class GameContent
 			problems.Add(new ContentError(EnemiesFile, BombId, "id", "a bomb spell needs an object with id 'bomb'"));
 		foreach (var tableau in content.Tableaux)
 			CheckLayout(content, tableau, problems);
-		foreach (var tableau in content.Tableaux.Where(t => t.Reward != "" && !RewardKinds.Contains(t.Reward)))
-			problems.Add(new ContentError(TableauxFile, tableau.Id, "reward", $"unknown reward '{tableau.Reward}' (expected one of: {string.Join(", ", RewardKinds)})"));
 		var steps = content.Run.Steps;
 		for (var i = 0; i < steps.Count; i++)
 		{
@@ -452,7 +462,7 @@ public sealed class GameContent
 			{
 				if (content.Tableaux.FirstOrDefault(t => t.Id == id) is not { } tableau)
 					problems.Add(new ContentError(RunFile, "run", "steps", $"unknown tableau '{id}'"));
-				else if (i < steps.Count - 1 && tableau.Reward == "")
+				else if (i < steps.Count - 1 && tableau.Reward == Reward.None)
 					problems.Add(new ContentError(TableauxFile, id, "reward", "a fight before the last needs a reward"));
 			}
 		}

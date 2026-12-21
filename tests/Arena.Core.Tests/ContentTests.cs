@@ -146,6 +146,25 @@ public class ContentTests
 	}
 
 	[Fact]
+	public void An_unknown_reward_is_an_error()
+	{
+		var problems = ProblemsWith(GameContent.TableauxFile,
+			"""{ "tableaux": [ { "id": "t", "reward": "gold", "layout": ["...M...", ".......", ".......", "...H...", ".......", ".......", "......."] } ] }""");
+
+		Assert.Equal("reward", Assert.Single(problems).Field);
+	}
+
+	[Theory]
+	[InlineData("""[ { "id": "p", "name": "P", "price": 3, "kind": "potion", "size": 3 } ]""", "[]", "kind")]
+	[InlineData("[]", """[ { "id": "p", "name": "P", "hp": 5, "gold": 1, "gain": "spell" } ]""", "gain")]
+	public void An_unknown_pack_kind_or_pact_gain_is_an_error(string packs, string pacts, string field)
+	{
+		var problems = ProblemsWith(GameContent.ShopFile, Shop(pacts).Replace("\"packs\": []", $"\"packs\": {packs}"));
+
+		Assert.Contains(problems, p => p.Field == field);
+	}
+
+	[Fact]
 	public void A_run_without_a_step_is_an_error()
 	{
 		var problems = ProblemsWith(GameContent.RunFile, """{ "steps": [] }""");

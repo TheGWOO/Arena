@@ -257,26 +257,49 @@ public sealed record RelicEffect(
 
 public sealed record RelicDef(string Id, string Name, string Text, IReadOnlyList<string> Zones, IReadOnlyList<RelicEffect> Effects, bool Rare = false);
 
+/// <summary>A kind of reward: what a won fight offers, or what a pact gives.</summary>
+public enum Reward
+{
+	None,
+
+	/// <summary>A spell for the bar.</summary>
+	Spell,
+
+	/// <summary>A relic.</summary>
+	Relic,
+
+	/// <summary>An upgrade of a spell held.</summary>
+	Upgrade,
+}
+
 /// <summary>
 /// One fight's board: one string per row. <c>.</c> floor, <c>#</c> rock, <c>H</c> the hero, any enemy's glyph.
-/// Enemies' HP is scaled by <see cref="HpPercent"/>; <see cref="Reward"/> is what winning it offers (spell, relic or
-/// upgrade; none for the boss); <see cref="Par"/> overrides the rules' par if above 0.
+/// Enemies' HP is scaled by <see cref="HpPercent"/>; <see cref="Reward"/> is what winning it offers (none for the
+/// last fight); <see cref="Par"/> overrides the rules' par if above 0.
 /// </summary>
-public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, string Reward = "", int Par = 0);
+public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0);
 
 /// <summary>The run's steps in order; each holds the doors (tableaux) the player picks the next fight from.</summary>
 public sealed record RunDef(IReadOnlyList<IReadOnlyList<string>> Steps);
 
+/// <summary>What a pack holds.</summary>
+public enum PackKind
+{
+	/// <summary>Spells and relics.</summary>
+	Any,
+	Spell,
+	Relic,
+}
+
 /// <summary>A pack sold in the shop: open it to pick one of <see cref="Size"/> spells or relics, or none.</summary>
-/// <param name="Kind"><c>spell</c>, <c>relic</c> or <c>any</c>.</param>
 /// <param name="Zone">Only items of this zone, or any zone if empty.</param>
-public sealed record PackDef(string Id, string Name, int Price, string Kind, string Zone, int Size, bool Rare);
+public sealed record PackDef(string Id, string Name, int Price, PackKind Kind, string Zone, int Size, bool Rare);
 
 /// <summary>
 /// A pact: a sacrifice the shop offers, never forced. It costs HP, max HP or a harder next fight, and gives gold, a
-/// relic or an upgrade.
+/// relic or an upgrade (<see cref="Gain"/>: never a spell).
 /// </summary>
-public sealed record PactDef(string Id, string Name, int Hp, int MaxHp, int EnemyHp, int Gold, string Gain);
+public sealed record PactDef(string Id, string Name, int Hp, int MaxHp, int EnemyHp, int Gold, Reward Gain);
 
 /// <summary>
 /// How upgrades are offered: <see cref="Offers"/> of them, on different spells while there are enough. +Base gives

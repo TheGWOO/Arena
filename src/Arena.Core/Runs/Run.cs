@@ -120,7 +120,7 @@ public sealed class Run
 		Status == RunStatus.Path ? content.Run.Steps[FightIndex].Select(content.Tableau).ToList() : [];
 
 	/// <summary>The kind of reward the current free offers are: the won tableau's (spell, relic or upgrade).</summary>
-	public string RewardKind => tableau.Reward;
+	public Reward RewardKind => tableau.Reward;
 
 	// ---- The shop ----
 
@@ -359,7 +359,7 @@ public sealed class Run
 
 	/// <summary>Whether the pact can be taken: it must leave the hero alive, with some max HP.</summary>
 	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= content.Shop.PactMaxHpFloor
-		&& (p.Gain != "relic" || relics.Count < content.Rules.MaxRelics && RelicPool(rare: false).Any());
+		&& (p.Gain != Reward.Relic || relics.Count < content.Rules.MaxRelics && RelicPool(rare: false).Any());
 
 	/// <summary>Takes the pact: pays its cost, gets its gain.</summary>
 	public void TakePact()
@@ -372,12 +372,12 @@ public sealed class Run
 		MaxHpLost += pact.MaxHp;
 		enemyHpNext += pact.EnemyHp;
 		Gold += pact.Gold;
-		if (pact.Gain == "relic")
+		if (pact.Gain == Reward.Relic)
 		{
 			var pool = RelicPool(rare: false).ToList();
 			relics.Add(pool[random.NextBelow(pool.Count)]);
 		}
-		else if (pact.Gain == "upgrade" && UpgradeOffers().FirstOrDefault() is { } upgrade)
+		else if (pact.Gain == Reward.Upgrade && UpgradeOffers().FirstOrDefault() is { } upgrade)
 			Take(upgrade, -1);
 		Hp = Math.Min(Hp, MaxHp);
 	}
@@ -456,9 +456,9 @@ public sealed class Run
 	/// <summary>The free loot after a win, of the kind the door promised.</summary>
 	List<Offer> MakeOffers() => RewardKind switch
 	{
-		"upgrade" => UpgradeOffers(),
-		"spell" => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), content.Shop.LootSize),
-		"relic" => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
+		Reward.Upgrade => UpgradeOffers(),
+		Reward.Spell => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), content.Shop.LootSize),
+		Reward.Relic => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
 		_ => [],
 	};
 
@@ -483,8 +483,8 @@ public sealed class Run
 	{
 		IEnumerable<Offer> pool = pack.Kind switch
 		{
-			"spell" => SpellPool(pack.Zone),
-			"relic" => RelicOffers(pack.Rare, pack.Zone),
+			PackKind.Spell => SpellPool(pack.Zone),
+			PackKind.Relic => RelicOffers(pack.Rare, pack.Zone),
 			_ => SpellPool(pack.Zone).Concat(RelicOffers(pack.Rare, pack.Zone)),
 		};
 		return ZoneOffers(pool.Select(o => o with { Price = 0 }), pack.Size);
