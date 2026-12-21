@@ -1,13 +1,13 @@
 # Roadmap
 
-> Updated 2026-12-21, after phase 4.
+> Updated 2026-12-21, after phase 5.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
-| 3. P1 to a full prototype | The four phases below, one at a time. | Done (2026-12-21); to be played by the owner |
+| 3. P1 to a full prototype | The four phases below, one at a time, then phase 5. | Done (2026-12-21); to be played by the owner |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
 
 ## The four phases (owner's notes, 2026-12-21)
@@ -48,6 +48,25 @@ Run one at a time, each by its own orchestrator and team, under the
    Horloger), a second hero (the Rôdeur, chosen on the menu), relics that grow, Pétard ([pool](design/pool.md)). The
    owner rejected phase 2's shaded art: it is redrawn flat and minimal ([style](art/style.md)). Bots win about 8 runs
    in 10, above the 60–75 % aimed at: the owner's play judges the difficulty. Team decisions, for the owner to review.
+
+## Phase 5: reading (owner's note, 2026-12-21)
+
+The owner could not read the cards: a layout that did not guide the eye, everything offered from the first fight,
+tooltips that covered things or left the frame (the crown), kinds of offers not told apart. Run by its own team under
+the autonomy mandate.
+
+**Done (2026-12-21):**
+- Tooltips stand beside what they describe, never over it or its neighbours, inside the frame; the relic column holds
+  two columns ([flow](design/flow.md#tooltips)).
+- Each kind has its silhouette and its face, the same small token everywhere (door, pack, pact, tooltip). A spell shows
+  its cost as a gold gem top left and one big number; an upgrade shows only its change
+  ([graphic grammar](design/graphic-grammar.md#reading-at-a-glance-phase-5-2026-12-21)).
+- One kind of offer per won fight, shown on its door: spells, then the forge (upgrades, the pact) or rare relics, then
+  relics at the boss. A first run opens five archetypes; each boss beaten opens one more, across runs; the Rôdeur
+  opens after the first boss ([pool §9](design/pool.md#9-exposure-one-kind-at-a-time-archetypes-that-open)).
+- Bots win 67 % of runs with the Bretteur, 90 % with the Rôdeur.
+
+Team decisions, for the owner to review.
 
 ## P1
 

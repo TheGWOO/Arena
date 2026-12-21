@@ -24,7 +24,10 @@ follows them, not the other way around.
   sounds. **Phase 3, code cleanup,** done 2026-12-21: legacy removed, large files split, content errors
   and missing art fail the check, the game unchanged. **Phase 4, content,** done 2026-12-21: three stages up to a
   final boss that wins the run, then endless; boards with holes and crates; two archetypes, a second hero, growing
-  relics; the art redrawn flat and minimal at the owner's word. Next: the owner plays the full prototype.
+  relics; the art redrawn flat and minimal at the owner's word.
+- **Phase 5, reading** (owner's note, 2026-12-21), done 2026-12-21: tooltips beside what they describe, never over
+  it; a silhouette and a face per kind of offer, the spell's cost top left; one kind of offer per won fight, archetypes
+  that open across runs. Next: the owner plays the full prototype.
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
