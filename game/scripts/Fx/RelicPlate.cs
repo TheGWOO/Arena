@@ -214,36 +214,43 @@ public sealed partial class RelicPlate : Control, IHeld
 	}
 
 	/// <summary>
-	/// A pack: a fan of its sealed cards on the front sheet, as many as it holds, their kind's shape (a sheet for a
-	/// spell, a disc for a relic, both in turn for any), in its archetype's colour, gold if rare, each a "?"; the middle
-	/// one raised. Under it, what you take: "1/N".
+	/// A pack: its emblem (art's: a grimoire for spells, a chest otherwise) big at the top of the front sheet, "1/N"
+	/// under it, and at the foot a small fan of its sealed cards, as many as it holds, their kind's shape (a sheet for a
+	/// spell, a disc for a relic, both in turn for any), in its archetype's colour, gold if rare; the middle one raised.
 	/// </summary>
 	void Pack(PackDef k)
 	{
 		var tight = SpellPlate.IsShort(height);
-		var face = k.Rare ? Gold : k.Zone != "" ? Archetypes.Colour(k.Zone) : Sealed;
+		const float centre = 38;
+		var zoom = tight ? 2 : 3;
+		var size = 18 * zoom;
+		var at = new Vector2(centre - size / 2f, tight ? 10 : 12);
+		var emblem = Ui.PackEmblem(k);
+		DrawTextureRect(emblem, new Rect2(at + new Vector2(0, zoom), size, size), false, new Color(0, 0, 0, 0.5f));
+		DrawTextureRect(emblem, new Rect2(at, size, size), false);
+
 		var n = Math.Max(1, k.Size);
-		var (cw, ch) = tight ? (18, 24) : (24, 34);
+		var label = $"1/{n}";
+		var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 20).X;
+		Write(label, MathF.Round(centre - tw / 2), at.Y + size + (tight ? 0 : 2), Text, 20);
+
+		var face = k.Rare ? Gold : k.Zone != "" ? Archetypes.Colour(k.Zone) : Sealed;
+		const int cw = 11, ch = 15;
 		var mid = (n - 1) / 2f;
-		var step = n > 1 ? MathF.Min(tight ? 15 : 19, (66f - cw) / (n - 1)) : 0;
-		var x0 = MathF.Round(38 - (cw + step * (n - 1)) / 2);
-		var y0 = tight ? 16f : 24f;
+		var step = n > 1 ? MathF.Min(13, 56f / (n - 1)) : 0;
+		var x0 = MathF.Round(centre - (cw + step * (n - 1)) / 2);
+		var y0 = height - ch - 8;
 		// the outer cards first, the raised middle one on top
 		foreach (var i in Enumerable.Range(0, n).OrderByDescending(i => MathF.Abs(i - mid)))
 		{
-			var lift = MathF.Round(4 - MathF.Abs(i - mid) * 2.5f);
+			var lift = MathF.Round(2 - MathF.Abs(i - mid) * 1.5f);
 			var x = MathF.Round(x0 + i * step);
 			var relic = k.Kind == "relic" || k.Kind != "spell" && i % 2 == 1;
-			var at = relic
-				? new Rect2(x - 2, y0 + (ch - cw - 4) / 2f + 2 - lift, cw + 4, cw + 4)
-				: new Rect2(x, y0 + 2 - lift, cw, ch);
-			Fx.Token.Draw(this, relic ? Fx.Token.Shape.Disc : Fx.Token.Shape.Slab, at, face, lift: 0, shadow: 0.6f);
-			var qw = Ui.Pixel.GetStringSize("?", HorizontalAlignment.Left, -1, 10).X;
-			Write("?", MathF.Round(at.GetCenter().X - qw / 2), MathF.Round(at.GetCenter().Y - 6), Ink, 10, shadow: false);
+			var card = relic
+				? new Rect2(x - 1, y0 + 1 - lift, cw + 2, cw + 2)
+				: new Rect2(x, y0 - lift, cw, ch);
+			Fx.Token.Draw(this, relic ? Fx.Token.Shape.Disc : Fx.Token.Shape.Slab, card, face, shadow: 0.6f);
 		}
-		var label = $"1/{n}";
-		var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 20).X;
-		Write(label, MathF.Round((SpellPlate.PlateSize.X - StackStep * 2 - tw) / 2), tight ? 58 : height - 36, Text, 20);
 	}
 
 	static readonly Color Sealed = new("8d7f9c");
