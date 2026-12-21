@@ -202,6 +202,8 @@ would take.
 **slab** (notched corners), baked pixel-true per size and colour. Its rim is lit top-left and shaded bottom-right, it
 has an inner bevel and a glint, and its hard shadow lengthens with its lift. A **sunk** token is a socket, the place
 where a spent one was. Sizes on the HUD: 7-9 px; on the board: up to 22 px. Seen in `plates.tscn --tokens`.
+On the HUD: AP gold gems, MP blue discs (9 px; a spent one is a socket, one about to be spent lifts), the HP a red
+slab in a sunk trough, the floor's fights and the par small slabs.
 
 ### Between fights: the antechamber
 

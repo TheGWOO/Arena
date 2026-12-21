@@ -43,15 +43,14 @@ sealed partial class SpellCard : Button
 		label.Size = Vector2.Zero;
 	}
 
-	public void Setup(int slot, SpellDef spell, string emblem)
+	public void Setup(int slot, SpellDef spell)
 	{
 		Slot = slot;
 		empty = false;
 		SetMeta("tip", $"spell{slot}");
 		zones = spell.Zones;
 		QueueRedraw();
-		// the emblem in colour (art's); the one passed by name is the former white one, kept for the caller's sake
-		_ = emblem;
+		// the emblem in colour (art's)
 		icon.Texture = Ui.SpellEmblem(spell.Id);
 		icon.Visible = cost.Visible = true;
 		key.Text = (slot + 1).ToString();
