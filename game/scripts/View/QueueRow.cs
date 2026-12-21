@@ -33,14 +33,20 @@ sealed partial class QueueRow : PanelContainer
 
 	Control row = null!;
 
-	/// <summary>Under the row's children: the place's disc and the portrait's base, as the board's.</summary>
+	/// <summary>Pixel's palette: the place's disc, its outline (dark red, red when it threatens), and the bases.</summary>
+	static readonly Color Place = new("a22633"), Threat = new("e43b44"), Outline = new("3e2731");
+
+	/// <summary>Under the row's children: the place's flat disc in its dark outline, and the portrait's base, as the board's.</summary>
 	void Tokens()
 	{
 		if (!hero)
 		{
 			var b = badge.GetGlobalRect();
 			var c = b.GetCenter() - row.GlobalPosition;
-			Token.Draw(row, Token.Shape.Disc, new Rect2(MathF.Round(c.X - 6), MathF.Round(c.Y - 6), 12, 12), threat ? Ui.Red : new Color("6a2a30"), shadow: 0.7f);
+			var x = MathF.Round(c.X - 6);
+			var y = MathF.Round(c.Y - 6);
+			Token.Draw(row, Token.Shape.Disc, new Rect2(x - 1, y - 1, 14, 14), Outline, shadow: 0.7f);
+			Token.Draw(row, Token.Shape.Disc, new Rect2(x, y, 12, 12), threat ? Threat : Place, shadow: 0);
 		}
 		var p = sprite.GetGlobalRect();
 		var foot = new Vector2(p.GetCenter().X, p.End.Y) - row.GlobalPosition;
