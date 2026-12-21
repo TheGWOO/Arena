@@ -376,6 +376,23 @@ static class Scenes
 				s.At(8.5 + 0.08 * k, e => e.Cue("tick", n));
 			}
 		}),
+		new("21-feel-cues.wav", 12, s =>
+		{
+			// Feel's moments, lot 1 and 2: a figurine hovered (hero, enemy), the aim locking (empty, on a unit), a cell
+			// pressed then the step's tap, a peak hit's slow motion over the band, a ranged spell's trail, an undo.
+			s.Play(0.5, "figure_hover", 0);
+			s.Play(1.1, "figure_hover", 1);
+			s.Play(2, "aim_lock", 0);
+			s.Play(2.6, "aim_lock", 1);
+			s.Play(3.4, "cell_press", 0);
+			s.Play(3.4, "tap");
+			s.Play(4.1, "cell_press", 1);
+			var end = s.Cast(5, 6, [0, 1, 2, 3, 4], turn: 3, raiseBy: 2);
+			s.Play(5 + 0.39 + 0.3 + 0.246 + 0.2 + 0.18, "slowmo");
+			s.Play(end + 0.2, "whoosh", 80);
+			s.Play(end + 0.28, "hit", 2);
+			s.Play(end + 1, "undo");
+		}),
 		new("20-hover-under-cast.wav", 10, s =>
 		{
 			// The mix: the pointer wanders over the spell bar during a cast; the hits and the stamp stay in front.

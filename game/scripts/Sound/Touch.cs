@@ -268,6 +268,45 @@ sealed partial class SoundEngine
 				Tone(sfx, f: 1600 * Rnd(0.98, 1.02), a: 0.001, d: 0.012, v: 0.03);
 				MusicBoxTone(LadderF(3 + Math.Clamp(n, 0, 12)) * 2, 0.018);
 				break;
+
+			// ---- feel's cues, by its names (feel's moments, lot 1 and 2) ----
+			case "figure_hover":
+				// n: 0 the hero, 1 an enemy (no sprite named: a wooden knock). Hover(Thing.Figurine, who: kind) is better.
+				Hover(Thing.Figurine, who: n == 0 ? "hero" : null);
+				break;
+			case "aim_lock":
+				// The gold brackets close on a cell (90 ms): a dry metal click; n = 1, a unit stands there: a muted mallet.
+				// Aim(who, lethal) is better: the figurine's own material.
+				pending = null;
+				voiceGain *= TouchLevel();
+				Tone(sfx, f: 3100 * Rnd(0.97, 1.03), a: 0.001, d: 0.03, v: 0.03);
+				Tone(sfx, 0.05, f: 4200 * Rnd(0.97, 1.03), a: 0.001, d: 0.025, v: 0.025);
+				if (n > 0)
+					Mallet(LadderF(2), 0.03, 0.06);
+				break;
+			case "cell_press":
+				// The cell sinks 1 px before the step or the cast, whose own sound follows at once: a stone's soft give only.
+				Noise(sfx, ft: "lowpass", f: 700, a: 0.002, d: 0.03, v: n > 0 ? 0.035 : 0.02);
+				break;
+			case "slowmo":
+				// A peak hit's slow motion (300 ms at 0.4 after the hit-stop): the music's breath held low and a falling sub.
+				breathAt = Now;
+				breathDepth = Math.Max(breathDepth, 0.9);
+				Tone(sfx, f: 120, f2: 45, a: 0.01, d: 0.3, v: 0.18);
+				Noise(sfx, ft: "lowpass", f: 1200, f2: 200, a: 0.02, d: 0.28, v: 0.05);
+				break;
+			case "whoosh":
+				// A ranged spell's trail (60–90 ms, n = its flight in ms): a short, rising air cut that lands with the hit.
+				var fly = Math.Clamp(n > 0 ? n / 1000.0 : 0.075, 0.04, 0.2);
+				Noise(sfx, f: 1600 * Rnd(0.9, 1.1), f2: 4200, q: 1.3, a: fly * 0.8, d: 0.03, v: 0.06);
+				break;
+			case "undo":
+				// The hero dissolves (90 ms) and forms again (140 ms): a reversed shimmer, then a soft knock.
+				Noise(sfx, ft: "highpass", f: 5000, f2: 2000, a: 0.08, d: 0.03, v: 0.03);
+				MusicBoxTone(LadderF(9) * 2, 0.02, 0.0);
+				MusicBoxTone(LadderF(7) * 2, 0.02, 0.09);
+				Knock("hero", 0.07, 0.23, 0.2);
+				break;
 		}
 	}
 }
