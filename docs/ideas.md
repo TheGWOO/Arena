@@ -115,3 +115,7 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
 - **The Rôdeur above target** (balance): 90 % of bot runs won since the rare relics moved to the hard doors and
   bosses; the Bretteur sits at 67 %. Its trait or its HP, once the owner has played it.
 - **Boss3 a little longer** (balance): 8 turns p90 since the phases (was 6); watch it in play.
+- **One cost on every card** (cards): the bar's `SpellCard` shows the cost as pips, bottom right; the gold gem with a
+  number, top left, as on the plates, would read the same everywhere.
+- **A bigger prey chip** (cards): the range line's prey chip (Hallali) stays small beside the big numbers; ×2 when the
+  range is drawn large.
