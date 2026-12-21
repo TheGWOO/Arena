@@ -114,8 +114,23 @@ Each is code in the core (`GameContent` word, rule, a test) and needs its render
   figures, but a push never chains another push (§3.4 rule 4 holds through `PushOn`).
 - **Mult carry:** half rounds down, never below ×1; it is shown as the next turn's starting Mult.
 
-## 7. Next
+## 7. A second hero: the Rôdeur
 
-- **A second hero** (after the rest; foundations §5.5: a leaning, not another game): a stat shape, a start bar, one
-  trait written as a built-in relic. Candidate: a hunter leaning to Traque (fewer PV, 4 PM, *Flair* in the bar).
+*Team decision (2026-12-21).* Foundations §5.5: a character is a leaning over the shared game, never its own pool.
+The Bretteur leans to Choc and Ombre; the Rôdeur shows the new Traque from the first fight, and Tireur with it.
+
+| Hero | PV | PA | PM | Bar | Trait |
+|------|----|----|----|-----|-------|
+| Bretteur | 60 | 6 | 3 | Entaille, Bourrade, Javelot | — |
+| **Rôdeur** | 50 | 6 | 4 | Entaille, Flair, Javelot | **Instinct**: +2 Mult aux coups sur la {proie}. |
+
+- **The trait** is a relic built into the hero (`heroes.json`, `trait`: name, text, effects in the relic vocabulary):
+  it never takes a slot, is never offered or sold, and stacks like any relic.
+- **The choice** happens once, before the run: two portraits, their stats and bar, one click. The last pick is the
+  default, so a returning player starts at once (the guardrail). The run, the screen and the figurine are the climb's
+  and the visuals'.
+- Every spell and relic stays open to both. Offers lean on held zones (§6), so the start bar is the leaning.
+
+## 8. Next
+
 - **Packs:** `Paquet Traque`, `Paquet Horloger` in `shop.json` (the climb's).
