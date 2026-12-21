@@ -266,6 +266,17 @@ public enum TriggerAction
 	Heal,
 }
 
+/// <summary>When a growing effect grows: on a fight's event, on each fight won, or on each boss beaten.</summary>
+public enum GrowOn { Event, Fight, Boss }
+
+/// <summary>
+/// How an effect grows while its relic is held, and keeps what it gained (docs/design/pool.md, « Growth »): a +Base or
+/// +Mult gains <see cref="By"/> each time; a ×Mult is multiplied by it.
+/// </summary>
+/// <param name="Event">The event counted, when <see cref="On"/> is <see cref="GrowOn.Event"/>.</param>
+public sealed record Growth(GrowOn On, TriggerEvent Event, int By);
+
+/// <param name="Grow">How this effect grows while held, if it does.</param>
 public sealed record RelicEffect(
 	EffectKind Kind,
 	int Amount,
@@ -273,6 +284,25 @@ public sealed record RelicEffect(
 	Per Per,
 	Stat Stat,
 	TriggerEvent Event,
-	TriggerAction Do);
+	TriggerAction Do,
+	Growth? Grow = null)
+{
+	/// <summary>The amount after <paramref name="stacks"/> growths: added for +Base and +Mult, multiplied for ×Mult.</summary>
+	public int Grown(int stacks)
+	{
+		if (Grow is null || stacks <= 0)
+			return Amount;
+		if (Kind != EffectKind.Times)
+			return (int)Math.Min(int.MaxValue, Amount + (long)Grow.By * stacks);
+		long amount = Amount;
+		for (var i = 0; i < stacks && amount < int.MaxValue; i++)
+			amount = Math.Min(int.MaxValue, amount * Grow.By);
+		return (int)amount;
+	}
+}
 
-public sealed record RelicDef(string Id, string Name, string Text, IReadOnlyList<string> Zones, IReadOnlyList<RelicEffect> Effects, bool Rare = false);
+public sealed record RelicDef(string Id, string Name, string Text, IReadOnlyList<string> Zones, IReadOnlyList<RelicEffect> Effects, bool Rare = false)
+{
+	/// <summary>Whether one of its effects grows while held.</summary>
+	public bool Grows => Effects.Any(e => e.Grow is not null);
+}
