@@ -105,6 +105,21 @@ public class ContentTests
 	}
 
 	[Fact]
+	public void A_first_run_needs_a_hero_whose_bar_is_open_from_the_start()
+	{
+		var files = new Dictionary<string, string>(Valid)
+		{
+			[GameContent.SpellsFile] = """{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t", "zones": ["choc"] } ] }""",
+		};
+		Assert.Empty(GameContent.Load(new MemorySource(files)).Problems);
+		files[GameContent.ArchetypesFile] = """{ "archetypes": [ { "id": "choc", "name": "Choc", "colour": "9c8466", "unlock": 1 } ] }""";
+
+		var problems = GameContent.Load(new MemorySource(files)).Problems;
+
+		Assert.Equal("unlock", Assert.Single(problems).Field);
+	}
+
+	[Fact]
 	public void A_bar_naming_an_unknown_spell_is_an_error()
 	{
 		var problems = ProblemsWith(GameContent.HeroesFile, """

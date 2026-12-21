@@ -23,11 +23,12 @@ climb (Balatro's). It serves the foundations' *clear notches*, *titans* and *num
 
 | Step | Doors | Notch (tableau `hp_percent`) | Reward |
 |------|-------|------------------------------|--------|
-| 1 | one opener | 100 | spell, relic or upgrade |
-| 2 | two doors: a normal one, a **hard** one | 150 / 200 | normal: spell, relic or upgrade; hard: **rare** |
+| 1 | one opener | 100 | spells |
+| 2 | two doors: a normal one, a **hard** one | 150 / 200 | normal: the **forge** (upgrades); hard: **rare** |
 | 3 | the stage's boss (one sentence) | the boss's own | **heart**, then **rare** |
 
-A shop after every fight, the boss included. 9 fights, 3 bosses.
+A shop after every fight, the boss included, of the reward's kind (the phases, [pool.md](pool.md) §9). 9 fights, 3
+bosses.
 
 ### Between stages
 

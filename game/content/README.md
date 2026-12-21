@@ -9,10 +9,10 @@ exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/ch
 | A spell | a record in `spells.json` | its emblem, `game/art/emblems/spells/<id>.png` (`tools/art/emblems.py`) |
 | A relic | a record in `relics.json`, effects from the vocabulary below | its emblem, `game/art/emblems/relics/<id>.png` |
 | An enemy or object | a record in `enemies.json`, with a glyph of its own | its figurine, `game/art/sprites/<id>.png`; its material in `game/scripts/Sound/Foley.cs` (resin if none) |
-| A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `_` hole, `X` crate, `H` the hero, enemy glyphs), its `reward`, `hp_percent`, `par`, `boss`, `crumble` (a boss's only) | a door in a step of a stage in `run.json` |
+| A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `_` hole, `X` crate, `H` the hero, enemy glyphs), its `reward` (also the kind its shop sells), `hp_percent`, `par`, `boss`, `crumble` (a boss's only) | a door in a step of a stage in `run.json` |
 | A pack or a pact | a record in `shop.json` | |
 | A hero | a record in `heroes.json`; its optional `trait` is written as a relic (name, text, effects): built in, no slot, never offered | its figurine |
-| An archetype | a record in `archetypes.json` (id, name, colour); spells, relics and packs name it in `zones` | its emblem (vitrine) |
+| An archetype | a record in `archetypes.json` (id, name, colour, `unlock`: the bosses beaten across runs that open it); spells, relics and packs name it in `zones` | its emblem (vitrine) |
 | A stage | a record in `run.json`'s `stages`: its `hp_percent`, `damage_percent` and steps of doors; the last stage's boss wins the run | |
 | A number | `rules.json` (fight), `shop.json` (economy, upgrades), `run.json` (the stages' scale, the endless climb) | |
 

@@ -26,8 +26,22 @@ public class ClimbSim(ITestOutputHelper output)
 
 
 	[SimFact]
-	public void Climb() => Report(WithStages(Shipped, Environment.GetEnvironmentVariable("ARENA_SIM_STAGES"),
-		Environment.GetEnvironmentVariable("ARENA_SIM_ENDLESS_SCALE")));
+	public void Climb() => Report(WithRewards(WithStages(Shipped, Environment.GetEnvironmentVariable("ARENA_SIM_STAGES"),
+		Environment.GetEnvironmentVariable("ARENA_SIM_ENDLESS_SCALE")), Environment.GetEnvironmentVariable("ARENA_SIM_REWARDS")));
+
+	/// <summary>ARENA_SIM_REWARDS="s1n=upgrade,boss1=relic,…" overrides tableaux' rewards, to try a rhythm without editing tableaux.json.</summary>
+	static GameContent WithRewards(GameContent content, string? rewards)
+	{
+		if (string.IsNullOrWhiteSpace(rewards))
+			return content;
+		var kinds = rewards.Split(',').Select(r => r.Split('=')).ToDictionary(r => r[0], r => Enum.Parse<Reward>(r[1], ignoreCase: true));
+		var tableaux = content.Tableaux.Select(t => kinds.TryGetValue(t.Id, out var k) ? t with { Reward = k } : t).ToList();
+		return new GameContent
+		{
+			Rules = content.Rules, Spells = content.Spells, Enemies = content.Enemies, Heroes = content.Heroes,
+			Tableaux = tableaux, Relics = content.Relics, Shop = content.Shop, Archetypes = content.Archetypes, Run = content.Run,
+		};
+	}
 
 	/// <summary>
 	/// ARENA_SIM_STAGES="hp/damage,hp/damage,…" overrides the stages' percents, and ARENA_SIM_ENDLESS_SCALE="hp/damage"
@@ -62,15 +76,17 @@ public class ClimbSim(ITestOutputHelper output)
 		var hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? content.Heroes[0];
 		// ARENA_SIM_FOCUS="kit" (or a list of archetypes) replaces the focuses: kit keeps the starting kit (RunBot.Kit).
 		var focusList = Environment.GetEnvironmentVariable("ARENA_SIM_FOCUS");
+		// ARENA_SIM_BOSSES=N plays with what N bosses beaten across runs open (Unlocks): 0 is a first run.
+		var open = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_BOSSES"), out var bosses) ? Unlocks.Archetypes(content, bosses) : null;
 		var focuses = string.IsNullOrWhiteSpace(focusList)
-			? content.Archetypes.Keys.Order(StringComparer.Ordinal).ToList()
+			? content.Archetypes.Keys.Where(a => open is null || open.Contains(a)).Order(StringComparer.Ordinal).ToList()
 			: focusList.Split(',').ToList();
 		output.WriteLine($"hero {hero.Id}, stages {string.Join(" ", content.Run.Stages.Select(s => $"{s.HpPercent}/{s.DamagePercent}"))}, endless {content.Run.EndlessHpPercent}/{content.Run.EndlessDamagePercent}");
 		var reports = new List<RunBot.Report>();
 		foreach (var focus in focuses)
 		{
 			for (ulong seed = 1; seed <= (ulong)seeds; seed++)
-				reports.Add(RunBot.Play(content, seed, focus, endless: endless, hero: hero));
+				reports.Add(RunBot.Play(content, seed, focus, endless: endless, hero: hero, open: open));
 		}
 
 		output.WriteLine($"{reports.Count} runs, {seeds} seeds per archetype");

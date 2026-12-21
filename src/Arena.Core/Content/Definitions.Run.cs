@@ -65,6 +65,7 @@ public sealed record UpgradeRules(int Offers, int BaseMin, int BasePercent, int 
 /// <param name="LootSize">How many free offers a won fight gives.</param>
 /// <param name="RareOdds">A shop's relic card is rare one time in this many.</param>
 /// <param name="PactMaxHpFloor">A pact is offered only if it leaves at least this much max HP.</param>
+/// <param name="UpgradePrice">What an upgrade costs at the forge.</param>
 public sealed record ShopDef(
 	int GoldStart,
 	int GoldPerFight,
@@ -83,7 +84,8 @@ public sealed record ShopDef(
 	UpgradeRules Upgrades,
 	IReadOnlyList<PackDef> Packs,
 	IReadOnlyList<PactDef> Pacts,
-	int GoldBoss = 0)
+	int GoldBoss = 0,
+	int UpgradePrice = 0)
 {
 	public static readonly ShopDef None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, new UpgradeRules(0, 0, 0, 0, 0), [], []);
 }

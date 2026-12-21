@@ -104,7 +104,8 @@ public sealed partial class GameContent
 			ReadUpgrades(f.Object("upgrades")),
 			packs,
 			pacts,
-			f.Int("gold_boss", 0, 100));
+			f.Int("gold_boss", 0, 100),
+			f.Int("upgrade_price", 0, 100, fallback: 0));
 		f.RejectUnknown();
 		return shop;
 	}
