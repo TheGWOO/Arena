@@ -2,7 +2,7 @@ using Godot;
 
 namespace Arena.Game.View;
 
-/// <summary>One of the grammar's small glyphs as a control (heart, AP gem, MP boot, hourglass, skull, shield, coin).</summary>
+/// <summary>One of the grammar's small glyphs as a control (heart, hourglass, skull, shield, coin, undo).</summary>
 [Tool]
 sealed partial class Bit : Control
 {

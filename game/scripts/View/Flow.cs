@@ -68,7 +68,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 
 	/// <summary>
 	/// Cards (offers, doors, shop cards, the spells a pick can replace) arrive one after the other. Each must already be
-	/// laid out; <paramref name="rest"/> is its look at rest (a card the player can't afford is dimmed).
+	/// laid out; its look at rest stays (a card the player can't afford is dimmed).
 	/// </summary>
 	public void Deal(IReadOnlyList<Control> cards)
 	{

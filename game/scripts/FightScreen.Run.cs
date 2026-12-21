@@ -1,0 +1,382 @@
+using Arena.Core.Fights;
+using Arena.Core.Grid;
+using Arena.Core.Runs;
+using Arena.Game.Fx;
+using Arena.Game.View;
+using Godot;
+
+namespace Arena.Game;
+
+public sealed partial class FightScreen
+{
+	// ---- The run and its fights ----
+
+	void NewRun(int at)
+	{
+		run = Run.Start(content, seed, at);
+		foreach (var id in kit)
+		{
+			if (!run.Grant(id))
+				GD.PrintErr($"--kit: no spell or relic '{id}' to give");
+		}
+		GD.Print($"run: seed {seed}");
+		seed = seed * 6364136223846793005 + 1442695040888963407;
+		ShowFight();
+	}
+
+	/// <summary>Builds the views of the run's current fight, from its first turn.</summary>
+	void ShowFight()
+	{
+		RewardOpen = false;
+		victory = false;
+		breathAt = -1;
+		GoldInFlight = 0;
+		units.Clear();
+		foreach (var u in Fight.Units)
+			units[u.Id] = ViewOf(u);
+		hero = new UnitView(HeroId, "hero", hero: true) { Name = Fight.Loadout.Hero.Name, Max = Fight.MaxHp };
+		Meter = new MeterState();
+		MeterOn = 0;
+		Pending = null;
+		recordBefore = run.BestTurn;
+		castSpell = null;
+		Selected = null;
+		Busy = false;
+		skipping = false;
+		RunOpen = false;
+		heatTarget = 0;
+		IncomingDamage = 0;
+		dangerFight = null;
+		Fx.Clear();
+		hud.Setup(Fight.Bar, run.Relics);
+		var order = units.Values.Where(v => v.Inert).Concat(units.Values.Where(v => !v.Inert)).Append(hero);
+		Flow.Drop(figurines.DropStandIns(order), heroLast: true);
+		overlay.Invalidate();
+		SyncViews();
+		Refresh();
+	}
+
+	static UnitView ViewOf(Unit u) => new(u.Id, Ui.SpriteOf(u.Def.Id), hero: false)
+	{
+		Inert = u.IsObject,
+		Order = u.Order,
+		Name = u.Def.Name,
+		Max = u.MaxHp,
+		Hpd = u.Hp,
+	};
+
+	internal IEnumerable<UnitView> AllViews() => units.Values.Append(hero);
+
+	/// <summary>The turn's order: the hero, then the enemies in their order, each with its damage and whether it would hit you now.</summary>
+	internal List<(UnitView View, int Damage, bool Threat)> QueueViews() =>
+		units.Values.Where(v => v.Order > 0).OrderBy(v => v.Order)
+			.Select(v => (v, Fight.UnitById(v.Id) is { } u ? Fight.DamageOf(u) : 0, Strikers.Contains(v.Id)))
+			.Prepend((hero, 0, false)).ToList();
+
+	/// <summary>Puts every figurine, rock and rune where the core says it is, once a playback is over.</summary>
+	void SyncViews()
+	{
+		foreach (var u in Fight.Units.Where(u => !units.ContainsKey(u.Id)))
+			units[u.Id] = ViewOf(u);
+		shownRocks.Clear();
+		shownRocks.UnionWith(Fight.Rocks);
+		shownRunes.Clear();
+		shownRunes.UnionWith(Fight.Runes);
+		hero.Put(Fight.Hero);
+		hero.Dis = 0;
+		(hero.Ox, hero.Oy, hero.Lift) = (0, 0, 0);
+		foreach (var (id, v) in units)
+		{
+			if (Fight.UnitById(id) is not { } u)
+			{
+				if (!v.Dead)
+					(v.Dead, v.Dis) = (true, 1.25f);
+				continue;
+			}
+			v.Put(u.Cell);
+			(v.Ox, v.Oy, v.Lift) = (0, 0, 0);
+			v.Face = u.Facing;
+			v.Hpd = u.Hp;
+			v.LookLeft = u.Facing switch
+			{
+				Direction.Left => true,
+				Direction.Right => false,
+				_ => Fight.Hero.X < u.Cell.X,
+			};
+		}
+		HeroHpShown = Fight.Hp;
+	}
+
+	void Continue()
+	{
+		if (Busy || RewardOpen || PathOpen || victory || run.Status != RunStatus.Reward && run.Status != RunStatus.Shop && Clock.Real - overAt < 700)
+			return;
+		switch (run.Status)
+		{
+			case RunStatus.Reward or RunStatus.Shop:
+				RewardOpen = true;
+				Refresh();
+				break;
+			case RunStatus.Won or RunStatus.Lost when Ended is { } ended:
+				ended(new RunOutcome(run.Status == RunStatus.Won, run.Status == RunStatus.Won ? run.FightCount : run.FightIndex,
+					run.FightCount, run.BestTurn, run.Gold, run.Seed));
+				break;
+			case RunStatus.Won or RunStatus.Lost:
+				Flow.Cut(() => NewRun(0));
+				break;
+		}
+	}
+
+	/// <summary>
+	/// Takes card <paramref name="index"/> of what is on screen: a free offer (after a fight or from a pack), or in the
+	/// shop a card (0–2), the pack (3) or the pact (4). An offer for a full bar first asks what it replaces.
+	/// </summary>
+	public void Choose(int index)
+	{
+		if (!RewardOpen || Pending is not null)
+			return;
+		if (run.Status == RunStatus.Shop)
+		{
+			ShopPick(index);
+			return;
+		}
+		if (index < 0 || index >= run.Offers.Count)
+			return;
+		if (run.NeedsReplace(run.Offers[index]))
+		{
+			Pending = (false, index);
+			audio.Play("pick");
+			return;
+		}
+		overlay.Take(index, Destination(run.Offers[index]));
+		run.Choose(index);
+		AfterReward();
+	}
+
+	void ShopPick(int index)
+	{
+		if (index == run.Cards.Count)
+		{
+			if (!run.CanOpenPack)
+			{
+				audio.Play("nope");
+				return;
+			}
+			overlay.Take(index, null);
+			audio.Play("coin");
+			run.OpenPack();
+			AfterReward();
+			return;
+		}
+		if (index == run.Cards.Count + 1)
+		{
+			if (!run.CanTakePact)
+			{
+				audio.Play("nope");
+				return;
+			}
+			overlay.Take(index, null);
+			audio.Play("hurt");
+			run.TakePact();
+			AfterReward();
+			return;
+		}
+		if (!run.CanBuy(index))
+		{
+			audio.Play("nope");
+			return;
+		}
+		if (run.NeedsReplace(run.Cards[index]!))
+		{
+			Pending = (true, index);
+			audio.Play("pick");
+			return;
+		}
+		overlay.Take(index, Destination(run.Cards[index]!));
+		audio.Play("coin");
+		run.Buy(index);
+		AfterReward();
+	}
+
+	/// <summary>Completes a pending offer: it replaces the spell or relic in this slot.</summary>
+	public void Replace(int slot)
+	{
+		if (Pending is not { } p)
+			return;
+		Pending = null;
+		var offer = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
+		overlay.Take(slot, offer.IsRelic ? hud.RelicCentre(slot) : hud.SlotCentre(slot));
+		if (p.Shop)
+			audio.Play("coin");
+		if (p.Shop)
+			run.Buy(p.Index, slot);
+		else
+			run.Choose(p.Index, slot);
+		AfterReward();
+	}
+
+	/// <summary>Gives up the pending offer.</summary>
+	public void CancelReplace()
+	{
+		Pending = null;
+		overlay.Invalidate();
+	}
+
+	/// <summary>Pays gold for new cards in the shop.</summary>
+	public void Reroll()
+	{
+		if (!RewardOpen || run.Status != RunStatus.Shop || !run.CanReroll)
+		{
+			audio.Play("nope");
+			return;
+		}
+		run.Reroll();
+		audio.Play("coin");
+		overlay.Invalidate();
+	}
+
+	/// <summary>Skips the free offers or the pack, or leaves the shop.</summary>
+	public void Skip()
+	{
+		if (!RewardOpen || Pending is not null)
+			return;
+		if (run.Status == RunStatus.Shop)
+			run.Leave();
+		else
+			run.Skip();
+		AfterReward();
+	}
+
+	/// <summary>The panel's last button: gives up the pending pick, else skips or leaves.</summary>
+	public void SkipOrCancel()
+	{
+		if (Pending is not null)
+			CancelReplace();
+		else
+			Skip();
+	}
+
+	/// <summary>Picks the next fight among the doors.</summary>
+	public void ChooseDoor(int index)
+	{
+		if (!PathOpen || Flow.Covering || index < 0 || index >= run.Doors.Count)
+			return;
+		overlay.Take(index, null);
+		audio.Cue("door");
+		Flow.Cut(() =>
+		{
+			run.ChooseDoor(index);
+			ShowFight();
+		});
+	}
+
+	/// <summary>Where a taken offer goes on screen: its bar slot (new or upgraded), or its relic tile.</summary>
+	Vector2? Destination(Offer offer)
+	{
+		if (offer.IsRelic)
+			return hud.RelicCentre(run.Relics.Count);
+		if (offer.Upgrade is { } up)
+			return hud.SlotCentre(up.Slot);
+		return offer.IsSpell ? hud.SlotCentre(run.Bar.Count) : null;
+	}
+
+	/// <summary>Makes the bar's slot a new spell would fill pulse (-1: none).</summary>
+	internal void PulseSlot(int slot) => hud.PulseSlot(slot);
+
+	/// <summary>After a pick: the bar shows it; the shop or the pack stays open, else the doors, else the next fight.</summary>
+	void AfterReward()
+	{
+		hud.Setup(run.Bar, run.Relics);
+		overlay.Invalidate();
+		if (run.Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack)
+			return;
+		RewardOpen = false;
+		if (PathOpen)
+			Refresh();
+		else
+			Flow.Cut(ShowFight);
+	}
+
+	/// <summary>Pays gold to heal, in the shop.</summary>
+	public void Rest()
+	{
+		if (!RewardOpen || !run.CanRest)
+		{
+			audio.Play("nope");
+			return;
+		}
+		run.Rest();
+		audio.Play("win");
+		overlay.Invalidate();
+	}
+
+	/// <summary>
+	/// The offer under the pointer between fights, and the slot or relic it would replace (-1: none): an offer card, or
+	/// with a pick pending, the spell or relic it would replace.
+	/// </summary>
+	internal (Offer Offer, int Replace)? HoverOffer
+	{
+		get
+		{
+			if (!RewardOpen || HoverUi is not { } tip)
+				return null;
+			if (Pending is { } p)
+			{
+				var pending = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
+				var kind = pending.IsRelic ? "relic" : "spell";
+				return tip.StartsWith(kind) && int.TryParse(tip[5..], out var slot) ? (pending, slot) : null;
+			}
+			return tip.StartsWith("offer") && OfferAt(int.Parse(tip[5..])) is { } offer ? (offer, -1) : null;
+		}
+	}
+
+	// ---- A fight won mid-run: the kit's victory, then the loot on its own ----
+
+	/// <summary>The victory is playing: the loot opens at its end (a click hurries it).</summary>
+	bool victory;
+
+	/// <summary>When the board's breath started (real ms; negative: none), and the last foe's cell, its centre.</summary>
+	double breathAt = -1;
+	Vector2I lastKill;
+
+	/// <summary>The gold won, still flying to the purse: the purse shows it once it lands.</summary>
+	internal int GoldInFlight { get; private set; }
+
+	/// <summary>The hero's stand-in node, for the kit's hop.</summary>
+	internal Node2D HeroStandIn => figurines.StandIn(hero);
+
+	/// <summary>Starts the victory's state: the board breathes from the last kill, the gold waits for its tokens.</summary>
+	internal void BeginVictory()
+	{
+		victory = true;
+		breathAt = Clock.Real;
+		GoldInFlight = run.LastGold;
+	}
+
+	internal void GoldLanded() => GoldInFlight = 0;
+
+	internal void VictoryDone()
+	{
+		if (!victory)
+			return;
+		victory = false;
+		GoldInFlight = 0;
+		Continue();
+	}
+
+	/// <summary>How a tile is lifted (stage pixels) and lit at a victory's breath.</summary>
+	internal (float Lift, float Light) TileBreath(int x, int y)
+	{
+		if (breathAt < 0)
+			return (0, 1);
+		var (lift, light) = Kit.Breath(Clock.Real - breathAt, new Vector2I(x, y), lastKill);
+		return (MathF.Round(lift / Ui.PX), light);
+	}
+
+	Offer? OfferAt(int index)
+	{
+		if (run.Status == RunStatus.Shop)
+			return index < run.Cards.Count ? run.Cards[index] : null;
+		return index < run.Offers.Count ? run.Offers[index] : null;
+	}
+}
