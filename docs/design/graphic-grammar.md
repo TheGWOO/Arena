@@ -200,9 +200,9 @@ read cleaner and juicier than the same light on the texel grid (`--crisp`, kept 
 | Tier | Read in grey: the seal | Colour | At rest | Under the hand | Landing (`Tactile.Reveal`) |
 |------|------------------------|--------|---------|----------------|-----------------------------|
 | Common | none | the enamel | nothing | lift and lean only | none |
-| Uncommon | 1 gem | ice silver fillet (2 px), ice ring: cold against the warm enamels | nothing | a silver sheen follows the pointer | a sweep, 350 ms |
-| Rare | 2 gems, clad corners | gold fillet (2 px), gold corners, gold ring, warmer face | gold foil bands drift slowly; a glint every ~3 s; a gold glow breathes around it (`shaders/aura.gdshader`) | the foil follows the lean, engraved hairlines and glints where the band passes; the glow swells | a gold sweep, the glow swells, glints: 520 ms |
-| Legendary | 3 gems under a crown, clad corners | prism: the face's dark ground turned to slowly shifting hues, bright bands over it | the prism moves; glints spark all over; a glow through the hues | the prism follows the lean | a white flash on its face, fading by 120 ms (`Tactile.LegendaryPeakMs`), the prism sweep, the glow swelling: 900 ms, a click hurries it ×4 (`Tactile.Hurry`) |
+| Uncommon | 1 gem | ice silver fillet (2 px), ice ring: cold against the warm enamels | nothing | a silver sheen follows the pointer | a sweep, a 2 % swell, 350 ms |
+| Rare | 2 gems, clad corners | gold fillet (2 px), gold corners, gold ring, warmer face | gold foil bands drift slowly; a glint every ~3 s; a gold glow breathes around it (`shaders/aura.gdshader`) | the foil follows the lean, engraved hairlines and glints where the band passes; the glow swells | a gold sweep, the plate swells 4.5 %, the glow swells, glints: 520 ms |
+| Legendary | 3 gems under a crown, clad corners | prism: the face's dark ground turned to slowly shifting hues, bright bands over it | the prism moves; glints spark all over; a glow through the hues; it floats, a pixel up and down over its shadow | the prism follows the lean | a white flash rising to its peak at 120 ms (`Tactile.LegendaryPeakMs`) as the plate swells 8 %, then the prism sweep, the glow swelling: 900 ms, a click hurries it ×4 (`Tactile.Hurry`) |
 
 **On the card or around it.** The plate's own light (its face, its glow hugging its silhouette, its landing's sweep and
 flash) is the card's, here; what happens in the room (the dark, the charge, the rays, the ring, the sparks) is the

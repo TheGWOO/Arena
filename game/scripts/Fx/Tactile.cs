@@ -359,7 +359,8 @@ public sealed partial class Tactile : Control
 		if (plate is null)
 			return;
 		var size = CustomMinimumSize;
-		var up = MathF.Round(Math.Max(0, lift));
+		// a legendary floats at rest, a pixel up and down, its shadow staying: it is alive
+		var up = MathF.Round(Math.Max(0, lift)) + Float();
 		// the hard shadow, the plate's own silhouette on the shelf: it stays, the plate rises
 		shadow.Position = new Vector2(-Margin, -Margin + 3);
 		shadow.Size = view.Size;
@@ -382,7 +383,36 @@ public sealed partial class Tactile : Control
 		picture.PivotOffset = picture.Size / 2;
 		// it turns toward the pointer a degree or two, and follows it by a pixel
 		picture.Rotation = Flat ? 0 : lean.X * Turn;
+		// the landing's pop: it swells to its peak with the flash and settles
+		picture.Scale = Vector2.One * (1 + Pop());
 		picture.Position = new Vector2(-Margin + MathF.Round(lean.X * 0.6f), -Margin - up);
+	}
+
+	/// <summary>How far a legendary at rest floats, 0..1.5 px, slowly (never under the hand, never mid-landing).</summary>
+	float Float()
+	{
+		if (Rarity != Tier.Legendary || hovered || Pointer is not null)
+			return 0;
+		var settle = reveal >= 0 ? (float)reveal : 1;
+		return (0.75f + 0.75f * MathF.Sin((float)clock * 2.6f)) * settle;
+	}
+
+	/// <summary>The landing's swell, by tier: a hair on an uncommon, a beat on a rare, a hit on a legendary.</summary>
+	float Pop()
+	{
+		if (reveal < 0)
+			return 0;
+		var amp = Rarity switch { Tier.Uncommon => 0.02f, Tier.Rare => 0.045f, Tier.Legendary => 0.08f, _ => 0f };
+		var peak = Rarity == Tier.Legendary ? LegendaryPeakMs / (float)RevealMs(Tier.Legendary) : 0.2f;
+		var r = (float)reveal;
+		var env = r < peak ? MathF.Sin(r / peak * MathF.PI / 2) : 1 - Smooth((r - peak) / (0.55f - peak * 0.5f));
+		return amp * Math.Max(0, env);
+	}
+
+	static float Smooth(float x)
+	{
+		x = Math.Clamp(x, 0, 1);
+		return x * x * (3 - 2 * x);
 	}
 
 	/// <summary>The light around a rare or legendary plate, hugging its silhouette, behind it, rising with it.</summary>
