@@ -98,7 +98,7 @@ void fragment() {
 			float b = band(along, sheen, 0.12) * hover;
 			glaze = silver.rgb;
 			glazeA = b * mix(0.18, 0.5, lit);
-			glazeA += band(along, sweep, 0.1) * mix(0.3, 0.7, lit);
+			glazeA += band(along, sweep, 0.14) * mix(0.45, 0.85, lit);
 		} else if (tier == 2) {
 			// rare: gold foil. Slow bands drift across the face at rest; under the hand they follow the lean and
 			// brighten, the band's heart pale gold
