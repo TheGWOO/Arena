@@ -250,10 +250,11 @@ feel different by the boss?**
 - **Escalation:** enemy HP ×1, ×1.3, ×1.7, ×2.3, ×3, ×4 over the six fights, ×2.8 for the boss (was ×3.5: the bot took 9 turns, over its par of 6). The best turn of the
   run is kept as the **record**; beating it flashes.
 - **After a win:** gold (+5, +3 more without damage), then the **loot**: 1 of 3 of the door's kind, free, or skip at
-  no cost. Then the **shop**:
-  - 3 cards: a spell (4 or), a relic (6 or; rare: 10 or), either; **reroll** for 1 or, +1 each time a visit.
-  - a **pack** (3–9 or): pick 1 of 2–3, of one kind (spells, relics, rare relics) or one archetype.
-  - a **pact**, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade.
+  no cost. Then the **shop**, of the same kind (the phase, [pool.md](pool.md) §9):
+  - 3 cards of the phase's kind: spells (4 or), relics (6 or; rare: 10 or) or upgrades (4 or); **reroll** for 1 or,
+    +1 each time a visit.
+  - a **pack** (3–9 or), not at the forge: pick 1 of 2–3, of the phase's kind, sometimes of one archetype.
+  - at the forge only, a **pact**, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade.
   - **rest:** 3 or for +15 PV, once a visit. Start with 4 or.
   - Leave, then pick the next door (its reward kind and its enemies).
 - **The build during a choice** (*prototype default*, the owner's note 5): a reward, a pack or the shop never hides

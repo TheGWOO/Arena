@@ -28,6 +28,22 @@ public enum RunStatus
 	Lost,
 }
 
+/// <summary>
+/// What a won fight opens, from its loot to leaving the shop: one kind of thing at a time (docs/design/pool.md,
+/// « Exposure »). The door shows it before the fight.
+/// </summary>
+public enum Phase
+{
+	/// <summary>Spells: the loot and the shop's cards and pack are spells.</summary>
+	Spells,
+
+	/// <summary>Relics (rare ones after a hard door): the loot and the shop's cards and pack are relics.</summary>
+	Relics,
+
+	/// <summary>The forge: upgrades of the spells held, the pact and the rest; no pack.</summary>
+	Forge,
+}
+
 /// <summary>How a spell can be improved.</summary>
 public enum UpgradeKind
 {
@@ -78,6 +94,9 @@ public sealed class Run
 	readonly List<RelicDef> relics;
 	readonly Dictionary<int, long> bossHp = [];
 
+	/// <summary>The archetypes open to this run's offers, or null for all (docs/design/pool.md, « Exposure »).</summary>
+	readonly IReadOnlySet<string>? open;
+
 	/// <summary>How many times each growing relic held has grown (docs/design/pool.md, « Growth »).</summary>
 	Dictionary<string, int> stacks = [];
 	List<Offer> offers = [];
@@ -86,9 +105,10 @@ public sealed class Run
 	int enemyHpNext;
 	int rerolls;
 
-	Run(GameContent content, ulong seed, HeroDef hero)
+	Run(GameContent content, ulong seed, HeroDef hero, IReadOnlySet<string>? open)
 	{
 		this.content = content;
+		this.open = open;
 		Seed = seed;
 		Hero = hero;
 		random = new Pcg32(seed, stream: 7);
@@ -105,6 +125,9 @@ public sealed class Run
 
 	/// <summary>The bosses beaten before the endless climb (which gives none): each gave <see cref="RunDef.Heart"/> max HP.</summary>
 	public int Hearts { get; private set; }
+
+	/// <summary>The bosses beaten in this run, the endless climb's included: they open content (<see cref="Unlocks"/>).</summary>
+	public int BossesBeaten { get; private set; }
 
 	/// <summary>The final boss is beaten: the run is won, whatever happens in the endless climb.</summary>
 	public bool Victory { get; private set; }
@@ -171,6 +194,17 @@ public sealed class Run
 	/// <summary>The kind of reward the current free offers are: the won tableau's; a boss's is rare unless it names one.</summary>
 	public Reward RewardKind => tableau.Reward == Reward.None && tableau.Boss ? Reward.Rare : tableau.Reward;
 
+	/// <summary>The kind of thing the won fight opens, loot and shop alike: the reward's kind (a rare one opens relics).</summary>
+	public Phase Phase => RewardKind switch
+	{
+		Reward.Spell => Phase.Spells,
+		Reward.Upgrade => Phase.Forge,
+		_ => Phase.Relics,
+	};
+
+	/// <summary>Whether a thing of these zones can be offered in this run: all its zones are open.</summary>
+	public bool IsOpen(IReadOnlyList<string> zones) => open is null || zones.All(open.Contains);
+
 	// ---- The shop ----
 
 	/// <summary>The cards for sale; a sold one is null.</summary>
@@ -206,9 +240,10 @@ public sealed class Run
 	/// Starts a run with a hero (the first one by default) on its first step (or another, for playtests: with the
 	/// hearts of the bosses before it, healed), on that step's first door.
 	/// </summary>
-	public static Run Start(GameContent content, ulong seed, int startAt = 0, HeroDef? hero = null)
+	/// <param name="open">The archetypes open to the offers (<see cref="Unlocks.Archetypes"/>); all by default.</param>
+	public static Run Start(GameContent content, ulong seed, int startAt = 0, HeroDef? hero = null, IReadOnlySet<string>? open = null)
 	{
-		var run = new Run(content, seed, hero ?? content.Heroes[0]) { FightIndex = startAt };
+		var run = new Run(content, seed, hero ?? content.Heroes[0], open) { FightIndex = startAt };
 		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
@@ -326,6 +361,8 @@ public sealed class Run
 		Gold += LastGold;
 		Hp = Math.Min(MaxHp, Fight.Hp + content.Rules.HealAfterFight);
 		enemyHpNext = 0;
+		if (tableau.Boss)
+			BossesBeaten++;
 		if (tableau.Boss && !Endless)
 		{
 			Hearts++;
@@ -463,8 +500,9 @@ public sealed class Run
 		Rested = false;
 		cards = ShopCards();
 		var shop = content.Shop;
-		Pack = shop.Packs.Count > 0 ? shop.Packs[random.NextBelow(shop.Packs.Count)] : null;
-		Pact = shop.Pacts.Count > 0 ? shop.Pacts[random.NextBelow(shop.Pacts.Count)] : null;
+		var packs = shop.Packs.Where(p => PackFits(p) && PackOffers(p, draw: false).Count > 0).ToList();
+		Pack = packs.Count > 0 ? packs[random.NextBelow(packs.Count)] : null;
+		Pact = Phase == Phase.Forge && shop.Pacts.Count > 0 ? shop.Pacts[random.NextBelow(shop.Pacts.Count)] : null;
 	}
 
 	/// <summary>Buys a card of the shop (naming what it replaces if full).</summary>
@@ -492,7 +530,7 @@ public sealed class Run
 		Gold -= pack.Price;
 		Pack = null;
 		OpenedPack = pack;
-		offers = PackOffers(pack);
+		offers = PackOffers(pack, draw: true);
 		Status = offers.Count > 0 ? RunStatus.Pack : RunStatus.Shop;
 	}
 
@@ -583,11 +621,11 @@ public sealed class Run
 	// ---- What is offered ----
 
 	IEnumerable<Offer> SpellPool(string zone = "") => content.Spells.Values
-		.Where(s => bar.All(held => held.Id != s.Id) && (zone == "" || s.Zones.Contains(zone)))
+		.Where(s => bar.All(held => held.Id != s.Id) && (zone == "" || s.Zones.Contains(zone)) && IsOpen(s.Zones))
 		.Select(s => new Offer(s, null, Price: content.Shop.SpellPrice));
 
 	IEnumerable<RelicDef> RelicPool(bool rare, string zone = "") => content.Relics.Values
-		.Where(r => !relics.Contains(r) && r.Rare == rare && (zone == "" || r.Zones.Contains(zone)));
+		.Where(r => !relics.Contains(r) && r.Rare == rare && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones));
 
 	IEnumerable<Offer> RelicOffers(bool rare, string zone = "") => RelicPool(rare, zone)
 		.Select(r => new Offer(null, r, Price: r.Rare ? content.Shop.RarePrice : content.Shop.RelicPrice));
@@ -604,32 +642,45 @@ public sealed class Run
 		_ => [],
 	};
 
-	/// <summary>The shop's cards: a spell, a relic (sometimes a rare one), then either.</summary>
+	/// <summary>
+	/// The shop's cards, all of the phase's kind: spells; relics (the first sometimes a rare one); or at the forge,
+	/// upgrades of the spells held.
+	/// </summary>
 	List<Offer?> ShopCards()
 	{
 		var count = content.Shop.Cards;
 		var picks = new List<Offer>();
-		if (count > 0)
-			picks.AddRange(ZoneOffers(SpellPool(), 1));
-		if (count > 1)
+		switch (Phase)
 		{
-			var rare = random.NextBelow(content.Shop.RareOdds) == 0 && RelicPool(rare: true).Any();
-			picks.AddRange(ZoneOffers(RelicOffers(rare), 1, picks));
+			case Phase.Spells:
+				picks.AddRange(ZoneOffers(SpellPool(), count));
+				break;
+			case Phase.Relics:
+				if (count > 0 && random.NextBelow(content.Shop.RareOdds) == 0 && RelicPool(rare: true).Any())
+					picks.AddRange(ZoneOffers(RelicOffers(rare: true), 1));
+				picks.AddRange(ZoneOffers(RelicOffers(rare: false), count - picks.Count, picks));
+				break;
+			default:
+				picks.AddRange(UpgradeOffers().Take(count).Select(o => o with { Price = content.Shop.UpgradePrice }));
+				break;
 		}
-		if (count > 2)
-			picks.AddRange(ZoneOffers(SpellPool().Concat(RelicOffers(rare: false)), count - 2, picks));
 		return picks.Cast<Offer?>().ToList();
 	}
 
-	List<Offer> PackOffers(PackDef pack)
+	/// <summary>Whether the shop can sell this pack in the current phase: of its kind (an archetype's pack takes the phase's), never at the forge, and of an open zone.</summary>
+	bool PackFits(PackDef pack) => Phase switch
 	{
-		IEnumerable<Offer> pool = pack.Kind switch
-		{
-			PackKind.Spell => SpellPool(pack.Zone),
-			PackKind.Relic => RelicOffers(pack.Rare, pack.Zone),
-			_ => SpellPool(pack.Zone).Concat(RelicOffers(pack.Rare, pack.Zone)),
-		};
-		return ZoneOffers(pool.Select(o => o with { Price = 0 }), pack.Size);
+		Phase.Spells => pack.Kind != PackKind.Relic && (pack.Zone == "" || IsOpen([pack.Zone])),
+		Phase.Relics => pack.Kind != PackKind.Spell && (pack.Zone == "" || IsOpen([pack.Zone])),
+		_ => false,
+	};
+
+	/// <summary>A pack's offers: of the pack's kind, or for an archetype's pack, of the phase's; drawn, or all the candidates.</summary>
+	List<Offer> PackOffers(PackDef pack, bool draw)
+	{
+		var kind = pack.Kind != PackKind.Any ? pack.Kind : Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic;
+		var pool = (kind == PackKind.Spell ? SpellPool(pack.Zone) : RelicOffers(pack.Rare, pack.Zone)).Select(o => o with { Price = 0 });
+		return draw ? ZoneOffers(pool, pack.Size) : pool.ToList();
 	}
 
 	/// <summary>

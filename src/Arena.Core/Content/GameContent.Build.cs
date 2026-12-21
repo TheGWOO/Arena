@@ -123,7 +123,7 @@ public sealed partial class GameContent
 
 	static ArchetypeDef ReadArchetype(Fields f)
 	{
-		var archetype = new ArchetypeDef(f.String("id"), f.String("name"), f.String("colour"));
+		var archetype = new ArchetypeDef(f.String("id"), f.String("name"), f.String("colour"), f.Int("unlock", 0, 100, fallback: 0));
 		if (archetype.Colour.Length != 6 || !archetype.Colour.All(Uri.IsHexDigit))
 			f.Error("colour", "a colour is six hex digits, rrggbb");
 		return archetype;
@@ -291,6 +291,10 @@ public sealed partial class GameContent
 		}
 		foreach (var spell in content.Spells.Values)
 			Zones(SpellsFile, spell.Id, "zones", spell.Zones);
+		// A first run needs a hero: one whose bar is all of archetypes open from the start.
+		var start = content.Archetypes.Values.Where(a => a.Unlock == 0).Select(a => a.Id).ToHashSet();
+		if (problems.Count == 0 && content.Heroes.Count > 0 && content.Heroes.All(h => h.Bar.All(content.Spells.ContainsKey)) && !content.Heroes.Any(h => h.Bar.All(id => content.Spells.TryGetValue(id, out var s) && s.Zones.All(start.Contains))))
+			problems.Add(new ContentError(ArchetypesFile, "(file)", "unlock", "no hero's bar is open from the start"));
 		foreach (var relic in content.Relics.Values)
 		{
 			Zones(RelicsFile, relic.Id, "zones", relic.Zones);

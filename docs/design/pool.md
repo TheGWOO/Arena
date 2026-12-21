@@ -195,6 +195,64 @@ of 48 (71 % → 83 %; the others win 7–8 of 8).
 at the stage 2 hard door. Harpon (pull 2, marks the prey) takes its place. 24 seeds, stages 110/200 450/250 1600/375,
 the Rôdeur: traque 6 → 13 won, horloger 10 → 15, geomancien 7 → 13. 60 HP instead of 50 changed nothing.
 
-## 9. Next
+## 9. Exposure: one kind at a time, archetypes that open
+
+*Team decision (2026-12-21), phase 5 « lecture ».* The owner could not read the offers: every fight showed spells,
+relics, packs of nine colours and a pact at once. The study (Slay the Spire, Balatro, Monster Train, Hades, Into the
+Breach; notes `phase5/rythme/etude-reference.md`) agrees: one kind per choice, shown on the door; relics earned; a
+small shop; content opened in batches across runs.
+
+### 9.1 A phase per won fight
+
+A won fight opens **one kind of thing**, from its loot to leaving the shop: its **phase** (`Run.Phase`), the door's
+reward kind, shown on the door before the fight.
+
+| Step of a stage | Phase | Loot (free, 1 of 3) | Shop |
+|-----------------|-------|---------------------|------|
+| opener | **Spells** | spells | spells, a spell pack |
+| normal door | **Forge** | upgrades | upgrades (4 gold), the pact |
+| hard door | **Relics** | rare relics | relics (one in four rare), a relic pack |
+| boss | **Relics**, after its heart | rare relics | the same |
+
+A stage reads *spells → forge or relics → relics*. The door to step 2 is the clearest choice of the stage: an easy
+fight that sharpens what you hold, or a hard one for a rare relic. Relics are earned (hard doors, bosses), as Slay the
+Spire's elites and bosses give theirs. Data: the tableaux' `reward`; the rhythm is content.
+
+- The shop of a phase: 3 cards of its kind, a pack of its kind (an archetype's pack holds that kind only), reroll,
+  rest. The forge has no pack; the **pact** is the forge's only.
+- `upgrade_price` (`shop.json`): an upgrade at the forge, 4 gold.
+
+### 9.2 Archetypes that open across runs
+
+- A first run opens five archetypes: **Choc, Ombre, Rafale, Tireur, Sang**, the simplest loops.
+- Each boss beaten, across all runs, opens the next: **Traque** (1), **Artificier** (2), **Géomancien** (3),
+  **Horloger** (4) (`archetypes.json`, `unlock`). A won run opens three; everything is open within two runs.
+- A spell or a relic is offered only when **all** its zones are open: a bridge to a closed archetype waits for it, and
+  the *Couronne* (all nine) comes last.
+- A hero opens when every spell of its bar does: the Rôdeur (Harpon, Traque) after the first boss.
+- In the core: `Unlocks` (`Archetypes`, `Heroes`, `Opened`, `All`), `Run.Start(…, open)`, `Run.BossesBeaten`. The game
+  keeps one number, the bosses beaten (the screen's save).
+
+Why bosses, not runs: a boss is progress the player feels; the first boss is near certain (the bots win it 69 times in
+72), so no one stays locked. Why five, not three: the Bretteur's bar already spans four.
+
+### 9.3 Measured
+
+`ClimbSim`, 9 archetypes × 8 seeds a hero (first run: the five open ones). Runs won, turns to the final boss's end
+p50/p90:
+
+| | Bretteur | Rôdeur |
+|---|---|---|
+| before (every kind every fight) | 55/72 (76 %), 33/44 | 61/72 (85 %), 26/33 |
+| phases, forge at the boss, relics at both doors | 50/72 (69 %), 36/45 | 59/72 (82 %), 27/36 |
+| **phases, as shipped** | **48/72 (67 %), 36/46** | **65/72 (90 %), 26/34** |
+| first run (5 archetypes) | 32/40 (80 %), 33/45 | 39/40 (98 %), 27/34 (locked on a first run) |
+| won runs dying within 5 endless stages | 17 of 48 (was 16 of 55) | 11 of 65 (was 17 of 61) |
+
+Fights stay short: p90 3–9 turns a tableau, boss3 8 (was 6). The Bretteur comes into the 60–75 % target; the Rôdeur
+leaves it upward (rare relics suit Traque). Both rhythms were tried; the shipped one won on reading (the door's
+choice), not on numbers.
+
+## 10. Next
 
 - **Packs:** `Paquet Traque`, `Paquet Horloger` in `shop.json` (the climb's).

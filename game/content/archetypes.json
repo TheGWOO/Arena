@@ -3,11 +3,11 @@
     { "id": "choc", "name": "Choc", "colour": "9c8466" },
     { "id": "ombre", "name": "Ombre", "colour": "5d54c4" },
     { "id": "rafale", "name": "Rafale", "colour": "b7c1cc" },
-    { "id": "artificier", "name": "Artificier", "colour": "ec6b2d" },
-    { "id": "geomancien", "name": "Géomancien", "colour": "79a24a" },
+    { "id": "artificier", "name": "Artificier", "colour": "ec6b2d", "unlock": 2 },
+    { "id": "geomancien", "name": "Géomancien", "colour": "79a24a", "unlock": 3 },
     { "id": "tireur", "name": "Tireur", "colour": "cfe8c0" },
     { "id": "sang", "name": "Sang", "colour": "a3365a" },
-    { "id": "traque", "name": "Traque", "colour": "b59a3c" },
-    { "id": "horloger", "name": "Horloger", "colour": "5f9c86" }
+    { "id": "traque", "name": "Traque", "colour": "b59a3c", "unlock": 1 },
+    { "id": "horloger", "name": "Horloger", "colour": "5f9c86", "unlock": 4 }
   ]
 }

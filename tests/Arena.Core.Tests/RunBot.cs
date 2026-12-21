@@ -22,10 +22,11 @@ static class RunBot
 
 	/// <param name="endless">How many stages of the endless climb to play after a win (0: stop at the win).</param>
 	/// <param name="hero">The hero (the first by default).</param>
+	/// <param name="open">The archetypes open to the offers (<see cref="Unlocks"/>); all by default.</param>
 	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0,
-		HeroDef? hero = null)
+		HeroDef? hero = null, IReadOnlySet<string>? open = null)
 	{
-		var run = Run.Start(content, seed, hero: hero);
+		var run = Run.Start(content, seed, hero: hero, open: open);
 		var fights = new List<string>();
 		var picks = new List<string>();
 		Report Done(RunStatus status) => new(focus, seed, status, run.FightIndex, run.BestTurn, fights, picks, run.Victory, run.Stage);
