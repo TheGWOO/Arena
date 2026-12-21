@@ -24,12 +24,13 @@ public class ContentTests
 			""",
 		[GameContent.TableauxFile] = Tableau(["...M...", Row, Row, "...H...", Row, Row, Row]),
 		[GameContent.RelicsFile] = """{ "relics": [] }""",
-		[GameContent.RunFile] = """{ "steps": [ { "doors": ["t"] } ] }""",
+		[GameContent.RunFile] = Run("""{ "doors": ["t"] }"""),
 		[GameContent.ShopFile] = Shop("[]"),
+		[GameContent.ArchetypesFile] = """{ "archetypes": [ { "id": "choc", "name": "Choc", "colour": "9c8466" } ] }""",
 	};
 
 	static string Shop(string pacts) => $$"""
-		{ "gold_start": 0, "gold_per_fight": 5, "gold_clean": 2, "spell_price": 4, "relic_price": 6, "rare_price": 9,
+		{ "gold_start": 0, "gold_per_fight": 5, "gold_boss": 10, "gold_clean": 2, "spell_price": 4, "relic_price": 6, "rare_price": 9,
 		  "reroll_price": 1, "reroll_step": 1, "rest_price": 3, "rest_heal": 15, "cards": 3, "loot_size": 3,
 		  "rare_odds": 4, "pact_max_hp_floor": 10,
 		  "upgrades": { "offers": 3, "base_min": 4, "base_percent": 50, "max_uses": 3, "max_range": 7 },
@@ -130,7 +131,7 @@ public class ContentTests
 	{
 		var content = GameContent.Load(new MemorySource(new Dictionary<string, string>()));
 
-		Assert.Equal(8, content.Problems.Count(p => p.Reason == "missing file"));
+		Assert.Equal(9, content.Problems.Count(p => p.Reason == "missing file"));
 	}
 
 	[Theory]
@@ -200,10 +201,14 @@ public class ContentTests
 		Assert.Contains(problems, p => p.Record == GameContent.BombId);
 	}
 
+	/// <summary>A run of one stage with these steps.</summary>
+	static string Run(string steps) =>
+		$$"""{ "stages": [ { "hp_percent": 100, "damage_percent": 100, "steps": [ {{steps}} ] } ], "endless": { "hp_percent": 400, "damage_percent": 150 }, "heart": 30 }""";
+
 	[Fact]
 	public void A_run_without_a_step_is_an_error()
 	{
-		var problems = ProblemsWith(GameContent.RunFile, """{ "steps": [] }""");
+		var problems = ProblemsWith(GameContent.RunFile, Run(""));
 
 		Assert.Equal("steps", Assert.Single(problems).Field);
 	}
@@ -214,7 +219,7 @@ public class ContentTests
 		var files = new Dictionary<string, string>(Valid)
 		{
 			[GameContent.TableauxFile] = Tableau(["...M...", Row, Row, "...H...", Row, Row, Row]),
-			[GameContent.RunFile] = """{ "steps": [ { "doors": ["t"] }, { "doors": ["t"] } ] }""",
+			[GameContent.RunFile] = Run("""{ "doors": ["t"] }, { "doors": ["t"] }"""),
 		};
 
 		var problems = GameContent.Load(new MemorySource(files)).Problems;

@@ -43,6 +43,32 @@ public abstract partial class Plate : Control
 		MouseFilter = MouseFilterEnum.Ignore;
 	}
 
+	static readonly HashSet<string> unknown = [];
+
+	/// <summary>
+	/// The words of the content a plate met and has no drawing for (an effect, an area, a figure, a tag, a trigger…):
+	/// the plate shows a stand-in, and the smoke check fails on any (<see cref="Art.Missing"/>).
+	/// </summary>
+	public static IReadOnlyCollection<string> Unknown => unknown;
+
+	/// <summary>Records <paramref name="word"/> as undrawn and returns the stand-in.</summary>
+	protected static T Missed<T>(string word, T stand)
+	{
+		unknown.Add(word);
+		return stand;
+	}
+
+	/// <summary>Measures every spell's and relic's plate, so that <see cref="Unknown"/> holds every undrawn word.</summary>
+	public static void Survey(GameContent content)
+	{
+		var spell = new SpellPlate { Rules = content.Rules };
+		foreach (var s in content.Spells.Values)
+			spell.Measure(s);
+		spell.Free();
+		foreach (var r in content.Relics.Values)
+			RelicPlate.Measure(r, content.Rules);
+	}
+
 	/// <summary>After a change of what it shows: its footprint again, and a redraw.</summary>
 	protected void Changed()
 	{
@@ -52,7 +78,7 @@ public abstract partial class Plate : Control
 
 	protected static readonly Color Ink = new("1a1420"), Panel2 = new("29232f"), Rim = new("3b3343"), Rim2 = new("5a4e64"),
 		Text = new("f4ecdf"), Dim = new("a197a8"), Gold = new("ffb81c"), Teal = new("3ec7c0"), TealFill = new("173634"),
-		Red = new("ff4a3d");
+		Red = new("ff4a3d"), Heal = new("6fcf6f");
 
 	/// <summary>
 	/// An emblem in colour (art's, 18×18), <paramref name="zoom"/> canvas pixels an art pixel, top-left at

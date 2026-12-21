@@ -40,6 +40,9 @@ public enum Aim
 
 	/// <summary>A free cell (teleport, place).</summary>
 	Empty,
+
+	/// <summary>A rock (a burst).</summary>
+	Rock,
 }
 
 /// <summary>The verb a spell adds to its strike (if it has a Base).</summary>
@@ -55,6 +58,18 @@ public enum SpellEffect
 
 	/// <summary>Pay <see cref="SpellDef.Amount"/> HP, gain <see cref="Rules.BleedAp"/> AP.</summary>
 	Bleed,
+
+	/// <summary>Every bomb on the board explodes now, in the order they were laid.</summary>
+	Detonate,
+
+	/// <summary>The aimed rock bursts: it is gone, and an explosion strikes around its cell.</summary>
+	Burst,
+
+	/// <summary>Each enemy its strike hits heals the hero by <see cref="SpellDef.Amount"/> HP.</summary>
+	Drain,
+
+	/// <summary>Pay <see cref="SpellDef.Amount"/> HP, raise the turn's Mult by <see cref="SpellDef.Mult"/>.</summary>
+	Rage,
 }
 
 /// <summary>
@@ -77,8 +92,13 @@ public sealed record SpellDef(
 	int Amount,
 	bool Turns,
 	IReadOnlyList<string> Zones,
-	string Text)
+	string Text,
+	bool Rare = false,
+	int Mult = 0)
 {
+	/// <summary>Effects cast on the hero alone (range [0, 0], one cell).</summary>
+	public static bool IsSelfEffect(SpellEffect effect) => effect is SpellEffect.Bleed or SpellEffect.Detonate or SpellEffect.Rage;
+
 	/// <summary>Cast on the hero's own cell (range 0): an area around the hero, or a spell on the hero.</summary>
 	public bool OnSelf => RangeMax == 0;
 
@@ -103,7 +123,7 @@ public sealed record SpellDef(
 				figures.Add(Fights.Figure.Dos);
 			if (Effect is SpellEffect.Push or SpellEffect.Pull)
 				figures.Add(Fights.Figure.Collision);
-			if (Effect == SpellEffect.PlaceBomb)
+			if (Effect is SpellEffect.PlaceBomb or SpellEffect.Detonate or SpellEffect.Burst)
 				figures.Add(Fights.Figure.Explosion);
 			return figures;
 		}
@@ -117,6 +137,9 @@ public sealed record SpellDef(
 		? [IsMelee ? "melee" : "ranged", "line", "area"]
 		: [IsMelee ? "melee" : "ranged", IsArea ? "area" : "single"];
 }
+
+/// <summary>An archetype: a zone of the synergy map, its name and its colour (<c>rrggbb</c>).</summary>
+public sealed record ArchetypeDef(string Id, string Name, string Colour);
 
 public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, int MovementPoints, IReadOnlyList<string> Bar);
 
@@ -146,10 +169,28 @@ public enum EffectKind
 
 	/// <summary>Trigger: when <see cref="RelicEffect.Event"/> happens, do <see cref="RelicEffect.Do"/>.</summary>
 	On,
+
+	/// <summary>Rule: an explosion pushes its four orthogonal neighbours <see cref="RelicEffect.Amount"/> cells away.</summary>
+	BlastPush,
+
+	/// <summary>Rule: explosions never hurt the hero.</summary>
+	BlastSafe,
+
+	/// <summary>Rule: a ranged spell that only strikes pushes what it hits <see cref="RelicEffect.Amount"/> cells away.</summary>
+	RangedPush,
 }
 
 /// <summary>A stat a number can scale with.</summary>
-public enum Per { None, Distance, MissingHp, MpLeft }
+public enum Per
+{
+	None,
+	Distance,
+	MissingHp,
+	MpLeft,
+
+	/// <summary>The enemies next to the hero.</summary>
+	AdjacentEnemies,
+}
 
 public enum Stat { ActionPoints, MovementPoints, MaxHp, Push, Range }
 

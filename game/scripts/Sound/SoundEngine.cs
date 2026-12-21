@@ -477,6 +477,44 @@ sealed partial class SoundEngine
 				Knock("tonneau", 0.35, hard: 1);
 				Breath(4);
 				break;
+			case "burst":
+				// A rock bursts (RockBurst): a dry crack, the stone's knock, then gravel; the explosion's own cue follows.
+				Noise(sfx, f: 2600 * Rnd(0.9, 1.1), q: 1.2, a: 0.001, d: 0.03, v: 0.8);
+				Knock("rock", 0.5, hard: 1);
+				for (var g = 0.03; g < 0.3; g += Rnd(0.02, 0.05))
+					Knock("rock", 0.12 * Rnd(0.5, 1) * (1 - g * 2.5), g);
+				break;
+			case "fall":
+				// A unit falls into a hole (UnitFell): a falling whistle of air, then its knock far below, muffled.
+				Noise(sfx, ft: "bandpass", f: 1400, f2: 300, q: 2, a: 0.02, d: 0.45, v: 0.35);
+				Tone(sfx, type: "triangle", f: 520, f2: 140, a: 0.01, d: 0.45, v: 0.12);
+				Knock(who, 0.16, 0.5, 1);
+				Noise(sfx, 0.5, "lowpass", 300, a: 0.002, d: 0.25, v: 0.35);
+				break;
+			case "crate":
+				// A crate breaks (CellChanged to floor): a wooden crack, then splinters.
+				Knock("caisse", 0.55, hard: 1);
+				Noise(sfx, f: 2200 * Rnd(0.9, 1.1), q: 1.5, a: 0.001, d: 0.05, v: 0.5);
+				for (var g = 0.04; g < 0.32; g += Rnd(0.03, 0.06))
+					Knock("caisse", 0.14 * Rnd(0.5, 1) * (1 - g * 2.5), g);
+				break;
+			case "crack":
+				// The edge cracks or gives way (Cracked; n = 1 when it collapses into holes): a low rumble, grit on top.
+				Noise(sfx, ft: "lowpass", f: 260, a: 0.05, d: n > 0 ? 0.9 : 0.5, v: n > 0 ? 0.7 : 0.4);
+				Tone(sfx, type: "triangle", f: 55, f2: 38, a: 0.04, d: n > 0 ? 0.8 : 0.4, v: n > 0 ? 0.5 : 0.25);
+				for (var g = 0.05; g < (n > 0 ? 0.7 : 0.35); g += Rnd(0.04, 0.08))
+					Knock("rock", 0.08 * Rnd(0.5, 1), g);
+				if (n > 0)
+					Breath(3);
+				break;
+			case "charge":
+				// A charging enemy's run (n = cells): hooves, a thud per cell, quickening.
+				for (var i = 0; i < Math.Max(1, n); i++)
+				{
+					Knock(who, 0.22, i * 0.09, 0.5);
+					Noise(sfx, i * 0.09, "lowpass", 400, a: 0.002, d: 0.05, v: 0.2);
+				}
+				break;
 			case "kill":
 				Topple(who);
 				int[] fall = [6, 4];
@@ -791,6 +829,30 @@ sealed partial class SoundEngine
 			case "victory":
 				Victory();
 				break;
+			case "run_won":
+				RunWon();
+				break;
+			case "stage":
+				// A new stage begins (n = its number, from 1): a deep door, then the ladder climbs one rung per stage.
+				Knock("behemoth", 0.3, 0, 1);
+				Tone(sfx, type: "triangle", f: 62, f2: 46, d: 0.6, v: 0.35);
+				for (var i = 0; i <= Math.Clamp(n, 1, 6); i++)
+					Mallet(LadderF(3 + 2 * i), 0.07 + 0.01 * i, 0.25 + i * 0.11);
+				break;
+			case "heart":
+				// A boss's heart taken (+max HP): two soft beats, then a warm fifth on the glockenspiel.
+				Tone(sfx, f: 58, f2: 42, d: 0.16, v: 0.5);
+				Tone(sfx, 0.2, f: 54, f2: 40, d: 0.2, v: 0.4);
+				Glock(LadderF(7), 0.08, 0.45, 0.4);
+				Glock(LadderF(11), 0.09, 0.53, 0.55);
+				break;
+			case "endless":
+				// The endless climb begins after the run is won: a low toll that hangs, the music darkening under it.
+				Mallet(LadderF(0), 0.14);
+				Tone(sfx, type: "triangle", f: LadderF(0) / 2, d: 1.6, v: 0.3);
+				Glock(LadderF(4), 0.05, 0.5, 0.3);
+				Breath(3);
+				break;
 			case "gain":
 				// A token of the victory flies to the gold (50 ms apart): a soft coin and one step up the music's chord per
 				// token, on the music box.
@@ -879,6 +941,23 @@ sealed partial class SoundEngine
 		stampDepth = 0.1;
 		liftAt = Now + start;
 		liftDepth = 0.3;
+	}
+
+	/// <summary>
+	/// The run won (the final boss beaten): the fight's victory, longer, the flute climbing to the top of the chord
+	/// over a strum, a sparkle of bells as it lands, and the music lifting fully. About 3 s; the screen sets Won after.
+	/// </summary>
+	void RunWon()
+	{
+		Tone(sfx, type: "triangle", f: 70, f2: 45, d: 0.5, v: 0.35);
+		var start = Phrase([1, 1, 1, 2, 6], 0.1, true);
+		OpensInMs = (int)Math.Round(start * 1000);
+		for (var i = 0; i < 5; i++)
+			Glock(LadderF(10 + i), 0.05, start + 6 * Eighth + i * 0.06, 0.7);
+		stampAt = Now;
+		stampDepth = 0.15;
+		liftAt = Now + start;
+		liftDepth = 0.5;
 	}
 
 	/// <summary>

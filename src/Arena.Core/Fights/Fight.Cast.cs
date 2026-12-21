@@ -15,8 +15,16 @@ public sealed partial class Fight
 		var spell = Bar[slot];
 		if (spell.Cost > ActionPoints || !spell.Unlimited && UsesThisTurn(slot) >= spell.Uses)
 			return false;
-		return spell.Effect != SpellEffect.Bleed || Hp > spell.Amount;
+		return spell.Effect switch
+		{
+			SpellEffect.Bleed or SpellEffect.Rage => Hp > spell.Amount,
+			SpellEffect.Detonate => Bombs().Any(),
+			_ => true,
+		};
 	}
+
+	/// <summary>The bombs on the board, in the order they were laid.</summary>
+	IEnumerable<Unit> Bombs() => units.Where(u => u.Def.Id == GameContent.BombId).OrderBy(u => u.Id);
 
 	/// <summary>The cells the player may aim the spell in this slot at (empty if it cannot be cast).</summary>
 	public IReadOnlyList<Cell> CastTargets(int slot)
@@ -35,7 +43,7 @@ public sealed partial class Fight
 		var spell = Bar[slot];
 		if (spell.OnSelf)
 			return target == Hero && Aimable(spell, target);
-		return InBounds(target) && target != Hero && !rocks.Contains(target) && InPattern(spell, target)
+		return InBounds(target) && target != Hero && (spell.Aim == Aim.Rock || !rocks.Contains(target)) && InPattern(spell, target)
 			&& (!spell.LineOfSight || HasLineOfSight(Hero, target)) && Aimable(spell, target);
 	}
 
@@ -43,6 +51,7 @@ public sealed partial class Fight
 	{
 		Aim.Unit => UnitAt(c) is not null && (spell.Effect != SpellEffect.Swap || !IsHole(c)),
 		Aim.Empty => IsFree(c),
+		Aim.Rock => rocks.Contains(c),
 		_ => !rocks.Contains(c),
 	};
 
@@ -61,7 +70,7 @@ public sealed partial class Fight
 			for (var x = 0; x < Size; x++)
 			{
 				var c = new Cell(x, y);
-				if (c == Hero || rocks.Contains(c) || !InPattern(spell, c))
+				if (c == Hero || rocks.Contains(c) && spell.Aim != Aim.Rock || !InPattern(spell, c))
 					continue;
 				cells.Add((c, !spell.LineOfSight || HasLineOfSight(Hero, c)));
 			}
@@ -126,6 +135,25 @@ public sealed partial class Fight
 			case SpellEffect.Bleed:
 				Bleed(action, spell);
 				break;
+			case SpellEffect.Rage:
+				Pay(action, spell.Amount);
+				Raise(action, spell.Mult, Figure.Modifier);
+				break;
+			case SpellEffect.Detonate:
+				foreach (var bomb in Bombs().ToList())
+				{
+					units.Remove(bomb);
+					action.Events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
+					action.Explosions.Enqueue(bomb);
+				}
+				Explode(action);
+				break;
+			case SpellEffect.Burst:
+				rocks.Remove(target);
+				action.Events.Add(new RockBurst(target));
+				Blast(action, target);
+				Explode(action);
+				break;
 			default:
 				var area = AreaOf(slot, target);
 				if (spell.IsArea)
@@ -173,6 +201,7 @@ public sealed partial class Fight
 		Per.Distance => distance,
 		Per.MissingHp => (MaxHp - Hp) / Rules.MissingHpStep,
 		Per.MpLeft => MovementPoints,
+		Per.AdjacentEnemies => Enemies.Count(e => e.Cell.IsAdjacent(Hero)),
 		_ => 1,
 	};
 
@@ -194,16 +223,21 @@ public sealed partial class Fight
 				Raise(action, Rules.FigureMult, Figure.Dos);
 			var @base = spell.Base + Bonus(EffectKind.Base, tags, distance);
 			Deal(action, unit, HitKind.Spell, @base, HitMult(action, tags, distance), behind ? [Figure.Dos] : [], blocked);
+			if (spell.Effect == SpellEffect.Drain && !unit.IsObject && !blocked)
+				Heal(action, spell.Amount);
 		}
 		if (units.Contains(unit))
 		{
 			var amount = spell.Amount + Loadout.PushBonus;
+			var recoil = Effects(EffectKind.RangedPush).Sum(e => e.Amount);
 			if (spell.Effect == SpellEffect.Push)
 				Displace(action, unit, direction, amount, echo: false);
 			else if (spell.Effect == SpellEffect.Pull)
 				Displace(action, unit, direction.Opposite(), amount, echo: false);
 			else if (spell.Effect == SpellEffect.Swap)
 				Swap(action, unit);
+			else if (recoil > 0 && spell.Base > 0 && !spell.IsMelee && spell.Effect is SpellEffect.None or SpellEffect.Drain)
+				Displace(action, unit, direction, recoil + Loadout.PushBonus, echo: false);
 		}
 		if (spell.Turns && units.Contains(unit) && Hero.Toward(unit.Cell) is { } away)
 			Face(action, unit, away);
@@ -246,12 +280,26 @@ public sealed partial class Fight
 
 	void Bleed(Action action, SpellDef spell)
 	{
-		if (!geometryOnly)
-		{
-			Hp -= spell.Amount;
-			action.Events.Add(new HeroPaid(spell.Amount, Hp));
-		}
+		Pay(action, spell.Amount);
 		Gain(action, HeroStat.Ap, Rules.BleedAp);
+	}
+
+	/// <summary>The hero pays HP for a spell (never the last: the spell cannot be cast then).</summary>
+	void Pay(Action action, int amount)
+	{
+		if (geometryOnly)
+			return;
+		Hp -= amount;
+		action.Events.Add(new HeroPaid(amount, Hp));
+	}
+
+	void Heal(Action action, int amount)
+	{
+		if (geometryOnly || Hp >= MaxHp || amount <= 0)
+			return;
+		var healed = Math.Min(amount, MaxHp - Hp);
+		Hp += healed;
+		action.Events.Add(new Gained(HeroStat.Hp, healed));
 	}
 
 	/// <summary>
@@ -327,10 +375,8 @@ public sealed partial class Fight
 				case TriggerAction.AddMult:
 					Raise(action, effect.Amount, Figure.Modifier);
 					break;
-				case TriggerAction.Heal when !geometryOnly && Hp < MaxHp:
-					var healed = Math.Min(effect.Amount, MaxHp - Hp);
-					Hp += healed;
-					action.Events.Add(new Gained(HeroStat.Hp, healed));
+				case TriggerAction.Heal:
+					Heal(action, effect.Amount);
 					break;
 			}
 		}
@@ -361,19 +407,36 @@ public sealed partial class Fight
 		while (action.Explosions.TryDequeue(out var bomb))
 		{
 			action.Events.Add(new Exploded(bomb.Id, bomb.Cell));
-			Raise(action, Rules.FigureMult, Figure.Explosion);
-			Trigger(action, TriggerEvent.Exploded, null, default);
-			List<string> tags = ["explosion"];
-			var mult = HitMult(action, tags, 0);
-			var @base = Rules.ExplosionBase + Bonus(EffectKind.Base, tags, 0);
-			foreach (var cell in Around(bomb.Cell))
-			{
-				Shatter(action, cell);
-				if (cell == Hero)
-					HurtHero(action.Events, Rules.ExplosionHeroDamage);
-				else if (UnitAt(cell) is { } unit)
-					Deal(action, unit, HitKind.Explosion, @base, mult, [], blocked: false);
-			}
+			Blast(action, bomb.Cell);
+		}
+	}
+
+	/// <summary>
+	/// An explosion at a cell: a figure, then a hit on its eight neighbours (the hero is hurt instead, unless a rule
+	/// spares the hero); with the blast rule, the four orthogonal neighbours left standing are pushed away.
+	/// </summary>
+	void Blast(Action action, Cell at)
+	{
+		Raise(action, Rules.FigureMult, Figure.Explosion);
+		Trigger(action, TriggerEvent.Exploded, null, default);
+		List<string> tags = ["explosion"];
+		var mult = HitMult(action, tags, 0);
+		var @base = Rules.ExplosionBase + Bonus(EffectKind.Base, tags, 0);
+		foreach (var cell in Around(at))
+		{
+			Shatter(action, cell);
+			if (cell == Hero && !Effects(EffectKind.BlastSafe).Any())
+				HurtHero(action.Events, Rules.ExplosionHeroDamage);
+			else if (UnitAt(cell) is { } unit)
+				Deal(action, unit, HitKind.Explosion, @base, mult, [], blocked: false);
+		}
+		var push = Effects(EffectKind.BlastPush).Sum(e => e.Amount);
+		if (push <= 0)
+			return;
+		foreach (var d in Directions.All)
+		{
+			if (UnitAt(at + d.Offset()) is { } unit)
+				Displace(action, unit, d, push + Loadout.PushBonus, echo: false);
 		}
 	}
 

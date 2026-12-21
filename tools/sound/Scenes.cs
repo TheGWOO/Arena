@@ -501,6 +501,25 @@ static class Scenes
 				s.At(t, e => e.Hover(Thing.Card, slot));
 			}
 		}),
+		new("24-content.wav", 24, s =>
+		{
+			// Phase 4's new things, added as they come: a rock bursts into an explosion; the new figurines' knocks.
+			s.Play(0.5, "burst");
+			s.Play(0.62, "explode");
+			s.Play(1.6, "fall", who: "brute");
+			string[] figures = ["caisse", "taureau", "corbeau", "golem", "scarabee", "behemoth"];
+			for (var i = 0; i < figures.Length; i++)
+				s.Play(2.5 + 0.6 * i, "kill", who: figures[i]);
+			s.Play(6.4, "crate");
+			s.Play(7.2, "crack", 0);
+			s.Play(8, "crack", 1);
+			s.Play(9.2, "charge", 4, who: "taureau");
+			s.Play(11, "stage", 2);
+			s.Play(13.5, "heart");
+			s.Play(15.5, "run_won");
+			s.Set(18.5, c => c.Won = true);
+			s.Play(21, "endless");
+		}),
 	];
 
 	public static void Render(Scene scene, string path)

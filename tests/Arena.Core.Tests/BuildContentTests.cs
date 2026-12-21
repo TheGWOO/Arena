@@ -1,0 +1,59 @@
+using Arena.Core.Content;
+
+namespace Arena.Core.Tests;
+
+/// <summary>The build's content checks: archetypes and the pool's new fields (docs/design/pool.md).</summary>
+public class BuildContentTests
+{
+	/// <summary>The shipped content, with one file replaced.</summary>
+	static IReadOnlyList<ContentError> ProblemsWith(string file, string text)
+	{
+		var shipped = DirectorySource.FindRepositoryContent();
+		var files = Directory.GetFiles(shipped.Directory, "*.json")
+			.ToDictionary(Path.GetFileName, f => File.ReadAllText(f))!;
+		files[file] = text;
+		return GameContent.Load(new MemorySource(files!)).Problems;
+	}
+
+	[Fact]
+	public void The_archetypes_come_from_their_file_in_order()
+	{
+		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
+
+		Assert.Equal("choc", content.Archetypes.Keys.First());
+		Assert.Equal("Géomancien", content.Archetypes["geomancien"].Name);
+	}
+
+	[Fact]
+	public void A_zone_no_archetype_names_is_an_error_wherever_it_is_carried()
+	{
+		var problems = ProblemsWith(GameContent.ArchetypesFile, """{ "archetypes": [ { "id": "choc", "name": "Choc", "colour": "9c8466" } ] }""");
+
+		Assert.Contains(problems, p => p.File == GameContent.SpellsFile && p.Field == "zones");
+		Assert.Contains(problems, p => p.File == GameContent.RelicsFile && p.Field == "zones");
+		Assert.Contains(problems, p => p.File == GameContent.ShopFile && p.Field == "zone");
+	}
+
+	[Fact]
+	public void An_archetype_colour_is_six_hex_digits()
+	{
+		var problems = ProblemsWith(GameContent.ArchetypesFile, """{ "archetypes": [ { "id": "choc", "name": "Choc", "colour": "brown" } ] }""");
+
+		Assert.Contains(problems, p => p.Record == "choc" && p.Field == "colour");
+	}
+
+	[Theory]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 0, "range": [0, 0], "effect": "rage", "amount": 8, "text": "t" }""", "mult")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "effect": "rage", "amount": 8, "mult": 2, "text": "t" }""", "range")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "base": 5, "mult": 2, "text": "t" }""", "mult")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "effect": "drain", "amount": 4, "text": "t" }""", "base")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "aim": "rock", "base": 5, "text": "t" }""", "aim")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [0, 0], "effect": "detonate", "area": "circle", "text": "t" }""", "area")]
+	public void The_new_spell_words_are_checked(string spell, string field)
+	{
+		var shipped = File.ReadAllText(Path.Combine(DirectorySource.FindRepositoryContent().Directory, GameContent.SpellsFile));
+		var problems = ProblemsWith(GameContent.SpellsFile, shipped.Replace("\"spells\": [", $"\"spells\": [ {spell},"));
+
+		Assert.Contains(problems, p => p.Record == "x" && p.Field == field);
+	}
+}
