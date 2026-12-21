@@ -1,5 +1,6 @@
 using Arena.Core.Content;
 using Godot;
+using PlateKind = Arena.Game.Fx.Plate.Kind;
 
 namespace Arena.Game.View;
 
@@ -40,6 +41,7 @@ sealed partial class Overlay
 			var (title, colour) = Ui.Plain(info[0]);
 			tipTitle.Text = title;
 			tipTitle.Modulate = colour ?? Colors.White;
+			Mark(s.HoverKind());
 			var spell = s.HoverSpell;
 			plate.Visible = spell is not null;
 			if (spell is { } sp)
@@ -67,6 +69,36 @@ sealed partial class Overlay
 		tooltip.Position = placed.Tip.Position;
 		if (definitions is { Visible: true })
 			definitions.Position = placed.Defs.Position;
+	}
+
+	/// <summary>The header's token of the kind (graphic-grammar.md, "The tooltip's anatomy"), left of the name.</summary>
+	Control? kindMark;
+
+	PlateKind? markKind;
+
+	/// <summary>The kind's token before the title, 9 px high; none for what has no kind (a unit, a cell, the HUD's numbers).</summary>
+	void Mark(PlateKind? kind)
+	{
+		if (kindMark is null)
+		{
+			var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+			row.AddThemeConstantOverride("separation", 4);
+			var column = tipTitle.GetParent();
+			column.AddChild(row);
+			column.MoveChild(row, tipTitle.GetIndex());
+			tipTitle.Reparent(row, false);
+			kindMark = new Control { CustomMinimumSize = new Vector2(8, 9), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+			kindMark.Draw += () =>
+			{
+				if (markKind is { } k)
+					Arena.Game.Fx.Plate.KindToken(kindMark, k, new Rect2(Vector2.Zero, kindMark.Size), shadow: 0);
+			};
+			row.AddChild(kindMark);
+			row.MoveChild(kindMark, 0);
+		}
+		markKind = kind;
+		kindMark.Visible = kind is not null;
+		kindMark.QueueRedraw();
 	}
 
 	/// <summary>Where tooltips may stand: the screen's 640×360, a margin in.</summary>

@@ -132,7 +132,7 @@ public sealed partial class FightScreen
 	/// <summary>The tips that stay alive under a menu: the build, and the menu's own cards.</summary>
 	static bool BuildTip(string tip) =>
 		tip.StartsWith("spell") || tip.StartsWith("relic") || tip.StartsWith("offer") || tip.StartsWith("door")
-		|| tip is "hp" or "ap" or "mp" or "gold" or "pack" or "pact" or "opened" or "placing";
+		|| tip is "hp" or "ap" or "mp" or "gold" or "climb" or "pack" or "pact" or "opened" or "placing";
 
 	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
 	public override void _Input(InputEvent e)

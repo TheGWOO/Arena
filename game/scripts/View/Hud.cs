@@ -44,7 +44,8 @@ sealed partial class Hud : Control
 	Control trait = null!;
 	Texture2D? traitEmblem;
 	Control slots = null!;
-	VBoxContainer queue = null!, relics = null!;
+	VBoxContainer queue = null!;
+	GridContainer relics = null!;
 	Button end = null!, undo = null!, run = null!;
 
 
@@ -57,7 +58,8 @@ sealed partial class Hud : Control
 	{
 		floorPips = GetNode<Pips>("%FloorPips");
 		// the climb takes the floor's pips' place, wider: three stages of fights
-		climb = new Climb { Position = floorPips.Position, Size = new Vector2(150, floorPips.Size.Y), MouseFilter = MouseFilterEnum.Ignore };
+		climb = new Climb { Position = floorPips.Position, Size = new Vector2(150, floorPips.Size.Y), MouseFilter = MouseFilterEnum.Pass };
+		climb.SetMeta("tip", "climb");
 		floorPips.Visible = false;
 		floorPips.AddSibling(climb);
 		turn = GetNode<Label>("%Turn");
@@ -65,7 +67,7 @@ sealed partial class Hud : Control
 		fury = GetNode<Bit>("%Fury");
 		gold = GetNode<Label>("%Gold");
 		run = GetNode<Button>("%RunButton");
-		relics = GetNode<VBoxContainer>("%Relics");
+		relics = GetNode<GridContainer>("%Relics");
 		queue = GetNode<VBoxContainer>("%Queue");
 		incoming = GetNode<Label>("%Incoming");
 		incomingIcon = GetNode<Bit>("%IncomingIcon");
@@ -132,6 +134,7 @@ sealed partial class Hud : Control
 			child.QueueFree();
 		grown.Clear();
 		grewAt.Clear();
+		relics.Columns = Columns(held.Count);
 		for (var i = 0; i < held.Count; i++)
 		{
 			grown[held[i].Id] = s.Fight.Loadout.StacksOf(held[i]);
@@ -164,9 +167,15 @@ sealed partial class Hud : Control
 		var tiles = relics.GetChildren().OfType<Control>().Where(c => !c.IsQueuedForDeletion()).ToList();
 		if (index < tiles.Count)
 			return tiles[index].GetGlobalRect().GetCenter();
-		var step = 24 + relics.GetThemeConstant("separation");
-		return relics.GlobalPosition + new Vector2(14, 12 + step * index);
+		var columns = Columns(index + 1);
+		var step = new Vector2(28 + relics.GetThemeConstant("h_separation"), 24 + relics.GetThemeConstant("v_separation"));
+		return relics.GlobalPosition + new Vector2(14 + step.X * (index % columns), 12 + step.Y * (index / columns));
 	}
+
+	/// <summary>The relics' column holds this many; past it, they stand two abreast, so all 16 fit above the bar.</summary>
+	const int RelicRows = 8;
+
+	static int Columns(int relics) => relics > RelicRows ? 2 : 1;
 
 	/// <summary>Makes the slot a pending spell would fill pulse, or none (-1).</summary>
 	public void PulseSlot(int slot) => pulse = slot;
@@ -275,7 +284,6 @@ sealed partial class Hud : Control
 	{
 		var f = s.Fight;
 		(climb.Stages, climb.Steps, climb.Stage, climb.Step) = (s.Run.StageCount, s.Run.StepCount, s.Run.Stage, s.Run.Step);
-		climb.BossHp = s.Run.Endless ? s.Run.StageBossHp : s.Run.FinalBossHp;
 		climb.Modulate = floorPips.Modulate;
 
 		Preview();

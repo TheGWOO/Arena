@@ -2,6 +2,7 @@ using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Runs;
 using Arena.Game.View;
+using PlateKind = Arena.Game.Fx.Plate.Kind;
 
 namespace Arena.Game;
 
@@ -81,6 +82,8 @@ public sealed partial class FightScreen
 				return ["Annuler le pas · Z"];
 			case "run":
 				return ["La partie · Tab"];
+			case "climb":
+				return [run.Endless ? "Boss du palier" : "Boss final", $"{{red:{Ui.Number(run.Endless ? run.StageBossHp : run.FinalBossHp)} PV}}"];
 		}
 		return null;
 	}
@@ -131,16 +134,56 @@ public sealed partial class FightScreen
 		return $"{string.Join(", ", costs)} › {string.Join(", ", gains)}";
 	}
 
-	/// <summary>An offer's tooltip: its name and kind, then what it does.</summary>
+	/// <summary>
+	/// The kind of what the tooltip is about, for its header's token (graphic-grammar.md, "The tooltip's anatomy"): a
+	/// spell, a relic, an upgrade, a pack's content, a pact, a door's reward; null for the rest.
+	/// </summary>
+	internal PlateKind? HoverKind()
+	{
+		static PlateKind Of(Offer o) => o.IsRelic ? PlateKind.Relic : o.Upgrade is not null ? PlateKind.Upgrade : PlateKind.Spell;
+		static PlateKind? Holds(PackDef p) => p.Kind switch { PackKind.Spell => PlateKind.Spell, PackKind.Relic => PlateKind.Relic, _ => null };
+		if (HoveredUnit is not null && HoverUi is null)
+			return null;
+		return HoverUi switch
+		{
+			{ } s when s.StartsWith("spell") => PlateKind.Spell,
+			{ } r when r.StartsWith("relic") => PlateKind.Relic,
+			{ } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer => Of(offer),
+			"placing" when Pending is { } p && (p.Shop ? run.Cards[p.Index] : run.Offers[p.Index]) is { } placed => Of(placed),
+			"pack" when run.Pack is { } pack => Holds(pack),
+			"opened" when run.OpenedPack is { } opened => Holds(opened),
+			"pact" => PlateKind.Pact,
+			{ } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count => run.Doors[door].Reward switch
+			{
+				Reward.Spell => PlateKind.Spell,
+				Reward.Upgrade => PlateKind.Upgrade,
+				_ => PlateKind.Relic,
+			},
+			_ => null,
+		};
+	}
+
+	/// <summary>An upgrade's glance line: only what changes, before › after, in gold.</summary>
+	static string UpgradeLine(SpellDef was, SpellDef now) =>
+		was.Base != now.Base ? $"{{gold:Base {was.Base} › {now.Base}}}"
+		: was.Uses != now.Uses ? $"{{gold:{was.Uses}×/tour › {now.Uses}×/tour}}"
+		: was.Cost != now.Cost ? $"{{gold:{was.Cost} PA › {now.Cost} PA}}"
+		: was.RangeMax != now.RangeMax ? $"{{gold:Portée {was.RangeMax} › {now.RangeMax}}}"
+		: $"{{gold:{was.Amount} › {now.Amount}}}";
+
+	/// <summary>An offer's tooltip: its name, then what it does (an upgrade: what it changes).</summary>
 	static List<string> OfferInfo(Offer offer)
 	{
-		var zones = string.Join(" · ", offer.Zones.Select(Ui.ZoneName));
 		if (offer.Spell is { } sp)
 		{
-			var shown = offer.Upgrade is { } up ? Run.Upgraded(sp, up) : sp;
-			return [shown.Name, Overlay.SpellLine(shown)];
+			if (offer.Upgrade is { } up)
+			{
+				var now = Run.Upgraded(sp, up);
+				return [now.Name, UpgradeLine(sp, now)];
+			}
+			return [sp.Name, Overlay.SpellLine(sp)];
 		}
-		return [offer.Name, $"Relique{(offer.Relic!.Rare ? " rare" : "")} · {zones}", offer.Text];
+		return [offer.Name, offer.Text];
 	}
 
 	List<string> UnitInfo(Unit u)

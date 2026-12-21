@@ -117,7 +117,7 @@ focus_mode = 0
 text = "?"
 metadata/tip = "run"
 
-[node name="Relics" type="VBoxContainer" parent="."]
+[node name="Relics" type="GridContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 8.0
@@ -125,7 +125,8 @@ offset_top = 68.0
 offset_right = 36.0
 offset_bottom = 296.0
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
 
 [node name="QueuePanel" type="PanelContainer" parent="."]
 layout_mode = 0

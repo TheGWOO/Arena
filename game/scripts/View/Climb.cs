@@ -7,7 +7,8 @@ namespace Arena.Game.View;
 /// The climb, top left (docs/design/climb.md, docs/design/graphic-grammar.md « Phase 4 »): one group of pips per
 /// stage, a slab per fight and a skull for its boss; the fights behind you pale gold, the current one gold and raised,
 /// the ones ahead sockets; the final boss's skull always lit, the run's promise. In the endless climb: ∞ and the stage's
-/// number in gold, then its own fights. After the last skull, that boss's HP in red: the titan waiting.
+/// number in gold, then its own fights. The final boss's HP is in its tooltip, not on the strip: a number by a skull read as a score (team decision,
+/// 2026-12-21).
 /// </summary>
 sealed partial class Climb : Control
 {
@@ -20,9 +21,6 @@ sealed partial class Climb : Control
 	public int Steps { get; set; } = 3;
 	public int Stage { get; set; }
 	public int Step { get; set; }
-
-	/// <summary>The HP of the boss the pips end on: the final boss, or in the endless climb the stage's.</summary>
-	public long BossHp { get; set; }
 
 	public override void _Process(double delta) => QueueRedraw();
 
@@ -59,8 +57,6 @@ sealed partial class Climb : Control
 			}
 			x += StageGap - Gap;
 		}
-		if (BossHp > 0)
-			Ui.Write(this, Ui.Badge(BossHp), x - StageGap + Gap, y + 3, 10, Ui.Red, align: HorizontalAlignment.Left);
 	}
 
 	/// <summary>A boss: a skull, dim ahead, red when it is the next fight, pale once beaten; the final one always lit.</summary>

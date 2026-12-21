@@ -22,9 +22,12 @@ Invoke-Step 'Godot boot' {
 
 Invoke-Step 'Tooltips' {
 	# Every tooltip on each screen against its placement rule (docs/design/flow.md, "Tooltips").
-	foreach ($screen in 'fight', 'loot', 'shop', 'doors', 'pack') {
-		$where = if ($screen -eq 'fight') { @() } else { @('--screen', $screen) }
-		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' --seed 7 --kit couronne,bombe @where --play 'wait:0.5;tips' 2>&1 | Out-String
+	# The full kit: ten relics, the most a run may hold, two abreast.
+	$full = 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne'
+	foreach ($screen in 'fight', 'full', 'loot', 'shop', 'doors', 'pack') {
+		$where = if ($screen -in 'fight', 'full') { @() } else { @('--screen', $screen) }
+		$kit = if ($screen -eq 'full') { $full } else { 'couronne,bombe' }
+		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' --seed 7 --kit $kit @where --play 'wait:0.5;tips' 2>&1 | Out-String
 		if ($LASTEXITCODE -ne 0 -or $output -notmatch 'tips: \d+ shown, 0 problems') {
 			Write-Host $output
 			throw "Tooltips break their rule on the $screen screen."
