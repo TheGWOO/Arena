@@ -26,7 +26,7 @@
     },
     {
       "id": "colosse", "name": "Colosse", "glyph": "C", "hp": 280, "attack": "melee", "steps": 1, "damage": 12,
-      "quirks": ["front_guard"], "text": "{garde|Garde}."
+      "quirks": ["front_guard", "heavy"], "text": "{garde|Garde}."
     },
     {
       "id": "tonneau", "name": "Tonneau", "glyph": "K", "hp": 1, "object": true, "quirks": ["explodes"],
