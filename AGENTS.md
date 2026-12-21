@@ -27,7 +27,7 @@ battle; no tutorial screens or long expositions. When a proposal makes fights lo
 | `src/Arena.Core/` | Engine-free game logic. No Godot. `Fights/` a fight's rules (`Fight`), `Runs/` the run (`Run`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
 | `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard and the reference runs that pin its behaviour (`ReferenceTests`), and the bots that simulate play (`FightBot`, `RunBot`, `CleanBot`, `SignificanceSim`). |
 | `game/` | The Godot project (`project.godot`, `Arena.csproj`): `scenes/` (the fight and its `ui/`), `scripts/` (`Shell/` the menus, settings and display; `FightScreen*.cs` (partial files by concern) and `View/` the run; `Fx/` the visual kit, the plates and the art lookup `Art.cs`; `Sound/` the music and effects), `ui/theme.tres`, `shaders/`, `art/` (font, sprites, emblems, icons). `scripts/Main.cs` is the entry point and the application's flow, and lists the launch options (they skip the menus). Content is JSON in `game/content/`; its `README.md` says how to add some. |
-| `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play), `reference.ps1` (captures, scripted runs and sound renders compared to a reference, before and after a refactor). `art/make_art.py` rebuilds `game/art/` from its pixel grids (needs `fonttools`). |
+| `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play), `export.ps1` (Windows build; needs Godot's export templates), `reference.ps1` (captures, scripted runs and sound renders compared to a reference, before and after a refactor). `art/make_art.py` rebuilds `game/art/` from its pixel grids (needs `fonttools`). |
 
 ## The dependency rule
 
@@ -47,6 +47,7 @@ pwsh tools/check.ps1                       # build + tests + Godot import + head
 dotnet build Arena.sln
 dotnet test Arena.sln
 pwsh tools/play.ps1                        # build and play; game options after it
+pwsh tools/export.ps1 -OutDir <dir> -Zip <file.zip>  # Windows build
 pwsh tools/godot.ps1                       # open the Godot editor
 pwsh tools/godot.ps1 --headless --import   # any Godot arguments pass through
 ```
