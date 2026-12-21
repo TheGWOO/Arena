@@ -25,7 +25,7 @@
       "zones": ["choc", "ombre"], "text": "{attraction|Attire} de 3."
     },
     {
-      "id": "onde", "name": "Onde", "cost": 3, "range": [1, 3], "pattern": "line", "area": "cross", "base": 6,
+      "id": "onde", "name": "Onde", "rarity": "uncommon", "cost": 3, "range": [1, 3], "pattern": "line", "area": "cross", "base": 6,
       "effect": "push", "amount": 1, "zones": ["choc", "geomancien"], "text": "{poussee|Repousse} de 1 depuis le centre."
     },
     {
@@ -33,7 +33,7 @@
       "zones": ["ombre"], "text": "Te {teleport|téléporte}."
     },
     {
-      "id": "echange", "name": "Transposition", "cost": 1, "range": [1, 4], "line_of_sight": false, "effect": "swap",
+      "id": "echange", "name": "Transposition", "rarity": "uncommon", "cost": 1, "range": [1, 4], "line_of_sight": false, "effect": "swap",
       "zones": ["ombre", "choc"], "text": "{echange|Échange} ta place avec une unité : tu finis dans son {dos}."
     },
     {
@@ -41,7 +41,7 @@
       "text": "{tourner|Tourne} la cible."
     },
     {
-      "id": "bombe", "name": "Bombe", "cost": 2, "range": [1, 3], "effect": "place_bomb", "zones": ["artificier"],
+      "id": "bombe", "name": "Bombe", "rarity": "uncommon", "cost": 2, "range": [1, 3], "effect": "place_bomb", "zones": ["artificier"],
       "text": "Pose une bombe à {meche|mèche} : elle {explosion|explose} si on la frappe ou la heurte."
     },
     {
@@ -49,15 +49,15 @@
       "text": "Pose un {rocher}."
     },
     {
-      "id": "tourbillon", "name": "Tourbillon", "cost": 3, "range": [0, 0], "area": "circle", "base": 12,
+      "id": "tourbillon", "name": "Tourbillon", "rarity": "rare", "cost": 3, "range": [0, 0], "area": "circle", "base": 12,
       "zones": ["geomancien", "rafale"], "text": "Frappe la {zone} des 8 cases autour de toi."
     },
     {
-      "id": "fracas", "name": "Fracas", "cost": 3, "range": [2, 4], "area": "circle", "base": 7, "zones": ["geomancien"],
+      "id": "fracas", "name": "Fracas", "rarity": "uncommon", "cost": 3, "range": [2, 4], "area": "circle", "base": 7, "zones": ["geomancien"],
       "text": "Frappe la {zone}, même vide."
     },
     {
-      "id": "percee", "name": "Percée", "cost": 3, "range": [1, 3], "pattern": "line", "line_of_sight": false, "area": "line",
+      "id": "percee", "name": "Percée", "rarity": "uncommon", "cost": 3, "range": [1, 3], "pattern": "line", "line_of_sight": false, "area": "line",
       "base": 12, "zones": ["tireur", "choc"], "text": "Frappe une {zone} en ligne de 3."
     },
     {
@@ -65,7 +65,7 @@
       "zones": ["tireur"], "text": "Frappe une cible."
     },
     {
-      "id": "mortier", "name": "Mortier", "cost": 4, "range": [3, 6], "line_of_sight": false, "area": "cross", "base": 10,
+      "id": "mortier", "name": "Mortier", "rarity": "uncommon", "cost": 4, "range": [3, 6], "line_of_sight": false, "area": "cross", "base": 10,
       "zones": ["tireur", "artificier"], "text": "Frappe la {zone}, même vide."
     },
     {
@@ -81,31 +81,31 @@
       "status": "prey", "zones": ["traque", "choc"], "text": "{attraction|Attire} de 2 : la cible devient la {proie}."
     },
     {
-      "id": "hallali", "name": "Hallali", "rare": true, "cost": 3, "range": [1, 7], "line_of_sight": false, "aim": "prey",
+      "id": "hallali", "name": "Hallali", "rarity": "rare", "cost": 3, "range": [1, 7], "line_of_sight": false, "aim": "prey",
       "base": 18, "zones": ["traque", "tireur"], "text": "Frappe la {proie}, où qu'elle soit."
     },
     {
-      "id": "glas", "name": "Glas", "cost": 3, "range": [1, 4], "line_of_sight": false, "area": "cross", "base": 14, "delay": true,
+      "id": "glas", "name": "Glas", "rarity": "uncommon", "cost": 3, "range": [1, 4], "line_of_sight": false, "area": "cross", "base": 14, "delay": true,
       "zones": ["horloger", "geomancien"], "text": "{differe|Différé} : frappe la {zone} au début de ton prochain tour."
     },
     {
-      "id": "entrave", "name": "Entrave", "cost": 2, "range": [1, 4], "base": 6, "status": "slowed", "zones": ["horloger", "tireur"],
+      "id": "entrave", "name": "Entrave", "rarity": "uncommon", "cost": 2, "range": [1, 4], "base": 6, "status": "slowed", "zones": ["horloger", "tireur"],
       "text": "{entrave|Entrave} la cible : elle ne bouge pas au prochain tour."
     },
     {
-      "id": "amorce", "name": "Amorce", "cost": 1, "range": [0, 0], "effect": "detonate", "zones": ["artificier"],
+      "id": "amorce", "name": "Amorce", "rarity": "uncommon", "cost": 1, "range": [0, 0], "effect": "detonate", "zones": ["artificier"],
       "text": "Tes bombes {explosion|explosent} tout de suite."
     },
     {
-      "id": "eclat", "name": "Éclat", "cost": 2, "uses": 2, "range": [1, 4], "line_of_sight": false, "effect": "burst",
+      "id": "eclat", "name": "Éclat", "rarity": "uncommon", "cost": 2, "uses": 2, "range": [1, 4], "line_of_sight": false, "effect": "burst",
       "zones": ["geomancien", "artificier"], "text": "Un {rocher} {explosion|explose}."
     },
     {
-      "id": "morsure", "name": "Morsure", "cost": 2, "base": 7, "effect": "drain", "amount": 4, "zones": ["sang", "rafale"],
+      "id": "morsure", "name": "Morsure", "rarity": "uncommon", "cost": 2, "base": 7, "effect": "drain", "amount": 4, "zones": ["sang", "rafale"],
       "text": "Frappe, et te rend 4 PV par ennemi touché."
     },
     {
-      "id": "rage", "name": "Rage", "cost": 0, "range": [0, 0], "effect": "rage", "amount": 8, "mult": 2, "zones": ["sang"],
+      "id": "rage", "name": "Rage", "rarity": "uncommon", "cost": 0, "range": [0, 0], "effect": "rage", "amount": 8, "mult": 2, "zones": ["sang"],
       "text": "Paie 8 PV : +2 {mult|Mult du tour}."
     },
     {
@@ -113,11 +113,11 @@
       "text": "Frappe la {zone} des 8 cases autour de toi."
     },
     {
-      "id": "retour", "name": "Retour", "cost": 1, "range": [0, 0], "effect": "rewind", "zones": ["horloger", "ombre"],
+      "id": "retour", "name": "Retour", "rarity": "uncommon", "cost": 1, "range": [0, 0], "effect": "rewind", "zones": ["horloger", "ombre"],
       "text": "Te ramène où tu as commencé le tour."
     },
     {
-      "id": "petard", "name": "Pétard", "cost": 2, "range": [1, 3], "effect": "burst", "aim": "empty", "zones": ["artificier"],
+      "id": "petard", "name": "Pétard", "rarity": "uncommon", "cost": 2, "range": [1, 3], "effect": "burst", "aim": "empty", "zones": ["artificier"],
       "text": "Une case vide {explosion|explose}."
     }
   ]

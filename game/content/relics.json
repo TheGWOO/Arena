@@ -5,15 +5,15 @@
       "effects": [ { "kind": "stat", "stat": "push", "amount": 1 } ]
     },
     {
-      "id": "mur_porteur", "name": "Mur porteur", "text": "{collision} : 15 Base par case perdue, et +2 Mult au lieu de +1.",
+      "id": "mur_porteur", "name": "Mur porteur", "rarity": "uncommon", "text": "{collision} : 15 Base par case perdue, et +2 Mult au lieu de +1.",
       "zones": ["choc"], "effects": [ { "kind": "collision_figure", "amount": 15 } ]
     },
     {
-      "id": "quilles", "name": "Quilles", "text": "Ce qu'une {collision} heurte part 1 case plus loin.", "zones": ["choc"],
+      "id": "quilles", "name": "Quilles", "rarity": "uncommon", "text": "Ce qu'une {collision} heurte part 1 case plus loin.", "zones": ["choc"],
       "effects": [ { "kind": "on", "event": "collided", "do": "push_on", "amount": 1 } ]
     },
     {
-      "id": "bousculade", "name": "Bousculade", "text": "Une cible {poussee|poussée} se {tourner|tourne} : son {dos} te fait face.",
+      "id": "bousculade", "name": "Bousculade", "rarity": "uncommon", "text": "Une cible {poussee|poussée} se {tourner|tourne} : son {dos} te fait face.",
       "zones": ["choc", "ombre"], "effects": [ { "kind": "push_turns" } ]
     },
     {
@@ -21,18 +21,18 @@
       "effects": [ { "kind": "mult", "amount": 2, "tags": ["dos"] } ]
     },
     {
-      "id": "voile", "name": "Voile", "text": "+1 PM après chaque {teleport|téléport}.", "zones": ["ombre"],
+      "id": "voile", "name": "Voile", "rarity": "uncommon", "text": "+1 PM après chaque {teleport|téléport}.", "zones": ["ombre"],
       "effects": [ { "kind": "on", "event": "teleported", "do": "gain_mp", "amount": 1 } ]
     },
     {
-      "id": "execution", "name": "Exécution", "text": "Un ennemi tué de {dos} rend 2 PA et 1 PM.", "zones": ["ombre", "rafale"],
+      "id": "execution", "name": "Exécution", "rarity": "uncommon", "text": "Un ennemi tué de {dos} rend 2 PA et 1 PM.", "zones": ["ombre", "rafale"],
       "effects": [
         { "kind": "on", "event": "killed_dos", "do": "gain_ap", "amount": 2 },
         { "kind": "on", "event": "killed_dos", "do": "gain_mp", "amount": 1 }
       ]
     },
     {
-      "id": "assassin", "name": "Assassin", "rare": true, "text": "×2 Mult aux coups de {dos}.", "zones": ["ombre"],
+      "id": "assassin", "name": "Assassin", "rarity": "rare", "text": "×2 Mult aux coups de {dos}.", "zones": ["ombre"],
       "effects": [ { "kind": "times", "amount": 2, "tags": ["dos"] } ]
     },
     {
@@ -40,11 +40,11 @@
       "effects": [ { "kind": "on", "event": "killed", "do": "gain_ap", "amount": 1 } ]
     },
     {
-      "id": "frenesie", "name": "Frénésie", "text": "Chaque ennemi tué : +1 {mult|Mult du tour}.", "zones": ["rafale", "sang"],
+      "id": "frenesie", "name": "Frénésie", "rarity": "uncommon", "text": "Chaque ennemi tué : +1 {mult|Mult du tour}.", "zones": ["rafale", "sang"],
       "effects": [ { "kind": "on", "event": "killed", "do": "add_mult", "amount": 1 } ]
     },
     {
-      "id": "crescendo", "name": "Crescendo", "rare": true, "text": "Chaque sort lancé : +1 {mult|Mult du tour}.",
+      "id": "crescendo", "name": "Crescendo", "rarity": "rare", "text": "Chaque sort lancé : +1 {mult|Mult du tour}.",
       "zones": ["rafale"], "effects": [ { "kind": "on", "event": "cast", "do": "add_mult", "amount": 1 } ]
     },
     {
@@ -56,23 +56,23 @@
       "effects": [ { "kind": "base", "amount": 20, "tags": ["explosion"] } ]
     },
     {
-      "id": "poudre_noire", "name": "Poudre noire", "text": "Chaque {explosion} : +1 {mult|Mult du tour} de plus.",
+      "id": "poudre_noire", "name": "Poudre noire", "rarity": "uncommon", "text": "Chaque {explosion} : +1 {mult|Mult du tour} de plus.",
       "zones": ["artificier"], "effects": [ { "kind": "on", "event": "exploded", "do": "add_mult", "amount": 1 } ]
     },
     {
-      "id": "detonateur", "name": "Détonateur", "text": "+1 PA par {explosion}.", "zones": ["artificier"],
+      "id": "detonateur", "name": "Détonateur", "rarity": "uncommon", "text": "+1 PA par {explosion}.", "zones": ["artificier"],
       "effects": [ { "kind": "on", "event": "exploded", "do": "gain_ap", "amount": 1 } ]
     },
     {
-      "id": "runes", "name": "Runes", "text": "Tes sorts de {zone} laissent des {rune|runes} de 15 Base.",
+      "id": "runes", "name": "Runes", "rarity": "uncommon", "text": "Tes sorts de {zone} laissent des {rune|runes} de 15 Base.",
       "zones": ["geomancien"], "effects": [ { "kind": "runes", "amount": 15 } ]
     },
     {
-      "id": "sol_vivant", "name": "Sol vivant", "text": "Chaque {rune} qui frappe : +1 {mult|Mult du tour}.",
+      "id": "sol_vivant", "name": "Sol vivant", "rarity": "uncommon", "text": "Chaque {rune} qui frappe : +1 {mult|Mult du tour}.",
       "zones": ["geomancien"], "effects": [ { "kind": "on", "event": "rune", "do": "add_mult", "amount": 1 } ]
     },
     {
-      "id": "eboulis", "name": "Éboulis", "text": "Un ennemi tué laisse un {rocher}.", "zones": ["geomancien", "choc"],
+      "id": "eboulis", "name": "Éboulis", "rarity": "uncommon", "text": "Un ennemi tué laisse un {rocher}.", "zones": ["geomancien", "choc"],
       "effects": [ { "kind": "on", "event": "killed", "do": "place_rock" } ]
     },
     {
@@ -84,7 +84,7 @@
       "effects": [ { "kind": "stat", "stat": "range", "amount": 1 } ]
     },
     {
-      "id": "oeil_de_faucon", "name": "Œil de faucon", "rare": true, "text": "×2 Mult aux coups à 4 cases ou plus.",
+      "id": "oeil_de_faucon", "name": "Œil de faucon", "rarity": "rare", "text": "×2 Mult aux coups à 4 cases ou plus.",
       "zones": ["tireur"], "effects": [ { "kind": "times", "amount": 2, "tags": ["far"] } ]
     },
     {
@@ -108,7 +108,7 @@
       "effects": [ { "kind": "mult", "amount": 3, "tags": ["proie"] } ]
     },
     {
-      "id": "fauve", "name": "Fauve", "rare": true, "text": "×2 Mult aux coups sur la {proie}.", "zones": ["traque"],
+      "id": "fauve", "name": "Fauve", "rarity": "rare", "text": "×2 Mult aux coups sur la {proie}.", "zones": ["traque"],
       "effects": [ { "kind": "times", "amount": 2, "tags": ["proie"] } ]
     },
     {
@@ -120,19 +120,19 @@
       "effects": [ { "kind": "mult", "amount": 2, "tags": ["slowed"] } ]
     },
     {
-      "id": "fragmentation", "name": "Fragmentation", "text": "Les {explosion|explosions} {poussee|repoussent} de 1.",
+      "id": "fragmentation", "name": "Fragmentation", "rarity": "uncommon", "text": "Les {explosion|explosions} {poussee|repoussent} de 1.",
       "zones": ["artificier", "choc"], "effects": [ { "kind": "blast_push", "amount": 1 } ]
     },
     {
-      "id": "pyromane", "name": "Pyromane", "text": "Tes {explosion|explosions} ne te blessent plus.", "zones": ["artificier"],
+      "id": "pyromane", "name": "Pyromane", "rarity": "uncommon", "text": "Tes {explosion|explosions} ne te blessent plus.", "zones": ["artificier"],
       "effects": [ { "kind": "blast_safe" } ]
     },
     {
-      "id": "reaction_en_chaine", "name": "Réaction en chaîne", "rare": true, "text": "×2 Mult aux {explosion|explosions}.",
+      "id": "reaction_en_chaine", "name": "Réaction en chaîne", "rarity": "rare", "text": "×2 Mult aux {explosion|explosions}.",
       "zones": ["artificier"], "effects": [ { "kind": "times", "amount": 2, "tags": ["explosion"] } ]
     },
     {
-      "id": "recul", "name": "Recul", "text": "Tes coups à distance {poussee|repoussent} de 1.", "zones": ["tireur", "choc"],
+      "id": "recul", "name": "Recul", "rarity": "uncommon", "text": "Tes coups à distance {poussee|repoussent} de 1.", "zones": ["tireur", "choc"],
       "effects": [ { "kind": "ranged_push", "amount": 1 } ]
     },
     {
@@ -140,60 +140,60 @@
       "effects": [ { "kind": "mult", "amount": 1, "per": "adjacent_enemies" } ]
     },
     {
-      "id": "masse_critique", "name": "Masse critique", "rare": true, "text": "×2 Mult aux {collision|collisions}.",
+      "id": "masse_critique", "name": "Masse critique", "rarity": "rare", "text": "×2 Mult aux {collision|collisions}.",
       "zones": ["choc"], "effects": [ { "kind": "times", "amount": 2, "tags": ["collision"] } ]
     },
     {
-      "id": "tellurique", "name": "Tellurique", "rare": true, "text": "×2 Mult aux {rune|runes}.", "zones": ["geomancien"],
+      "id": "tellurique", "name": "Tellurique", "rarity": "rare", "text": "×2 Mult aux {rune|runes}.", "zones": ["geomancien"],
       "effects": [ { "kind": "times", "amount": 2, "tags": ["rune"] } ]
     },
     {
-      "id": "trophee", "name": "Trophée", "text": "Tuer la {proie} : +2 PA.", "zones": ["traque", "rafale"],
+      "id": "trophee", "name": "Trophée", "rarity": "uncommon", "text": "Tuer la {proie} : +2 PA.", "zones": ["traque", "rafale"],
       "effects": [ { "kind": "on", "event": "killed_prey", "do": "gain_ap", "amount": 2 } ]
     },
     {
-      "id": "meute", "name": "Meute", "text": "La {proie} tuée, la marque passe à l'ennemi le plus proche.", "zones": ["traque"],
+      "id": "meute", "name": "Meute", "rarity": "uncommon", "text": "La {proie} tuée, la marque passe à l'ennemi le plus proche.", "zones": ["traque"],
       "effects": [ { "kind": "prey_passes" } ]
     },
     {
-      "id": "mise_a_nu", "name": "Mise à nu", "text": "La {proie} n'a que des {dos}.", "zones": ["traque", "ombre"],
+      "id": "mise_a_nu", "name": "Mise à nu", "rarity": "uncommon", "text": "La {proie} n'a que des {dos}.", "zones": ["traque", "ombre"],
       "effects": [ { "kind": "prey_exposed" } ]
     },
     {
-      "id": "sablier", "name": "Sablier", "text": "Tes PA non dépensés reviennent au tour suivant (2 au plus).", "zones": ["horloger"],
+      "id": "sablier", "name": "Sablier", "rarity": "uncommon", "text": "Tes PA non dépensés reviennent au tour suivant (2 au plus).", "zones": ["horloger"],
       "effects": [ { "kind": "ap_carry", "amount": 2 } ]
     },
     {
-      "id": "remanence", "name": "Rémanence", "rare": true, "text": "Le {mult|Mult du tour} ne retombe qu'à moitié.",
+      "id": "remanence", "name": "Rémanence", "rarity": "rare", "text": "Le {mult|Mult du tour} ne retombe qu'à moitié.",
       "zones": ["horloger", "rafale"], "effects": [ { "kind": "mult_carry", "amount": 50 } ]
     },
     {
-      "id": "ossuaire", "name": "Ossuaire", "text": "Chaque ennemi tué : +2 Base, pour toute la run.", "zones": ["sang", "rafale", "ombre"],
+      "id": "ossuaire", "name": "Ossuaire", "rarity": "uncommon", "text": "Chaque ennemi tué : +2 Base, pour toute la run.", "zones": ["sang", "rafale", "ombre"],
       "effects": [ { "kind": "base", "amount": 0, "grow": { "on": "killed", "by": 2 } } ]
     },
     {
-      "id": "belier", "name": "Bélier", "text": "Chaque {collision} : +3 Base aux {collision|collisions}, pour toute la run.", "zones": ["choc"],
+      "id": "belier", "name": "Bélier", "rarity": "uncommon", "text": "Chaque {collision} : +3 Base aux {collision|collisions}, pour toute la run.", "zones": ["choc"],
       "effects": [ { "kind": "base", "amount": 0, "tags": ["collision"], "grow": { "on": "collided", "by": 3 } } ]
     },
     {
-      "id": "poudriere", "name": "Poudrière", "text": "Chaque {explosion} : +3 Base aux {explosion|explosions}, pour toute la run.",
+      "id": "poudriere", "name": "Poudrière", "rarity": "uncommon", "text": "Chaque {explosion} : +3 Base aux {explosion|explosions}, pour toute la run.",
       "zones": ["artificier"], "effects": [ { "kind": "base", "amount": 0, "tags": ["explosion"], "grow": { "on": "exploded", "by": 3 } } ]
     },
     {
-      "id": "tableau_de_chasse", "name": "Tableau de chasse", "text": "Chaque {proie} tuée : +1 Mult sur la {proie}, pour toute la run.",
+      "id": "tableau_de_chasse", "name": "Tableau de chasse", "rarity": "uncommon", "text": "Chaque {proie} tuée : +1 Mult sur la {proie}, pour toute la run.",
       "zones": ["traque"], "effects": [ { "kind": "mult", "amount": 0, "tags": ["proie"], "grow": { "on": "killed_prey", "by": 1 } } ]
     },
     {
-      "id": "veteran", "name": "Vétéran", "text": "Chaque boss vaincu : +3 Mult, pour toute la run.", "zones": ["tireur", "geomancien", "horloger"],
+      "id": "veteran", "name": "Vétéran", "rarity": "uncommon", "text": "Chaque boss vaincu : +3 Mult, pour toute la run.", "zones": ["tireur", "geomancien", "horloger"],
       "effects": [ { "kind": "mult", "amount": 0, "grow": { "on": "boss", "by": 3 } } ]
     },
     {
-      "id": "couronne", "name": "Couronne", "rare": true, "text": "×1 Mult, et +1 à chaque boss vaincu, pour toute la run.",
+      "id": "couronne", "name": "Couronne", "rarity": "legendary", "text": "×1 Mult, et +1 à chaque boss vaincu, pour toute la run.",
       "zones": ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang", "traque", "horloger"],
       "effects": [ { "kind": "times", "amount": 1, "grow": { "on": "boss", "by": 1 } } ]
     },
     {
-      "id": "affutage", "name": "Affûtage", "text": "Chaque sort lancé : +1 Base au corps à corps, pour toute la run.", "zones": ["rafale"],
+      "id": "affutage", "name": "Affûtage", "rarity": "uncommon", "text": "Chaque sort lancé : +1 Base au corps à corps, pour toute la run.", "zones": ["rafale"],
       "effects": [ { "kind": "base", "amount": 0, "tags": ["melee"], "grow": { "on": "cast", "by": 1 } } ]
     }
   ]

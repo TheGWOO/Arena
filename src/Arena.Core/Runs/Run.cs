@@ -78,6 +78,9 @@ public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgra
 	public IReadOnlyList<string> Zones => Spell?.Zones ?? Relic!.Zones;
 	public bool IsSpell => Upgrade is null && Spell is not null;
 	public bool IsRelic => Relic is not null;
+
+	/// <summary>Its tier: the spell's or the relic's; an upgrade is common.</summary>
+	public Rarity Rarity => Upgrade is not null ? Rarity.Common : Relic?.Rarity ?? Spell!.Rarity;
 }
 
 /// <summary>
@@ -128,6 +131,12 @@ public sealed class Run
 
 	/// <summary>The bosses beaten in this run, the endless climb's included: they open content (<see cref="Unlocks"/>).</summary>
 	public int BossesBeaten { get; private set; }
+
+	/// <summary>The legendaries this run's loot has shown (docs/design/pool.md, « Rarity »).</summary>
+	public int LegendariesShown { get; private set; }
+
+	/// <summary>The bosses' loots given in this run.</summary>
+	int bossLoots;
 
 	/// <summary>The final boss is beaten: the run is won, whatever happens in the endless climb.</summary>
 	public bool Victory { get; private set; }
@@ -247,6 +256,7 @@ public sealed class Run
 	{
 		var run = new Run(content, seed, hero ?? content.Heroes[0], open) { FightIndex = startAt };
 		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
+		run.bossLoots = run.Hearts;
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
 		var doors = run.DoorsAt(startAt);
@@ -555,7 +565,7 @@ public sealed class Run
 
 	/// <summary>Whether the pact can be taken: it must leave the hero alive, with some max HP.</summary>
 	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= content.Shop.PactMaxHpFloor
-		&& (p.Gain != Reward.Relic || relics.Count < content.Rules.MaxRelics && RelicPool(rare: false).Any());
+		&& (p.Gain != Reward.Relic || relics.Count < content.Rules.MaxRelics && RelicPool(Plain).Any());
 
 	/// <summary>Takes the pact: pays its cost, gets its gain.</summary>
 	public void TakePact()
@@ -570,7 +580,7 @@ public sealed class Run
 		Gold += pact.Gold;
 		if (pact.Gain == Reward.Relic)
 		{
-			var pool = RelicPool(rare: false).ToList();
+			var pool = RelicPool(Plain).ToList();
 			relics.Add(pool[random.NextBelow(pool.Count)]);
 		}
 		else if (pact.Gain == Reward.Upgrade && UpgradeOffers().FirstOrDefault() is { } upgrade)
@@ -641,25 +651,73 @@ public sealed class Run
 
 	IEnumerable<Offer> SpellPool(string zone = "") => content.Spells.Values
 		.Where(s => bar.All(held => held.Id != s.Id) && (zone == "" || s.Zones.Contains(zone)) && IsOpen(s.Zones))
-		.Select(s => new Offer(s, null, Price: content.Shop.SpellPrice));
+		.Select(s => new Offer(s, null, Price: content.Shop.PriceOf(spell: true, s.Rarity)));
 
-	IEnumerable<RelicDef> RelicPool(bool rare, string zone = "") => content.Relics.Values
-		.Where(r => !relics.Contains(r) && r.Rare == rare && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones));
+	/// <summary>Relics below rare: drawn by weight.</summary>
+	static bool Plain(RelicDef r) => r.Rarity <= Rarity.Uncommon;
 
-	IEnumerable<Offer> RelicOffers(bool rare, string zone = "") => RelicPool(rare, zone)
-		.Select(r => new Offer(null, r, Price: r.Rare ? content.Shop.RarePrice : content.Shop.RelicPrice));
+	static bool RareOnly(RelicDef r) => r.Rarity == Rarity.Rare;
+
+	static bool LegendaryOnly(RelicDef r) => r.Rarity == Rarity.Legendary;
+
+	IEnumerable<RelicDef> RelicPool(Func<RelicDef, bool> tier, string zone = "") => content.Relics.Values
+		.Where(r => !relics.Contains(r) && tier(r) && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones));
+
+	IEnumerable<Offer> RelicOffers(Func<RelicDef, bool> tier, string zone = "") => RelicPool(tier, zone)
+		.Select(r => new Offer(null, r, Price: content.Shop.PriceOf(spell: false, r.Rarity)));
+
+	/// <summary>
+	/// Whether this door is a boss whose loot will surely show a legendary: none shown yet in the run, and it is the
+	/// run's <see cref="RarityRules.LegendaryBy"/>th boss or later.
+	/// </summary>
+	public bool LegendaryPromised(TableauDef door) => door.Boss && LegendaryDue(bossLoots + 1) && RelicPool(LegendaryOnly).Any();
+
+	bool LegendaryDue(int boss) => LegendariesShown == 0 && content.Shop.Rarity.LegendaryBy > 0 && boss >= content.Shop.Rarity.LegendaryBy;
 
 	/// <summary>The free loot after a win, of the kind the door promised.</summary>
-	List<Offer> MakeOffers() => RewardKind switch
+	List<Offer> MakeOffers()
 	{
-		Reward.Upgrade => UpgradeOffers(),
-		Reward.Spell => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), content.Shop.LootSize),
-		Reward.Relic => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
-		Reward.Rare => ZoneOffers(RelicOffers(rare: true).Select(o => o with { Price = 0 }), content.Shop.LootSize) is { Count: > 0 } rare
-			? rare
-			: ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
-		_ => [],
-	};
+		var size = content.Shop.LootSize;
+		switch (RewardKind)
+		{
+			case Reward.Upgrade:
+				return UpgradeOffers();
+			case Reward.Spell:
+				return ZoneOffers(SpellPool(), size).Select(Free).ToList();
+			case Reward.Relic:
+				return ZoneOffers(RelicOffers(Plain), size).Select(Free).ToList();
+			case Reward.Rare:
+				return RareLoot(size).Select(Free).ToList();
+			default:
+				return [];
+		}
+	}
+
+	static Offer Free(Offer o) => o with { Price = 0 };
+
+	/// <summary>
+	/// The hard door's and the boss's loot: a rare relic, the rest below rare; at a boss, sometimes a legendary first
+	/// (one time in <see cref="RarityRules.LegendaryOdds"/>, or surely when due).
+	/// </summary>
+	List<Offer> RareLoot(int size)
+	{
+		var picks = new List<Offer>();
+		if (tableau.Boss)
+		{
+			bossLoots++;
+			var rules = content.Shop.Rarity;
+			var due = LegendaryDue(bossLoots);
+			if (size > 0 && RelicPool(LegendaryOnly).Any() && (random.NextBelow(rules.LegendaryOdds) == 0 || due))
+			{
+				picks.AddRange(ZoneOffers(RelicOffers(LegendaryOnly), 1));
+				LegendariesShown++;
+			}
+		}
+		if (picks.Count < size)
+			picks.AddRange(ZoneOffers(RelicOffers(RareOnly), 1));
+		picks.AddRange(ZoneOffers(RelicOffers(Plain), size - picks.Count, picks));
+		return picks;
+	}
 
 	/// <summary>
 	/// The shop's cards, all of the phase's kind: spells; relics (the first sometimes a rare one); or at the forge,
@@ -675,9 +733,9 @@ public sealed class Run
 				picks.AddRange(ZoneOffers(SpellPool(), count));
 				break;
 			case Phase.Relics:
-				if (count > 0 && random.NextBelow(content.Shop.RareOdds) == 0 && RelicPool(rare: true).Any())
-					picks.AddRange(ZoneOffers(RelicOffers(rare: true), 1));
-				picks.AddRange(ZoneOffers(RelicOffers(rare: false), count - picks.Count, picks));
+				if (count > 0 && random.NextBelow(content.Shop.Rarity.RareOdds) == 0 && RelicPool(RareOnly).Any())
+					picks.AddRange(ZoneOffers(RelicOffers(RareOnly), 1));
+				picks.AddRange(ZoneOffers(RelicOffers(Plain), count - picks.Count, picks));
 				break;
 			default:
 				picks.AddRange(UpgradeOffers().Take(count).Select(o => o with { Price = content.Shop.UpgradePrice }));
@@ -698,7 +756,7 @@ public sealed class Run
 	List<Offer> PackOffers(PackDef pack, bool draw)
 	{
 		var kind = pack.Kind != PackKind.Any ? pack.Kind : Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic;
-		var pool = (kind == PackKind.Spell ? SpellPool(pack.Zone) : RelicOffers(pack.Rare, pack.Zone)).Select(o => o with { Price = 0 });
+		var pool = (kind == PackKind.Spell ? SpellPool(pack.Zone) : RelicOffers(pack.Rare ? RareOnly : Plain, pack.Zone)).Select(Free);
 		return draw ? ZoneOffers(pool, pack.Size) : pool.ToList();
 	}
 
@@ -722,7 +780,7 @@ public sealed class Run
 			if (choices.Count == 0)
 				choices = pool.Where(o => !picks.Contains(o)).ToList();
 			if (choices.Count > 0)
-				picks.Add(choices[random.NextBelow(choices.Count)]);
+				picks.Add(Weighted(choices));
 		}
 		for (var i = 0; i < count; i++)
 		{
@@ -734,6 +792,20 @@ public sealed class Run
 				Pick(_ => true);
 		}
 		return picks;
+	}
+
+	/// <summary>One of the choices, each as likely as its tier's weight (<see cref="RarityRules.Weight"/>).</summary>
+	Offer Weighted(IReadOnlyList<Offer> choices)
+	{
+		var rules = content.Shop.Rarity;
+		var roll = random.NextBelow(choices.Sum(o => rules.Weight(o.Rarity)));
+		foreach (var offer in choices)
+		{
+			roll -= rules.Weight(offer.Rarity);
+			if (roll < 0)
+				return offer;
+		}
+		return choices[^1];
 	}
 
 	/// <summary>Upgrades of the spells held, on different spells while there are enough (<see cref="UpgradeRules"/>).</summary>

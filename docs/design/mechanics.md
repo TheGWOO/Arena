@@ -251,7 +251,7 @@ feel different by the boss?**
   run is kept as the **record**; beating it flashes.
 - **After a win:** gold (+5, +3 more without damage), then the **loot**: 1 of 3 of the door's kind, free, or skip at
   no cost. Then the **shop**, of the same kind (the phase, [pool.md](pool.md) §9):
-  - 3 cards of the phase's kind: spells (4 or), relics (6 or; rare: 10 or) or upgrades (4 or); **reroll** for 1 or,
+  - 3 cards of the phase's kind: spells (4 or), relics (6 or) or upgrades (4 or), plus a tier's surcharge ([pool.md](pool.md) §10); **reroll** for 1 or,
     +1 each time a visit.
   - a **pack** (3–9 or), not at the forge: pick 1 of 2–3, of the phase's kind, sometimes of one archetype.
   - at the forge only, a **pact**, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade.

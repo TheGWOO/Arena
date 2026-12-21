@@ -48,7 +48,8 @@ only with that much HP. Damage alone does not harden the run: a coherent build k
 ### Rewards
 
 - **Heart** (after each boss): +30 max HP and a full heal.
-- **Rare**: 1 of 3 rare relics, free (the hard door, the boss). A new reward kind beside spell, relic, upgrade.
+- **Rare**: 1 of 3 relics, free (the hard door, the boss): one of them rare, at a boss sometimes a legendary
+  ([pool.md](pool.md) §10). A reward kind beside spell, relic, upgrade.
 - **Gold**: as P1 (+5 a fight, +3 without damage); a boss pays double.
 
 ### Winning and the endless climb
@@ -71,7 +72,7 @@ only with that much HP. Damage alone does not harden the run: a coherent build k
   "stages": [
     { "hp_percent": 110, "damage_percent": 200, "steps": [["s1a"], ["s1n", "s1h"], ["boss1"]] },
     { "hp_percent": 400, "damage_percent": 250, "steps": [["s2a"], ["s2n", "s2h"], ["boss2"]] },
-    { "hp_percent": 1600, "damage_percent": 375, "steps": [["s3a"], ["s3n", "s3h"], ["boss3"]] }
+    { "hp_percent": 1300, "damage_percent": 375, "steps": [["s3a"], ["s3n", "s3h"], ["boss3"]] }
   ],
   "endless": { "hp_percent": 130, "damage_percent": 175 },
   "heart": 30
@@ -88,7 +89,7 @@ boss1, then s2…, s3….
   tableaux of each stage, the bosses. `Stage` is the titan mark to draw.
 - **Vitrine** draws: the climb's pips and the final boss in the HUD, the stage mark on enemies, the win card with
   *continue*, the rare reward on a door, abbreviated numbers past 10,000.
-- **Build**: the rare relics; their count must cover 3 bosses + hard doors (≥ 6 rare picks a run).
+- **Build**: the rare relics (one per loot of a hard door or a boss) and the legendaries (bosses), [pool.md](pool.md) §10.
 - **Garde**: a sound for crossing a stage, for the heart, for the win.
 - Game side (mine): `--stage N` starts at a stage, `--hero id` with a hero, for everyone's playtests.
 - **The hero** (team decision, 2026-12-21): a run starts with the hero chosen last (`Main.ChooseHero`, kept in
@@ -97,7 +98,7 @@ boss1, then s2…, s3….
 ## Edge cases
 
 - A pact's harder next fight stacks on the stage scale.
-- Rare pool empty: the rare reward falls back to normal relics, then to none (shop opens).
+- Rare pool empty: the rare reward's cards fall back to relics below rare, then to none (shop opens).
 - Fury (past par) multiplies the scaled damage.
 
 ## Tuning
