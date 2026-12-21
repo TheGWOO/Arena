@@ -20,14 +20,14 @@ public class GrowthTests
 	}
 
 	[Fact]
-	public void A_plus_grows_by_adding_and_a_times_by_multiplying()
+	public void An_amount_grows_by_adding_its_step_each_time()
 	{
 		var plus = Growing(EffectKind.Base, 0, new Growth(GrowOn.Event, TriggerEvent.Killed, 3));
-		var times = Growing(EffectKind.Times, 1, new Growth(GrowOn.Boss, TriggerEvent.Killed, 2));
+		var times = Growing(EffectKind.Times, 1, new Growth(GrowOn.Boss, TriggerEvent.Killed, 1));
 
 		Assert.Equal((0, 9), (plus.Grown(0), plus.Grown(3)));
-		Assert.Equal((1, 8), (times.Grown(0), times.Grown(3)));
-		Assert.Equal(int.MaxValue, times.Grown(80));
+		Assert.Equal((1, 4), (times.Grown(0), times.Grown(3)));
+		Assert.Equal(int.MaxValue, plus.Grown(int.MaxValue));
 	}
 
 	[Fact]
@@ -47,13 +47,13 @@ public class GrowthTests
 	[Fact]
 	public void The_stacks_carried_in_set_the_amount()
 	{
-		var crown = Named("crown", Growing(EffectKind.Times, 1, new Growth(GrowOn.Boss, TriggerEvent.Killed, 2)));
+		var crown = Named("crown", Growing(EffectKind.Times, 1, new Growth(GrowOn.Boss, TriggerEvent.Killed, 1)));
 		var fight = MakeWith(new TableauDef("t", [".......", ".......", "...M...", "...H...", ".......", ".......", "......."]),
 			new Dictionary<string, int> { ["crown"] = 3 }, crown);
 
 		var hit = Assert.Single(fight.CastAt(StrikeSlot, 3, 2).Hits());
 
-		Assert.Equal(8L, hit.Mult);
+		Assert.Equal(4L, hit.Mult);
 	}
 
 	[Theory]
@@ -62,7 +62,7 @@ public class GrowthTests
 	public void A_won_fight_grows_the_fight_relics_and_a_boss_the_boss_relics(bool boss, int fights, int bosses)
 	{
 		var veteran = Named("veteran", Growing(EffectKind.Mult, 0, new Growth(GrowOn.Fight, TriggerEvent.Killed, 1)));
-		var crown = Named("crown", Growing(EffectKind.Times, 1, new Growth(GrowOn.Boss, TriggerEvent.Killed, 2)));
+		var crown = Named("crown", Growing(EffectKind.Times, 1, new Growth(GrowOn.Boss, TriggerEvent.Killed, 1)));
 		var fight = MakeWith(new TableauDef("t", [".......", ".......", "...W...", "...H...", ".......", ".......", "......."], Boss: boss),
 			null, veteran, crown);
 		Assert.Empty(fight.Stacks);
@@ -76,9 +76,9 @@ public class GrowthTests
 
 	[Theory]
 	[InlineData("""{ "kind": "base", "amount": 0, "grow": { "on": "killed", "by": 1 } }""", null)]
-	[InlineData("""{ "kind": "times", "amount": 1, "grow": { "on": "boss", "by": 2 } }""", null)]
+	[InlineData("""{ "kind": "times", "amount": 1, "grow": { "on": "boss", "by": 1 } }""", null)]
 	[InlineData("""{ "kind": "base", "amount": 0, "grow": { "on": "sunrise", "by": 1 } }""", "on")]
-	[InlineData("""{ "kind": "times", "amount": 2, "grow": { "on": "boss", "by": 1 } }""", "by")]
+	[InlineData("""{ "kind": "times", "amount": 0, "grow": { "on": "boss", "by": 1 } }""", "amount")]
 	[InlineData("""{ "kind": "stat", "stat": "ap", "amount": 1, "grow": { "on": "fight" } }""", "grow")]
 	[InlineData("""{ "kind": "base", "amount": 0 }""", "amount")]
 	public void The_growth_words_are_checked(string effect, string? field)

@@ -16,7 +16,7 @@
 - **Archetypes become content:** `game/content/archetypes.json` (id, name, colour), in place of three lists in code
   (phase 3's track). The colours are the visuals' to pick.
 
-After: 9 archetypes, 29 spells (+11), 41 relics (+16, 8 rare). Offers stay built, not drawn flat (§6), so finding
+After: 9 archetypes, 29 spells (+11), 47 relics (+22, 9 rare, 6 that grow, §8). Offers stay built, not drawn flat (§6), so finding
 your build holds.
 
 ## 2. The new archetypes
@@ -53,7 +53,7 @@ Fields as in `spells.json`. New words in **bold**.
 | **Éclat** | geomancien, artificier | 2 · 2/turn | 1–4, no sight | the aimed rock bursts: an explosion there (figure, Base, hurts you next to it); the rock is gone | **effect burst**, **aim rock** | a cracked rock with shards |
 | **Morsure** | sang, rafale | 2 · 1 | melee | Base 7, heals you 4 PV per enemy hit | **effect drain** | fangs |
 | **Rage** | sang | 0 · 1 | self | pay 8 PV, +2 turn's Mult | **effect rage**, **field mult** | a clenched fist with a drop |
-| **Moulinet** | rafale | 2 · unlimited | self, circle | Base 4 | — | a blade in a circle |
+| **Moulinet** | rafale | 2 · unlimited | self, circle | Base 7 | — | a blade in a circle |
 
 ## 4. Relics (+16)
 
@@ -131,6 +131,51 @@ The Bretteur leans to Choc and Ombre; the Rôdeur shows the new Traque from the 
   and the visuals'.
 - Every spell and relic stays open to both. Offers lean on held zones (§6), so the start bar is the leaning.
 
-## 8. Next
+## 8. Growth: relics that grow
+
+*Team decision (2026-12-21).* The endless climb needs a build that keeps growing: without one, the bots' builds stop
+once the slots are full, and a won run dies in the first endless stage (foundations §5.3: the absurd numbers belong
+to the endless climb). Balatro's answer is the joker that grows while held; this is Arena's.
+
+**The rule.** A relic effect may carry `"grow": { "on": <event>, "by": N }`. Each time the event happens while the
+relic is held, its amount gains N, and keeps it for the rest of the run. A ×Mult grows the same way (×1, ×2, ×3…).
+
+- `on`: a trigger's event (`killed`, `collided`, `exploded`, `killed_prey`…) counts during the fight, at once for the
+  next hits; `fight` counts each fight won, `boss` each boss beaten.
+- Only `base`, `mult` and `times` grow. With `grow`, a +Base or +Mult may start at 0 and a ×Mult at 1.
+- A relic grows on one thing: its stacks (`Loadout.Stacks`, by relic id) count it. Given up, a relic loses them.
+- In the core: `Fight.Stacks` hands them back after the fight; `Run` keeps them (the climb's); a `Grew` event marks
+  a growth during the fight.
+
+| Relic | Zones | Rare | Text | Effect (data) | Emblem |
+|-------|-------|------|------|---------------|--------|
+| **Ossuaire** | sang, rafale, ombre | | Chaque ennemi tué : +2 Base, pour toute la run. | base 0, grow killed 2 | a pile of skulls |
+| **Bélier** | choc | | Chaque {collision} : +3 Base aux collisions, pour toute la run. | base 0 collision, grow collided 3 | a ram's head |
+| **Poudrière** | artificier | | Chaque {explosion} : +3 Base aux explosions, pour toute la run. | base 0 explosion, grow exploded 3 | a hooped powder keg |
+| **Tableau de chasse** | traque | | Chaque {proie} tuée : +1 Mult sur la proie, pour toute la run. | mult 0 proie, grow killed_prey 1 | notches on a board |
+| **Vétéran** | tireur, geomancien, horloger | | Chaque boss vaincu : +3 Mult, pour toute la run. | mult 0, grow boss 3 | a dented helmet |
+| **Couronne** | all nine | rare | ×1 Mult, et +1 à chaque boss vaincu, pour toute la run. | times 1, grow boss 1 | a crown |
+
+**The target** (the climb's, agreed 2026-12-21): with a growing relic, a won run dies in the third endless stage at
+the median (stage 6), the fifth at best (stage 8); without, in the first, as before.
+
+**Measured** (`ClimbSim`, `ARENA_SIM_ENDLESS=6`, 7 archetypes × 5 seeds, death stage of the won runs):
+
+| Pool | Won | Death stage p50 / best |
+|------|-----|------------------------|
+| without growth | 27 / 35 | 4 / 6 |
+| the five common ones only | 33 / 35 | 4 / 6 |
+| Couronne doubling (×2 per boss), alone | 33 / 35 | 6 / 10 |
+| all six, as above | 35 / 35 | 6 / 9 |
+
+A doubling ×Mult was tried first: alone it reached stage 10, so a ×Mult grows by adding. The arc gets easier with
+growth (27 → 35 won): the climb hardens the stages once, on this pool.
+
+**Rafale** (team decision, 2026-12-21): the weakest in the endless climb, its many cheap hits had too little Base.
+Estoc 4 → 6, Moulinet 4 → 7, Tourbillon 9 → 12: rafale's runs now die at stage 5–6 instead of 4 (`ClimbSim`, 5 seeds).
+Relics for it (+2 Mult and ×2 on area hits, +2 Mult on ranged hits for Tireur) were tried and dropped: they did not
+help, and diluted the offers.
+
+## 9. Next
 
 - **Packs:** `Paquet Traque`, `Paquet Horloger` in `shop.json` (the climb's).
