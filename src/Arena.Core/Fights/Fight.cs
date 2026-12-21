@@ -70,6 +70,7 @@ public sealed partial class Fight
 		Turn = other.Turn;
 		Status = other.Status;
 		Version = other.Version;
+		CopyBuild(other);
 	}
 
 	public Loadout Loadout { get; }
@@ -181,6 +182,7 @@ public sealed partial class Fight
 		fight.StartTurn();
 		foreach (var unit in fight.Enemies)
 			unit.Facing = unit.Cell.Toward(fight.Hero) ?? Direction.Down;
+		fight.FightStarting();
 		return fight;
 	}
 
@@ -419,6 +421,12 @@ public sealed partial class Fight
 	/// the AP left unspent: delayed hits, carried Mult and AP (Fight.Cast.cs, docs/design/pool.md).
 	/// </summary>
 	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft);
+
+	/// <summary>The spells' own state, copied by <see cref="Clone"/> (Fight.Cast.cs).</summary>
+	partial void CopyBuild(Fight other);
+
+	/// <summary>The spells' hook once the fight is set up, before the hero's first action (Fight.Cast.cs).</summary>
+	partial void FightStarting();
 
 	// ---- The cast's rules ----
 
