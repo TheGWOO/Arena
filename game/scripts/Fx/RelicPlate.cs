@@ -20,7 +20,10 @@ public sealed partial class RelicPlate : Plate
 	PactDef? pact;
 	PackDef? pack;
 
-	public void Setup(RelicDef r) => Show(Shown.Relic, () => relic = r);
+	/// <summary>A relic; a growing one shows its amount after <paramref name="stacks"/> growths (0 in an offer).</summary>
+	public void Setup(RelicDef r, int stacks = 0) => Show(Shown.Relic, () => (relic, this.stacks) = (r, stacks));
+
+	int stacks;
 
 	/// <summary>A pact: what it costs (HP, max HP, a harder next fight) › what it gives (gold, a relic, an upgrade).</summary>
 	public void SetupPact(PactDef p) => Show(Shown.Pact, () => pact = p);
@@ -56,7 +59,7 @@ public sealed partial class RelicPlate : Plate
 				Body(Medal, r.Zones, rare: r.Rare);
 				Medallion(r.Rare ? Gold : Rim2, Face, r.Rare);
 				Emblem(Art.RelicEmblem(r));
-				Code(Lines(r, Rules));
+				Code(Lines(r, Rules, stacks));
 				if (r.Rare)
 					Tactile.Studs(this, new Rect2(0, 0, w, h), 3);
 				break;
@@ -213,21 +216,26 @@ public sealed partial class RelicPlate : Plate
 		}
 	}
 
-	static readonly Color Sealed = new("8d7f9c");
+	static readonly Color Sealed = new("8b9bb4");
 
 	// ---- the effects as lines of pieces ----
 
 	/// <summary>Codes <paramref name="r"/>'s effects without drawing them (<see cref="Plate.Survey"/>).</summary>
-	public static void Measure(RelicDef r, Rules rules) => _ = Lines(r, rules);
+	public static void Measure(RelicDef r, Rules rules) => _ = Lines(r, rules, 0);
 
-	static List<List<Piece>> Lines(RelicDef r, Rules rules)
+	static List<List<Piece>> Lines(RelicDef r, Rules rules, int stacks)
 	{
 		var lines = new List<List<Piece>>();
 		List<Piece>? last = null;
 		string? lastTrigger = null;
 		foreach (var e in r.Effects)
 		{
-			var (trigger, result) = Code(e, rules);
+			// a growing effect: what it gives now; not grown yet and starting at nothing, its step
+			var amount = e.Grow is null ? e.Amount : stacks > 0 || e.Amount != 0 ? e.Grown(stacks) : e.Grow.By;
+			var (trigger, result) = Code(e with { Amount = amount }, rules);
+			// it grows: the grammar's mark, gold, after what grows
+			if (e.Grow is not null)
+				result.Add(new G("grandit", Gold));
 			var key = string.Join(",", trigger);
 			if (last != null && key == lastTrigger && trigger.Count > 0)
 			{

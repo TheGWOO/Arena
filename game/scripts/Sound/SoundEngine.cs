@@ -519,6 +519,11 @@ sealed partial class SoundEngine
 					Mallet(LadderF(4 + i), 0.04, i * 0.045);
 				}
 				break;
+			case "grew":
+				// A relic grows (Grew; n = its stacks): a soft wooden tick and a music-box note one step higher per stack.
+				Knock("bomb", 0.04, 0, 0.2);
+				MusicBoxTone(LadderF(6 + Math.Clamp(n, 1, 8)) * 2, 0.04, 0.01);
+				break;
 			case "fall":
 				// A unit falls into a hole (UnitFell): a falling whistle of air, then its knock far below, muffled.
 				Noise(sfx, ft: "bandpass", f: 1400, f2: 300, q: 2, a: 0.02, d: 0.45, v: 0.35);

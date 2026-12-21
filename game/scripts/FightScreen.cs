@@ -109,7 +109,8 @@ public sealed partial class FightScreen : Node2D
 	/// </summary>
 	internal Vector2? TotalAt()
 	{
-		if (MeterOn < 0.5f || TotalFly >= 1 || Meter.Shown <= 0 && !Meter.Done)
+		// Nothing dealt, nothing shown: a turn without damage ends without a big 0.
+		if (MeterOn < 0.5f || TotalFly >= 1 || Meter.Shown <= 0)
 			return null;
 		var x = Ui.BX + Ui.C * 3.5f;
 		var y = Meter.Shown >= 10_000 ? 11f : Ui.BY + Ui.C * 2.1f;
