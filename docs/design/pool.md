@@ -16,7 +16,7 @@
 - **Archetypes become content:** `game/content/archetypes.json` (id, name, colour), in place of three lists in code
   (phase 3's track). The colours are the visuals' to pick.
 
-After: 9 archetypes, 29 spells (+11), 47 relics (+22, 9 rare, 6 that grow, §8). Offers stay built, not drawn flat (§6), so finding
+After: 9 archetypes, 29 spells (+11), 48 relics (+23, 9 rare, 7 that grow, §8). Offers stay built, not drawn flat (§6), so finding
 your build holds.
 
 ## 2. The new archetypes
@@ -154,6 +154,7 @@ relic is held, its amount gains N, and keeps it for the rest of the run. A ×Mul
 | **Poudrière** | artificier | | Chaque {explosion} : +3 Base aux explosions, pour toute la run. | base 0 explosion, grow exploded 3 | a hooped powder keg |
 | **Tableau de chasse** | traque | | Chaque {proie} tuée : +1 Mult sur la proie, pour toute la run. | mult 0 proie, grow killed_prey 1 | notches on a board |
 | **Vétéran** | tireur, geomancien, horloger | | Chaque boss vaincu : +3 Mult, pour toute la run. | mult 0, grow boss 3 | a dented helmet |
+| **Affûtage** | rafale | | Chaque sort lancé : +1 Base au corps à corps, pour toute la run. | base 0 melee, grow cast 1 | a whetstone on a blade |
 | **Couronne** | all nine | rare | ×1 Mult, et +1 à chaque boss vaincu, pour toute la run. | times 1, grow boss 1 | a crown |
 
 **The target** (the climb's, agreed 2026-12-21): with a growing relic, a won run dies in the third endless stage at
@@ -171,10 +172,18 @@ the median (stage 6), the fifth at best (stage 8); without, in the first, as bef
 A doubling ×Mult was tried first: alone it reached stage 10, so a ×Mult grows by adding. The arc gets easier with
 growth (27 → 35 won): the climb hardens the stages once, on this pool.
 
-**Rafale** (team decision, 2026-12-21): the weakest in the endless climb, its many cheap hits had too little Base.
-Estoc 4 → 6, Moulinet 4 → 7, Tourbillon 9 → 12: rafale's runs now die at stage 5–6 instead of 4 (`ClimbSim`, 5 seeds).
-Relics for it (+2 Mult and ×2 on area hits, +2 Mult on ranged hits for Tireur) were tried and dropped: they did not
-help, and diluted the offers.
+**Rafale** (team decision, 2026-12-21): the weakest archetype once the stages harden. Its many cheap hits had too
+little Base, and nothing of its own grew. Estoc 4 → 6, Moulinet 4 → 7, Tourbillon 9 → 12, and *Affûtage*.
+
+| `ClimbSim`, 8 seeds, stages 110/200 300/250 800/375 | Rafale | Tireur | Artificier | All |
+|------------------------------------------------------|--------|--------|------------|-----|
+| before | 4/8 | 4/8 | 4/8 | 55/72 |
+| Rafale's Base | 5/8 | 4/8 | 5/8 | 58/72 |
+| + the growing relics, *Affûtage* included | 7/8 | 7/8 | 4/8 | 63/72 |
+
+In the endless climb (5 seeds), *Affûtage* takes Rafale's best hit from ~1,000 to 3,000–18,000. Plain relics for it
+(+2 Mult and ×2 on area hits, +2 Mult on ranged hits for Tireur) were tried and dropped: they did not help, and
+diluted the offers. Artificier stays the lowest (4–5/8): its runs that fail die early (stage 2).
 
 ## 9. Next
 
