@@ -1,4 +1,5 @@
 using Arena.Core.Content;
+using Arena.Game.View;
 using Godot;
 
 namespace Arena.Game.Fx;
@@ -20,7 +21,9 @@ public partial class PlatePreview : Node2D
 		if (args.Contains("--short"))
 			height = 100;
 		var i = 0;
-		if (args.Contains("--tactile"))
+		if (args.Contains("--tokens"))
+			AddChild(new TokenSheet());
+		else if (args.Contains("--tactile"))
 			Tactile(content, args);
 		else if (args.Contains("--relics"))
 		{
@@ -103,5 +106,31 @@ public partial class PlatePreview : Node2D
 		var plate = new SpellPlate { Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132), Height = height };
 		AddChild(plate);
 		plate.Setup(s, was, bonus);
+	}
+
+	/// <summary>The tokens at the HUD's and the board's sizes: discs, gems, slabs, raised, sunk, in the meaning colours.</summary>
+	sealed partial class TokenSheet : Node2D
+	{
+		public override void _Draw()
+		{
+			Color[] colours = [new("ffb81c"), new("79aee8"), new("ff4a3d"), new("3ec7c0"), new("5a4e64"), new("f4ecdf")];
+			int[] sizes = [7, 9, 12, 16, 22];
+			for (var c = 0; c < colours.Length; c++)
+			{
+				var x = 12f;
+				foreach (var n in sizes)
+				{
+					Token.Draw(this, Token.Shape.Disc, new Rect2(x, 14 + c * 52, n, n), colours[c]);
+					Token.Draw(this, Token.Shape.Gem, new Rect2(x, 40 + c * 52, n, n), colours[c]);
+					x += n + 6;
+				}
+				Token.Draw(this, Token.Shape.Gem, new Rect2(x, 14 + c * 52, 9, 9), colours[c], sunk: true);
+				Token.Draw(this, Token.Shape.Disc, new Rect2(x + 14, 14 + c * 52, 9, 9), colours[c], lift: 2);
+				x += 34;
+				Token.Draw(this, Token.Shape.Slab, new Rect2(x, 14 + c * 52, 28, 14), colours[c]);
+				Token.Draw(this, Token.Shape.Slab, new Rect2(x + 34, 14 + c * 52, 20, 10), Ui.Shade(colours[c], 0.35f));
+				Token.Draw(this, Token.Shape.Disc, new Rect2(x, 34 + c * 52, 24, 10), Ui.Shade(colours[c], 0.6f));
+			}
+		}
 	}
 }

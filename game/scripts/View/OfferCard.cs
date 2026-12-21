@@ -138,6 +138,7 @@ sealed partial class OfferCard : Button
 	void Key(int index, int amount, bool enabled)
 	{
 		Index = index;
+		Hand.Slot = index;
 		key.Text = (index + 1).ToString();
 		price.Visible = amount > 0;
 		priceValue.Text = amount.ToString();
