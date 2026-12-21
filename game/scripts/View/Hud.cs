@@ -264,7 +264,7 @@ sealed partial class Hud : Control
 	}
 
 	/// <summary>A relic's tier, as its plate wears it.</summary>
-	internal static Tactile.Tier TierOf(RelicDef relic) => (Tactile.Tier)(int)relic.Rarity;
+	internal static Tactile.Tier TierOf(RelicDef relic) => Tactile.TierOf(relic.Rarity);
 
 	/// <summary>
 	/// A held relic's medallion; above common it wears its tier as its plate does, small: a rim (silver, then gold) and,
