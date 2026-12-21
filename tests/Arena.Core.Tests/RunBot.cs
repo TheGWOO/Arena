@@ -13,18 +13,26 @@ static class RunBot
 	/// <summary>In a run's log: a fight starts, at this step, against this much enemy HP.</summary>
 	public sealed record FightMarker(int Index, long EnemyHp) : FightEvent;
 
+	/// <param name="Victory">The final boss was beaten; <paramref name="Stage"/> is the last stage played, from 0.</param>
 	public sealed record Report(string Focus, ulong Seed, RunStatus Status, int Reached, long BestTurn,
-		IReadOnlyList<string> Fights, IReadOnlyList<string> Picks);
+		IReadOnlyList<string> Fights, IReadOnlyList<string> Picks, bool Victory = false, int Stage = 0);
 
-	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null)
+	/// <param name="endless">How many stages of the endless climb to play after a win (0: stop at the win).</param>
+	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0)
 	{
 		var run = Run.Start(content, seed);
 		var fights = new List<string>();
 		var picks = new List<string>();
-		while (run.Status is RunStatus.Fighting or RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors)
+		Report Done(RunStatus status) => new(focus, seed, status, run.FightIndex, run.BestTurn, fights, picks, run.Victory, run.Stage);
+		while (run.Status is RunStatus.Fighting or RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors or RunStatus.Won)
 		{
 			switch (run.Status)
 			{
+				case RunStatus.Won when endless > 0:
+					run.Continue();
+					break;
+				case RunStatus.Won:
+					return Done(RunStatus.Won);
 				case RunStatus.Doors:
 					// Doors: alternate by seed and step, so the bot plays every tableau across seeds.
 					var doors = run.Doors;
@@ -39,9 +47,11 @@ static class RunBot
 					if (run.Fight.Status == FightStatus.Playing)
 					{
 						fights[^1] += "(stall)";
-						return new Report(focus, seed, RunStatus.Lost, run.FightIndex, run.BestTurn, fights, picks);
+						return Done(RunStatus.Lost);
 					}
 					run.FinishFight();
+					if (run.Stage >= run.StageCount + endless)
+						return Done(run.Status);
 					break;
 				case RunStatus.Reward or RunStatus.Pack:
 					var index = Pick(run, run.Offers, focus);
@@ -58,10 +68,12 @@ static class RunBot
 					break;
 				case RunStatus.Shop:
 					Shop(run, focus, picks);
+					if (run.Stage >= run.StageCount + endless && run.Status != RunStatus.Shop)
+						return Done(RunStatus.Won);
 					break;
 			}
 		}
-		return new Report(focus, seed, run.Status, run.FightIndex, run.BestTurn, fights, picks);
+		return Done(run.Status);
 	}
 
 	static void Shop(Run run, string focus, List<string> picks)
