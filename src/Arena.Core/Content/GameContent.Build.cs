@@ -276,8 +276,6 @@ public sealed partial class GameContent
 		g.RejectUnknown();
 		if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times))
 			e.Error("grow", "only base, mult and times grow");
-		if (kind is EffectKind.Times && by < 2)
-			g.Error("by", "a growing ×Mult is multiplied by 2 or more");
 		return (growth ?? new Growth(GrowOn.Fight, TriggerEvent.Killed, 0)) with { By = by };
 	}
 
