@@ -23,6 +23,9 @@ public sealed partial class Tactile : Control
 	/// </summary>
 	public enum Tier { Common, Uncommon, Rare, Legendary }
 
+	/// <summary>The plate's tier for the content's rarity: the same four, in the same order.</summary>
+	public static Tier TierOf(Arena.Core.Content.Rarity r) => (Tier)(int)r;
+
 	/// <summary>Raised on the frame the hand does something to a plate (never for a preview's fake pointer).</summary>
 	public static event Action<Tactile, Touch>? Touched;
 
