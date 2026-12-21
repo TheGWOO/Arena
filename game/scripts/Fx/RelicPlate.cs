@@ -315,6 +315,7 @@ public sealed partial class RelicPlate : Plate
 					TriggerEvent.Exploded => [new G("explosion", Dim)],
 					TriggerEvent.Cast => [new G("cast", Dim)],
 					TriggerEvent.Rune => [new G("runes", Dim)],
+					TriggerEvent.KilledPrey => [new G("skull", Dim), new G("proie", Gold)],
 					var ev => Missed<Piece[]>($"trigger {ev}", [new G("runes", Dim)]),
 				});
 				result.Add(e.Do switch
@@ -342,6 +343,26 @@ public sealed partial class RelicPlate : Plate
 				// a ranged strike pushes: range › push N
 				trigger.Add(new G("range", Dim));
 				result.Add(new Chip("push", e.Amount));
+				break;
+			case EffectKind.PreyPasses:
+				// the prey dies › the mark passes on
+				trigger.AddRange([new G("skull", Dim), new G("proie", Gold)]);
+				result.AddRange([new G("arrow", Dim), new G("proie", Gold)]);
+				break;
+			case EffectKind.PreyExposed:
+				// the prey › struck as from behind
+				trigger.Add(new G("proie", Gold));
+				result.Add(new G("dos", Gold));
+				break;
+			case EffectKind.MultCarry:
+				// at the next turn (the hourglass) › the Mult kept, N %
+				trigger.Add(new G("differe", Dim));
+				result.Add(new Chip("carry", e.Amount));
+				break;
+			case EffectKind.ApCarry:
+				// at the next turn › the AP left, up to N
+				trigger.Add(new G("differe", Dim));
+				result.Add(new Chip("ap", e.Amount));
 				break;
 			default:
 				Missed($"relic effect {e.Kind}", 0);
@@ -492,7 +513,7 @@ public sealed partial class RelicPlate : Plate
 		var (border, fill, glyph, gc) = c.Kind switch
 		{
 			"base" => (Teal, TealFill, "", Teal),
-			"mult" => (Gold, MultFill, "", Gold),
+			"mult" or "carry" => (Gold, MultFill, "", Gold),
 			"ap" => (Gold, Panel2, "gem", Gold),
 			"mp" => (Blue, Panel2, "boot", Blue),
 			"push" => (Text, Panel2, "arrow", Text),
@@ -505,6 +526,8 @@ public sealed partial class RelicPlate : Plate
 		};
 		if (c.Kind == "foes")
 			n = $"+{c.Amount}%";
+		else if (c.Kind == "carry")
+			n = $"{c.Amount}%";
 		var textW = Ui.Pixel.GetStringSize(n, HorizontalAlignment.Left, -1, 10).X;
 		var gw = glyph == "" ? 0 : Glyphs.Size(glyph).X + 1;
 		var w = textW + gw + 5;

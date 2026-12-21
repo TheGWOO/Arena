@@ -57,6 +57,18 @@ public sealed partial class DoorPlate : Plate
 				Token.Draw(this, Token.Shape.Slab, token, Gold);
 				Glyphs.Draw(this, "chevron", c.X - 7, c.Y - 4, Box, 2);
 				break;
+			case Reward.Rare:
+				// a rare relic: the relic's disc in a gold ring, with the rare plates' four gold studs
+				Token.Draw(this, Token.Shape.Disc, token.Grow(2), Gold);
+				Token.Draw(this, Token.Shape.Disc, token.Grow(-1), Text, shadow: 0);
+				foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+					Token.Draw(this, Token.Shape.Slab, new Rect2(c.X + sx * 13 - 2, c.Y + sy * 13 - 2, 4, 4), Gold, shadow: 0.6f);
+				break;
+			case Reward.None:
+				break;
+			default:
+				Missed($"door reward {d.Reward}", 0);
+				break;
 		}
 
 		// the foes on their bases (tokens, as on the board), up to four a row; each figurine at its own size, its feet

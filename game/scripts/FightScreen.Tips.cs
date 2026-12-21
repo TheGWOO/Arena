@@ -10,6 +10,13 @@ public sealed partial class FightScreen
 {
 	// ---- Tier 2: what the pointer is over, in one or two lines ----
 
+	/// <summary>A cell of the board's own: a hole, a crate, a crack.</summary>
+	List<string>? CellInfo(Arena.Core.Grid.Cell cell) =>
+		shownHoles.Contains(cell) ? ["Trou", "Un ennemi poussé dedans : {chute}."]
+		: shownCrates.Contains(cell) ? ["Caisse", "Une {collision} ou une {explosion} la casse."]
+		: shownCracks.Contains(cell) ? ["Fissure", "Devient un {trou} à ton prochain tour."]
+		: null;
+
 	internal List<string>? HoverInfo()
 	{
 		if (HoveredUnit is { } id && (Selected is null || HoverUi is not null || Hovered is null))
@@ -21,6 +28,8 @@ public sealed partial class FightScreen
 		}
 		if (Hovered is { } rune && Fight.IsRune(rune) && Fight.UnitAt(rune) is null)
 			return ["Rune", $"{Fight.Loadout.Effects.Where(e => e.Kind == EffectKind.Runes).Sum(e => e.Amount)} Base à l'ennemi qui y entre."];
+		if (Hovered is { } cell && HoverUi is null && Selected is null && Fight.UnitAt(cell) is null && CellInfo(cell) is { } about)
+			return about;
 		if (Hovered is { } danger && HoverUi is null && Selected is null && DangerMap.GetValueOrDefault(danger) is > 0 and var hurt)
 			return ["Finir ici", $"{{red:-{hurt} PV}}"];
 		switch (HoverUi)
@@ -44,7 +53,7 @@ public sealed partial class FightScreen
 			case "pact" when run.Pact is { } pact:
 				return [pact.Name, PactLine(pact), "Jamais obligatoire."];
 			case { } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count:
-				return [run.Doors[door].Reward switch { Reward.Spell => "Un sort", Reward.Relic => "Une relique", _ => "Une amélioration" },
+				return [run.Doors[door].Reward switch { Reward.Spell => "Un sort", Reward.Relic => "Une relique", Reward.Rare => "Une relique rare", _ => "Une amélioration" },
 					run.Doors[door].HpPercent > 100 ? $"{{red:PV ennemis +{run.Doors[door].HpPercent - 100} %}}" : "Ennemis de base"];
 			case "ap":
 				return [$"{{gold:{ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];

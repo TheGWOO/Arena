@@ -78,10 +78,7 @@ public sealed partial class FightScreen
 	{
 		foreach (var u in Fight.Units.Where(u => !units.ContainsKey(u.Id)))
 			units[u.Id] = ViewOf(u);
-		shownRocks.Clear();
-		shownRocks.UnionWith(Fight.Rocks);
-		shownRunes.Clear();
-		shownRunes.UnionWith(Fight.Runes);
+		SyncTerrain();
 		hero.Put(Fight.Hero);
 		hero.Dis = 0;
 		(hero.Ox, hero.Oy, hero.Lift) = (0, 0, 0);
