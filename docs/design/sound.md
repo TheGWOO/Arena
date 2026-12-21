@@ -101,6 +101,37 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   `tiles_in` play `deal`, `leave`, `cover`, `reveal`. `warn` (n = 1 if lethal): the turn ends on a cell in danger, louder if the danger reaches the hero's HP; never on
   hover (the board shows danger; a sound per cell would be the next « ding »).
 
+### Touch (team decision, 2026-12-21, phase 2)
+
+Every gesture on the table's things answers, in their material, without ever chattering. `Audio` (code:
+`Sound/Touch.cs`):
+
+| Call | When (the visual's owner calls it) | Sound |
+|------|------|------|
+| `Hover(thing, slot, rare, who)` | The pointer reaches a thing | Card: a papery flick; relic: a small clink; pack: a rustle; door: a knuckle on wood; token: two chips; figurine: its own knock, very soft; button: a small wooden key. `slot` steps the pitch along a row |
+| `Unhover()` | The pointer leaves every thing | A hover not yet heard stays silent |
+| `Lift(thing, slot, rare, who)` | A thing is picked up | Unstuck from the felt and a rising swish (or a clink), a music-box tine by slot |
+| `Press(thing, rare)` | The button goes down on a thing (the plate sinks, 40 ms) | A low, short click; the taking is the flow's `take` |
+| `Drop(thing, slot, rare, placed, who)` | A thing is set down | A flat slap or a clack; `placed` adds a lute note of the chord, back in place is softer |
+| `Rare(rare)` | A rare thing shows itself (dealt, revealed) | The glint, at once, its tines spread along the plate's light sweep (420 ms), a breath of sparkle; 2 adds tines and a bell |
+| `Aim(who, lethal)` | A spell's aim lands on a figurine | Its knock and a muted mallet; lethal adds a low lute note |
+| `Cue("pop" / "swish" / "thud" / "tick", n)` | Feel's small feedback | A pop by size (0–2), a swish by its flight (ms), a thud by weight (1–3), a counter's tick climbing the chord |
+
+`rare`: 0 common, 1 rare, 2 above. A rare thing hovered or placed glints softly too.
+
+The plates call nothing: `Audio` listens to their hand (`Fx/Tactile.Touched`): `HoverIn` is a hover (its slot: the
+plate's `Slot`, its place in the row), `Press` a press, `Reveal` the glint; leaving, releasing and a rare plate's idle twinkle
+stay silent.
+
+**Never tiring (prototype defaults):** a hover sounds only once the pointer rests 35 ms (under the 100 ms
+guardrail), so a fast sweep plays only the last thing; two hovers are at least 60 ms apart; the same thing hovered
+again within 400 ms (the pointer trembling on an edge) stays silent; a run of quick hovers softens down to a third;
+three timbres per thing, never the same twice in a row, and a random ±3 % of pitch. The older `Play("hover")` is a
+button's hover, with the same rules.
+
+**The hit stays in front:** touches drop to 30 % for 0.45 s after a hit and 0.7 s after a stamp, and soften with
+the chain's heat (down to 40 %). Hovers sit about 20 dB under a hit.
+
 ### Layering
 
 Owner, 2026-12-20: transitions and overlaps must sound natural. **Prototype defaults:**
@@ -127,7 +158,7 @@ it to Godot.
 
 ## Verification
 
-`dotnet run --project tools/sound -- <folder>` renders the theme in each mood and a sample cast to WAV files, without
+`dotnet run --project tools/sound -- <folder> [names]` renders the theme in each mood and a sample cast to WAV files, without
 Godot, to listen to and compare.
 
 ## Open questions

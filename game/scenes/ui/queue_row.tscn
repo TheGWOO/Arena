@@ -29,7 +29,7 @@ layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 expand_mode = 1
-stretch_mode = 5
+stretch_mode = 3
 
 [node name="Info" type="VBoxContainer" parent="Row"]
 layout_mode = 2

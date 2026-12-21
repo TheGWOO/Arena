@@ -12,6 +12,8 @@ sealed class Clock
 	readonly List<(double At, TaskCompletionSource Done)> waits = [];
 	double real;
 	double frozenUntil;
+	double slowFrom, slowUntil;
+	float slowRate = 1;
 
 	public double Now { get; private set; }
 
@@ -39,7 +41,9 @@ sealed class Clock
 		real += seconds * 1000;
 		if (Frozen)
 			return;
-		Now += seconds * 1000 * Speed;
+		// A slow-down (a peak hit's) runs the timeline slower, never a hurried one.
+		var slow = Speed <= 1 && real >= slowFrom && real < slowUntil ? slowRate : 1;
+		Now += seconds * 1000 * Speed * slow;
 		for (var i = tweens.Count - 1; i >= 0; i--)
 		{
 			var t = tweens[i];
@@ -59,6 +63,20 @@ sealed class Clock
 	}
 
 	public void HitStop(double ms) => frozenUntil = Math.Max(frozenUntil, real + ms / Math.Max(1, Speed));
+
+	/// <summary>
+	/// Runs the timeline at <paramref name="rate"/> for <paramref name="ms"/> of real time, from the end of the current
+	/// hit-stop: a peak's slow-down. A hurried timeline ignores it.
+	/// </summary>
+	public void Slow(double ms, float rate)
+	{
+		slowFrom = Math.Max(real, frozenUntil);
+		slowUntil = slowFrom + ms;
+		slowRate = rate;
+	}
+
+	/// <summary>Real milliseconds until the current hit-stop ends (0: none).</summary>
+	public double FrozenFor => Math.Max(0, frozenUntil - real);
 
 	public Task Wait(double ms)
 	{

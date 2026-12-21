@@ -18,7 +18,7 @@ public static class Kit
 	/// <summary>Durations in milliseconds, so the flow can time its cues on them.</summary>
 	public const int DealMs = 180, DealStaggerMs = 50, DealLeadMs = 60, PickPunchMs = 60, PickMs = 200, LeaveMs = 150,
 		LeaveStaggerMs = 30, PanelInMs = 150, PanelOutMs = 120, StampMs = 250,
-		HoverMs = 80, GainMs = 260, GainStaggerMs = 50, DropMs = 180, DropStaggerMs = 60, DropBeatMs = 80;
+		GainMs = 260, GainStaggerMs = 50, DropMs = 180, DropStaggerMs = 60, DropBeatMs = 80;
 
 	/// <summary>
 	/// The victory, ~1.3 s, on the sound's timeline (0 = the fight is won). The word lands at <c>VictoryLandMs</c>, the
@@ -37,11 +37,8 @@ public static class Kit
 		PickPunch = PickPunchMs / 1000.0, PickTime = PickMs / 1000.0, LeaveTime = LeaveMs / 1000.0,
 		LeaveStagger = LeaveStaggerMs / 1000.0, PanelInTime = PanelInMs / 1000.0, PanelOutTime = PanelOutMs / 1000.0,
 		StampTime = StampMs / 1000.0,
-		HoverTime = HoverMs / 1000.0, GainTime = GainMs / 1000.0, GainStagger = GainStaggerMs / 1000.0,
+		GainTime = GainMs / 1000.0, GainStagger = GainStaggerMs / 1000.0,
 		DropTime = DropMs / 1000.0;
-
-	/// <summary>How high a hovered card rises, in canvas pixels.</summary>
-	public const float Lift = 3;
 
 	/// <summary>
 	/// When card <paramref name="i"/> of a deal starts. The first waits <see cref="DealLead"/>, so cards leaving a
@@ -319,32 +316,6 @@ public static class Kit
 		t.TweenProperty(hero, "position", at, 0.1).SetDelay(d + 0.12).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
 		t.TweenProperty(hero, "scale", new Vector2(1.08f, 0.92f), 0.04).SetDelay(d + 0.22);
 		t.TweenProperty(hero, "scale", Vector2.One, 0.08).SetDelay(d + 0.26).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-	}
-
-	/// <summary>
-	/// A card under the pointer rises <see cref="Lift"/> pixels and brightens a little; it settles back when the pointer
-	/// leaves. Its rest position is kept on the card, so quick in-and-outs never drift.
-	/// </summary>
-	public static void Hover(Tween t, Control card, bool on)
-	{
-		if (!card.HasMeta("fx_rest"))
-		{
-			card.SetMeta("fx_rest", card.Position);
-			card.SetMeta("fx_tint", card.Modulate);
-		}
-		var rest = card.GetMeta("fx_rest").AsVector2();
-		var tint = card.GetMeta("fx_tint").AsColor();
-		t.TweenProperty(card, "position", rest + new Vector2(0, on ? -Lift : 0), HoverTime).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-		// modulate, so the plate drawn as the card's child brightens too; over the card's own tint (a dimmed card stays dim)
-		t.TweenProperty(card, "modulate", on ? tint * new Color(1.12f, 1.1f, 1.05f) : tint, HoverTime);
-		if (!on)
-		{
-			t.Chain().TweenCallback(Callable.From(() =>
-			{
-				card.RemoveMeta("fx_rest");
-				card.RemoveMeta("fx_tint");
-			}));
-		}
 	}
 
 	/// <summary>

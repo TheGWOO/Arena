@@ -15,6 +15,9 @@ sealed partial class OfferCard : Button
 	Label key = null!, priceValue = null!;
 	HBoxContainer price = null!;
 
+	/// <summary>The plate in the hand: it lifts, turns toward the pointer, sinks when pressed (Fx/Tactile).</summary>
+	public Tactile Hand { get; } = new();
+
 	/// <summary>
 	/// Its plate's height: the visual's 122, or shorter where the screen is full (the shop's two rows). Set it before
 	/// <c>Setup</c>; the key row stays under the plate.
@@ -48,6 +51,21 @@ sealed partial class OfferCard : Button
 		priceValue = new Label { ThemeTypeVariation = "Pixel", MouseFilter = MouseFilterEnum.Ignore };
 		price.AddChild(priceValue);
 		AddChild(price);
+		AddChild(Hand);
+		MoveChild(Hand, 0);
+		MouseEntered += () => Hand.Hovered = true;
+		MouseExited += () => Hand.Hovered = false;
+		ButtonDown += () => Hand.Pressed = true;
+		ButtonUp += () => Hand.Pressed = false;
+	}
+
+	/// <summary>
+	/// The card has landed (the deal's end): a rare plate catches the light once, and says so (<see cref="Tactile.Touched"/>).
+	/// </summary>
+	public void Reveal()
+	{
+		if (Hand.Rarity != Tactile.Tier.Common)
+			Hand.Reveal();
 	}
 
 	/// <summary>An offer: free after a fight or in a pack, or for <see cref="Offer.Price"/> gold in the shop.</summary>
@@ -56,9 +74,11 @@ sealed partial class OfferCard : Button
 		SetMeta("tip", $"offer{index}");
 		Key(index, offer.Price, affordable);
 		if (offer.Spell is { } spell)
-			Lay<SpellPlate>().Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus);
-		else
-			Lay<RelicPlate>().Setup(offer.Relic!);
+		{
+			Lay<SpellPlate>(offer.Upgrade is null ? "spell" : "upgrade").Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus);
+			return;
+		}
+		Lay<RelicPlate>("relic", offer.Relic!.Rare).Setup(offer.Relic!);
 	}
 
 	/// <summary>The shop's pack: a few offers of one kind or one archetype, to pick one from.</summary>
@@ -66,7 +86,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", "pack");
 		Key(index, pack.Price, affordable);
-		Lay<RelicPlate>().SetupPack(pack);
+		Lay<RelicPlate>("pack", pack.Rare).SetupPack(pack);
 	}
 
 	/// <summary>The shop's pact: a sacrifice for a gain, never forced.</summary>
@@ -74,7 +94,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", "pact");
 		Key(index, 0, possible);
-		Lay<RelicPlate>().SetupPact(pact);
+		Lay<RelicPlate>("pact").SetupPact(pact);
 	}
 
 	/// <summary>A spell of the bar, offered to be replaced by the pending pick.</summary>
@@ -82,7 +102,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"spell{index}");
 		Key(index, 0, true);
-		Lay<SpellPlate>().Setup(spell, null, rangeBonus);
+		Lay<SpellPlate>("spell").Setup(spell, null, rangeBonus);
 	}
 
 	/// <summary>A relic held, offered to be replaced by the pending pick.</summary>
@@ -90,7 +110,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"relic{index}");
 		Key(index, 0, true);
-		Lay<RelicPlate>().Setup(relic);
+		Lay<RelicPlate>("relic", relic.Rare).Setup(relic);
 	}
 
 	/// <summary>A door to the next fight: its arch, what winning gives, who waits behind it, extra enemy HP.</summary>
@@ -98,26 +118,27 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"door{index}");
 		Key(index, 0, true);
-		Lay<DoorPlate>().Setup(door, content);
+		Lay<DoorPlate>("door").Setup(door, content);
 	}
 
-	/// <summary>The card's plate, laid at its top; the pointer goes through it to the card.</summary>
-	T Lay<T>() where T : Control, new()
+	/// <summary>The card's plate, in the hand at its top; the pointer goes through it to the card.</summary>
+	T Lay<T>(string kind, bool rare = false) where T : Control, new()
 	{
 		var plate = new T { MouseFilter = MouseFilterEnum.Ignore };
 		if (plate is SpellPlate spell)
 			spell.Height = height;
 		else if (plate is RelicPlate relic)
 			relic.Height = height;
-		AddChild(plate);
-		MoveChild(plate, 0);
-		return plate;
+		Hand.Kind = kind;
+		Hand.Rarity = rare ? Tactile.Tier.Rare : Tactile.Tier.Common;
+		return Hand.Hold(plate);
 	}
 
 	/// <summary>Its key under the plate, at the left, and its price (a coin and a number) at the right.</summary>
 	void Key(int index, int amount, bool enabled)
 	{
 		Index = index;
+		Hand.Slot = index;
 		key.Text = (index + 1).ToString();
 		price.Visible = amount > 0;
 		priceValue.Text = amount.ToString();

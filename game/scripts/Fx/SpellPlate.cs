@@ -14,8 +14,11 @@ namespace Arena.Game.Fx;
 /// the shop's plates are shorter (<see cref="Height"/> 100), with the area beside the range instead of under it.
 /// </summary>
 [GlobalClass]
-public sealed partial class SpellPlate : Control
+public sealed partial class SpellPlate : Control, IHeld
 {
+	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
+	public bool Shadow { get; set; } = true;
+
 	public static readonly Vector2 PlateSize = new(82, 122);
 
 	SpellDef? spell, before;
@@ -60,7 +63,7 @@ public sealed partial class SpellPlate : Control
 
 	static readonly Color Ink = new("1a1420"), Box = new("1d1922"), Panel2 = new("29232f"), Rim = new("3b3343"),
 		Rim2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), Gold = new("ffb81c"), Teal = new("3ec7c0"),
-		TealFill = new("173634"), Cell = new("2a2430"), Reach = new("4a4054");
+		TealFill = new("173634"), Cell = new("2a2430"), Reach = new("4a4054"), Face = new("3b3343");
 
 	public override void _Draw()
 	{
@@ -71,16 +74,19 @@ public sealed partial class SpellPlate : Control
 		var tight = IsShort(h);
 		var row = tight ? 48 : 51;
 		// the slab: shadow, lip, face, rim, lit top edge
-		R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
+		if (Shadow)
+			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
 		R(1, 1, w - 2, h - 2, Panel2);
 		R(1, 1, w - 2, 1, new Color(1, 1, 1, 0.08f));
 
 		// the emblem
 		var upgraded = before is not null;
-		R(21, 8, 38, 38, upgraded ? Gold : Rim2);
-		R(22, 9, 36, 36, Box);
-		DrawTextureRect(Ui.Icon(Ui.EmblemOf(s.Id)), new Rect2(24, 11, 32, 32), false, Text);
+		R(20, 5, 42, 42, upgraded ? Gold : Rim2);
+		R(21, 6, 40, 40, Face);
+		var emblem = Ui.SpellEmblem(s.Id);
+		DrawTextureRect(emblem, new Rect2(23, 9, 36, 36), false, new Color(0, 0, 0, 0.5f));
+		DrawTextureRect(emblem, new Rect2(23, 7, 36, 36), false);
 		if (upgraded)
 		{
 			R(53, 3, 11, 8, Gold);
