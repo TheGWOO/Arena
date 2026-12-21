@@ -106,7 +106,7 @@ public sealed partial class FightScreen
 		skipping = false;
 	}
 
-	static long FoeHp(Fight f) => f.Units.Where(u => !u.IsObject).Sum(u => (long)u.Hp);
+	static long FoeHp(Fight f) => f.Enemies.Sum(u => (long)u.Hp);
 
 	(int Slot, Cell Target)? BestCast()
 	{
@@ -130,7 +130,7 @@ public sealed partial class FightScreen
 
 	Cell? Approach()
 	{
-		var foes = Fight.Units.Where(u => !u.IsObject).Select(u => u.Cell).ToList();
+		var foes = Fight.Enemies.Select(u => u.Cell).ToList();
 		if (foes.Count == 0)
 			return null;
 		int Gap(Cell c) => foes.Min(f => f.Manhattan(c));
