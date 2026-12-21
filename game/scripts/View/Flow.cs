@@ -242,6 +242,8 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		var p = Pieces;
 		var t = Start(p.World);
 		Covering = true;
+		// The sound slides with it: its landing is in the cue, at the kit's ArriveLandMs.
+		audio.Cue("arrive");
 		Kit.Arrive(t, backdrop, (p.World, p.Shift()));
 		if (Between)
 		{
@@ -253,10 +255,6 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 				t.TweenProperty(part, "modulate:a", 1f, Kit.SlideInMs / 1000.0).SetDelay(back / 1000.0);
 		}
 		Between = false;
-		t.TweenCallback(Callable.From(() =>
-		{
-			audio.Cue("arrive");
-			Covering = false;
-		})).SetDelay(Kit.ArriveLandMs / 1000.0);
+		t.TweenCallback(Callable.From(() => Covering = false)).SetDelay(Kit.ArriveLandMs / 1000.0);
 	}
 }
