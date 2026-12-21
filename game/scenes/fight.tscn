@@ -30,6 +30,9 @@ offset_bottom = 360.0
 mouse_filter = 2
 script = ExtResource("10_smoke")
 
+[node name="Stage" type="Node2D" parent="."]
+script = ExtResource("3_stage")
+
 [node name="StageView" type="SubViewportContainer" parent="."]
 offset_right = 640.0
 offset_bottom = 360.0
@@ -42,9 +45,6 @@ handle_input_locally = false
 canvas_item_default_texture_filter = 0
 size = Vector2i(640, 360)
 render_target_update_mode = 4
-
-[node name="Stage" type="Node2D" parent="StageView/Viewport"]
-script = ExtResource("3_stage")
 
 [node name="Figurines" type="Node2D" parent="StageView/Viewport"]
 script = ExtResource("4_figurines")

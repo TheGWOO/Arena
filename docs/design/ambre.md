@@ -32,3 +32,27 @@ offers with the hand. Stack explanations in the space left of the spread wheneve
 run sheet splits the glossary from equipment. Keep all six spells and five relics visible. At pack
 size keep the numeric range and words intact by shrinking the footprint diagram. Check the shortest
 available line against each spell in the content survey.
+
+## Jade relief
+
+**Team decision (2026-12-21), following the owner's review of d801f4b.** At rest the old
+single-pixel joins broke into red steps on the side slopes. Draw the floor and its tactical
+marks on the window canvas under the existing pixel-art viewport. Share the snapped world
+translation, shake, projection, picking and lift. Leave character art and timing alone.
+
+- Seat separate jade blocks in a dark bed. Allow about 3–4 logical units of visible front
+  wall inside the grid and 5–6 at the front. Let a raised block expose more wall.
+- Give the top a directional bevel, a small interrupted reflection and quiet mineral bands.
+  Keep a clear centre for movement and danger. Carry selection colour around the cut corners.
+- Pad each block beyond its silhouette and smooth the distance field in screen pixels. Keep
+  spectral light on the exposed wall during a strong wave, away from numbers and feet.
+- Compare the opener, aim, wave, impact and final boss at 1280×720, 1920×1080 and a fractional
+  scale. Deliver the relief build separately. Preserve the first export and its captures.
+
+**Team decision (2026-12-21), after comparison.** Retain 3.65–4 logical units of wall on the
+inside rows and 5.85 on the front. The first relief pass lost the side in shadow and repeated
+a diagonal stripe on every face. Use the wider reflections and continuous veins of the parallel
+jade study. Separate the wall from the face with a polished chamfer. Set the feet one unit
+higher so the HP tag clears the next row. On cracked tiles move danger slashes to the left
+of the break. Lift blast and placement outlines clear of the danger strip. The contact shadow,
+wall, edge and prism belong to the floor. Keep all 49 areas transparent to pointer events.

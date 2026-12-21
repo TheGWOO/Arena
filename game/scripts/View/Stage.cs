@@ -11,26 +11,61 @@ sealed partial class Stage : Node2D
 	public FightScreen Screen { get; set; } = null!;
 	FightScreen S => Screen;
 	static readonly Color Gold = new("ffbc50"), Mint = new("6ef8c6"), Coral = new("ff7060"), Ice = new("ffefb0");
-	readonly ColorRect[] seams = new ColorRect[Ui.N * Ui.N];
-	readonly Vector2[] corners = new Vector2[8];
+	readonly ColorRect[] blocks = new ColorRect[Ui.N * Ui.N];
+	readonly ShaderMaterial jade = new();
+	// Include the largest lateral shear plus a pixel of coverage at the smallest scale.
+	const float Pad = 5;
+	const float WallRoom = 16; // even the front wall plus the peak of a ripple
+	static readonly StringName Motion = "motion", Rim = "rim", Flow = "flow";
+
 	public override void _Ready()
 	{
-		Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/jade.gdshader") };
-		var effect = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/seam.gdshader") };
-		for (int i = 0; i < seams.Length; i++)
+		TextureFilter = TextureFilterEnum.Nearest;
+		jade.Shader = GD.Load<Shader>("res://shaders/jade.gdshader");
+		// A continuous contact shadow closes the gaps even when the ink behind the floor flares.
+		AddChild(new Polygon2D
 		{
-			seams[i] = new ColorRect { Material = effect, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-			AddChild(seams[i]);
+			Polygon = [AmberGrid.At(0, 0) + new Vector2(3, 3), AmberGrid.At(Ui.N, 0) + new Vector2(-3, 3),
+				AmberGrid.At(Ui.N, Ui.N) + new Vector2(-3, -1), AmberGrid.At(0, Ui.N) + new Vector2(3, -1)],
+			Color = new Color("090e1b"), Antialiased = true, ShowBehindParent = true,
+		});
+		for (int y = 0; y < Ui.N; y++)
+		{
+			for (int x = 0; x < Ui.N; x++)
+			{
+				var (a, b, d, e) = Surface(x, y);
+				var block = new ColorRect
+				{
+					Material = jade, ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore,
+					Size = new Vector2(Math.Max(b.X, e.X) - a.X + 2 * Pad, d.Y - a.Y + 2 * Pad + WallRoom),
+				};
+				AddChild(block);
+				blocks[y * Ui.N + x] = block;
+				block.SetInstanceShaderParameter("shape", new Vector4(b.X - a.X, e.X - d.X, d.X - a.X, d.Y - a.Y));
+				block.SetInstanceShaderParameter("stone", new Vector4(a.X, a.Y, Depth(y), Ui.Hash(x, y, 13)));
+			}
 		}
+		jade.SetShaderParameter("margin", Pad);
 	}
+
+	static float Depth(int row) => row == Ui.N - 1 ? 5.85f : 3.65f + .07f * row;
+
+	// Leave room for the wall below each face without changing the picking plane.
+	static (Vector2 A, Vector2 B, Vector2 D, Vector2 E) Surface(int x, int y)
+	{
+		var bottom = y == Ui.N - 1 ? 4 : Depth(y) + .75f;
+		return (AmberGrid.At(x, y) + new Vector2(1.05f, .9f), AmberGrid.At(x + 1, y) + new Vector2(-1.05f, .9f),
+			AmberGrid.At(x, y + 1) + new Vector2(1.05f, -bottom), AmberGrid.At(x + 1, y + 1) - new Vector2(1.05f, bottom));
+	}
+
 	public override void _Process(double delta)
 	{
-		((ShaderMaterial)Material).SetShaderParameter("flow", (float)(S.Clock.Now * .00018));
+		jade.SetShaderParameter(Flow, (float)(S.Clock.Now * .00018));
 		QueueRedraw();
 	}
 
 	public static Vector2 Foot(UnitView u) =>
-		(Ui.CellCentre(u.X, u.Y) + new Vector2(u.Ox, 10 + u.Oy - u.Ride)).Round();
+		(Ui.CellCentre(u.X, u.Y) + new Vector2(u.Ox, 9 + u.Oy - u.Ride)).Round();
 	Vector2 Centre(Cell c) => Ui.CellCentre(c.X, c.Y) - new Vector2(0, S.FloorHeight(c.X, c.Y));
 
 	public override void _Draw()
@@ -60,8 +95,9 @@ sealed partial class Stage : Node2D
 				{
 					var dot = a + dir * offset;
 					var cell = AmberGrid.Hit(dot);
-					if (S.DangerMap.ContainsKey(cell) && Math.Abs(dot.Y - Centre(cell).Y - 13) < 5) continue;
-					DrawLine(dot, dot + dir * 3, Gold, 1.5f);
+					if (S.DangerMap.ContainsKey(cell) && Math.Abs(dot.Y + dir.Y * 1.5f - Centre(cell).Y - 11) < 5)
+						continue;
+					DrawLine(dot, dot + dir * 3, Gold, 1.5f, true);
 				}
 			}
 		}
@@ -77,13 +113,13 @@ sealed partial class Stage : Node2D
 			if (u.Gone) continue;
 			Vector2 p = Foot(u);
 			DrawSetTransform(p, 0, new Vector2(1, .26f));
-			DrawCircle(Vector2.Zero, 15f, new Color("040b17ac"));
+			DrawCircle(Vector2.Zero, 15f, new Color("040b17ac"), true, -1, true);
 			if (u.IsHero || u.Id == S.AimedUnit)
-				DrawArc(Vector2.Zero, 16, 0, Mathf.Tau, 32, u.IsHero ? Mint : Gold, 1.9f);
+				DrawArc(Vector2.Zero, 16, 0, Mathf.Tau, 32, u.IsHero ? Mint : Gold, 1.9f, true);
 			DrawSetTransform(Vector2.Zero);
 			if (u.IsHero || u.Inert || u.Dead || u.Dis >= 0.5f) continue;
 			if (u.Prey)
-				DrawArc(p - new Vector2(0, 8), 17, 0, Mathf.Tau, 24, Gold, 1.4f);
+				DrawArc(p - new Vector2(0, 8), 17, 0, Mathf.Tau, 32, Gold, 1.4f, true);
 			if (u.Slowed)
 				Glyphs.Draw(this, "kw_entrave", p.X - 19, p.Y - 5, Ice);
 			var unit = S.Fight.UnitById(u.Id);
@@ -92,10 +128,10 @@ sealed partial class Stage : Node2D
 			var mid = p - new Vector2(0, 10);
 			var edge = new Vector2(dir.X * 20, dir.Y * 17);
 			// The centre of the near edge belongs to the HP plate.
-			var tip = mid + edge + (dir.Y > 0 ? new Vector2(19, -2) : Vector2.Zero);
+			var tip = mid + edge + (dir.Y > 0 ? new Vector2(18, -4) : Vector2.Zero);
 			var bar = dir.Orthogonal() * 6;
 			var back = unit != null && S.Fight.IsBehind(unit) ? Gold : new Color("bf8546");
-			var rear = mid - edge + (dir.Y < 0 ? new Vector2(19, -2) : Vector2.Zero);
+			var rear = mid - edge + (dir.Y < 0 ? new Vector2(18, -4) : Vector2.Zero);
 			if (dir.Y != 0)
 				bar *= .65f;
 			DrawLine(rear - bar, rear + bar, back, 2);
@@ -110,41 +146,17 @@ sealed partial class Stage : Node2D
 	{
 		int x = c.X, y = c.Y;
 		float h = S.FloorHeight(x, y);
+		var (a, b, d, e) = Surface(x, y);
 		var delta = new Vector2(0, h);
-		var a = AmberGrid.At(x, y) - delta + new Vector2(.8f, .8f);
-		var b = AmberGrid.At(x + 1, y) - delta + new Vector2(-.8f, .8f);
-		var d = AmberGrid.At(x, y + 1) - delta + new Vector2(.8f, -.8f);
-		var e = AmberGrid.At(x + 1, y + 1) - delta - new Vector2(.8f, .8f);
-		float w = e.X - d.X;
-		var m = (a + b + d + e) * .25f;
-		float hot = Mathf.Clamp(h / 7, 0, 1);
-		var seam = seams[y * Ui.N + x];
-		seam.Visible = h > 2 && !S.ShownHoles.Contains(c) && S.Prism;
-		if (S.ShownHoles.Contains(c))
-		{
-			DrawColoredPolygon([a, b, e, d], new Color("100b1dd9"));
-			DrawLine(a, b, new Color("56203c"), 3);
-			DrawLine(d, e, new Color("b96a58"), 1);
+		var block = blocks[y * Ui.N + x];
+		var hole = S.ShownHoles.Contains(c);
+		block.Position = a - delta - Vector2.One * Pad;
+		block.SetInstanceShaderParameter(Motion, new Vector3(h, S.Prism ? 1 : 0, hole ? 1 : 0));
+		if (hole)
 			return;
-		}
-		if (h > 0.5f)
-		{
-			seam.Position = d - new Vector2(w * .06f, 9 - h * .35f);
-			seam.Size = new Vector2(w * 1.12f, 18);
-			seam.Modulate = new Color(1, 1, 1, hot);
-			Rect((d + e) * .5f + new Vector2(0, h * .5f), w, h + 1, new Color("100f22"));
-			DrawLine(d + delta, e + delta, Ui.A(Gold, .88f * hot), 1);
-			for (int k = 0; k < 4; k++)
-			{
-				float t = (float)(S.Clock.Now / 226 + k * .264 + x * .37 + y * .23) % 1;
-				var dot = d.Lerp(e, Ui.Hash(x + y, k, 5)) + new Vector2(k - 1, -t * 16);
-				Rect(dot, 1.6f, 2, Ui.A(k == 2 ? Mint : Ice, hot * (1 - t)));
-			}
-		}
-		corners[0] = a + new Vector2(2, 0); corners[1] = b - new Vector2(2, 0);
-		corners[2] = b + new Vector2(0, 2); corners[3] = e - new Vector2(0, 2);
-		corners[4] = e - new Vector2(2, 0); corners[5] = d + new Vector2(2, 0);
-		corners[6] = d - new Vector2(0, 2); corners[7] = a + new Vector2(0, 2);
+
+		var m = Ui.CellCentre(x, y) - delta;
+		float hot = Mathf.Clamp(h / 7, 0, 1);
 		var col = new Color((x + y) % 2 == 0 ? "073c36" : "093834");
 		if (S.Planning && S.Selected is null && S.HoveredUnit is { } id && S.Fight.UnitById(id) is { IsObject: false } foe)
 		{
@@ -167,28 +179,35 @@ sealed partial class Stage : Node2D
 		if (preview || S.StrikeFlashes.Any(p => p.Cell == c && S.Clock.Now - p.Start < 160)) col = col.Lerp(new Color("e77735"), .5f);
 		if (focus) col = col.Lerp(target ? Gold : walk ? Mint : Ice, .17f);
 		col = col.Lerp(new Color("f58235"), hot * .32f);
-		DrawColoredPolygon(corners, Ui.A(col, .94f));
+		var rim = focus ? (target ? Gold : walk ? Mint : Ice) : hero ? (danger ? Coral : Mint) : target ? Gold : Colors.Transparent;
+		block.SelfModulate = col;
+		block.SetInstanceShaderParameter(Rim, new Vector4(rim.R, rim.G, rim.B, rim.A));
 		if (S.ShownCracks.Contains(c))
 		{
-			Vector2[] split = [a.Lerp(b, .32f), m + new Vector2(1, -5), m + new Vector2(-6, 1), d.Lerp(e, .67f)];
-			DrawPolyline(split, Ui.Ink, 4);
-			DrawPolyline(split, Ui.Ember, 1);
+			var offset = Ui.Hash(x, y, 23) * 5 + (walk ? 7 : 0);
+			Vector2[] split = [a.Lerp(b, .29f + offset * .03f) - delta + Vector2.Down * 2,
+				m + new Vector2(1 + offset, -6), m + new Vector2((walk ? -1 : -5) + offset, -1),
+				d.Lerp(e, .64f + offset * .018f) - delta - Vector2.Down * 2];
+			DrawPolyline(split, Ui.Ink, 3.4f, true);
+			DrawPolyline(split, Ui.Ember, 1, true);
 		}
 		if (S.ShownRunes.Contains(c))
 		{
 			var r = new Vector2(10, 0);
 			var u = new Vector2(0, 8);
-			DrawPolyline([m - r, m - u, m + r, m + u, m - r], new Color("bb8aff"), 2);
+			DrawPolyline([m - r, m - u, m + r, m + u, m - r], new Color("bb8aff"), 2, true);
 		}
 		if (S.Blast.Contains(c))
-			DrawArc(m, 12, 0, Mathf.Tau, 16, Ui.Ember, 1.5f);
-		var line = focus ? (target ? Gold : walk ? Mint : Ice) : hero ? (danger ? Coral : Mint) : target ? Gold : new Color("cd8a4966");
-		for (int i = 0; i < 8; i++) DrawLine(corners[i], corners[(i + 1) % 8], line, focus || hero || target ? 1.4f : 1f);
-		Rect(a - new Vector2(.7f, .7f), 2.3f, 2.3f, new Color("f4ac59c0"));
+		{
+			// A threatened cell needs its lower strip even when a blast covers the whole row.
+			bool share = danger && !hero;
+			DrawArc(share ? m + Vector2.Up * 3 : m, share ? 10 : 12, 0, Mathf.Tau, 32, Ui.Ember, 1.5f, true);
+		}
 		if (danger && !hero)
 		{
 			bool covered = S.Preview is not null && S.Aimed == new Cell(x, y + 1);
-			var mark = m + (covered ? new Vector2(13, -11) : new Vector2(0, 13));
+			var mark = m + (covered ? new Vector2(13, -11)
+				: S.ShownCracks.Contains(c) ? new Vector2(-11, 10) : new Vector2(0, 11));
 			bool urgent = walk || focus || target || S.Preview?.HeroTo == c || (!aiming && S.HoverReach.Contains(c));
 			int n = S.DangerMap[c] >= 10 ? 3 : 2;
 			for (int k = 0; k < n; k++)
@@ -204,16 +223,16 @@ sealed partial class Stage : Node2D
 			if (focus) DrawArc(m, 7, 0, Mathf.Tau, 24, Mint, 1, true);
 		}
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
-			DrawCircle(m, 1.55f, new Color("dda15a95"));
+			DrawCircle(m, 1.55f, new Color("dda15a95"), true, -1, true);
 		if (target)
 		{
 			float snap = S.Aimed == c ? 3f * (1 - Clock.Out((float)Math.Clamp((S.Clock.Real - S.AimAt) / FightScreen.AimMs, 0, 1))) : 0;
-			var v = new Vector2(4 - snap, 4 - snap);
+			var inset = 4 - snap;
 			foreach (int k in new[] { -1, 1 }) foreach (int j in new[] { -1, 1 })
 			{
-				var p = m + new Vector2((w * .5f - v.X) * k, ((e.Y - a.Y) * .5f - v.Y) * j);
-				DrawLine(p, p - new Vector2(k * 5, 0), Ice, 1.5f);
-				DrawLine(p, p - new Vector2(0, j * 5), Ice, 1.5f);
+				var corner = j < 0 ? (k < 0 ? a : b) : (k < 0 ? d : e);
+				var p = corner - delta - new Vector2(k, j) * inset;
+				DrawPolyline([p - new Vector2(k * 5, 0), p, p - new Vector2(0, j * 5)], Ice, 1.5f, true);
 			}
 		}
 	}
@@ -242,9 +261,9 @@ sealed partial class Stage : Node2D
 		}
 		if (!S.Planning || S.Preview is not { } preview) return;
 		foreach (var hit in preview.Hits)
-			DrawArc(Centre(hit.Cell), 17, 0, Mathf.Tau, 32, Gold, 1.25f);
+			DrawArc(Centre(hit.Cell), 16, 0, Mathf.Tau, 48, Gold, 1.25f, true);
 		foreach (var placed in preview.Placed)
-			DrawArc(Centre(placed.Cell), 11, 0, Mathf.Tau, 8, Ice, 2);
+			DrawArc(Centre(placed.Cell) + Vector2.Up * 2.5f, 9, 0, Mathf.Tau, 9, Ice, 1.7f, true);
 		if (preview.HeroTo is { } landing)
 			Arrow(S.Fight.Hero, landing);
 		foreach (var push in preview.Pushes)
@@ -265,7 +284,7 @@ sealed partial class Stage : Node2D
 		var dir = (b - a).Normalized();
 		var side = dir.Orthogonal() * 5;
 		var tip = b - dir * 7;
-		DrawLine(a + dir * 11, tip, Ice, 1.5f);
+		DrawLine(a + dir * 11, tip, Ice, 1.5f, true);
 		DrawColoredPolygon([tip, tip - dir * 8 + side, tip - dir * 8 - side], Gold);
 	}
 }

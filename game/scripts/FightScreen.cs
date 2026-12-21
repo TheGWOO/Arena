@@ -77,6 +77,7 @@ public sealed partial class FightScreen : Node2D
 	Audio audio = null!;
 	Audio? givenAudio;
 	Control stageView = null!;
+	Stage stage = null!;
 	ShaderMaterial swirl = null!;
 	ShaderMaterial post = null!;
 	ColorRect postRect = null!;
@@ -294,11 +295,12 @@ public sealed partial class FightScreen : Node2D
 		swirl = smoke.Material;
 		postRect = GetNode<ColorRect>("Post");
 		post = (ShaderMaterial)postRect.Material;
-		GetNode<Stage>("StageView/Viewport/Stage").Screen = this;
+		stage = GetNode<Stage>("Stage");
+		stage.Screen = this;
 		figurines = GetNode<Figurines>("StageView/Viewport/Figurines");
 		World = new Node2D { Name = "World", Visible = false };
 		AddChild(World);
-		worldNodes = [GetNode<Node2D>("StageView/Viewport/Stage"), figurines, GetNode<Node2D>("StageView/Viewport/StageFx")];
+		worldNodes = [figurines, GetNode<Node2D>("StageView/Viewport/StageFx")];
 		figurines.Screen = this;
 		GetNode<StageFx>("StageView/Viewport/StageFx").Screen = this;
 		GetNode<Glow>("Glow").Screen = this;
@@ -376,6 +378,8 @@ public sealed partial class FightScreen : Node2D
 		stageView.Position = ShakeNow;
 		var stagePx = (World.Position / Ui.PX).Round();
 		WorldShift = stagePx * Ui.PX;
+		// Native-resolution stone under the pixel-art viewport. Both follow the same snapped frame.
+		stage.Position = WorldShift + ShakeNow;
 		foreach (var node in worldNodes)
 			node.Position = stagePx;
 		var burn = MeterOn > 0.5f ? Heat * 1.1f + (Meter.Done ? 0.4f : 0) : 0;
