@@ -63,8 +63,8 @@ with its plate's `Reveal`. The tier just above common, the one met most, never h
 | Tier | Before it comes (charge) | As it lands | At rest |
 |------|--------------------------|-------------|---------|
 | Common | - | - | - |
-| Rare | - | a flash, 10 sparks (420 ms) | - |
-| Epic | 170 ms: the room darkens around its place, light gathers there, 10 motes drawn in | a flash, a ring, 20 sparks (650 ms) | a still aura behind it |
+| Uncommon | - | a flash, 10 sparks (420 ms) | - |
+| Rare | 170 ms: the room darkens around its place, light gathers there, 10 motes drawn in | a flash, a ring, 20 sparks (650 ms) | a still aura behind it |
 | Legendary | 380 ms: the same, darker, 18 motes | a white flash, the ring, 34 sparks, rays flaring (900 ms) | the aura, faint rays turning slowly |
 
 The effects leave the pixel grid on purpose (smooth light, added; the owner: « mixer pixel art et effets de rendus plus

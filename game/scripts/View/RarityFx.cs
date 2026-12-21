@@ -6,14 +6,14 @@ namespace Arena.Game.View;
 /// <summary>
 /// A card's rarity at the screen's scale, around the card as it is dealt between two fights; the card itself is its
 /// plate's (<see cref="Tactile"/>). The higher the tier, the further it goes (docs/design/feel.md, "Rarity's moment"):
-/// a rare card lands with a flash and a few sparks; from the epic tier on, the room darkens around its place and light
+/// an uncommon card lands with a flash and a few sparks; from the rare tier on, the room darkens around its place and light
 /// gathers there before it comes, a ring and more sparks as it lands, an aura stays behind it; the legendary's rays turn
 /// behind it. The timeline is the flow's (<see cref="Flow.Deal"/>), so a click hurries it; nothing waits on it.
 /// This node is the layer under the cards (the dark, then the light, added); <see cref="Front"/> the one over them.
 /// </summary>
 sealed partial class RarityFx : Control
 {
-	/// <summary>The tiers this layer knows, from common (0) up; a higher one plays as the highest.</summary>
+	/// <summary>The tiers this layer knows: common 0, uncommon 1, rare 2, legendary 3 (the core's <c>Rarity</c>).</summary>
 	public const int Top = 3;
 
 	/// <summary>Ms the card waits before it comes: the charge, by tier.</summary>
