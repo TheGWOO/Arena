@@ -75,19 +75,19 @@ public sealed partial class DoorPlate : Control, IHeld
 				break;
 		}
 
-		// the foes on their bases, up to four a row
-		const int size = 16;
+		// the foes on their bases (tokens, as on the board), up to four a row; each figurine at its own size, its feet
+		// on its next-to-last row, standing on the base
+		const int pitch = 17;
 		for (var i = 0; i < foes.Count; i++)
 		{
 			var row = i / 4;
 			var inRow = Math.Min(4, foes.Count - row * 4);
-			var x = w / 2 - inRow * (size + 1) / 2f + (i % 4) * (size + 1);
-			var y = 56 + row * 22;
-			DrawSetTransform(new Vector2(x + size / 2f, y + size - 1), 0, new Vector2(1, 0.35f));
-			DrawCircle(Vector2.Zero, 8, Base);
-			DrawCircle(Vector2.Zero, 6.5f, BaseFill);
-			DrawSetTransform(Vector2.Zero);
-			DrawTextureRect(foes[i], new Rect2(x, y, size, size), false);
+			var cx = MathF.Round(w / 2 - inRow * pitch / 2f + (i % 4) * pitch + pitch / 2f);
+			var baseY = 71 + row * 22;
+			Token.Draw(this, Token.Shape.Disc, new Rect2(cx - 7, baseY - 3, 15, 6), Base);
+			var t = foes[i];
+			var (fw, fh) = (t.GetWidth(), t.GetHeight());
+			DrawTextureRect(t, new Rect2(cx - MathF.Floor(fw / 2f), baseY - (fh - 2), fw, fh), false);
 		}
 
 		// the extra HP

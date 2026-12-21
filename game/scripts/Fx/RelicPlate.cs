@@ -284,7 +284,7 @@ public sealed partial class RelicPlate : Control, IHeld
 				{
 					TriggerEvent.Killed => [new G("skull", Dim)],
 					TriggerEvent.KilledFromBehind => [new G("skull", Dim), new G("dos", Gold)],
-					TriggerEvent.Teleported => [new Icon("wind")],
+					TriggerEvent.Teleported => [new G("teleport", Dim)],
 					TriggerEvent.Collided => [new G("collision", Dim)],
 					TriggerEvent.Exploded => [new G("explosion", Dim)],
 					TriggerEvent.Cast => [new G("cast", Dim)],
@@ -383,6 +383,10 @@ public sealed partial class RelicPlate : Control, IHeld
 
 	float Glyph(string name, Color c, float x, float y, bool draw)
 	{
+		// the board's figures and moves are keywords: mots' pictograms, in their family's colour
+		var keyword = name switch { "arrow" => "poussee", "turn" => "tourner", _ => name };
+		if (Core.Content.KeywordText.IsKeyword(keyword))
+			return draw ? Keywords.Chip(this, keyword, x, y) : Keywords.GlyphSize(keyword).X;
 		if (name == "relic")
 		{
 			if (draw)
