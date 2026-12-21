@@ -180,7 +180,12 @@ theme_type_variation = &"PixelBig"
 text = "0"
 horizontal_alignment = 2
 
-[node name="Skull" type="Control" parent="."]
+[node name="Goal" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Skull" type="Control" parent="Goal"]
 layout_mode = 0
 offset_left = 172.0
 offset_top = 4.0
@@ -190,7 +195,7 @@ mouse_filter = 2
 script = ExtResource("4_bit")
 Glyph = "skull"
 
-[node name="Pool" type="Control" parent="."]
+[node name="Pool" type="Control" parent="Goal"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 186.0
@@ -200,7 +205,7 @@ offset_bottom = 14.0
 script = ExtResource("5_goal")
 metadata/tip = "pool"
 
-[node name="PoolValue" type="Label" parent="."]
+[node name="PoolValue" type="Label" parent="Goal"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 380.0

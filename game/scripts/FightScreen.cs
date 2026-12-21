@@ -74,6 +74,8 @@ public sealed partial class FightScreen : Node2D
 	Control stageView = null!;
 	ShaderMaterial swirl = null!;
 	ShaderMaterial post = null!;
+	ColorRect postRect = null!;
+	Smoke smoke = null!;
 	Hud hud = null!;
 	Figurines figurines = null!;
 	Overlay overlay = null!;
@@ -229,8 +231,10 @@ public sealed partial class FightScreen : Node2D
 	public override void _Ready()
 	{
 		stageView = GetNode<Control>("StageView");
-		swirl = (ShaderMaterial)GetNode<CanvasItem>("StageView/Viewport/Smoke").Material;
-		post = (ShaderMaterial)GetNode<CanvasItem>("Post").Material;
+		smoke = GetNode<Smoke>("Smoke");
+		swirl = smoke.Material;
+		postRect = GetNode<ColorRect>("Post");
+		post = (ShaderMaterial)postRect.Material;
 		GetNode<Stage>("StageView/Viewport/Stage").Screen = this;
 		figurines = GetNode<Figurines>("StageView/Viewport/Figurines");
 		World = new Node2D { Name = "World", Visible = false };
@@ -256,8 +260,22 @@ public sealed partial class FightScreen : Node2D
 		var backdrop = new Backdrop { Smoke = swirl };
 		AddChild(backdrop);
 		Flow = new Flow(audio, backdrop);
+		// The antechamber's lamp hangs at the top centre, out of sight until the arena goes away.
+		var lamp = new Lamp { Position = new Vector2(Ui.W / 2 - 7, 0), Modulate = Colors.Transparent };
+		hud.AddChild(lamp);
+		Flow.Pieces = new Flow.Room(World, () => Kit.CanvasShift - Seen.Position.X, hud.GoalPiece, hud.QueuePanel, hud.TurnParts, lamp);
 		NewRun(startAt);
-		Flow.Reveal(overlay.Wipe);
+		Flow.Arrive();
+	}
+
+	/// <summary>The window's visible rect in the screen's own pixels: the shell may centre the screen on a wider canvas.</summary>
+	internal Rect2 Seen
+	{
+		get
+		{
+			var rect = GetViewport().GetVisibleRect();
+			return new Rect2(GetGlobalTransformWithCanvas().AffineInverse() * rect.Position, rect.Size);
+		}
 	}
 
 	/// <summary>The run's screen leaves (back to the menu, a run abandoned): what it still had to say is dropped.</summary>
@@ -534,7 +552,11 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>The gold button: ends the turn, or once the fight is over, goes on (the offers, or a new run).</summary>
 	public void OnEndButton()
 	{
-		if (Fight.Status == FightStatus.Playing)
+		if (PathOpen)
+			return;
+		if (RewardOpen)
+			SkipOrCancel();
+		else if (Fight.Status == FightStatus.Playing)
 			_ = EndTurn();
 		else
 			Continue();
@@ -557,7 +579,7 @@ public sealed partial class FightScreen : Node2D
 					run.FightCount, run.BestTurn, run.Gold, run.Seed));
 				break;
 			case RunStatus.Won or RunStatus.Lost:
-				_ = Flow.Cut(overlay.Wipe, () => NewRun(0));
+				Flow.Cut(() => NewRun(0));
 				break;
 		}
 	}
@@ -698,7 +720,7 @@ public sealed partial class FightScreen : Node2D
 			return;
 		overlay.Take(index, null);
 		audio.Cue("door");
-		_ = Flow.Cut(overlay.Wipe, () =>
+		Flow.Cut(() =>
 		{
 			run.ChooseDoor(index);
 			ShowFight();
@@ -729,7 +751,7 @@ public sealed partial class FightScreen : Node2D
 		if (PathOpen)
 			Refresh();
 		else
-			_ = Flow.Cut(overlay.Wipe, ShowFight);
+			Flow.Cut(ShowFight);
 	}
 
 	/// <summary>Pays gold to heal, in the shop.</summary>
@@ -750,7 +772,7 @@ public sealed partial class FightScreen : Node2D
 	{
 		if (Busy || run.Status != RunStatus.Fighting)
 			return;
-		_ = Flow.Cut(overlay.Wipe, () =>
+		Flow.Cut(() =>
 		{
 			run.RetryFight();
 			ShowFight();
@@ -776,6 +798,13 @@ public sealed partial class FightScreen : Node2D
 		swirl.SetShaderParameter("t", swirlT);
 		swirl.SetShaderParameter("heat", Heat);
 		post.SetShaderParameter("heat", Heat);
+		// The screen effect covers the whole window, margins included.
+		var seen = Seen;
+		postRect.Position = seen.Position;
+		postRect.Size = seen.Size;
+		post.SetShaderParameter("canvas", seen.Size);
+		// The smoke sizes itself to the window; it stays centred on it wherever the shell puts the screen.
+		smoke.Position = (seen.Position + (seen.Size - smoke.Size) / 2).Round();
 		Listen();
 		audio.Quiet = skipping;
 
@@ -852,10 +881,12 @@ public sealed partial class FightScreen : Node2D
 			}
 			// A menu on screen: only the build (bar, relics, stats) and the menu itself answer; the board and the
 			// fight's own panels sleep under it.
-			if (Modal && (unit is not null || ui is not null && !BuildTip(ui)))
+			// Between two fights the arena is away: the same, with the fight's own pieces gone too.
+			var away = Modal || Flow.Between || Flow.Covering;
+			if (away && (unit is not null || ui is not null && !BuildTip(ui)))
 				(unit, ui) = (null, null);
 			var c = new Cell((int)Math.Floor((at.X - Ui.BX) / Ui.C), (int)Math.Floor((at.Y - Ui.BY) / Ui.C));
-			if (hovered is null && !Modal && Fight.InBounds(c))
+			if (hovered is null && !away && Fight.InBounds(c))
 			{
 				cell = c;
 				unit = c == Fight.Hero ? HeroId : Fight.UnitAt(c)?.Id;

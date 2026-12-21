@@ -7,7 +7,8 @@ namespace Arena.Game.View;
 /// The one place where the flow's moments play: cards dealt, a card taken, the others leaving, a panel opening, the
 /// cut between two fights, the end of a fight. It decides when, plays the sound's cue, and lets a click or a key hurry
 /// whatever is running; the look of each moment is the visual kit's (<see cref="Kit"/>). Real time, never the fight's
-/// clock, and never blocking: cards can be taken while they arrive. Only a cut's cover holds the board, a few frames.
+/// clock, and never blocking: cards can be taken while they arrive. Only an arrival holds the board, until it lands.
+/// Between two fights the arena is away and the screen is the antechamber (docs/design/graphic-grammar.md).
 /// </summary>
 sealed class Flow(Audio audio, Backdrop backdrop)
 {
@@ -18,14 +19,17 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	readonly HashSet<Control> dealing = [];
 	bool hurried;
 
-	/// <summary>A cut is covering the screen: the old fight is still under it, so the board takes no input.</summary>
+	/// <summary>What the antechamber moves: the arena's world, the fight's own HUD pieces, the lamp.</summary>
+	public sealed record Room(Node2D World, Func<float> Shift, Control Goal, Control Queue, IReadOnlyList<Control> Turn, Control Lamp);
+
+	/// <summary>Set once the screen is built.</summary>
+	public Room Pieces { get; set; } = null!;
+
+	/// <summary>The next arena is sliding in: until it lands, the board takes no input.</summary>
 	public bool Covering { get; private set; }
 
-	/// <summary>
-	/// The board is turned over, from a victory to the door: its backs and the table beside them carry the choices, and
-	/// the next cut only turns it back.
-	/// </summary>
-	public bool Turned { get; private set; }
+	/// <summary>The arena is away, from a victory to the door taken: the screen is the antechamber.</summary>
+	public bool Between { get; private set; }
 
 	/// <summary>Something of the flow is playing.</summary>
 	public bool Playing
@@ -36,12 +40,6 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 			return running.Count > 0 || Covering;
 		}
 	}
-
-	/// <summary>The board's rect on the canvas, for a cut aligned on its cells.</summary>
-	static Rect2 Board => new(Ui.BX, Ui.BY, Ui.N * Ui.C, Ui.N * Ui.C);
-
-	/// <summary>The table the turned board spreads into, over the right column, where the choices are laid.</summary>
-	public static Rect2 Table => new(Ui.BX - 6, Ui.BY - 6, 636 - Ui.BX + 6, Ui.N * Ui.C + 12);
 
 	/// <summary>A click or a key: everything running finishes faster, and so does the rest of a cut.</summary>
 	public void Hurry()
@@ -109,12 +107,12 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	}
 
 	/// <summary>
-	/// A fight appears: its figurines fall onto their bases one after the other, halfway through the reveal, the hero
+	/// A fight appears: its figurines fall onto their bases one after the other, as the arena lands, the hero
 	/// last when <paramref name="heroLast"/>. Each is a stand-in node whose offset, scale and tint the figurines follow.
 	/// </summary>
 	public void Drop(IReadOnlyList<Node2D> figurines, bool heroLast)
 	{
-		var lead = Kit.RevealMs * 0.4 / 1000;
+		var lead = Kit.ArriveMs * 0.6 / 1000;
 		var n = figurines.Count;
 		for (var i = 0; i < n; i++)
 		{
@@ -161,11 +159,11 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 
 	/// <summary>
 	/// A fight won (~1.3 s, the kit's timeline): the word lands with the cue, the hero hops, the build bobs as the music
-	/// opens, the gains pop up then fly to the purse, the board turns over under them and the smoke spins up;
+	/// opens, the gains pop up then fly to the purse, then the arena slides away into the antechamber;
 	/// <paramref name="landed"/> runs as the last gain lands, <paramref name="done"/> once the word has lain down. The
-	/// board stays turned until the next cut. A click hurries it all.
+	/// arena stays away until the next cut. A click hurries it all.
 	/// </summary>
-	public void Victory(Control word, Node2D hero, IReadOnlyList<Control> pieces, IReadOnlyList<Control> tokens, Vector2 purse, ColorRect wipe, Action landed, Action done)
+	public void Victory(Control word, Node2D hero, IReadOnlyList<Control> pieces, IReadOnlyList<Control> tokens, Vector2 purse, Action landed, Action done)
 	{
 		var n = tokens.Count;
 		var t = Start(word);
@@ -173,7 +171,6 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		audio.Cue("spin");
 		var stir = Start(backdrop);
 		backdrop.To(stir, Backdrop.Victory, 500);
-		backdrop.To(stir, Backdrop.Between, 700, 1300);
 		// The build answers the music, whose opening is known once the cue is played (it waits for the theme's pulse).
 		t.TweenCallback(Callable.From(() =>
 		{
@@ -190,7 +187,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 			audio.Cue("gold");
 			landed();
 		})).SetDelay(Kit.VictoryEndMs(n) / 1000.0);
-		t.TweenCallback(Callable.From(() => TurnOver(wipe))).SetDelay(Kit.VictoryCoverMs / 1000.0);
+		t.TweenCallback(Callable.From(Away)).SetDelay(Kit.VictoryAwayMs / 1000.0);
 		t.Finished += done;
 		Kit.Hop(Start(hero), hero);
 		for (var i = 0; i < n; i++)
@@ -210,55 +207,56 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	/// <summary>The end of a fight is stamped: Victoire, Défaite.</summary>
 	public void Stamp(Control toast) => Kit.Stamp(Start(toast), toast);
 
-	/// <summary>The board turns over onto its backs and the table, and stays so until the next cut.</summary>
-	void TurnOver(ColorRect wipe)
+	/// <summary>The arena slides out to the left; the fight's goal and queue leave, its turn fades, the lamp comes down.</summary>
+	void Away()
 	{
-		if (Turned || Covering)
+		if (Between || Covering)
 			return;
-		Turned = true;
-		audio.Cue("cover", Ui.N);
-		wipe.Visible = true;
-		Kit.Cover(Start(wipe), wipe, Board, Table);
+		Between = true;
+		audio.Cue("away");
+		var p = Pieces;
+		var t = Start(p.World);
+		Kit.Away(t, backdrop, (p.World, p.Shift()));
+		Kit.SlideOut(t, p.Goal, new Vector2(0, -24));
+		Kit.SlideOut(t, p.Queue, new Vector2(24, 0));
+		foreach (var part in p.Turn)
+			t.TweenProperty(part, "modulate:a", 0f, Kit.SlideOutMs / 1000.0);
+		Kit.SlideIn(t, p.Lamp, new Vector2(0, -24), Kit.LampDelayMs);
 	}
 
-	/// <summary>
-	/// From one fight to the next: the wipe covers the screen, <paramref name="swap"/> builds the next fight under it,
-	/// then the wipe reveals it. Only the cover holds the board; the reveal plays over a board already live. A board
-	/// already turned over (after a victory) only turns back.
-	/// </summary>
-	public async Task Cut(ColorRect wipe, Action swap)
+	/// <summary>From one fight to the next: <paramref name="swap"/> builds the next fight, which then arrives.</summary>
+	public void Cut(Action swap)
 	{
 		if (Covering)
 			return;
-		if (Turned)
-		{
-			swap();
-			Reveal(wipe);
-			return;
-		}
-		Covering = true;
-		audio.Cue("cover", Ui.N);
-		wipe.Visible = true;
-		var cover = Start(wipe);
-		Kit.Cover(cover, wipe, Board);
-		await wipe.ToSignal(cover, Tween.SignalName.Finished);
 		swap();
-		Covering = false;
-		Reveal(wipe);
+		Arrive();
 	}
 
-	/// <summary>The wipe uncovers the screen: after a cut, and when the game opens.</summary>
-	public void Reveal(ColorRect wipe)
+	/// <summary>
+	/// The arena slides in from the right: after a door, a retry, a new run, and when the game opens. From the
+	/// antechamber the lamp goes up and the fight's pieces come back as it lands.
+	/// </summary>
+	public void Arrive()
 	{
-		var table = Turned ? Table : default;
-		Turned = false;
-		audio.Cue("reveal", Ui.N);
-		wipe.Visible = true;
-		var reveal = Start(wipe);
-		Kit.Reveal(reveal, wipe, Board, table);
-		var stir = Start(backdrop);
-		backdrop.To(stir, Backdrop.Vortex, 220);
-		backdrop.To(stir, Backdrop.Calm, 800, Kit.RevealMs);
-		reveal.Finished += () => wipe.Visible = false;
+		var p = Pieces;
+		var t = Start(p.World);
+		Covering = true;
+		Kit.Arrive(t, backdrop, (p.World, p.Shift()));
+		if (Between)
+		{
+			Kit.SlideOut(t, p.Lamp, new Vector2(0, -24));
+			var back = Kit.ArriveMs - Kit.SlideInMs;
+			Kit.SlideIn(t, p.Goal, new Vector2(0, -24), back);
+			Kit.SlideIn(t, p.Queue, new Vector2(24, 0), back);
+			foreach (var part in p.Turn)
+				t.TweenProperty(part, "modulate:a", 1f, Kit.SlideInMs / 1000.0).SetDelay(back / 1000.0);
+		}
+		Between = false;
+		t.TweenCallback(Callable.From(() =>
+		{
+			audio.Cue("arrive");
+			Covering = false;
+		})).SetDelay(Kit.ArriveLandMs / 1000.0);
 	}
 }

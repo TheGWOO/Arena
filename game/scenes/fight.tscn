@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/FightScreen.cs" id="1_fight"]
 [ext_resource type="Shader" path="res://shaders/swirl.gdshader" id="2_swirl"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="7_hud"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="8_post"]
 [ext_resource type="PackedScene" path="res://scenes/ui/overlay.tscn" id="9_overlay"]
+[ext_resource type="Script" path="res://scripts/Fx/Smoke.cs" id="10_smoke"]
 
 [sub_resource type="ShaderMaterial" id="swirl"]
 shader = ExtResource("2_swirl")
@@ -22,11 +23,12 @@ shader = ExtResource("8_post")
 [node name="Fight" type="Node2D"]
 script = ExtResource("1_fight")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Smoke" type="ColorRect" parent="."]
+material = SubResource("swirl")
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
-color = Color(0.043, 0.031, 0.063, 1)
+script = ExtResource("10_smoke")
 
 [node name="StageView" type="SubViewportContainer" parent="."]
 offset_right = 640.0
@@ -36,16 +38,11 @@ stretch = true
 stretch_shrink = 2
 
 [node name="Viewport" type="SubViewport" parent="StageView"]
+transparent_bg = true
 handle_input_locally = false
 canvas_item_default_texture_filter = 0
 size = Vector2i(320, 180)
 render_target_update_mode = 4
-
-[node name="Smoke" type="ColorRect" parent="StageView/Viewport"]
-material = SubResource("swirl")
-offset_right = 320.0
-offset_bottom = 180.0
-mouse_filter = 2
 
 [node name="Stage" type="Node2D" parent="StageView/Viewport"]
 script = ExtResource("3_stage")
