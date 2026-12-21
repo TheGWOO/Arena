@@ -26,7 +26,24 @@ public class ClimbSim(ITestOutputHelper output)
 
 
 	[SimFact]
-	public void Climb() => Report(Shipped);
+	public void Climb() => Report(WithStages(Shipped, Environment.GetEnvironmentVariable("ARENA_SIM_STAGES")));
+
+	/// <summary>ARENA_SIM_STAGES="hp/damage,hp/damage,…" overrides the stages' percents, to try factors without editing run.json.</summary>
+	static GameContent WithStages(GameContent content, string? stages)
+	{
+		if (string.IsNullOrWhiteSpace(stages))
+			return content;
+		var factors = stages.Split(',').Select(f => f.Split('/').Select(int.Parse).ToArray()).ToList();
+		var replaced = content.Run.Stages
+			.Select((stage, i) => i < factors.Count ? stage with { HpPercent = factors[i][0], DamagePercent = factors[i][1] } : stage)
+			.ToList();
+		return new GameContent
+		{
+			Rules = content.Rules, Spells = content.Spells, Enemies = content.Enemies, Heroes = content.Heroes,
+			Tableaux = content.Tableaux, Relics = content.Relics, Shop = content.Shop, Archetypes = content.Archetypes,
+			Run = content.Run with { Stages = replaced },
+		};
+	}
 
 	void Report(GameContent content)
 	{
@@ -36,7 +53,7 @@ public class ClimbSim(ITestOutputHelper output)
 		var heroId = Environment.GetEnvironmentVariable("ARENA_SIM_HERO");
 		var hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? content.Heroes[0];
 		var focuses = content.Archetypes.Keys.Order(StringComparer.Ordinal).ToList();
-		output.WriteLine($"hero {hero.Id}");
+		output.WriteLine($"hero {hero.Id}, stages {string.Join(" ", content.Run.Stages.Select(s => $"{s.HpPercent}/{s.DamagePercent}"))}");
 		var reports = new List<RunBot.Report>();
 		foreach (var focus in focuses)
 		{
