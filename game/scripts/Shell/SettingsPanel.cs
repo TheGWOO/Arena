@@ -52,13 +52,16 @@ public partial class SettingsPanel : Control
 
 	static HBoxContainer Row(string glyph, Control control)
 	{
-		var line = new HBoxContainer();
+		// One pitch for every row, slider or box.
+		var line = new HBoxContainer { CustomMinimumSize = new Vector2(0, 16) };
 		line.AddThemeConstantOverride("separation", 10);
 		var icon = new TextureRect
 		{
 			Texture = Glyphs.Texture(glyph, Ui.Dim),
 			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
-			CustomMinimumSize = new Vector2(14, 14),
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			CustomMinimumSize = new Vector2(14, 16),
+			SizeFlagsVertical = SizeFlags.ShrinkCenter,
 		};
 		control.FocusEntered += () => icon.Texture = Glyphs.Texture(glyph, Ui.Text);
 		control.FocusExited += () => icon.Texture = Glyphs.Texture(glyph, Ui.Dim);
@@ -97,10 +100,20 @@ public partial class SettingsPanel : Control
 		var box = new CheckBox
 		{
 			ButtonPressed = Settings.Get(key).AsBool(),
-			CustomMinimumSize = new Vector2(0, 14),
 			SizeFlagsVertical = SizeFlags.ShrinkCenter,
 			FocusMode = FocusModeEnum.All,
 		};
+		// The focus ring's margins (made for slabs) must not make the row taller than a slider's.
+		if (box.GetThemeStylebox("focus").Duplicate() is StyleBox ring)
+		{
+			ring.ContentMarginTop = ring.ContentMarginBottom = 3;
+			ring.ContentMarginLeft = ring.ContentMarginRight = 3;
+			box.AddThemeStyleboxOverride("focus", ring);
+		}
+		// Nor the default theme's disabled style, nor the font's line (the box has no text).
+		box.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
+		box.AddThemeFontSizeOverride("font_size", 1);
+		box.AddThemeConstantOverride("check_v_offset", 4);
 		box.MouseEntered += () => box.GrabFocus();
 		box.FocusEntered += Look.Hover;
 		box.Toggled += on =>
