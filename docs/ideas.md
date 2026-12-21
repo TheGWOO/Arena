@@ -75,6 +75,14 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
 
 ## Left by phase 4 (2026-12-21)
 
+- **A threat in the endless climb** (climb): bots kill before they are hit, so death comes only from long fights. An
+  affix per endless stage (exploding enemies, shields, one turn less) or a countdown per fight (the titan strikes at
+  turn N) would kill fast and readably.
+- **Balance to watch** (climb): bots win 76 % (Bretteur) and 85 % (Rôdeur), above the aim, and the Rôdeur leads since
+  Harpon and the prey (tune by heroes, not stages); géomancien and artificier under half with the Bretteur; the hard
+  doors (s2h, s3h) last 8–9 turns at p90 and hold most deaths; s2h kills the Rôdeur most.
+- **Data, not code** (climb): `SignificanceSim`'s seven focuses from `content.Archetypes`; the endless rule (the
+  replayed boss as the final boss × growth) named in `run.json`.
 - **Offers that know prerequisites** (pool): a spell's `needs` (Amorce needs a bomb source, Éclat a rock source), so
   offers and bots skip a dead pick.
 - **More growth** (pool): on `rune`, `teleported`, a delayed hit landing, overkill; a trait that grows (Instinct per
@@ -90,5 +98,10 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
   action frames for the three bosses in place of the 1 px shift.
 - **Emblems to watch** (art): `reaction_en_chaine`, `mise_a_nu`, `remanence`, `grappin` (reads as an anchor),
   `mortier`; `encercle` and `rodeur` share red cross marks. The keyword pictograms, drawn by code, were not reviewed.
+- **More board** (board): 2×2 boss bodies (push and fall to rethink); embers that burn whoever ends a turn on them;
+  a low wall that stops walking, not sight or spells; a fragile bridge that becomes a hole once crossed; a sapper that
+  lays crates or opens holes; a spell that digs or fills a hole.
+- **Tableau variants** (board): 2–3 variants per door, drawn at random, so two runs differ.
+- **A two-phase final boss** (board): the Béhémoth changes at half HP, if it stays too short.
 - **Bloom on the board only** (art): it covers the whole window, interface included; separate layers would keep the
   interface's flat colours crisp.

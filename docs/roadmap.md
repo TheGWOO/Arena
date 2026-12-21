@@ -46,8 +46,8 @@ Run one at a time, each by its own orchestrator and team, under the
    climb; a heart and a rare relic after each boss ([climb](design/climb.md)). Boards with holes, crates, cracked cells
    and a crumbling edge; new enemies and a boss per stage ([board](design/board.md)). Two archetypes (Traque,
    Horloger), a second hero (the Rôdeur, chosen on the menu), relics that grow, Pétard ([pool](design/pool.md)). The
-   owner rejected phase 2's shaded art: it is redrawn flat and minimal ([style](art/style.md)). Bots win about 7 runs
-   in 10. Team decisions, for the owner to review.
+   owner rejected phase 2's shaded art: it is redrawn flat and minimal ([style](art/style.md)). Bots win about 8 runs
+   in 10, above the 60–75 % aimed at: the owner's play judges the difficulty. Team decisions, for the owner to review.
 
 ## P1
 
