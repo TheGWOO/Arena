@@ -74,6 +74,14 @@ public class PoolTests
 	}
 
 	[Fact]
+	public void A_crate_is_no_rock_to_burst()
+	{
+		var fight = MakePool([".......", ".......", "..M....", "..XH#..", ".......", ".......", "......."]);
+
+		Assert.Equal([new Cell(4, 3)], fight.CastTargets(BurstSlot));
+	}
+
+	[Fact]
 	public void A_drain_heals_the_hero_for_each_enemy_it_hits()
 	{
 		var fight = MakePool([".......", ".......", "...M...", "...H...", ".......", ".......", "......."]);

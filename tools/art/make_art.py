@@ -147,11 +147,22 @@ ROCK = [  # one cell of the board, 19x19; drawn under the figurines
 
 ROCK_COLOURS = {"L": "918a96", "M": "6e6874", "D": "55505c", "K": "0e0a14"}
 
+CRATE = [  # a crate (docs/design/board.md): a cell like the rock, wood with iron corners
+    "...................", "...................", "...................", "...IIWWWWWWWWWWI...", "...IWWWWWWWWWWWWi..",
+    "...WwwwwwwwwwwwwW..", "...iWWWWWWWWWWWi...", "...IIMMMMMMMMMII...", "...IMMMMMMMMMMMi...", "...DDDDDDDDDDDDD...",
+    "...MMMMMMMMMMMMM...", "...MMMMMMMMMMMMM...", "...DDDDDDDDDDDDD...", "...IMMMMMMMMMMMi...", "...IiDDDDDDDDDii...",
+    "...KKKKKKKKKKKKK...", "...................", "...................", "...................",
+]
+
+CRATE_COLOURS = {"W": "d6a066", "w": "a8723e", "M": "a06a3c", "D": "6c4426", "I": "a3afc0", "i": "5c6678", "K": "0e0a14"}
+
 def build_sprites(folder):
     import figurines
 
     rock = [[pixels.CLEAR if ch == "." else pixels.hex_rgba(ROCK_COLOURS[ch]) for ch in row] for row in ROCK]
     pixels.write_png(folder / "rock.png", rock)
+    crate = [[pixels.CLEAR if ch == "." else pixels.hex_rgba(CRATE_COLOURS[ch]) for ch in row] for row in CRATE]
+    pixels.write_png(folder / "crate.png", crate)
     for kind, rows in figurines.FIGURINES.items():
         pixels.write_png(folder / f"{kind}.png", figurines.render(rows))
 

@@ -25,6 +25,10 @@ COLOURS = {
     "L": "f4ecdf", "l": "cdbfae", "x": "8c7e7c",      # bone, linen
     "y": "ffe08a", "o": "ff8a2a", "e": "b4441c",      # ember
     "F": "d6a066", "f": "a8723e", "v": "6a4424",      # fur
+    "V": "7a6b94", "P": "4a3f60", "u": "2f2742",      # raven, black-violet feathers
+    "T": "a8a096", "t": "777070", "p": "4a4450",      # stone
+    "A": "b5d77e", "a": "79a24a", "Z": "44622a",      # moss
+    "O": "d19256", "N": "8e5428", "H": "4e2a16",      # bronze
 }
 
 FIGURINES = {
@@ -231,6 +235,119 @@ FIGURINES = {
         ....kGdkGdk..kk.
         ...kWwhkWwhk....
         ...kkkkkkkkk....
+    """),
+    # a charger: a horned bull-man, head low
+    "taureau": grid("""
+        ............
+        ............
+        ..kkk.......
+        .kRRRkk...k.
+        kRRRRrrkkkLk
+        kRRrrrkLLLlk
+        kRrrrkRkkkxk
+        kRrrrkRyrrk.
+        kRrrqkRrrrqk
+        kRrqkkrrrqqk
+        kMmnk.kqqMsk
+        kRrrqkkkkkk.
+        krqk.krqk...
+        khhk.khhk...
+        kkkk.kkkk...
+        ............
+    """),
+    # flies: a raven, wing raised
+    "corbeau": grid("""
+        ............
+        kk.k........
+        kVkVkk......
+        kVVPVVkkkk..
+        kVPPPVkVVVk.
+        kVPPPVkVRVIk
+        .kuPPVkVVPk.
+        ..kuPVVVPPk.
+        ..kVPPPPPuk.
+        kkkVPPPPuuk.
+        kVVPPPPuuk..
+        .kkkuuukkk..
+        ....kRkRk...
+        ....kkkkk...
+        ............
+        ............
+    """),
+    # heavy: a squat block of stone, moss on the shoulders
+    "golem": grid("""
+        ............
+        ............
+        ............
+        ....kkkk....
+        .kkkTTtpkkk.
+        kAAkTyotkaZk
+        kTAAkkkkAaZk
+        kTtTTTttttpk
+        kTtTTRrtttpk
+        kTtTtrqttppk
+        kTtkTtttktpk
+        kTTkTttpkTpk
+        ktpkkkkkktpk
+        kkkkTpkTpkkk
+        ...kkkkkkk..
+        ............
+    """),
+    # a boss with a shell: a horned beetle, 16x22, feet on row 20
+    "scarabee": grid("""
+        ................
+        ................
+        ..........kkkkk.
+        ...kkkkk.kIIIIik
+        .kkGOOOOkkIkkkik
+        kGOOOOOONkIk.kik
+        kOOONNNNHkIk.kjk
+        kOONNNNHkOIk..k.
+        kONNNNNHkONNk...
+        kONNNNNHkONNkkk.
+        kONNNNNHkONNkIik
+        kNNNNNNHkNNkIIik
+        kNNNNNHHkNHkIRik
+        kHHHHHHHkHHkijjk
+        .kHHHHHkkkkkkkk.
+        .kRRrrrrrrrrrqk.
+        kRRkkrk..krkkrrk
+        kRk.kRk..kRk.kRk
+        krk.krk..krk.krk
+        kqk.kqk..kqk.kqk
+        kkk.kkk..kkk.kkk
+        ................
+    """),
+    # the final boss: a horned titan, 22x28, feet on row 26
+    "behemoth": grid("""
+        ......................
+        .kk................kk.
+        kLLk..............kxxk
+        kLlk..............klxk
+        kLlxk............kLlxk
+        .kLlxk..kkkkkk..kLlxk.
+        ..kLlxkkRRRrrqkkLlxk..
+        ...kxxkRRRRrrrqkLLk...
+        ....kkRRRRrrqqqqkk....
+        ...kkkRkkkkkkkkqkkk...
+        ..kRRkRyokrrkyoqkqqk..
+        .kRRRkRrrrrrrrrqkqqqk.
+        kRRRrrkRLrrrrxqkrrqqqk
+        kRRrrrrkLkkkkxkrrrrqqk
+        kRRrrrkMMMMnnnnkrrrqqk
+        kRrrrrkMGGIIiijkrrrrqk
+        kRrrrrkMGIIiiijkrrrrqk
+        kRrrrrkMGIIiiijkrrrrqk
+        kRrrrqkMIIIiijjkrrrrqk
+        kRrrrqkMIIIiijjkrrrrqk
+        kRrrrqkkMIIijjnkrrrrqk
+        kRrrqk.kMIijjnk.krrrqk
+        kLlqkkwwkMnnnkwwkkrlxk
+        kLkLkWwwwkMnkwwwhkxkxk
+        ....kRrrqk..krrrqk....
+        ....kWwwhk..kwwwhk....
+        ....kkkkkk..kkkkkk....
+        ......................
     """),
 }
 

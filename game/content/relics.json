@@ -102,6 +102,50 @@
     {
       "id": "pas_leger", "name": "Pas léger", "text": "+1 PM, −8 PV max.", "zones": ["ombre", "sang"],
       "effects": [ { "kind": "stat", "stat": "mp", "amount": 1 }, { "kind": "stat", "stat": "max_hp", "amount": -8 } ]
+    },
+    {
+      "id": "piste", "name": "Piste", "text": "+3 Mult aux coups sur la {proie}.", "zones": ["traque"],
+      "effects": [ { "kind": "mult", "amount": 3, "tags": ["proie"] } ]
+    },
+    {
+      "id": "fauve", "name": "Fauve", "rare": true, "text": "×2 Mult aux coups sur la {proie}.", "zones": ["traque"],
+      "effects": [ { "kind": "times", "amount": 2, "tags": ["proie"] } ]
+    },
+    {
+      "id": "patience", "name": "Patience", "text": "+15 Base aux coups {differe|différés}.", "zones": ["horloger", "geomancien"],
+      "effects": [ { "kind": "base", "amount": 15, "tags": ["delayed"] } ]
+    },
+    {
+      "id": "engrenage", "name": "Engrenage", "text": "+2 Mult aux coups sur un ennemi {entrave|entravé}.", "zones": ["horloger"],
+      "effects": [ { "kind": "mult", "amount": 2, "tags": ["slowed"] } ]
+    },
+    {
+      "id": "fragmentation", "name": "Fragmentation", "text": "Les {explosion|explosions} {poussee|repoussent} de 1.",
+      "zones": ["artificier", "choc"], "effects": [ { "kind": "blast_push", "amount": 1 } ]
+    },
+    {
+      "id": "pyromane", "name": "Pyromane", "text": "Tes {explosion|explosions} ne te blessent plus.", "zones": ["artificier"],
+      "effects": [ { "kind": "blast_safe" } ]
+    },
+    {
+      "id": "reaction_en_chaine", "name": "Réaction en chaîne", "rare": true, "text": "×2 Mult aux {explosion|explosions}.",
+      "zones": ["artificier"], "effects": [ { "kind": "times", "amount": 2, "tags": ["explosion"] } ]
+    },
+    {
+      "id": "recul", "name": "Recul", "text": "Tes coups à distance {poussee|repoussent} de 1.", "zones": ["tireur", "choc"],
+      "effects": [ { "kind": "ranged_push", "amount": 1 } ]
+    },
+    {
+      "id": "encercle", "name": "Encerclé", "text": "+1 Mult par ennemi à ton contact.", "zones": ["sang", "choc"],
+      "effects": [ { "kind": "mult", "amount": 1, "per": "adjacent_enemies" } ]
+    },
+    {
+      "id": "masse_critique", "name": "Masse critique", "rare": true, "text": "×2 Mult aux {collision|collisions}.",
+      "zones": ["choc"], "effects": [ { "kind": "times", "amount": 2, "tags": ["collision"] } ]
+    },
+    {
+      "id": "tellurique", "name": "Tellurique", "rare": true, "text": "×2 Mult aux {rune|runes}.", "zones": ["geomancien"],
+      "effects": [ { "kind": "times", "amount": 2, "tags": ["rune"] } ]
     }
   ]
 }
