@@ -6,11 +6,11 @@ namespace Arena.Core.Fights;
 // The enemies: their steps and damage this turn, their reach, and where they go in the enemy phase.
 public sealed partial class Fight
 {
-	/// <summary>The steps an enemy walks this turn, with the fury.</summary>
-	public int StepsOf(Unit enemy) => enemy.Def.Steps + (enemy.Def.Steps > 0 ? Fury : 0);
+	/// <summary>The steps an enemy walks this turn, with the fury; none while it is slowed.</summary>
+	public int StepsOf(Unit enemy) => enemy.Slowed ? 0 : enemy.Def.Steps + (enemy.Def.Steps > 0 ? Fury : 0);
 
-	/// <summary>The damage an enemy deals this turn, with the fury.</summary>
-	public int DamageOf(Unit enemy) => enemy.Def.Damage * (100 + Rules.FuryDamage * Fury) / 100;
+	/// <summary>The damage an enemy deals this turn, with the stage's scale and the fury.</summary>
+	public int DamageOf(Unit enemy) => (int)((long)enemy.Damage * (100 + Rules.FuryDamage * Fury) / 100);
 
 	/// <summary>The cells from which this enemy alone could strike the hero next phase: its reach, shown on hover.</summary>
 	public IReadOnlySet<Cell> Reach(Unit enemy)

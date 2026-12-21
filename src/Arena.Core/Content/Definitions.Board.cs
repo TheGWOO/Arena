@@ -20,7 +20,8 @@ public sealed record Rules(
 	int RecordGain,
 	int BleedAp,
 	int FarDistance,
-	int MissingHpStep);
+	int MissingHpStep,
+	int PreyMult);
 
 /// <summary>What a unit does in the enemy phase.</summary>
 public enum Attack

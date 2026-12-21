@@ -46,7 +46,8 @@ public sealed partial class GameContent
 			RecordGain: f.Int("record_gain", 100, 10_000),
 			BleedAp: f.Int("bleed_ap", 0, 20),
 			FarDistance: f.Int("far_distance", 1, 15),
-			MissingHpStep: f.Int("missing_hp_step", 1, 1000));
+			MissingHpStep: f.Int("missing_hp_step", 1, 1000),
+			PreyMult: f.Int("prey_mult", 0, 100, fallback: 1));
 		if (rules.ChainMult > rules.BlazeMult)
 			f.Error("blaze_mult", "must be at least chain_mult");
 		if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)

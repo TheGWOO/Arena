@@ -20,11 +20,12 @@ public sealed partial class Fight
 	int nextId;
 	bool geometryOnly;
 
-	Fight(GameContent content, Loadout loadout, TableauDef tableau)
+	Fight(GameContent content, Loadout loadout, TableauDef tableau, Scale scale)
 	{
 		this.content = content;
 		Loadout = loadout;
 		Tableau = tableau;
+		Scale = scale;
 		units = [];
 		rocks = [];
 		runes = [];
@@ -38,6 +39,7 @@ public sealed partial class Fight
 		content = other.content;
 		Loadout = other.Loadout;
 		Tableau = other.Tableau;
+		Scale = other.Scale;
 		units = other.units.Select(u => u.Clone()).ToList();
 		rocks = [.. other.rocks];
 		runes = [.. other.runes];
@@ -62,6 +64,9 @@ public sealed partial class Fight
 	/// <summary>The spells as cast in this fight: the loadout's bar, with the relics' range folded in.</summary>
 	public IReadOnlyList<SpellDef> Bar => bar;
 	public TableauDef Tableau { get; }
+
+	/// <summary>How the stage grew this fight's enemies (and the titan mark they wear).</summary>
+	public Scale Scale { get; }
 	public Rules Rules => content.Rules;
 	public int Size => content.Rules.GridSize;
 	public Cell Hero { get; private set; }
@@ -107,10 +112,11 @@ public sealed partial class Fight
 	/// <summary>Grows with every action, so the game can cache what it computes from the state.</summary>
 	public int Version { get; private set; }
 
-	public static Fight Start(GameContent content, TableauDef tableau, Loadout? loadout = null)
+	public static Fight Start(GameContent content, TableauDef tableau, Loadout? loadout = null, Scale? scale = null)
 	{
 		loadout ??= Loadout.Fresh(content);
-		var fight = new Fight(content, loadout, tableau);
+		scale ??= Scale.One;
+		var fight = new Fight(content, loadout, tableau, scale);
 		var order = 0;
 		for (var y = 0; y < tableau.Layout.Count; y++)
 		{
@@ -124,8 +130,13 @@ public sealed partial class Fight
 					fight.Hero = cell;
 				else if (content.EnemyByGlyph(glyph) is { } def)
 				{
-					var hp = def.IsObject ? def.Hp : Math.Max(1, def.Hp * tableau.HpPercent / 100);
-					fight.units.Add(new Unit(++fight.nextId, def, cell, Direction.Down, def.IsObject ? 0 : ++order, hp));
+					fight.units.Add(def.IsObject
+						? new Unit(++fight.nextId, def, cell, Direction.Down, 0, def.Hp)
+						: new Unit(++fight.nextId, def, cell, Direction.Down, ++order, Math.Max(1, def.Hp * tableau.HpPercent / 100 * scale.HpPercent / 100))
+						{
+							Damage = (int)Math.Min(int.MaxValue, (long)def.Damage * scale.DamagePercent / 100),
+							Stage = scale.Stage,
+						});
 				}
 			}
 		}
@@ -343,15 +354,25 @@ public sealed partial class Fight
 				events.Add(new EnemyStruck(enemy.Id, [Hero], DamageOf(enemy)));
 				HurtHero(events, DamageOf(enemy));
 			}
+			enemy.Slowed = false;
 			if (CheckEnd(events))
 				return events;
 		}
 
+		var (lastMult, apLeft) = (TurnMult, ActionPoints);
 		Turn++;
 		StartTurn();
 		events.Add(new TurnStarted(Turn));
+		HeroTurnStarting(events, lastMult, apLeft);
+		CheckEnd(events);
 		return events;
 	}
+
+	/// <summary>
+	/// The spells' hook as the hero's turn begins (after <see cref="TurnStarted"/>), with the last turn's final Mult and
+	/// the AP left unspent: delayed hits, carried Mult and AP (Fight.Cast.cs, docs/design/pool.md).
+	/// </summary>
+	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft);
 
 	// ---- The cast's rules ----
 
