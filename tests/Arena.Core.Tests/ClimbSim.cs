@@ -26,14 +26,53 @@ public class ClimbSim(ITestOutputHelper output)
 	static readonly string[] Focuses = ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang"];
 
 	[SimFact]
-	public void Climb()
+	public void Climb() => Report(Shipped);
+
+	/// <summary>
+	/// A throwaway draft of the arc of climb.md on today's tableaux: three stages of three fights, enemy HP ×1, ×3, ×9 by default.
+	/// No damage scaling, no heart, no rare reward yet (they need the core).
+	/// </summary>
+	[SimFact]
+	public void ArcDraft()
+	{
+		// A stage's tableaux and their total enemy HP at stage 1: ARENA_SIM_NOTCHES, opener, door, hard door, boss.
+		var notches = (Environment.GetEnvironmentVariable("ARENA_SIM_NOTCHES") ?? "70,110,150,250").Split(',').Select(int.Parse).ToArray();
+		string[][] stages = [["f1", "f2", "f3b", "boss"], ["f3", "f4b", "f4", "boss"], ["f5", "f5b", "f6", "boss"]];
+		// Stage factors in percent: ARENA_SIM_FACTORS, e.g. "100,300,900".
+		var factors = (Environment.GetEnvironmentVariable("ARENA_SIM_FACTORS") ?? "100,300,900").Split(',').Select(int.Parse).ToArray();
+		var tableaux = new List<TableauDef>();
+		var steps = new List<IReadOnlyList<string>>();
+		for (var s = 0; s < stages.Length; s++)
+		{
+			var ids = new List<string>();
+			foreach (var (id, total) in stages[s].Zip(notches))
+			{
+				var t = Shipped.Tableau(id);
+				var baseHp = t.Layout.SelectMany(r => r).Select(Shipped.EnemyByGlyph).Where(e => e is { IsObject: false }).Sum(e => e!.Hp);
+				var reward = t.Boss ? Reward.Relic : t.Reward;
+				tableaux.Add(t with { Id = $"s{s + 1}{id}", HpPercent = (int)(total * factors[s] * 1L / baseHp), Reward = reward });
+				ids.Add($"s{s + 1}{id}");
+			}
+			steps.Add([ids[0]]);
+			steps.Add([ids[1], ids[2]]);
+			steps.Add([ids[3]]);
+		}
+		var draft = new GameContent
+		{
+			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
+			Relics = Shipped.Relics, Shop = Shipped.Shop, Tableaux = tableaux, Run = new RunDef(steps),
+		};
+		Report(draft);
+	}
+
+	void Report(GameContent content)
 	{
 		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 5;
 		var reports = new List<RunBot.Report>();
 		foreach (var focus in Focuses)
 		{
 			for (ulong seed = 1; seed <= (ulong)seeds; seed++)
-				reports.Add(RunBot.Play(Shipped, seed, focus));
+				reports.Add(RunBot.Play(content, seed, focus));
 		}
 
 		output.WriteLine($"{reports.Count} runs, {seeds} seeds per archetype");
