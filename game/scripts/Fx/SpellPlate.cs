@@ -129,19 +129,12 @@ public sealed partial class SpellPlate : Control, IHeld
 			Write(label, x + 3, h - 15, Text);
 			x += tw + 9;
 		}
-		x = Effects(s, x, h - 15);
-		var fx = w - 4;
-		foreach (var figure in s.Figures)
-		{
-			var name = figure switch
-			{
-				Core.Fights.Figure.Dos => "dos",
-				Core.Fights.Figure.Collision => "collision",
-				_ => "explosion",
-			};
-			fx -= Glyphs.Size(name).X + 2;
-			Glyphs.Draw(this, name, fx + 2, h - 14 + (name == "dos" ? 2 : 0), Gold);
-		}
+		// effects and figures as keyword pictograms (mots'), twice the size when the row has room
+		var scale = Effects(s, x, h, 2, false) + FiguresWidth(s, 2) + 4 <= w - 4 ? 2 : 1;
+		Effects(s, x, h, scale, true);
+		var fx = w - 4 - FiguresWidth(s, scale);
+		foreach (var name in Figures(s))
+			fx += Keywords.Chip(this, name, fx, Top(h, scale), scale: scale) + 2;
 
 		// archetypes: the plate's own frame is the enamel (the owner's pick), half and half for two
 		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
@@ -225,43 +218,57 @@ public sealed partial class SpellPlate : Control, IHeld
 		return Write(now, x, y - 3, rangeBonus > 0 ? Gold : Text, size: 20);
 	}
 
-	/// <summary>Effects as icon and number: push, pull, turn, teleport, swap, bomb, rock, Saignée's trade.</summary>
-	float Effects(SpellDef s, float x, float y)
+	static IEnumerable<string> Figures(SpellDef s) => s.Figures.Select(f => f switch
 	{
+		Core.Fights.Figure.Dos => "dos",
+		Core.Fights.Figure.Collision => "collision",
+		_ => "explosion",
+	});
+
+	float FiguresWidth(SpellDef s, int scale) => Figures(s).Sum(f => Keywords.GlyphSize(f, scale).X + 2);
+
+	/// <summary>The top of a pictogram centred on the bottom row.</summary>
+	static float Top(float h, int scale) => MathF.Round(h - 11 - 3.5f * scale);
+
+	/// <summary>
+	/// Effects as keyword pictogram and number: push, pull, turn, teleport, swap, bomb, rock; Saignée's trade. Returns
+	/// where they end; draws only when <paramref name="draw"/>.
+	/// </summary>
+	float Effects(SpellDef s, float x, float h, int scale, bool draw)
+	{
+		var top = Top(h, scale);
+		float Kw(string id, float at) => draw ? Keywords.Chip(this, id, at, top, scale: scale) : Keywords.GlyphSize(id, scale).X;
+		float Number(int n, float at) => Write($"{n}", at, h - 16, Text, draw: draw);
 		switch (s.Effect)
 		{
 			case SpellEffect.Push:
-				Glyphs.Draw(this, "arrow", x, y + 1, Text);
-				x = Write($"{s.Amount}", x + 8, y - 1, Text) + 2;
+				x = Number(s.Amount, x + Kw("poussee", x) + 1) + 3;
 				break;
 			case SpellEffect.Pull:
-				Glyphs.Draw(this, "pull", x, y + 1, Text);
-				x = Write($"{s.Amount}", x + 8, y - 1, Text) + 2;
+				x = Number(s.Amount, x + Kw("attraction", x) + 1) + 3;
 				break;
 			case SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.PlaceBomb or SpellEffect.PlaceRock:
-				var icon = s.Effect switch
+				var id = s.Effect switch
 				{
-					SpellEffect.Teleport => "wind",
-					SpellEffect.Swap => "swap",
-					SpellEffect.PlaceBomb => "bomb",
-					_ => "wall",
+					SpellEffect.Teleport => "teleport",
+					SpellEffect.Swap => "echange",
+					SpellEffect.PlaceBomb => "meche",
+					_ => "rocher",
 				};
-				DrawTextureRect(Ui.Icon(icon), new Rect2(x, y - 3, 12, 12), false, Text);
-				x += 14;
+				x += Kw(id, x) + 3;
 				break;
 			case SpellEffect.Bleed:
-				x = Write($"-{s.Amount}", x, y - 1, new Color("ff4a3d"));
-				Glyphs.Draw(this, "heart", x + 1, y + 1, new Color("ff4a3d"));
-				x = Write("›+2", x + 9, y - 1, Text);
-				Glyphs.Draw(this, "gem", x + 1, y, Gold);
+				x = Write($"-{s.Amount}", x, h - 16, new Color("ff4a3d"), draw: draw);
+				if (draw)
+					Glyphs.Draw(this, "heart", x + 1, h - 14, new Color("ff4a3d"));
+				x = Write("›+2", x + 9, h - 16, Text, draw: draw);
+				if (draw)
+					Glyphs.Draw(this, "gem", x + 1, h - 15, Gold);
 				x += 9;
 				break;
 		}
 		if (s.Turns)
-		{
-			Glyphs.Draw(this, "turn", x, y, Gold);
-			x += 9;
-		}
+			x += Kw("tourner", x) + 3;
 		return x;
 	}
 
@@ -276,11 +283,13 @@ public sealed partial class SpellPlate : Control, IHeld
 	}
 
 	/// <summary>A line of the pixel font at size 10, top-left near (x, y); returns where it ends.</summary>
-	float Write(string text, float x, float y, Color c, HorizontalAlignment align = HorizontalAlignment.Left, int size = 10)
+	float Write(string text, float x, float y, Color c, HorizontalAlignment align = HorizontalAlignment.Left, int size = 10, bool draw = true)
 	{
 		var font = Ui.Pixel;
 		var tw = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
 		var left = align == HorizontalAlignment.Right ? x - tw : x;
+		if (!draw)
+			return left + tw;
 		var at = new Vector2(MathF.Round(left), MathF.Round(y + size * 0.8f));
 		DrawString(font, at + new Vector2(1, 1), text, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.8f));
 		DrawString(font, at, text, HorizontalAlignment.Left, -1, size, c);
