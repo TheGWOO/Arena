@@ -85,7 +85,7 @@ public class ContentTests
 	public void An_unknown_quirk_is_an_error_not_a_no_op()
 	{
 		var problems = ProblemsWith(GameContent.EnemiesFile, """
-			{ "enemies": [ { "id": "dummy", "name": "M", "glyph": "M", "hp": 40, "quirks": ["flies"] } ] }
+			{ "enemies": [ { "id": "dummy", "name": "M", "glyph": "M", "hp": 40, "quirks": ["levitates"] } ] }
 			""");
 
 		Assert.Equal(("dummy", "quirks"), (Assert.Single(problems).Record, problems[0].Field));

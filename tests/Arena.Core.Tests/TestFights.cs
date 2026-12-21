@@ -61,6 +61,11 @@ static class TestFights
 			["slinger"] = Enemy("slinger", 'L', 10_000, Attack.Ranged, steps: 1, damage: 5, min: 2, max: 4),
 			["guard"] = Enemy("guard", 'G', 10_000, quirks: Quirk.FrontGuard),
 			["keg"] = Enemy("keg", 'K', 1, isObject: true, quirks: Quirk.Explodes),
+			["powder"] = Enemy("powder", 'P', 40, quirks: Quirk.Explodes),
+			["bird"] = Enemy("bird", 'V', 10_000, Attack.Melee, steps: 3, damage: 4, quirks: Quirk.Flies),
+			["golem"] = Enemy("golem", 'Y', 10_000, quirks: Quirk.Heavy),
+			["shell"] = Enemy("shell", 'S', 10_000, quirks: [Quirk.Carapace, Quirk.Heavy]),
+			["bull"] = Enemy("bull", 'T', 10_000, Attack.Charge, steps: 2, damage: 8),
 			[GameContent.BombId] = Enemy(GameContent.BombId, 'O', 1, isObject: true, quirks: Quirk.Explodes) with { Fuse = 1 },
 		},
 		Heroes = [new HeroDef("hero", "Hero", 60, 6, 3, All.Select(s => s.Id).ToList())],
@@ -85,11 +90,15 @@ static class TestFights
 	public static Fight Make(string[] layout, params RelicDef[] relics) => Make(layout, Scale.One, relics);
 
 	/// <summary>The same, with the enemies grown by a stage's scale.</summary>
-	public static Fight Make(string[] layout, Scale scale, params RelicDef[] relics)
+	public static Fight Make(string[] layout, Scale scale, params RelicDef[] relics) =>
+		Make(new TableauDef("test", layout), scale, relics);
+
+	/// <summary>A fight on this tableau (its flags, such as a crumbling edge), with the test bar.</summary>
+	public static Fight Make(TableauDef tableau, Scale scale, params RelicDef[] relics)
 	{
 		var content = Content();
 		var loadout = new Loadout(content.Heroes[0], All, relics, 60);
-		return Fight.Start(content, new TableauDef("test", layout), loadout, scale);
+		return Fight.Start(content, tableau, loadout, scale);
 	}
 
 	public static IReadOnlyList<FightEvent> CastAt(this Fight fight, int slot, int x, int y) => fight.Cast(slot, new Cell(x, y));

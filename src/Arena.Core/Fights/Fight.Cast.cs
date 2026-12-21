@@ -41,7 +41,7 @@ public sealed partial class Fight
 
 	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
 	{
-		Aim.Unit => UnitAt(c) is not null,
+		Aim.Unit => UnitAt(c) is not null && (spell.Effect != SpellEffect.Swap || !IsHole(c)),
 		Aim.Empty => IsFree(c),
 		_ => !rocks.Contains(c),
 	};
@@ -263,10 +263,12 @@ public sealed partial class Fight
 		var from = unit.Cell;
 		var cell = from;
 		var path = new List<Cell>();
-		while (path.Count < distance && IsFree(cell + direction.Offset()))
+		while (path.Count < distance && CanPush(unit, cell + direction.Offset()))
 		{
 			cell += direction.Offset();
 			path.Add(cell);
+			if (FallsInto(unit, cell))
+				break;
 		}
 		if (path.Count > 0)
 		{
@@ -287,6 +289,7 @@ public sealed partial class Fight
 			return;
 		var other = UnitAt(against);
 		action.Events.Add(new Impact(unit.Id, cell, against, other?.Id, lost));
+		Shatter(action, against);
 		// A collision is a figure: it raises the turn's Mult (twice with the wall rule), then hits both.
 		var wall = Effects(EffectKind.CollisionFigure).FirstOrDefault();
 		Raise(action, Rules.FigureMult * (wall is null ? 1 : 2), Figure.Collision);
@@ -365,6 +368,7 @@ public sealed partial class Fight
 			var @base = Rules.ExplosionBase + Bonus(EffectKind.Base, tags, 0);
 			foreach (var cell in Around(bomb.Cell))
 			{
+				Shatter(action, cell);
 				if (cell == Hero)
 					HurtHero(action.Events, Rules.ExplosionHeroDamage);
 				else if (UnitAt(cell) is { } unit)
@@ -375,6 +379,7 @@ public sealed partial class Fight
 
 	void Deal(Action action, Unit unit, HitKind kind, long @base, long mult, IReadOnlyList<Figure> figures, bool blocked)
 	{
+		blocked |= Shielded(unit, kind);
 		var damage = blocked ? 0 : @base * mult;
 		if (!geometryOnly)
 			unit.Hp = Math.Max(0, unit.Hp - damage);
