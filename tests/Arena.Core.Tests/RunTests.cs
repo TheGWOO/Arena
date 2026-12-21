@@ -4,7 +4,7 @@ using Arena.Core.Runs;
 
 namespace Arena.Core.Tests;
 
-/// <summary>The run (docs/design/mechanics.md §8): fights in order, HP carried, a free pick, then the shop.</summary>
+/// <summary>The run (docs/design/mechanics.md §7): fights in order, HP carried, a free pick, then the shop.</summary>
 public class RunTests
 {
 	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());

@@ -63,7 +63,7 @@ public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgra
 
 /// <summary>
 /// A run: the steps of <c>run.json</c> in order, each fight picked among its step's doors, HP carried over. After each
-/// won fight: a free pick of the door's kind (or skip), then the shop (docs/design/mechanics.md §8). Deterministic from
+/// won fight: a free pick of the door's kind (or skip), then the shop (docs/design/mechanics.md §7). Deterministic from
 /// its seed and the player's choices.
 /// </summary>
 public sealed class Run

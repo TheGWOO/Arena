@@ -49,7 +49,6 @@ public sealed class Fight
 		TurnTotal = other.TurnTotal;
 		BestTurn = other.BestTurn;
 		StartEnemyHp = other.StartEnemyHp;
-		CastsThisTurn = other.CastsThisTurn;
 		Hero = other.Hero;
 		Hp = other.Hp;
 		ActionPoints = other.ActionPoints;
@@ -93,8 +92,6 @@ public sealed class Fight
 
 	/// <summary>How much a turn's total deserves, against this fight's enemy HP.</summary>
 	public Tier TierOfTurn(long total) => Significance.OfTurn(Rules, total, StartEnemyHp);
-
-	public int CastsThisTurn { get; private set; }
 
 	/// <summary>The turns a fight should take; past it, the enemies grow fiercer each turn (<see cref="Fury"/>).</summary>
 	public int Par => Tableau.Par > 0 ? Tableau.Par : Rules.Par;
@@ -417,7 +414,6 @@ public sealed class Fight
 
 		ActionPoints -= spell.Cost;
 		uses[slot] = UsesThisTurn(slot) + 1;
-		CastsThisTurn++;
 		moves.Clear();
 		Version++;
 		Trigger(action, TriggerEvent.Cast, null, default);
@@ -936,7 +932,7 @@ public sealed class Fight
 		ActionPoints = Loadout.ActionPoints;
 		MovementPoints = Loadout.MovementPoints;
 		uses.Clear();
-		(TurnMult, TurnTotal, CastsThisTurn) = (1, 0, 0);
+		(TurnMult, TurnTotal) = (1, 0);
 	}
 
 	IEnumerable<Cell> Around(Cell c)

@@ -19,7 +19,7 @@ public sealed record Rules(
 	int HugeTurn = 100,
 	int RecordGain = 150);
 
-/// <summary>Where a spell can be cast from: the cells within its range it may aim at (docs/design/mechanics.md §8).</summary>
+/// <summary>Where a spell can be cast from: the cells within its range it may aim at (docs/design/mechanics.md §3).</summary>
 public enum Pattern
 {
 	/// <summary>Any cell within the range.</summary>
@@ -77,7 +77,7 @@ public enum SpellEffect
 }
 
 /// <summary>
-/// A spell, in three layers (docs/design/mechanics.md §8): where it is cast from (range, pattern, line of sight, aim),
+/// A spell, in three layers (docs/design/mechanics.md §3): where it is cast from (range, pattern, line of sight, aim),
 /// what it covers (area), what it does (Base, effect, turn). <see cref="Uses"/> 0 means as often as the AP allow.
 /// </summary>
 public sealed record SpellDef(

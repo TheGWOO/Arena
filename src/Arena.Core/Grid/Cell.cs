@@ -12,9 +12,6 @@ public readonly record struct Cell(int X, int Y)
 
 	public int Manhattan(Cell other) => Math.Abs(X - other.X) + Math.Abs(Y - other.Y);
 
-	/// <summary>Steps counting diagonals as one: 1 for the eight cells around.</summary>
-	public int Chebyshev(Cell other) => Math.Max(Math.Abs(X - other.X), Math.Abs(Y - other.Y));
-
 	public bool IsAdjacent(Cell other) => Manhattan(other) == 1;
 
 	/// <summary>The direction from this cell to another on the same row or column, or null.</summary>

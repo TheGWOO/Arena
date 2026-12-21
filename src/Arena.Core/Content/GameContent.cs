@@ -144,7 +144,7 @@ public sealed class GameContent
 		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far",
 	};
 
-	/// <summary>The archetypes, as zones of the synergy map (docs/design/mechanics.md §8).</summary>
+	/// <summary>The archetypes, as zones of the synergy map (docs/design/mechanics.md §5).</summary>
 	public static readonly IReadOnlySet<string> Zones = new HashSet<string>
 	{
 		"choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang",

@@ -2,7 +2,7 @@ namespace Arena.Core.Random;
 
 /// <summary>
 /// PCG32 (XSH-RR, 64-bit state). The core's only source of randomness: always created from an explicit seed and
-/// passed in, never a hidden static, so a round can be replayed from its seed.
+/// passed in, never a hidden static, so a run can be replayed from its seed.
 /// </summary>
 public sealed class Pcg32
 {
