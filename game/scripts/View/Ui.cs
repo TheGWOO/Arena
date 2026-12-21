@@ -116,6 +116,16 @@ static class Ui
 	public static Texture2D RelicEmblem(Arena.Core.Content.RelicDef relic) =>
 		ResourceLoader.Exists($"res://art/emblems/relics/{relic.Id}.png") ? Held($"res://art/emblems/relics/{relic.Id}.png") : Icon("gem");
 
+	/// <summary>
+	/// A pack's emblem by what it holds (game/art/emblems/things): a grimoire for spells, a chest for relics or both.
+	/// </summary>
+	public static Texture2D PackEmblem(Arena.Core.Content.PackDef pack) =>
+		ThingEmblem(pack.Kind == "spell" ? "pack_spell" : "pack_relic");
+
+	/// <summary>The shop's other things in colour (game/art/emblems/things): <c>reroll</c> a die, <c>rest</c> a campfire.</summary>
+	public static Texture2D ThingEmblem(string id) =>
+		ResourceLoader.Exists($"res://art/emblems/things/{id}.png") ? Held($"res://art/emblems/things/{id}.png") : Icon("gem");
+
 	public static Color Shade(Color c, float f) => new(Math.Clamp(c.R * f, 0, 1), Math.Clamp(c.G * f, 0, 1), Math.Clamp(c.B * f, 0, 1), c.A);
 
 	public static Color A(Color c, float a) => new(c.R, c.G, c.B, c.A * a);

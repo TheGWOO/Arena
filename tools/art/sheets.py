@@ -1,6 +1,7 @@
 """Contact sheets for the art: every emblem or figurine at the game's size, in colour, in grey and as a silhouette.
 
-    python tools/art/sheets.py OUT_DIR       writes emblems-spells.png, emblems-relics.png, figurines.png
+    python tools/art/sheets.py OUT_DIR       writes emblems-spells.png, emblems-relics.png, figurines.png, and
+                                             final.png: everything at once, in colour and in grey
 
 Sheets are drawn on the canvas's colours at the scale of a 1080p window (one art pixel = 6 screen pixels), so they
 read as in the game. Not part of the game: a tool to judge a batch.
@@ -107,6 +108,69 @@ def figurine_sheet(items, k=6):
     return stack(bands, gap=6)
 
 
+# The keyword pictograms live in the game's code (game/scripts/Fx/Glyphs.cs), tinted by their family's colour
+# (game/scripts/View/Keywords.cs).
+FAMILIES = {
+    "ffc94a": ("dos", "collision", "explosion", "mult"),
+    "9cc6f2": ("poussee", "attraction", "tourner", "teleport", "echange"),
+    "f4ecdf": ("rocher", "rune", "zone", "vue", "meche", "objet"),
+    "ff6a5a": ("garde", "fureur"),
+}
+
+
+def pictograms():
+    """(name, image) of every keyword pictogram, read from Glyphs.cs, in its family's colour."""
+    import re
+
+    code = (Path(__file__).resolve().parents[2] / "game" / "scripts" / "Fx" / "Glyphs.cs").read_text(encoding="utf-8")
+    out = []
+    for colour, names in FAMILIES.items():
+        for name in names:
+            rows = re.findall(r'"([012]+)"', re.search(r'\["kw_%s"\] = \[(.*?)\]' % name, code).group(1))
+            img = px.blank(len(rows[0]), len(rows))
+            for j, row in enumerate(rows):
+                for i, bit in enumerate(row):
+                    if bit != "0":
+                        img[j][i] = px.hex_rgba(colour)
+            out.append((name, img))
+    return out
+
+
+def grid_sheet(items, k, cols, box, label=True):
+    """items: (name, image), each centred in a box of box x box art pixels at scale k, in rows of cols."""
+    cell_w, cell_h = box * k + 8, box * k + (12 if label else 0) + 8
+    rows = (len(items) + cols - 1) // cols
+    img = px.blank(cols * cell_w + 8, rows * cell_h + 8, BG)
+    for n, (name, im) in enumerate(items):
+        x, y = 8 + (n % cols) * cell_w, 8 + (n // cols) * cell_h
+        px.fill(img, x, y, box * k, box * k, BOX)
+        w, h = px.size(im)
+        px.blit(img, px.scale(im, k), x + (box - w) * k // 2, y + (box - h) * k // 2)
+        if label:
+            text(img, name.replace("_", " "), x, y + box * k + 3)
+    return img
+
+
+def final_sheet():
+    """Everything at the size it has in a 1080p window: figurines and emblems 6 screen pixels an art pixel (the
+    stage x2, the window x3; emblems x2 on plates), pictograms 3 (1:1 in text). Each part in colour, then in grey."""
+    import emblems
+    import figurines
+
+    figs = [(n, figurines.render(g)) for n, g in figurines.FIGURINES.items()]
+    embs = [(n, emblems.render(g)) for t in (emblems.SPELLS, emblems.RELICS, emblems.THINGS) for n, g in t.items()]
+    kws = pictograms()
+    grey = lambda items: [(n, px.grey(i)) for n, i in items]
+    parts = [
+        figurine_sheet(figs, k=6),
+        grid_sheet(embs, 6, 12, 20),
+        grid_sheet(grey(embs), 6, 12, 20, label=False),
+        grid_sheet(kws, 3, 17, 15),
+        grid_sheet(grey(kws), 3, 17, 15, label=False),
+    ]
+    return stack(parts)
+
+
 if __name__ == "__main__":
     import emblems
     import figurines
@@ -118,4 +182,5 @@ if __name__ == "__main__":
     px.write_png(out / "emblems-relics.png", emblem_sheet(relics, k=4))
     figs = [(n, figurines.render(g)) for n, g in figurines.FIGURINES.items()]
     px.write_png(out / "figurines.png", figurine_sheet(figs, k=4))
+    px.write_png(out / "final.png", final_sheet())
     print(f"sheets written to {out}")

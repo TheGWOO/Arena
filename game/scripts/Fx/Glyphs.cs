@@ -33,15 +33,15 @@ public static class Glyphs
 		["heart"] = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"],
 		["gem"] = ["0001000", "0011100", "0111110", "1111111", "0111110", "0011100", "0001000"],
 		["boot"] = ["01100", "01100", "01100", "01111", "01111"],
-		// the shell: menus, pause, settings, the end of a run
-		["play"] = ["0100000", "0111000", "0111110", "0111111", "0111110", "0111000", "0100000"],
-		["gear"] = ["0010100", "0111110", "1110111", "0100010", "1110111", "0111110", "0010100"],
+		// the shell: menus, pause, settings, the end of a run; '2' is a dot in shade (lit from the top left)
+		["play"] = ["0100000", "0111000", "0111110", "0111111", "0222220", "0222000", "0200000"],
+		["gear"] = ["0010100", "0111110", "1110122", "0100020", "1110222", "0122220", "0020200"],
 		["door"] = ["0111110", "1100011", "1000001", "1000101", "1000001", "1000001", "1111111"],
-		["power"] = ["0001000", "0101010", "1001001", "1001001", "1000001", "0100010", "0011100"],
-		["home"] = ["0001000", "0011100", "0111110", "1111111", "0110110", "0110110", "0111110"],
+		["power"] = ["0001000", "0101010", "1001001", "1001001", "1000002", "0200020", "0022200"],
+		["home"] = ["0001000", "0011100", "0111120", "1111222", "0110220", "0120220", "0222220"],
 		["back"] = ["0010000", "0110000", "1111110", "0110001", "0010001", "0000001", "0011110"],
-		["speaker"] = ["0001001", "0011010", "1111000", "1111011", "1111000", "0011010", "0001001"],
-		["note"] = ["0001111", "0001001", "0001001", "0001001", "0111001", "1111111", "0110110"],
+		["speaker"] = ["0001001", "0011010", "1111000", "1111022", "1112000", "0022020", "0002002"],
+		["note"] = ["0001111", "0001002", "0001002", "0001002", "0112002", "1122222", "0220220"],
 		["spark"] = ["0001000", "0001000", "0011100", "1111111", "0011100", "0001000", "0001000"],
 		["shake"] = ["1000001", "1011101", "1010101", "1010101", "1010101", "1011101", "1000001"],
 		["screen"] = ["1111111", "1000001", "1010101", "1000001", "1010101", "1000001", "1111111"],
@@ -83,7 +83,8 @@ public static class Glyphs
 
 	/// <summary>
 	/// A glyph as a texture (a button's icon, a theme's): white where it is lit, tinted <paramref name="c"/> (white by
-	/// default, to tint with the button's own colours), <paramref name="scale"/> canvas pixels a dot. Cached.
+	/// default, to tint with the button's own colours), its '2' dots in shade, <paramref name="scale"/> canvas pixels a
+	/// dot. Cached.
 	/// </summary>
 	public static ImageTexture Texture(string name, Color? c = null, int scale = 2)
 	{
@@ -94,10 +95,13 @@ public static class Glyphs
 		var image = Image.CreateEmpty(rows[0].Length * scale, rows.Length * scale, false, Image.Format.Rgba8);
 		for (var j = 0; j < rows.Length; j++)
 			for (var i = 0; i < rows[j].Length; i++)
-				if (rows[j][i] == '1')
-					image.FillRect(new Rect2I(i * scale, j * scale, scale, scale), colour);
+				if (rows[j][i] != '0')
+					image.FillRect(new Rect2I(i * scale, j * scale, scale, scale), Tone(rows[j][i], colour));
 		return Textures[(name, colour, scale)] = ImageTexture.CreateFromImage(image);
 	}
+
+	/// <summary>A dot's colour: <paramref name="c"/> where lit ('1'), darker in shade ('2').</summary>
+	static Color Tone(char dot, Color c) => dot == '2' ? new Color(c.R * 0.55f, c.G * 0.55f, c.B * 0.55f, c.A) : c;
 
 	/// <summary>Draws a glyph with its top-left at (x, y).</summary>
 	public static void Draw(CanvasItem g, string name, float x, float y, Color c, int scale = 1)
@@ -107,8 +111,8 @@ public static class Glyphs
 		{
 			for (var i = 0; i < rows[j].Length; i++)
 			{
-				if (rows[j][i] == '1')
-					g.DrawRect(new Rect2(x + i * scale, y + j * scale, scale, scale), c);
+				if (rows[j][i] != '0')
+					g.DrawRect(new Rect2(x + i * scale, y + j * scale, scale, scale), Tone(rows[j][i], c));
 			}
 		}
 	}
