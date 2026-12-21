@@ -191,6 +191,9 @@ public sealed partial class FightScreen : Node2D
 	internal bool RunOpen { get; private set; }
 	internal Vector2 ShakeNow { get; private set; }
 
+	/// <summary>How much the board shakes, from the settings (0 none, 1 full); the shell sets it.</summary>
+	internal float ShakeScale { get; set; } = 1;
+
 	/// <summary>
 	/// The arena's world (board, figurines, effects, the numbers on the board): a stand-in node whose position the
 	/// flow moves (the arena leaving for the antechamber, the next one arriving), in canvas pixels. The smoke behind
@@ -781,7 +784,7 @@ public sealed partial class FightScreen : Node2D
 		foreach (var v in AllViews())
 			v.Ride = TileBreath((int)MathF.Round(v.X), (int)MathF.Round(v.Y)).Lift;
 
-		ShakeNow = Fx.ShakeOffset(Clock.Real);
+		ShakeNow = (Fx.ShakeOffset(Clock.Real) * ShakeScale / Ui.PX).Round() * Ui.PX;
 		stageView.Position = ShakeNow;
 		var stagePx = (World.Position / Ui.PX).Round();
 		WorldShift = stagePx * Ui.PX;
@@ -947,7 +950,8 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
 	public override void _Input(InputEvent e)
 	{
-		if (e is InputEventMouse mouse)
+		// The pointer in the screen's own pixels: the shell may place the screen anywhere on a wider canvas.
+		if (MakeInputLocal(e) is InputEventMouse mouse)
 			pointer = mouse.Position;
 		if (e is InputEventMouseButton { Pressed: true } or InputEventKey { Pressed: true, Echo: false })
 			Flow.Hurry();
@@ -1065,9 +1069,6 @@ public sealed partial class FightScreen : Node2D
 				break;
 			case Key.R when !Busy && !PathOpen:
 				Retry();
-				break;
-			case Key.M:
-				audio.ToggleMusic();
 				break;
 		}
 	}
@@ -1741,7 +1742,7 @@ public sealed partial class FightScreen : Node2D
 	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
 	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>pack</c> (open
-	/// the shop's pack) and <c>shot:file.png</c>.
+	/// the shop's pack), <c>at:x,y</c> (place the screen there on the canvas, as the shell may) and <c>shot:file.png</c>.
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -1783,6 +1784,9 @@ public sealed partial class FightScreen : Node2D
 					break;
 				case "auto":
 					await AutoFight();
+					break;
+				case "at":
+					Position = ParseVector(arg);
 					break;
 				case "pack":
 					if (run.CanOpenPack)
@@ -1865,8 +1869,8 @@ public sealed partial class FightScreen : Node2D
 		return Gap(to) < here ? to : null;
 	}
 
-	/// <summary>A canvas point in the window's pixels, where real mouse events happen.</summary>
-	Vector2 ToWindow(Vector2 canvas) => GetViewport().GetScreenTransform() * canvas;
+	/// <summary>A point of the screen (its own 640×360 pixels) in the window's pixels, where real mouse events happen.</summary>
+	Vector2 ToWindow(Vector2 canvas) => GetViewport().GetScreenTransform() * (GetGlobalTransformWithCanvas() * canvas);
 
 	void MoveMouse(Vector2 canvas)
 	{
