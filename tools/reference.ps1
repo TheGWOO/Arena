@@ -155,6 +155,8 @@ function Want([string] $Name) { ($Only.Count -eq 0 -or $Only -contains $Name) -a
 
 # Runs the game with these options; returns its log. With -Until, stops the game a moment after its log shows that.
 function Invoke-Game([string[]] $Options, [int] $Seconds = 90, [string] $Until) {
+	# Keep the scripted fights independent of the hero picked in the player's most recent run.
+	if ($Options -notcontains '--hero') { $Options += @('--hero', 'bretteur') }
 	$log = Join-Path $env:TEMP "arena-ref-$PID.log"
 	$p = Start-Process $godot -ArgumentList (@('--path', "`"$GameDir`"", '--fixed-fps', '60', '--') + ($Options | ForEach-Object { "`"$_`"" })) `
 		-RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -NoNewWindow

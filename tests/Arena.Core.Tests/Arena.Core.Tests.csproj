@@ -17,6 +17,8 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Arena.Core\Arena.Core.csproj" />
+		<!-- The HUD's route is plain C#. Exercise it against real runs without loading Godot. -->
+		<Compile Include="..\..\game\scripts\View\StageRoute.cs" Link="View\StageRoute.cs" />
 	</ItemGroup>
 
 </Project>

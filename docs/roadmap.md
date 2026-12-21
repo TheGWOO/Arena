@@ -1,14 +1,39 @@
 # Roadmap
 
-> Updated 2026-12-21, after phase 6.
+> Updated 2026-12-21, after the owner's playtest of phase 6.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
-| 3. P1 to a full prototype | The four phases below, one at a time, then phases 5 and 6. | Done (2026-12-21); to be played by the owner |
+| 3. P1 to a full prototype | The four phases below, one at a time, then phases 5 and 6. | Built and played (2026-12-21) |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
+| 5. Prepare a stage | Make the next fight matter to the decisions made now. | In progress (2026-12-21) |
+
+## Prepare a stage (2026-12-21)
+
+The owner enjoyed the fights but found them too similar. The build came together early, then stopped growing.
+The owner's priority is progression **during this run**. A player should be able to plan for a particular boss,
+spend time making real choices at the shop and get straight back to a short fight. The renewed
+[autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21) runs through a separate Windows playable.
+
+**Team decision (2026-12-21).** Work in parallel on the first turn and the pace of casts, the board and its
+danger, the reading of actions and offers, and the rewards and economy. The
+[stage route](design/stage-route.md) connects these choices. Explain a rule where it first matters. Keep the
+first move immediate. A new barrel placement phase remains an experiment outside this build.
+
+**Playtest proposal.** Start fresh with the Bretteur. Observe the first spell chosen and whether a second
+opening looks worth trying. At the first shop, before leaving, ask which doors and boss come next and which
+purchase or saving decision that changes. Repeat at the second stage. Record when a reward and the next shop
+feel interchangeable, when the build last changed direction, and whether a boss changed the player's tactics.
+Compare two runs on the same seed, one saving gold and the other spending early. Check fight lengths as well
+as wins. Keep any result from a scripted win separate from balance evidence.
+
+**Integration check.** Compare both readable bot traces with the base revision before accepting any intentional
+reference change. Run `pwsh tools/check.ps1`, inspect the fight, offers, doors, boss and endless screens, then
+export to a fresh folder under `build/`. Boot the exported executable with `--headless -- --smoke` and check
+the packaged game in a window. Keep the previous build intact.
 
 ## The four phases (owner's notes, 2026-12-21)
 

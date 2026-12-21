@@ -10,11 +10,10 @@ small tactical grid. The hero spends action points (AP) on spells; where they st
 short, finite fights chain into a run with rewards and a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase: P1, « the first stage », built and polished (2026-12-21), then the four phases of
-`docs/roadmap.md`, one at a time, under the [autonomy mandate](#autonomy-mandate-owner-2026-12-21): phases 1 (flow and
-screens), 2 (look and feel), 3 (code cleanup) and 4 (content) done 2026-12-21, then phase 5 (reading: offers that
-read at a glance, content that arrives in steps) and phase 6 (rarity: four tiers, a pleasure that rises with the
-tier) done 2026-12-21; next, the owner plays the full prototype.** Read
+**Current phase (2026-12-21): prepare a stage.** The owner played the full prototype after phases 1–6. The team
+is turning that feedback into a separate playable Windows build under the
+[autonomy mandate](#autonomy-mandate-owner-2026-12-21). Priorities are a first turn the player can read and act
+on, distinct short fights and a build that keeps evolving **within a run**. Read
 `docs/README.md` first, then `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
 
 **The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical
@@ -73,7 +72,9 @@ The owner owns the vision. Agents help shape it, they don't decide it.
 
 ## Autonomy mandate (owner, 2026-12-21)
 
-For the four phases in `docs/roadmap.md`, the work runs without the owner's intervention.
+The owner renewed the mandate after the full prototype's playtest. It covers **all design and implementation
+decisions through the next integrated playable**, including tuning and verification. The owner judges the result
+through play. The [roadmap](docs/roadmap.md) records the current scope.
 
 - Follow your recommendations; don't wait for the owner's approval.
 - In doubt, settle it with a small check: a quick test, a simulation, a throwaway prototype, or a short reference study
@@ -82,18 +83,30 @@ For the four phases in `docs/roadmap.md`, the work runs without the owner's inte
 - Label such choices **team decision** (with the date), not **decided**, so the owner can review them later. The
   foundations' intentions (`docs/design/foundations.md` §0) stay the compass: a choice that bends one needs a check
   behind it and a note saying so.
-- Escalate only what no check can settle, and actions that need the owner whatever the mandate (pushing, publishing,
-  deleting work that is not yours).
+- Bring ownership conflicts and integration issues to the coordinating session. Pushing, publishing, changing
+  `main` or replacing an existing build still need the owner's instruction. Preserve local notes and other work.
 
 ## Collaboration
 
 - **Owner:** creative direction, priorities, and judging the experience through play.
-- **Claude:** game design proposals, the prototype's implementation, technical architecture, rule tests and the
-  design docs. Proposes with a recommendation; the owner decides.
+- **Coding agents (Codex and Claude):** design, implementation, architecture, tests and documentation. Share this
+  policy. Keep the existing tool entry points and skills. Outside an active mandate the owner decides on proposals.
 - Lightweight: no backlog, task files or handoff files. Work happens on `main`, or on a short-lived branch for
   anything risky, with small commits.
 - Before starting, inspect the branch, HEAD and working-tree changes, and preserve work that is not yours. Commit
   only your own files. Concurrent agents never share a working directory.
+
+For the current phase the coordinating session collects revisions and gives the integration session the go-ahead
+to merge. Each branch owns its focused tests as well as the files below. Keep cross-branch changes buildable on
+their own and describe the small connection needed at integration.
+
+| Branch | Responsibility |
+|---|---|
+| `codex/arena-combat` | Core fights, tableaux, input, actions and playback, board and feel docs |
+| `codex/arena-progression` | Core runs and content, economy, heroes, relics and spells, climb and pool docs |
+| `codex/arena-art` | Backdrop, scenery art and shaders, Stage, StageFx, fight preview and art direction |
+| `codex/arena-lecture` | Shell, plates, cards, overlay, HUD, tooltips, FightScreen.Run and Tips, graphic grammar, keywords and research |
+| `codex/arena-integration` | Stage route in View/Climb, shared connections, reference runs, overall docs, combined checks and Windows export |
 
 ## Code conventions
 
@@ -116,7 +129,7 @@ For the four phases in `docs/roadmap.md`, the work runs without the owner's inte
 ## Git
 
 - `main` is the integration branch. There is no remote yet: never create one or push unless the owner asks.
-- During a roadmap phase run by a team of sessions, the phase integrates on its own branch; the session that holds
-  `main` merges it there once the phase ends with `check.ps1` green.
+- During a team phase, integrate on its own branch. The current delivery stops at a green integration branch and
+  a separate Windows build. Only the session holding `main` may later merge there on the owner's instruction.
 - Commit messages: one imperative subject line (e.g. "Add the turn's Mult"), plus the attribution trailer.
 - Run `pwsh tools/check.ps1` before committing code. Remove a short-lived branch once merged.

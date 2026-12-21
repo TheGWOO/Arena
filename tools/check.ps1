@@ -23,10 +23,11 @@ Invoke-Step 'Godot boot' {
 Invoke-Step 'Tooltips' {
 	# Every tooltip on each screen against its placement rule (docs/design/flow.md, "Tooltips"): the fight, the fight
 	# with ten relics (the most a run may hold, two abreast), the opener's loot, shop, doors and pack, the forge and the relics' shop.
-	$small = @('--seed', '7', '--kit', 'couronne,bombe')
+	# Pin the hero as well as the seed. The player's last hero changes the spells, the trait and the bot's fight.
+	$small = @('--hero', 'bretteur', '--seed', '7', '--kit', 'couronne,bombe')
 	$cases = [ordered]@{
 		fight = $small
-		full  = @('--seed', '7', '--kit', 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne')
+		full  = @('--hero', 'rodeur', '--seed', '7', '--kit', 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne')
 		loot  = $small + @('--screen', 'loot')
 		shop  = $small + @('--screen', 'shop')
 		doors = $small + @('--screen', 'doors')
@@ -36,13 +37,22 @@ Invoke-Step 'Tooltips' {
 	}
 	foreach ($case in $cases.GetEnumerator()) {
 		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' @($case.Value) --play 'wait:0.5;tips' 2>&1 | Out-String
-		if ($LASTEXITCODE -ne 0 -or $output -notmatch 'tips: \d+ shown, 0 problems') {
+		if ($LASTEXITCODE -ne 0 -or $output -notmatch 'tips: [1-9]\d* shown, 0 problems') {
 			Write-Host $output
 			throw "Tooltips break their rule on the $($case.Key) screen."
 		}
-		if ($output -match 'tips: .*\(Lost') {
+		# A failed pack opening, a skipped reward or a lost fight can still produce perfectly placed tips.
+		$expected = switch ($case.Key) {
+			'fight' { 'Fighting' }
+			'full'  { 'Fighting' }
+			'loot'  { 'Reward' }
+			'doors' { 'Doors' }
+			'pack'  { 'Pack' }
+			default { 'Shop' }
+		}
+		if ($output -notmatch "tips: .*\($expected,") {
 			Write-Host $output
-			throw "The scripted fight was lost before the $($case.Key) screen: the check saw a defeat."
+			throw "The script did not reach the $($case.Key) screen (expected $expected)."
 		}
 	}
 }
