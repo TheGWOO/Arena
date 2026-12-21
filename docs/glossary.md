@@ -10,8 +10,12 @@ prototype default and may change with it.
 | Game | | `game/`, the Godot project that presents the core. |
 | Run | partie, run | One attempt, from the class choice to the end (victory or defeat). |
 | Tableau | tableau | One fight's board: layout, enemies, reward, par (`tableaux.json`). |
-| Stage *(proposed)* | étage | A group of fights ending with a boss. Balatro's ante. |
-| Boss | boss | A tableau marked `boss`: the run's last fight. |
+| Stage | étage | Three fights ending with a boss; each stage scales its enemies a notch up ([climb](design/climb.md)). Balatro's ante. |
+| Final boss | boss final | The third stage's boss: beating it wins the run. |
+| Endless climb | l'infini | The stages after the final boss, each scaled further, until death; the run is already won. |
+| Heart | cœur | After each boss: +30 max HP and a full heal. |
+| Rare reward | récompense rare | 1 of 3 rare relics, free: the hard door's and the boss's reward. |
+| Boss | boss | A tableau marked `boss`: a stage's last fight, with one sentence of its own. |
 | Turn | tour | One cycle in a fight: the hero acts, then the enemies act. |
 | Action points (AP) | points d'action (PA) | The hero's budget per turn; every spell costs AP. |
 | Movement points (MP) *(proposed)* | points de mouvement (PM) | The hero's steps per turn, separate from AP. |
@@ -33,8 +37,17 @@ prototype default and may change with it.
 | Danger *(proposed)* | danger | What a cell would cost the hero in PV if the turn ended there; shown in red. |
 | Reach *(proposed)* | portée | The cells from which one enemy could strike the hero next phase. |
 | Object *(proposed)* | objet | A unit that doesn't act and doesn't count for victory: the barrel, the bomb. |
+| Hole *(proposed)* | trou | A cell nothing stands on: a unit pushed into it falls ([board](design/board.md)). |
+| Fall *(proposed)* | chute | A unit pushed into a hole leaves the board, defeated; an enemy's fall is a figure and scores its HP. |
+| Crate *(proposed)* | caisse | A rock that breaks on a collision or an explosion. |
+| Cracked *(proposed)* | fissure | A cell about to become a hole (the final boss's crumbling edge). |
+| Titan mark *(proposed)* | marque | The stage's mark on an enemy grown for it: an iron base, a red chevron per stage. |
+| Flies, heavy, carapace, charge *(proposed)* | vole, lourd, carapace, charge | Enemy quirks and attack: walks over holes; never falls; immune until a collision or explosion opens it; runs straight at the hero. |
 | Rune *(proposed)* | rune | A mark on a cell that strikes the first enemy entering it, then vanishes. |
-| Archetype *(proposed)* | archétype | A direction of build (Choc, Ombre, Rafale, Artificier, Géomancien, Tireur, Sang): a tag on spells and relics, not a box. Called zone in the code. |
+| Archetype *(proposed)* | archétype | A direction of build (Choc, Ombre, Rafale, Artificier, Géomancien, Tireur, Sang, Traque, Horloger): a tag on spells and relics, not a box (`archetypes.json`). Called zone in the code. |
+| Prey *(proposed)* | proie | The one enemy marked by Traque's spells: hits on it gain +1 Mult ([pool](design/pool.md)). |
+| Slowed *(proposed)* | entravé | An enemy that takes no step in the next enemy phase. |
+| Delayed *(proposed)* | différé | A hit that lands at the start of the hero's next turn, on the area marked when cast. |
 | Loot *(proposed)* | butin | After a fight won: 1 of 3 spells, relics or upgrades, free, or skip. |
 | Gold *(proposed)* | or | Earned by winning (more without damage), spent in the shop. |
 | Pack *(proposed)* | paquet | A shop item: pick 1 of 2–3 offers of one kind or one archetype. |
@@ -44,7 +57,8 @@ prototype default and may change with it.
 | Upgrade *(proposed)* | amélioration | A reward that improves a spell held: +Base, −1 PA, +1 use, +1 range or +1 push. |
 | Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the hero's turn. |
 | Keyword | mot-clé | A word naming a rule, shown as a pictogram and a word in its family's colour, defined beside the tooltip ([keywords](design/keywords.md)). |
-| Class | classe | The run's hero: HP, AP, MP and starting bar (`heroes.json`); one for now, the Bretteur. |
+| Class | classe | The run's hero: HP, AP, MP, starting bar and trait (`heroes.json`): the Bretteur, the Rôdeur. |
+| Trait *(proposed)* | trait | A hero's built-in relic, with no slot: the leaning that tilts it toward an archetype. |
 | Spell sheet *(proposed)* | fiche de sort | What a spell exposes, at a glance and on hover ([spells](design/spells.md)). |
 | Tier *(proposed)* | palier | How loud a hit or a turn is: quiet, low, high, peak ([significance](design/significance.md)). |
 | Plate *(proposed)* | plaque | The one card for a spell, relic, pack or door, wherever it is offered or shown; its silhouette says its kind ([graphic grammar](design/graphic-grammar.md)). |
