@@ -6,8 +6,8 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// A relic's plate, the twin of <see cref="SpellPlate"/> (82×122): the round medallion (gold rim if rare), its effect
-/// as a code, trigger › result in glyphs and value chips, and the plate's frame in enamel. Also the shop's pact (a red
-/// medallion, cost › gain) and pack (stacked plates, "1/3"). No words: the sentence stays in the hover. The shop's
+/// as a code, trigger › result in glyphs and value chips, and the plate's frame in enamel. Also the shop's pact (a banner on
+/// its rod, a red medallion, cost › gain) and pack (stacked plates, "1/3"). No words: the sentence stays in the hover. The shop's
 /// plates are shorter, their code lines closer.
 /// </summary>
 [GlobalClass]
@@ -57,15 +57,16 @@ public sealed partial class RelicPlate : Plate
 			case Shown.Relic when relic is { } r:
 				// a medal: the plate's corners cut, the medallion and its emblem in colour
 				Body(Medal, r.Zones, rare: r.Rare, face: r.Rare ? RareFace : RelicFace);
-				Medallion(r.Rare ? Gold : Rim2, Face, r.Rare);
+				Medallion(r.Rare ? Gold : Ring, Face, r.Rare);
 				Emblem(Art.RelicEmblem(r));
 				Code(Lines(r, Rules, stacks));
 				if (r.Rare)
-					Tactile.Studs(this, new Rect2(0, 0, w, h), 3);
+					Tactile.Studs(this, new Rect2(0, Shoulder, w, h - Shoulder), 3);
 				break;
 			case Shown.Pact when pact is { } p:
 				// a contract: a banner, its foot cut in a V
-				Body(Banner, [], new Color("6b2a2e"), face: PactFace);
+				Body(Banner, [], PactRim, face: PactFace);
+				Rod();
 				Medallion(Red, RedFill);
 				var (dc, _, dz) = Disc;
 				DrawTextureRect(Art.Icon("drop"), new Rect2(dc - new Vector2(8, 8) * dz, new Vector2(16, 16) * dz), false, Red);
@@ -86,21 +87,54 @@ public sealed partial class RelicPlate : Plate
 		}
 	}
 
-	const float Cut = 14, Notch = 9, StackStep = 3;
+	const float Notch = 9, StackStep = 3, RodH = 4;
 
-	static readonly Color Face = new("4d3734"), RareFace = new("47322a"), RareGlow = new("5e4636");
+	static readonly Color Face = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"),
+		PactRim = new("a22633");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
 	delegate Vector2[] Outline(float w, float h, float i);
 
-	static Vector2[] Medal(float w, float h, float i)
+	/// <summary>Where a relic's body begins: its round head rises above it.</summary>
+	float Shoulder => Short ? 12 : 14;
+
+	/// <summary>
+	/// A relic: a sheet whose round head (the medallion's rim) rises above its top edge, so it reads apart from a
+	/// spell's straight sheet in grey and as a thumbnail (pixel's silhouette).
+	/// </summary>
+	Vector2[] Medal(float w, float h, float i)
 	{
-		var c = Cut - i * 0.4f;
-		return [new(i + c, i), new(w - i - c, i), new(w - i, i + c), new(w - i, h - i - c), new(w - i - c, h - i), new(i + c, h - i), new(i, h - i - c), new(i, i + c)];
+		var (c, r, _) = Disc;
+		var head = r + 3 - i;
+		var top = Shoulder + i;
+		var dy = c.Y - top;
+		var dx = MathF.Sqrt(MathF.Max(0, head * head - dy * dy));
+		var from = MathF.Atan2(-dy, -dx);
+		var to = MathF.Atan2(-dy, dx);
+		var points = new List<Vector2> { new(i, h - i), new(i, top) };
+		const int steps = 24;
+		for (var k = 0; k <= steps; k++)
+		{
+			var t = from + (to - from) * k / steps;
+			points.Add(new Vector2(c.X + head * MathF.Cos(t), c.Y + head * MathF.Sin(t)));
+		}
+		points.Add(new Vector2(w - i, top));
+		points.Add(new Vector2(w - i, h - i));
+		return [.. points];
 	}
 
+	/// <summary>A pact: a banner hanging from its rod, its foot cut in a V.</summary>
 	static Vector2[] Banner(float w, float h, float i) =>
-		[new(i, i), new(w - i, i), new(w - i, h - i), new(w / 2, h - Notch - i), new(i, h - i)];
+		[new(3 + i, 2 + i), new(w - 3 - i, 2 + i), new(w - 3 - i, h - i), new(w / 2, h - Notch - i), new(3 + i, h - i)];
+
+	/// <summary>The banner's rod across the top, its two gold knobs.</summary>
+	void Rod()
+	{
+		var w = PlateSize.X;
+		R(0, 0, w, RodH, Ring);
+		R(0, 0, 3, RodH + 2, Gold);
+		R(w - 3, 0, 3, RodH + 2, Gold);
+	}
 
 	/// <summary>The front sheet of a stack, down and left; the two behind peek out up and right.</summary>
 	static Vector2[] Stack(float w, float h, float i)
@@ -157,7 +191,7 @@ public sealed partial class RelicPlate : Plate
 	/// The medallion's centre, radius and the emblem's zoom: big on a tall plate (the emblem ×3, breaking out of the
 	/// medallion a little), as before on the shop's short one.
 	/// </summary>
-	(Vector2 Centre, int Radius, int Zoom) Disc => Short ? (new(41, 28), 22, 2) : (new(41, 36), 29, 3);
+	(Vector2 Centre, int Radius, int Zoom) Disc => Short ? (new(41, 27), 21, 2) : (new(41, 33), 28, 3);
 
 	/// <summary>An emblem in colour, 18×18 at the medallion's zoom, centred on it, over its shadow.</summary>
 	void Emblem(Texture2D tex)
@@ -203,8 +237,7 @@ public sealed partial class RelicPlate : Plate
 		var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 20).X;
 		Write(label, MathF.Round(centre - tw / 2), at.Y + size + (tight ? 0 : 2), Text, 20);
 
-		var face = k.Rare ? Gold : k.Zone != "" ? Archetypes.Colour(k.Zone) : Sealed;
-		const int cw = 11, ch = 15;
+		const int cw = 11, ch = 14;
 		var mid = (n - 1) / 2f;
 		var step = n > 1 ? MathF.Min(13, 56f / (n - 1)) : 0;
 		var x0 = MathF.Round(centre - (cw + step * (n - 1)) / 2);
@@ -215,14 +248,9 @@ public sealed partial class RelicPlate : Plate
 			var lift = MathF.Round(2 - MathF.Abs(i - mid) * 1.5f);
 			var x = MathF.Round(x0 + i * step);
 			var relic = k.Kind == PackKind.Relic || k.Kind != PackKind.Spell && i % 2 == 1;
-			var card = relic
-				? new Rect2(x - 1, y0 + 1 - lift, cw + 2, cw + 2)
-				: new Rect2(x, y0 - lift, cw, ch);
-			Token.Draw(this, relic ? Token.Shape.Disc : Token.Shape.Slab, card, face, shadow: 0.6f);
+			KindToken(this, relic ? Kind.Relic : Kind.Spell, new Rect2(x, y0 - lift, cw, ch), rare: k.Rare && relic, shadow: 0.6f);
 		}
 	}
-
-	static readonly Color Sealed = new("8b9bb4");
 
 	// ---- the effects as lines of pieces ----
 
@@ -239,9 +267,28 @@ public sealed partial class RelicPlate : Plate
 			// a growing effect: what it gives now; not grown yet and starting at nothing, its step
 			var amount = e.Grow is null ? e.Amount : stacks > 0 || e.Amount != 0 ? e.Grown(stacks) : e.Grow.By;
 			var (trigger, result) = Code(e with { Amount = amount }, rules);
-			// it grows: the grammar's mark, gold, after what grows
-			if (e.Grow is not null)
+			// it grows: the grammar's mark, gold, then what makes it grow: "/" a boss, a fight, an event
+			if (e.Grow is { } grow)
+			{
 				result.Add(new G("grandit", Gold));
+				result.Add(new Per(grow.On switch
+				{
+					GrowOn.Boss => "boss",
+					GrowOn.Fight => "flag",
+					_ => grow.Event switch
+					{
+						TriggerEvent.Cast => "cast",
+						TriggerEvent.Collided => "collision",
+						TriggerEvent.Exploded => "explosion",
+						TriggerEvent.Killed => "skull",
+						TriggerEvent.KilledPrey => "proie",
+						TriggerEvent.KilledFromBehind => "dos",
+						TriggerEvent.Teleported => "teleport",
+						TriggerEvent.Rune => "runes",
+						var ev => Missed($"growth {ev}", "skull"),
+					},
+				}));
+			}
 			var key = string.Join(",", trigger);
 			if (last != null && key == lastTrigger && trigger.Count > 0)
 			{
@@ -493,10 +540,10 @@ public sealed partial class RelicPlate : Plate
 		// what a pact gives: its kind's token, as a door shows it
 		if (name is "relic" or "upgrade")
 		{
-			var size = 9 * big + (name == "upgrade" ? 2 : 0);
+			var (tw, th) = (11 * big, 14 * big);
 			if (draw)
-				KindToken(this, name == "relic" ? Kind.Relic : Kind.Upgrade, new Rect2(x, MathF.Round(y + 3.5f * big - size / 2f), size, size));
-			return size;
+				KindToken(this, name == "relic" ? Kind.Relic : Kind.Upgrade, new Rect2(x, MathF.Round(y + 3.5f * big - th / 2f), tw, th));
+			return tw;
 		}
 		if (draw)
 			Glyphs.Draw(this, name, x, y, c, big);
@@ -520,6 +567,8 @@ public sealed partial class RelicPlate : Plate
 			w += Write("10", x + w, ty, Dim, 10, draw);
 			return w + 1 + Glyph("heart", Red, x + w + 1, gy, draw);
 		}
+		if (what == "boss")
+			return w + 1 + Glyph("skull", Red, x + w + 1, gy, draw);
 		return w + 1 + Glyph(what, Text, x + w + 1, gy, draw);
 	}
 
