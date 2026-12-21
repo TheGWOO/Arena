@@ -21,7 +21,10 @@ public enum RunStatus
 	/// <summary>Between two fights: pick the next one among <see cref="Run.Doors"/>.</summary>
 	Doors,
 
+	/// <summary>The final boss is beaten: the run is won. <see cref="Run.Continue"/> goes on into the endless climb.</summary>
 	Won,
+
+	/// <summary>The hero died; a run with <see cref="Run.Victory"/> was still won.</summary>
 	Lost,
 }
 
@@ -62,9 +65,10 @@ public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgra
 }
 
 /// <summary>
-/// A run: the steps of <c>run.json</c> in order, each fight picked among its step's doors, HP carried over. After each
-/// won fight: a free pick of the door's kind (or skip), then the shop (docs/design/mechanics.md §7). Deterministic from
-/// its seed and the player's choices.
+/// A run: the stages of <c>run.json</c>, their steps in order, each fight picked among its step's doors, HP carried
+/// over. After each won fight: a free pick of the door's kind (or skip), then the shop (docs/design/mechanics.md §7);
+/// after a boss, a heart first. Beating the last stage's boss wins the run; the endless climb replays the stages,
+/// growing (docs/design/climb.md). Deterministic from its seed and the player's choices.
 /// </summary>
 public sealed class Run
 {
@@ -91,7 +95,15 @@ public sealed class Run
 	}
 
 	public ulong Seed { get; }
+
+	/// <summary>The hero as chosen, before the hearts.</summary>
 	public HeroDef Hero { get; }
+
+	/// <summary>The bosses beaten: each gave <see cref="RunDef.Heart"/> max HP.</summary>
+	public int Hearts { get; private set; }
+
+	/// <summary>The final boss is beaten: the run is won, whatever happens in the endless climb.</summary>
+	public bool Victory { get; private set; }
 	public IReadOnlyList<SpellDef> Bar => bar;
 	public IReadOnlyList<RelicDef> Relics => relics;
 	public int Hp { get; private set; }
@@ -107,20 +119,35 @@ public sealed class Run
 	public int LastGold { get; private set; }
 	public bool LastClean { get; private set; }
 
-	/// <summary>The step of the run the current (or next) fight belongs to, from 0.</summary>
+	/// <summary>The step of the run the current (or next) fight belongs to, from 0; past <see cref="FightCount"/> in the endless climb.</summary>
 	public int FightIndex { get; private set; }
 
+	/// <summary>The steps of the stages: the last one is the final boss.</summary>
 	public int FightCount => content.Run.Steps.Count;
+
+	/// <summary>The stage of the current (or next) fight, from 0; from <see cref="StageCount"/> on, the endless climb.</summary>
+	public int Stage => Place(FightIndex).Stage;
+
+	/// <summary>The step of the current (or next) fight within its stage, from 0, and the stage's steps.</summary>
+	public int Step => Place(FightIndex).Step;
+	public int StepCount => content.Run.Stages[Place(FightIndex).Defined].Steps.Count;
+
+	public int StageCount => content.Run.Stages.Count;
+
+	public bool Endless => Stage >= StageCount;
+
+	/// <summary>How the current stage grows the enemies, and their titan mark (the stage, from 0).</summary>
+	public Scale Scale => ScaleOf(Stage);
 	public RunStatus Status { get; private set; }
 	public Fight Fight { get; private set; } = null!;
 	public IReadOnlyList<Offer> Offers => offers;
 
 	/// <summary>The fights the next step offers, while <see cref="Status"/> is <see cref="RunStatus.Doors"/>.</summary>
 	public IReadOnlyList<TableauDef> Doors =>
-		Status == RunStatus.Doors ? content.Run.Steps[FightIndex].Select(content.Tableau).ToList() : [];
+		Status == RunStatus.Doors ? DoorsAt(FightIndex).Select(content.Tableau).ToList() : [];
 
-	/// <summary>The kind of reward the current free offers are: the won tableau's (spell, relic or upgrade).</summary>
-	public Reward RewardKind => tableau.Reward;
+	/// <summary>The kind of reward the current free offers are: the won tableau's; a boss's is rare unless it names one.</summary>
+	public Reward RewardKind => tableau.Reward == Reward.None && tableau.Boss ? Reward.Rare : tableau.Reward;
 
 	// ---- The shop ----
 
@@ -143,31 +170,86 @@ public sealed class Run
 
 	public ShopDef ShopRules => content.Shop;
 
-	public Loadout Loadout => new(Hero, bar.ToList(), relics.ToList(), Hp, MaxHpLost);
+	public Loadout Loadout => new(Grown, bar.ToList(), relics.ToList(), Hp, MaxHpLost);
+
+	/// <summary>The hero with the hearts' max HP.</summary>
+	HeroDef Grown => Hero with { Hp = Hero.Hp + Hearts * content.Run.Heart };
 
 	public int MaxHp => Loadout.MaxHp;
 
-	/// <summary>Starts a run on its first step (or another, for playtests), on that step's first door.</summary>
+	/// <summary>
+	/// Starts a run on its first step (or another, for playtests: with the hearts of the bosses before it, healed),
+	/// on that step's first door.
+	/// </summary>
 	public static Run Start(GameContent content, ulong seed, int startAt = 0)
 	{
 		var run = new Run(content, seed, content.Heroes[0]) { FightIndex = startAt };
-		run.StartFight(content.Tableau(content.Run.Steps[startAt][0]));
+		run.Hearts = Enumerable.Range(0, startAt).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
+		run.Victory = startAt >= run.FightCount;
+		run.Hp = run.MaxHp;
+		run.StartFight(content.Tableau(run.DoorsAt(startAt)[0]));
 		return run;
 	}
+
+	/// <summary>The first step of a stage (from 0; past the stages, the endless climb's).</summary>
+	public static int StageStart(GameContent content, int stage)
+	{
+		var stages = content.Run.Stages;
+		var index = 0;
+		for (var s = 0; s < stage; s++)
+			index += stages[s % stages.Count].Steps.Count;
+		return index;
+	}
+
+	/// <summary>Where a step of the run is: its stage, its step in it, and the defined stage whose doors it uses.</summary>
+	(int Stage, int Step, int Defined) Place(int index)
+	{
+		var stages = content.Run.Stages;
+		var stage = 0;
+		while (index >= stages[stage % stages.Count].Steps.Count)
+			index -= stages[stage++ % stages.Count].Steps.Count;
+		return (stage, index, stage % stages.Count);
+	}
+
+	IReadOnlyList<string> DoorsAt(int index)
+	{
+		var (_, step, defined) = Place(index);
+		return content.Run.Stages[defined].Steps[step];
+	}
+
+	/// <summary>A stage's scale: its own, or in the endless climb, the last stage's grown by the endless percents.</summary>
+	Scale ScaleOf(int stage)
+	{
+		var run = content.Run;
+		var last = run.Stages.Count - 1;
+		if (stage <= last)
+			return new Scale(run.Stages[stage].HpPercent, run.Stages[stage].DamagePercent, stage);
+		long hp = run.Stages[last].HpPercent;
+		long damage = run.Stages[last].DamagePercent;
+		for (var s = last; s < stage; s++)
+		{
+			hp = Math.Min(MaxPercent, hp * run.EndlessHpPercent / 100);
+			damage = Math.Min(MaxPercent, damage * run.EndlessDamagePercent / 100);
+		}
+		return new Scale((int)hp, (int)damage, stage);
+	}
+
+	/// <summary>The endless climb's growth stops here, so a fight's numbers stay within an int.</summary>
+	const long MaxPercent = 1_000_000;
 
 	void StartFight(TableauDef next)
 	{
 		tableau = next;
 		Status = RunStatus.Fighting;
 		var board = enemyHpNext == 0 ? tableau : tableau with { HpPercent = tableau.HpPercent * (100 + enemyHpNext) / 100 };
-		Fight = Fight.Start(content, board, Loadout);
+		Fight = Fight.Start(content, board, Loadout, Scale);
 	}
 
 	/// <summary>Restarts the current fight from its first turn, with the HP the run had when it began.</summary>
 	public void RetryFight()
 	{
 		if (Status == RunStatus.Fighting)
-			Fight = Fight.Start(content, Fight.Tableau, Loadout);
+			Fight = Fight.Start(content, Fight.Tableau, Loadout, Fight.Scale);
 	}
 
 	/// <summary>
@@ -188,7 +270,10 @@ public sealed class Run
 		return true;
 	}
 
-	/// <summary>Call once the fight is over: carries the HP, pays the gold, then offers the reward, or ends the run.</summary>
+	/// <summary>
+	/// Call once the fight is over: carries the HP, pays the gold; after a boss, gives its heart and heals in full. Then
+	/// offers the reward, or wins the run at the final boss (<see cref="Continue"/> goes on), or ends it.
+	/// </summary>
 	public void FinishFight()
 	{
 		if (Status != RunStatus.Fighting || Fight.Status == FightStatus.Playing)
@@ -201,15 +286,35 @@ public sealed class Run
 			return;
 		}
 		LastClean = Fight.Hp >= Hp;
-		LastGold = content.Shop.GoldPerFight + (LastClean ? content.Shop.GoldClean : 0);
+		var shop = content.Shop;
+		LastGold = (tableau.Boss ? shop.GoldBoss : shop.GoldPerFight) + (LastClean ? shop.GoldClean : 0);
 		Gold += LastGold;
 		Hp = Math.Min(MaxHp, Fight.Hp + content.Rules.HealAfterFight);
 		enemyHpNext = 0;
+		if (tableau.Boss)
+		{
+			Hearts++;
+			Hp = MaxHp;
+		}
 		if (FightIndex == FightCount - 1)
 		{
+			Victory = true;
 			Status = RunStatus.Won;
 			return;
 		}
+		OfferReward();
+	}
+
+	/// <summary>After the final boss: its reward, then the shop and the endless climb's first stage.</summary>
+	public void Continue()
+	{
+		if (Status != RunStatus.Won)
+			throw new InvalidOperationException("The run is not won.");
+		OfferReward();
+	}
+
+	void OfferReward()
+	{
 		Status = RunStatus.Reward;
 		offers = MakeOffers();
 		if (offers.Count == 0)
@@ -410,7 +515,7 @@ public sealed class Run
 		Pack = null;
 		Pact = null;
 		FightIndex++;
-		var doors = content.Run.Steps[FightIndex];
+		var doors = DoorsAt(FightIndex);
 		if (doors.Count == 1)
 			StartFight(content.Tableau(doors[0]));
 		else
@@ -454,6 +559,9 @@ public sealed class Run
 		Reward.Upgrade => UpgradeOffers(),
 		Reward.Spell => ZoneOffers(SpellPool().Select(o => o with { Price = 0 }), content.Shop.LootSize),
 		Reward.Relic => ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
+		Reward.Rare => ZoneOffers(RelicOffers(rare: true).Select(o => o with { Price = 0 }), content.Shop.LootSize) is { Count: > 0 } rare
+			? rare
+			: ZoneOffers(RelicOffers(rare: false).Select(o => o with { Price = 0 }), content.Shop.LootSize),
 		_ => [],
 	};
 

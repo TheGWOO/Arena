@@ -18,7 +18,10 @@ public sealed partial class Fight
 		var reach = new HashSet<Cell>();
 		if (enemy.Def.Attack == Attack.None)
 			return reach;
-		var from = PathsWithin(enemy, StepsOf(enemy), heroBlocks: false).Keys.ToList();
+		// A charger charges from where it stands; the others walk, then strike.
+		var from = enemy.Def.Attack == Attack.Charge
+			? [enemy.Cell]
+			: PathsWithin(enemy, StepsOf(enemy), heroBlocks: false).Keys.ToList();
 		for (var y = 0; y < Size; y++)
 		{
 			for (var x = 0; x < Size; x++)
@@ -33,14 +36,40 @@ public sealed partial class Fight
 		return reach;
 	}
 
-	/// <summary>Whether an enemy standing on one cell can strike a target cell.</summary>
+	/// <summary>Whether an enemy standing on one cell can strike a target cell (a charger: start its charge there).</summary>
 	bool StrikesFrom(Unit enemy, Cell from, Cell target) => enemy.Def.Attack switch
 	{
 		Attack.Melee => from.IsAdjacent(target),
 		Attack.Ranged => from.Manhattan(target) is var d && d >= enemy.Def.RangeMin && d <= enemy.Def.RangeMax
 			&& HasLineOfSight(from, target, ignore: enemy),
+		Attack.Charge => ChargePath(enemy, from, target) is not null,
 		_ => false,
 	};
+
+	/// <summary>Whether the enemy's blow lands on the target from this cell: a charger's only next to it.</summary>
+	bool LandsFrom(Unit enemy, Cell from, Cell target) =>
+		enemy.Def.Attack == Attack.Charge ? from.IsAdjacent(target) : StrikesFrom(enemy, from, target);
+
+	/// <summary>
+	/// A charge's cells, from (not including) a start to next to the target in a straight line, or null if not aligned or
+	/// a rock, crate, unit or the hero stands between. Holes don't stop it: the charger falls in.
+	/// </summary>
+	List<Cell>? ChargePath(Unit enemy, Cell from, Cell target)
+	{
+		if (from == target || from.LineTo(target) is not { } d)
+			return null;
+		var path = new List<Cell>();
+		for (var c = from + d.Offset(); c != target; c += d.Offset())
+		{
+			if (rocks.Contains(c) || c == Hero || UnitAt(c) is { } u && u != enemy)
+				return null;
+			path.Add(c);
+		}
+		return path;
+	}
+
+	/// <summary>Whether the unit may walk on this cell: not a rock, nor a hole unless it flies.</summary>
+	bool Walks(Unit unit, Cell c) => InBounds(c) && !rocks.Contains(c) && (!holes.Contains(c) || unit.Def.Has(Quirk.Flies));
 
 	/// <summary>
 	/// Where the enemy goes this phase: the nearest cell from which it can strike the hero; else the cell that brings it
@@ -48,10 +77,13 @@ public sealed partial class Fight
 	/// </summary>
 	(IReadOnlyList<Cell> Path, bool Strikes) PlanTurn(Unit enemy)
 	{
+		if (enemy.Def.Attack == Attack.Charge && ChargePath(enemy, enemy.Cell, Hero) is { } charge)
+			return (enemy.Slowed ? [] : charge, true);
 		var paths = PathsWithin(enemy, StepsOf(enemy), heroBlocks: true);
 		var striking = paths.Where(p => StrikesFrom(enemy, p.Key, Hero)).OrderBy(p => p.Value.Count).FirstOrDefault();
 		if (striking.Value is not null)
-			return (striking.Value, true);
+			// A charger only walks into line this phase; it charges the next.
+			return (striking.Value, enemy.Def.Attack != Attack.Charge);
 		var distances = Distances(enemy);
 		var best = paths
 			.OrderBy(p => distances.TryGetValue(p.Key, out var d) ? d : 1000 + Approach(enemy, p.Key))
@@ -61,7 +93,7 @@ public sealed partial class Fight
 
 	/// <summary>
 	/// For each cell, how many steps the enemy needs from there to a cell where it could strike the hero, walking around
-	/// rocks and objects; other enemies count as passable, since they move too.
+	/// rocks, holes and objects; other enemies count as passable, since they move too.
 	/// </summary>
 	Dictionary<Cell, int> Distances(Unit enemy)
 	{
@@ -94,7 +126,7 @@ public sealed partial class Fight
 		}
 		return distances;
 
-		bool Walkable(Cell c) => InBounds(c) && !rocks.Contains(c) && c != Hero && UnitAt(c) is not { IsObject: true };
+		bool Walkable(Cell c) => Walks(enemy, c) && c != Hero && UnitAt(c) is not { IsObject: true };
 	}
 
 	int Approach(Unit enemy, Cell c)
@@ -119,7 +151,7 @@ public sealed partial class Fight
 			foreach (var d in Directions.All)
 			{
 				var next = cell + d.Offset();
-				if (paths.ContainsKey(next) || !InBounds(next) || rocks.Contains(next) || heroBlocks && next == Hero)
+				if (paths.ContainsKey(next) || !Walks(u, next) || heroBlocks && next == Hero)
 					continue;
 				if (UnitAt(next) is { } other && other != u)
 					continue;

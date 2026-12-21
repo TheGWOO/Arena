@@ -464,6 +464,15 @@ sealed partial class Stage : Node2D
 		// A base is a token (the cards' Fx.Token): a disc in the unit's colour, white when hovered, gold when aimed at.
 		var rim = u.IsHero ? new Color("c9a45c") : u.Inert ? new Color("7a5c3b") : new Color("8a2b33");
 		var face = aimed ? Ui.Gold : hov ? new Color("f3eadb") : rim;
+		// A titan (an enemy of a later stage) stands on a wide iron drum under its disc, a pixel higher.
+		var titan = !u.IsHero && !u.Inert && S.Fight.Scale.Stage > 0;
+		if (titan && alpha >= 1)
+		{
+			Arena.Game.Fx.Token.Draw(this, Arena.Game.Fx.Token.Shape.Disc, new Rect2(cx - 9, cy - 1, 19, 7), Iron, shadow: 0.8f);
+			for (var i = -6; i <= 6; i += 4)
+				R(cx + i, cy + 3, 1, 1, Rivet);
+			cy -= 2;
+		}
 		var at = new Rect2(cx - 7, cy - 2, 15, 6);
 		if (alpha >= 1)
 			Arena.Game.Fx.Token.Draw(this, Arena.Game.Fx.Token.Shape.Disc, at, face, shadow: 0.8f);
@@ -471,6 +480,8 @@ sealed partial class Stage : Node2D
 			DrawTexture(Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Disc, new Vector2I(15, 6), face), at.Position, Ui.A(Colors.White, alpha));
 		Ellipse(cx, cy, 5, 1, Ui.A(new Color("29232f"), 0.85f));
 	}
+
+	static readonly Color Iron = new("3a3440"), Rivet = new("8d97ab");
 
 	void Ellipse(float cx, float cy, int rx, int ry, Color col)
 	{

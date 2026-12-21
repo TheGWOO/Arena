@@ -55,6 +55,18 @@ public sealed record Placed(Cell Cell, Placement What, int? UnitId = null) : Fig
 
 public sealed record RuneTriggered(Cell Cell) : FightEvent;
 
+/// <summary>What a cell of the board is made of (docs/design/board.md).</summary>
+public enum Terrain { Floor, Rock, Hole, Crate }
+
+/// <summary>A unit pushed, pulled, charging or standing on a collapsing cell fell into the hole at <see cref="Cell"/>.</summary>
+public sealed record UnitFell(int UnitId, Cell Cell) : FightEvent;
+
+/// <summary>A cell changed: a crate broke into floor, a cracked cell collapsed into a hole.</summary>
+public sealed record CellChanged(Cell Cell, Terrain Now) : FightEvent;
+
+/// <summary>These cells cracked: they collapse when the hero's next turn starts.</summary>
+public sealed record Cracked(IReadOnlyList<Cell> Cells) : FightEvent;
+
 /// <summary>What the hero can gain from a rule.</summary>
 public enum HeroStat { Ap, Mp, Hp }
 

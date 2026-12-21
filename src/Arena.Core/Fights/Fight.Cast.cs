@@ -14,16 +14,7 @@ public sealed partial class Fight
 	/// <summary>The delayed spells that land at the start of the hero's next turn, in cast order.</summary>
 	public IReadOnlyList<DelayedStrike> Delayed => delayed;
 
-	/// <summary>The hero's cell when this turn began: where a rewind leads.</summary>
-	public Cell TurnStart { get; private set; }
-
-	partial void CopyBuild(Fight other)
-	{
-		delayed.AddRange(other.delayed);
-		TurnStart = other.TurnStart;
-	}
-
-	partial void FightStarting() => TurnStart = Hero;
+	partial void CopyBuild(Fight other) => delayed.AddRange(other.delayed);
 
 	/// <summary>
 	/// The hero's turn begins: the Mult and AP carried over (their relics), then the delayed spells land, in the new
@@ -31,7 +22,6 @@ public sealed partial class Fight
 	/// </summary>
 	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft)
 	{
-		TurnStart = Hero;
 		var action = HeroAction(events);
 		var percent = Math.Min(100, Effects(EffectKind.MultCarry).Sum(e => e.Amount));
 		var mult = Math.Max(1, lastMult * percent / 100);
@@ -65,7 +55,7 @@ public sealed partial class Fight
 		{
 			SpellEffect.Bleed or SpellEffect.Rage => Hp > spell.Amount,
 			SpellEffect.Detonate => Bombs().Any(),
-			SpellEffect.Rewind => TurnStart != Hero && IsFree(TurnStart),
+			SpellEffect.Rewind => TurnStartCell != Hero && IsFree(TurnStartCell),
 			_ => true,
 		};
 	}
@@ -96,9 +86,9 @@ public sealed partial class Fight
 
 	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
 	{
-		Aim.Unit => UnitAt(c) is not null,
+		Aim.Unit => UnitAt(c) is not null && (spell.Effect != SpellEffect.Swap || !IsHole(c)),
 		Aim.Empty => IsFree(c),
-		Aim.Rock => rocks.Contains(c),
+		Aim.Rock => rocks.Contains(c) && !crates.Contains(c),
 		Aim.Prey => UnitAt(c) is { Prey: true },
 		_ => !rocks.Contains(c),
 	};
@@ -197,8 +187,8 @@ public sealed partial class Fight
 				Explode(action);
 				break;
 			case SpellEffect.Rewind:
-				action.Events.Add(new HeroMoved(Hero, TurnStart, Leap: true));
-				Hero = TurnStart;
+				action.Events.Add(new HeroMoved(Hero, TurnStartCell, Leap: true));
+				Hero = TurnStartCell;
 				Trigger(action, TriggerEvent.Teleported, null, default);
 				break;
 			case SpellEffect.Burst:
@@ -399,10 +389,12 @@ public sealed partial class Fight
 		var from = unit.Cell;
 		var cell = from;
 		var path = new List<Cell>();
-		while (path.Count < distance && IsFree(cell + direction.Offset()))
+		while (path.Count < distance && CanPush(unit, cell + direction.Offset()))
 		{
 			cell += direction.Offset();
 			path.Add(cell);
+			if (FallsInto(unit, cell))
+				break;
 		}
 		if (path.Count > 0)
 		{
@@ -423,6 +415,7 @@ public sealed partial class Fight
 			return;
 		var other = UnitAt(against);
 		action.Events.Add(new Impact(unit.Id, cell, against, other?.Id, lost));
+		Shatter(action, against);
 		// A collision is a figure: it raises the turn's Mult (twice with the wall rule), then hits both.
 		var wall = Effects(EffectKind.CollisionFigure).FirstOrDefault();
 		Raise(action, Rules.FigureMult * (wall is null ? 1 : 2), Figure.Collision);
@@ -509,6 +502,7 @@ public sealed partial class Fight
 		var @base = Rules.ExplosionBase + Bonus(EffectKind.Base, tags, 0);
 		foreach (var cell in Around(at))
 		{
+			Shatter(action, cell);
 			if (cell == Hero && !Effects(EffectKind.BlastSafe).Any())
 				HurtHero(action.Events, Rules.ExplosionHeroDamage);
 			else if (UnitAt(cell) is { } unit)
@@ -526,6 +520,7 @@ public sealed partial class Fight
 
 	void Deal(Action action, Unit unit, HitKind kind, long @base, long mult, IReadOnlyList<Figure> figures, bool blocked)
 	{
+		blocked |= Shielded(unit, kind);
 		var damage = blocked ? 0 : @base * mult;
 		if (!geometryOnly)
 			unit.Hp = Math.Max(0, unit.Hp - damage);

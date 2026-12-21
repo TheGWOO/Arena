@@ -8,6 +8,7 @@ public sealed partial class GameContent
 		["spell"] = Reward.Spell,
 		["relic"] = Reward.Relic,
 		["upgrade"] = Reward.Upgrade,
+		["rare"] = Reward.Rare,
 	};
 
 	static readonly Dictionary<string, Reward> PactGains = new()
@@ -25,19 +26,30 @@ public sealed partial class GameContent
 
 	static RunDef ReadRun(Fields f)
 	{
-		var steps = new List<IReadOnlyList<string>>();
-		foreach (var step in f.Objects("steps", required: true))
+		var stages = new List<StageDef>();
+		foreach (var stage in f.Objects("stages", required: true))
 		{
-			var doors = step.StringList("doors");
-			if (doors.Count == 0)
-				step.Error("doors", "a step needs at least one door");
-			step.RejectUnknown();
-			steps.Add(doors);
+			var steps = new List<IReadOnlyList<string>>();
+			foreach (var step in stage.Objects("steps", required: true))
+			{
+				var doors = step.StringList("doors");
+				if (doors.Count == 0)
+					step.Error("doors", "a step needs at least one door");
+				step.RejectUnknown();
+				steps.Add(doors);
+			}
+			if (steps.Count == 0)
+				stage.Error("steps", "a stage needs at least one step");
+			stages.Add(new StageDef(stage.Int("hp_percent", 10, 100_000), stage.Int("damage_percent", 10, 10_000), steps));
+			stage.RejectUnknown();
 		}
-		if (steps.Count == 0)
-			f.Error("steps", "a run needs at least one step");
+		if (stages.Count == 0)
+			f.Error("stages", "a run needs at least one stage");
+		var endless = f.Object("endless");
+		var run = new RunDef(stages, endless.Int("hp_percent", 100, 10_000), endless.Int("damage_percent", 100, 10_000), f.Int("heart", 0, 1000));
+		endless.RejectUnknown();
 		f.RejectUnknown();
-		return new RunDef(steps);
+		return run;
 	}
 
 	static ShopDef ReadShop(Fields f)
@@ -91,7 +103,8 @@ public sealed partial class GameContent
 			f.Int("pact_max_hp_floor", 1, 1000),
 			ReadUpgrades(f.Object("upgrades")),
 			packs,
-			pacts);
+			pacts,
+			f.Int("gold_boss", 0, 100));
 		f.RejectUnknown();
 		return shop;
 	}
@@ -117,8 +130,8 @@ public sealed partial class GameContent
 			{
 				if (content.Tableaux.FirstOrDefault(t => t.Id == id) is not { } tableau)
 					problems.Add(new ContentError(RunFile, "run", "steps", $"unknown tableau '{id}'"));
-				else if (i < steps.Count - 1 && tableau.Reward == Reward.None)
-					problems.Add(new ContentError(TableauxFile, id, "reward", "a fight before the last needs a reward"));
+				else if (i < steps.Count - 1 && tableau.Reward == Reward.None && !tableau.Boss)
+					problems.Add(new ContentError(TableauxFile, id, "reward", "a fight before the last needs a reward (a boss's is rare)"));
 			}
 		}
 	}

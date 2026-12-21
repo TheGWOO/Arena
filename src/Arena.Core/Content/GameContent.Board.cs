@@ -5,6 +5,8 @@ public sealed partial class GameContent
 {
 	public const char Floor = '.';
 	public const char Rock = '#';
+	public const char Hole = '_';
+	public const char Crate = 'X';
 	public const char HeroGlyph = 'H';
 
 	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
@@ -17,12 +19,16 @@ public sealed partial class GameContent
 		["none"] = Attack.None,
 		["melee"] = Attack.Melee,
 		["ranged"] = Attack.Ranged,
+		["charge"] = Attack.Charge,
 	};
 
 	static readonly Dictionary<string, Quirk> Quirks = new()
 	{
 		["front_guard"] = Quirk.FrontGuard,
 		["explodes"] = Quirk.Explodes,
+		["flies"] = Quirk.Flies,
+		["heavy"] = Quirk.Heavy,
+		["carapace"] = Quirk.Carapace,
 	};
 
 	static Rules ReadRules(Fields f)
@@ -59,8 +65,8 @@ public sealed partial class GameContent
 	static EnemyDef ReadEnemy(Fields f)
 	{
 		var glyph = f.String("glyph");
-		if (glyph.Length != 1 || glyph[0] is Floor or Rock or HeroGlyph)
-			f.Error("glyph", "must be one character other than '.', '#' and 'H'");
+		if (glyph.Length != 1 || glyph[0] is Floor or Rock or Hole or Crate or HeroGlyph)
+			f.Error("glyph", "must be one character other than '.', '#', '_', 'X' and 'H'");
 		var quirks = new HashSet<Quirk>();
 		foreach (var word in f.StringList("quirks", required: false))
 		{
@@ -95,13 +101,20 @@ public sealed partial class GameContent
 		return enemy;
 	}
 
-	static TableauDef ReadTableau(Fields f) => new(
-		f.String("id"),
-		f.StringList("layout"),
-		f.Int("hp_percent", 10, 1000, fallback: 100),
-		f.Bool("boss", fallback: false),
-		f.Choice("reward", Rewards, Reward.None),
-		f.Int("par", 0, 50, fallback: 0));
+	static TableauDef ReadTableau(Fields f)
+	{
+		var tableau = new TableauDef(
+			f.String("id"),
+			f.StringList("layout"),
+			f.Int("hp_percent", 10, 1000, fallback: 100),
+			f.Bool("boss", fallback: false),
+			f.Choice("reward", Rewards, Reward.None),
+			f.Int("par", 0, 50, fallback: 0),
+			f.Bool("crumble", fallback: false));
+		if (tableau.Crumble && !tableau.Boss)
+			f.Error("crumble", "only a boss's tableau crumbles");
+		return tableau;
+	}
 
 	static void CheckBoard(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)
 	{
@@ -125,7 +138,7 @@ public sealed partial class GameContent
 			Error("must place the hero 'H' exactly once");
 		if (!cells.Any(c => content.EnemyByGlyph(c) is { IsObject: false }))
 			Error("must place at least one enemy");
-		foreach (var unknown in cells.Distinct().Where(c => c is not (Floor or Rock or HeroGlyph) && content.EnemyByGlyph(c) is null))
+		foreach (var unknown in cells.Distinct().Where(c => c is not (Floor or Rock or Hole or Crate or HeroGlyph) && content.EnemyByGlyph(c) is null))
 			Error($"unknown cell '{unknown}'");
 	}
 }

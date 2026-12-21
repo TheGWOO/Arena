@@ -13,11 +13,15 @@ public sealed partial class Fight
 	readonly GameContent content;
 	readonly List<Unit> units;
 	readonly HashSet<Cell> rocks;
+	readonly HashSet<Cell> crates;
+	readonly HashSet<Cell> holes;
+	readonly HashSet<Cell> cracks;
 	readonly HashSet<Cell> runes;
 	readonly Dictionary<int, int> uses;
 	readonly Stack<(Cell Hero, int Mp)> moves;
 	readonly IReadOnlyList<SpellDef> bar;
 	int nextId;
+	int collapsed;
 	bool geometryOnly;
 
 	Fight(GameContent content, Loadout loadout, TableauDef tableau, Scale scale)
@@ -28,6 +32,9 @@ public sealed partial class Fight
 		Scale = scale;
 		units = [];
 		rocks = [];
+		crates = [];
+		holes = [];
+		cracks = [];
 		runes = [];
 		uses = [];
 		moves = [];
@@ -42,6 +49,10 @@ public sealed partial class Fight
 		Scale = other.Scale;
 		units = other.units.Select(u => u.Clone()).ToList();
 		rocks = [.. other.rocks];
+		crates = [.. other.crates];
+		holes = [.. other.holes];
+		cracks = [.. other.cracks];
+		collapsed = other.collapsed;
 		runes = [.. other.runes];
 		uses = new Dictionary<int, int>(other.uses);
 		moves = new Stack<(Cell, int)>(other.moves.Reverse());
@@ -52,6 +63,7 @@ public sealed partial class Fight
 		BestTurn = other.BestTurn;
 		StartEnemyHp = other.StartEnemyHp;
 		Hero = other.Hero;
+		TurnStartCell = other.TurnStartCell;
 		Hp = other.Hp;
 		ActionPoints = other.ActionPoints;
 		MovementPoints = other.MovementPoints;
@@ -71,6 +83,9 @@ public sealed partial class Fight
 	public Rules Rules => content.Rules;
 	public int Size => content.Rules.GridSize;
 	public Cell Hero { get; private set; }
+
+	/// <summary>Where the hero stood when this turn began (a spell can send them back there).</summary>
+	public Cell TurnStartCell { get; private set; }
 	public int Hp { get; private set; }
 	public int MaxHp => Loadout.MaxHp;
 	public int ActionPoints { get; private set; }
@@ -107,7 +122,18 @@ public sealed partial class Fight
 
 	public IReadOnlyList<Unit> Units => units;
 	public IEnumerable<Unit> Enemies => units.Where(u => !u.IsObject);
+	/// <summary>The cells that block walking, pushes and sight: rocks, and the crates among them (<see cref="Crates"/>).</summary>
 	public IReadOnlyCollection<Cell> Rocks => rocks;
+
+	/// <summary>The rocks that break: a collision against one or an explosion next to it turns it to floor.</summary>
+	public IReadOnlyCollection<Cell> Crates => crates;
+
+	/// <summary>The holes: nothing walks there, sight passes, a pushed unit falls in.</summary>
+	public IReadOnlyCollection<Cell> Holes => holes;
+
+	/// <summary>The cracked cells: they collapse into holes when the hero's next turn starts.</summary>
+	public IReadOnlyCollection<Cell> Cracks => cracks;
+
 	public IReadOnlyCollection<Cell> Runes => runes;
 
 	/// <summary>Grows with every action, so the game can cache what it computes from the state.</summary>
@@ -127,6 +153,13 @@ public sealed partial class Fight
 				var glyph = tableau.Layout[y][x];
 				if (glyph == GameContent.Rock)
 					fight.rocks.Add(cell);
+				else if (glyph == GameContent.Crate)
+				{
+					fight.rocks.Add(cell);
+					fight.crates.Add(cell);
+				}
+				else if (glyph == GameContent.Hole)
+					fight.holes.Add(cell);
 				else if (glyph == GameContent.HeroGlyph)
 					fight.Hero = cell;
 				else if (content.EnemyByGlyph(glyph) is { } def)
@@ -144,10 +177,12 @@ public sealed partial class Fight
 		fight.StartEnemyHp = fight.Enemies.Sum(u => u.Hp);
 		fight.Hp = Math.Clamp(loadout.Hp, 1, loadout.MaxHp);
 		fight.Turn = 1;
+		if (tableau.Crumble)
+			fight.cracks.UnionWith(fight.NextSide());
 		fight.StartTurn();
-		fight.FightStarting();
 		foreach (var unit in fight.Enemies)
 			unit.Facing = unit.Cell.Toward(fight.Hero) ?? Direction.Down;
+		fight.FightStarting();
 		return fight;
 	}
 
@@ -166,7 +201,12 @@ public sealed partial class Fight
 
 	public bool IsRune(Cell c) => runes.Contains(c);
 
-	public bool IsFree(Cell c) => InBounds(c) && !rocks.Contains(c) && c != Hero && UnitAt(c) is null;
+	public bool IsHole(Cell c) => holes.Contains(c);
+
+	public bool IsCrate(Cell c) => crates.Contains(c);
+
+	/// <summary>Whether the hero could stand there: on the board, not a rock, crate or hole, and empty.</summary>
+	public bool IsFree(Cell c) => InBounds(c) && !rocks.Contains(c) && !holes.Contains(c) && c != Hero && UnitAt(c) is null;
 
 	/// <summary>Whether the hero stands in the unit's back half-plane.</summary>
 	public bool IsBehind(Unit u) => Dot(u) < 0;
@@ -351,7 +391,7 @@ public sealed partial class Fight
 				continue;
 			if (enemy.Cell.Toward(Hero) is { } facing)
 				Face(phase, enemy, facing);
-			if (strikes && StrikesFrom(enemy, enemy.Cell, Hero))
+			if (strikes && LandsFrom(enemy, enemy.Cell, Hero))
 			{
 				events.Add(new EnemyStruck(enemy.Id, [Hero], DamageOf(enemy)));
 				HurtHero(events, DamageOf(enemy));
@@ -363,6 +403,12 @@ public sealed partial class Fight
 
 		var (lastMult, apLeft) = (TurnMult, ActionPoints);
 		Turn++;
+		if (Tableau.Crumble)
+		{
+			Collapse(phase);
+			if (CheckEnd(events))
+				return events;
+		}
 		StartTurn();
 		events.Add(new TurnStarted(Turn));
 		HeroTurnStarting(events, lastMult, apLeft);
@@ -376,10 +422,10 @@ public sealed partial class Fight
 	/// </summary>
 	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft);
 
-	/// <summary>The spells' own state copied into a clone (Fight.Cast.cs).</summary>
+	/// <summary>The spells' own state, copied by <see cref="Clone"/> (Fight.Cast.cs).</summary>
 	partial void CopyBuild(Fight other);
 
-	/// <summary>The spells' hook once the fight is set up, before the first turn (Fight.Cast.cs).</summary>
+	/// <summary>The spells' hook once the fight is set up, before the hero's first action (Fight.Cast.cs).</summary>
 	partial void FightStarting();
 
 	// ---- The cast's rules ----
@@ -418,10 +464,18 @@ public sealed partial class Fight
 		action.Events.Add(new UnitTurned(unit.Id, facing));
 	}
 
-	/// <summary>A unit has just entered a cell (walking, pushed, pulled, swapped): a rune there strikes it.</summary>
+	/// <summary>
+	/// A unit has just entered a cell (walking, pushed, pulled, swapped, charging): a hole there takes it, unless it
+	/// flies; a rune there strikes it.
+	/// </summary>
 	void EnterCell(Action action, Unit unit, Cell? cell = null)
 	{
 		var at = cell ?? unit.Cell;
+		if (holes.Contains(at) && !unit.Def.Has(Quirk.Flies))
+		{
+			Fall(action, unit, at);
+			return;
+		}
 		if (unit.IsObject || !runes.Contains(at) || Effects(EffectKind.Runes).FirstOrDefault() is not { } rune)
 			return;
 		runes.Remove(at);
@@ -457,10 +511,112 @@ public sealed partial class Fight
 
 	void StartTurn()
 	{
+		foreach (var unit in units)
+			unit.Open = false;
+		TurnStartCell = Hero;
 		ActionPoints = Loadout.ActionPoints;
 		MovementPoints = Loadout.MovementPoints;
 		uses.Clear();
 		(TurnMult, TurnTotal) = (1, 0);
+	}
+
+	// ---- The board's cells (docs/design/board.md) ----
+
+	/// <summary>Whether a push or pull can carry the unit into this cell: a free one, or a hole unless it is heavy.</summary>
+	bool CanPush(Unit unit, Cell c) =>
+		IsFree(c) || holes.Contains(c) && c != Hero && UnitAt(c) is null && !unit.Def.Has(Quirk.Heavy);
+
+	/// <summary>Whether a unit carried into this cell falls there, ending the push.</summary>
+	bool FallsInto(Unit unit, Cell c) => holes.Contains(c) && !unit.Def.Has(Quirk.Flies);
+
+	/// <summary>
+	/// A unit falls into a hole and leaves the board. An enemy's fall is a figure (+Mult), then a hit of exactly its
+	/// remaining HP, never multiplied, and a kill; it never explodes. An object just disappears (a bomb is defused).
+	/// </summary>
+	void Fall(Action action, Unit unit, Cell at)
+	{
+		if (!units.Remove(unit))
+			return;
+		unit.Cell = at;
+		action.Events.Add(new UnitFell(unit.Id, at));
+		if (unit.IsObject)
+			return;
+		Raise(action, Rules.FigureMult, Figure.Fall);
+		var damage = unit.Hp;
+		if (!geometryOnly)
+			unit.Hp = 0;
+		action.Total += damage;
+		action.Events.Add(new Hit(unit.Id, at, HitKind.Fall, damage, 1, damage, [Figure.Fall], false, 0, action.Total, action.HeroTurn));
+		action.Events.Add(new UnitDefeated(unit.Id, at));
+		Trigger(action, TriggerEvent.Killed, unit, default);
+	}
+
+	/// <summary>A crate struck by a collision or an explosion breaks into floor.</summary>
+	void Shatter(Action action, Cell c)
+	{
+		if (!crates.Remove(c))
+			return;
+		rocks.Remove(c);
+		action.Events.Add(new CellChanged(c, Terrain.Floor));
+	}
+
+	/// <summary>
+	/// Whether a carapace turns this hit away: spell and rune hits, until a collision or an explosion opens it for the
+	/// rest of the turn (the opening hit lands).
+	/// </summary>
+	bool Shielded(Unit unit, HitKind kind)
+	{
+		if (!unit.Def.Has(Quirk.Carapace))
+			return false;
+		if (kind is HitKind.Impact or HitKind.Explosion)
+			unit.Open = true;
+		return !unit.Open;
+	}
+
+	/// <summary>
+	/// The crumbling edge: the cracked cells collapse into holes (except under the hero or a heavy unit, which keep
+	/// theirs cracked), what stood there falls, then the next side cracks.
+	/// </summary>
+	void Collapse(Action action)
+	{
+		foreach (var c in cracks.OrderBy(c => c.Y).ThenBy(c => c.X).ToList())
+		{
+			if (c == Hero || UnitAt(c) is { } heavy && heavy.Def.Has(Quirk.Heavy))
+				continue;
+			cracks.Remove(c);
+			rocks.Remove(c);
+			crates.Remove(c);
+			runes.Remove(c);
+			holes.Add(c);
+			action.Events.Add(new CellChanged(c, Terrain.Hole));
+			if (UnitAt(c) is { } unit)
+				EnterCell(action, unit, c);
+		}
+		var next = NextSide();
+		cracks.UnionWith(next);
+		if (next.Count > 0)
+			action.Events.Add(new Cracked(next));
+	}
+
+	/// <summary>The next side of the crumbling edge: top, right, bottom, left of the outer ring, then the next ring in.</summary>
+	List<Cell> NextSide()
+	{
+		while (collapsed < 4 * (Size / 2 + 1))
+		{
+			var (ring, side) = (collapsed / 4, collapsed % 4);
+			collapsed++;
+			var far = Size - 1 - ring;
+			var cells = Enumerable.Range(ring, far - ring + 1).Select(i => side switch
+			{
+				0 => new Cell(i, ring),
+				1 => new Cell(far, i),
+				2 => new Cell(i, far),
+				_ => new Cell(ring, i),
+			}).Where(c => !holes.Contains(c) && !cracks.Contains(c)).ToList();
+			if (cells.Count > 0)
+				return cells;
+		}
+		return [];
 	}
 
 	IEnumerable<Cell> Around(Cell c)
