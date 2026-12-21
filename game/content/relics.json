@@ -191,6 +191,10 @@
       "id": "couronne", "name": "Couronne", "rare": true, "text": "×1 Mult, et +1 à chaque boss vaincu, pour toute la run.",
       "zones": ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang", "traque", "horloger"],
       "effects": [ { "kind": "times", "amount": 1, "grow": { "on": "boss", "by": 1 } } ]
+    },
+    {
+      "id": "affutage", "name": "Affûtage", "text": "Chaque sort lancé : +1 Base au corps à corps, pour toute la run.", "zones": ["rafale"],
+      "effects": [ { "kind": "base", "amount": 0, "tags": ["melee"], "grow": { "on": "cast", "by": 1 } } ]
     }
   ]
 }
