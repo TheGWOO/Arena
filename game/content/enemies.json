@@ -41,11 +41,11 @@
       "quirks": ["heavy"], "text": "{lourd|Lourd} : ne tombe pas."
     },
     {
-      "id": "scarabee", "name": "Scarabée", "glyph": "S", "hp": 220, "attack": "melee", "steps": 2, "damage": 10,
+      "id": "scarabee", "name": "Scarabée", "glyph": "S", "hp": 220, "attack": "melee", "steps": 1, "damage": 10,
       "quirks": ["carapace", "heavy"], "text": "{carapace|Carapace}."
     },
     {
-      "id": "behemoth", "name": "Béhémoth", "glyph": "W", "hp": 200, "attack": "melee", "steps": 2, "damage": 14,
+      "id": "behemoth", "name": "Béhémoth", "glyph": "W", "hp": 200, "attack": "melee", "steps": 2, "damage": 11,
       "quirks": ["heavy"], "text": "Le bord s'effondre à chaque tour."
     },
     {

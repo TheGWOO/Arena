@@ -181,7 +181,7 @@
       ]
     },
     {
-      "id": "boss1", "hp_percent": 58, "boss": true, "par": 6,
+      "id": "boss1", "hp_percent": 70, "boss": true, "par": 6,
       "layout": [
         "L......",
         ".......",
@@ -205,7 +205,7 @@
       ]
     },
     {
-      "id": "s2n", "hp_percent": 95, "reward": "relic",
+      "id": "s2n", "hp_percent": 95, "reward": "upgrade",
       "layout": [
         "...V...",
         ".....B.",
@@ -229,7 +229,7 @@
       ]
     },
     {
-      "id": "boss2", "hp_percent": 62, "boss": true, "par": 6,
+      "id": "boss2", "hp_percent": 52, "boss": true, "par": 6,
       "layout": [
         "...V...",
         ".......",
@@ -277,7 +277,7 @@
       ]
     },
     {
-      "id": "boss3", "hp_percent": 65, "boss": true, "par": 6, "crumble": true,
+      "id": "boss3", "hp_percent": 58, "boss": true, "par": 6, "crumble": true,
       "layout": [
         ".......",
         "..T....",

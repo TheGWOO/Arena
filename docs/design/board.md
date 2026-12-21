@@ -100,8 +100,9 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
 - **Stage 2** (mark 1): holes and their shapes (island, bridge, central pit, cut corners); Taureau, Corbeau; boss
   Scarabée among barrels.
 - **Stage 3** (mark 2): everything, plus Golem; boss Béhémoth, crumbling edge.
-- **Measured** (2026-12-21, `RunBot`, 7 archetypes × 3 seeds, the climb's scale ×1 / ×2.5 / ×6): 19 of 21 runs won;
-  fights in 2 to 8 turns, boss3 6 at the median; the ranged build still drags on boss3 (12 to 16 turns).
+- **Measured** (2026-12-21, `RunBot`, 7 archetypes × 10 seeds, the climb's scale ×1 / ×2.5 / ×6): 57 of 70 runs won.
+  Turns p50/p90: openers and doors 3–5 / 3–8; boss1 5/6, boss2 3/5, boss3 5/9 (5 deaths). The Scarabée walks 1 step
+  (its key, behind or among barrels, stays in reach); the Béhémoth hits for 11.
 - Each stage: an opening (`s1a`), two doors (`s1n` normal, `s1h` hard), a boss (`boss1`); `climb.md` sets the order.
   Each tableau: 2 to 4 enemies, playable in 3 to 5 turns by the bots, the hero on the bottom row.
 
