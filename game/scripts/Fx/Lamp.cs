@@ -5,7 +5,7 @@ namespace Arena.Game.Fx;
 /// <summary>
 /// The antechamber's lamp, hanging at the top centre between two fights: a chain, a brass cage, a flame that
 /// flickers a little. Its light on the smoke is the backdrop's (<see cref="Backdrop.Lamp"/>). Slide it in and out with
-/// <see cref="Kit.SlideIn"/> / <see cref="Kit.SlideOut"/> (from above). Real time; <see cref="Size"/> is 14×26.
+/// <see cref="Kit.SlideIn"/> / <see cref="Kit.SlideOut"/> (from above). Real time; <see cref="Size"/> is 14×18.
 /// </summary>
 [GlobalClass]
 public sealed partial class Lamp : Control
@@ -19,7 +19,7 @@ public sealed partial class Lamp : Control
 	public override void _Ready()
 	{
 		MouseFilter = MouseFilterEnum.Ignore;
-		CustomMinimumSize = new Vector2(14, 26);
+		CustomMinimumSize = new Vector2(14, 18);
 		Size = CustomMinimumSize;
 	}
 
@@ -36,15 +36,16 @@ public sealed partial class Lamp : Control
 
 	public override void _Draw()
 	{
-		DrawRect(new Rect2(6, 0, 2, 12), Chain);
-		DrawRect(new Rect2(3, 12, 8, 2), BrassLit);
-		DrawRect(new Rect2(2, 14, 10, 8), Brass);
-		DrawRect(new Rect2(2, 14, 1, 8), Dark);
-		DrawRect(new Rect2(11, 14, 1, 8), Dark);
-		DrawRect(new Rect2(4, 15, 6, 6), Dark);
-		DrawRect(new Rect2(5, 17, 4, 4), Flame * new Color(flicker, flicker, flicker));
-		DrawRect(new Rect2(6, 18 + (flicker < 0.88f ? 1 : 0), 2, 2), Core);
-		DrawRect(new Rect2(3, 22, 8, 2), BrassLit);
-		DrawRect(new Rect2(5, 24, 4, 2), Flame * new Color(1, 1, 1, 0.5f * flicker));
+		// A short chain, so the lamp clears the shop's top row (its plates start at y 24).
+		DrawRect(new Rect2(6, 0, 2, 4), Chain);
+		DrawRect(new Rect2(3, 4, 8, 2), BrassLit);
+		DrawRect(new Rect2(2, 6, 10, 8), Brass);
+		DrawRect(new Rect2(2, 6, 1, 8), Dark);
+		DrawRect(new Rect2(11, 6, 1, 8), Dark);
+		DrawRect(new Rect2(4, 7, 6, 6), Dark);
+		DrawRect(new Rect2(5, 9, 4, 4), Flame * new Color(flicker, flicker, flicker));
+		DrawRect(new Rect2(6, 10 + (flicker < 0.88f ? 1 : 0), 2, 2), Core);
+		DrawRect(new Rect2(3, 14, 8, 2), BrassLit);
+		DrawRect(new Rect2(5, 16, 4, 2), Flame * new Color(1, 1, 1, 0.5f * flicker));
 	}
 }
