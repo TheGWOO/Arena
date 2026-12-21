@@ -53,7 +53,7 @@ public enum Quirk
 	/// <summary>Never falls: a hole stops its push like a wall.</summary>
 	Heavy,
 
-	/// <summary>Spell and rune hits deal nothing until a collision or an explosion opens it, for the rest of the turn.</summary>
+	/// <summary>Hits deal nothing until a figure (collision, explosion, a spell from its back) opens it, for the rest of the turn.</summary>
 	Carapace,
 }
 

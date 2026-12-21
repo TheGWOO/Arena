@@ -229,14 +229,14 @@
       ]
     },
     {
-      "id": "boss2", "hp_percent": 75, "boss": true, "par": 6,
+      "id": "boss2", "hp_percent": 62, "boss": true, "par": 6,
       "layout": [
         "...V...",
         ".......",
         ".#.S.#.",
         "..K.K..",
         "_....._",
-        ".......",
+        "...K...",
         "...H..."
       ]
     },
@@ -253,9 +253,9 @@
       ]
     },
     {
-      "id": "s3n", "hp_percent": 80, "reward": "relic",
+      "id": "s3n", "hp_percent": 105, "reward": "relic",
       "layout": [
-        "A.....V",
+        "......V",
         ".......",
         ".__.__.",
         "...P...",
@@ -265,9 +265,9 @@
       ]
     },
     {
-      "id": "s3h", "hp_percent": 75, "reward": "rare",
+      "id": "s3h", "hp_percent": 80, "reward": "rare",
       "layout": [
-        "..G....",
+        "..A....",
         ".X...X.",
         "...M...",
         "_....._",
@@ -277,13 +277,13 @@
       ]
     },
     {
-      "id": "boss3", "hp_percent": 72, "boss": true, "par": 6, "crumble": true,
+      "id": "boss3", "hp_percent": 65, "boss": true, "par": 6, "crumble": true,
       "layout": [
         ".......",
         "..T....",
         "...W...",
         ".#...#.",
-        "...K...",
+        "..K.K..",
         ".......",
         "...H..."
       ]
