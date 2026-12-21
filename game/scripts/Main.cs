@@ -61,6 +61,8 @@ public partial class Main : Node
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
 
+		// Until the shell is built (below), nothing turns: the smoke check and invalid content stop before it.
+		SetProcess(false);
 		var args = OS.GetCmdlineUserArgs();
 		if (args.Contains("--smoke"))
 		{
@@ -85,6 +87,7 @@ public partial class Main : Node
 		smoke = new Smoke();
 		back.AddChild(smoke);
 		backdrop = new Backdrop { Smoke = smoke.Material };
+		SetProcess(true);
 		AddChild(backdrop);
 		layer = new CanvasLayer { Layer = 50 };
 		AddChild(layer);
