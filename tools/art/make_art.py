@@ -13,6 +13,7 @@ Writes, under game/art/:
   emblems/relics/<id>.png the 18x18 emblems of the relics (tools/art/emblems.py)
   emblems/things/<id>.png the 18x18 emblems of the shop's things: pack_spell, pack_relic, reroll, rest
   kinds/<kind>.png        the kinds' 11x14 tokens: spell, upgrade, relic, rare, pact (tools/art/kinds.py)
+  signs/<id>.png          the archetypes' 9x9 signs and the lock, white, tinted in the game (tools/art/signs.py)
   ui/<name>.png           the theme's small pieces (game/ui/theme.tres)
 
 The grids here and in figurines.py and emblems.py are the source of these files; edit them and run the script again.
@@ -265,9 +266,18 @@ def build_kinds(folder):
         pixels.write_png(folder / f"{name}.png", img)
 
 
+def build_signs(folder):
+    import signs
+
+    for name, rows in signs.SIGNS.items():
+        img = [[(255, 255, 255, 255) if ch == "#" else pixels.CLEAR for ch in row] for row in rows]
+        pixels.write_png(folder / f"{name}.png", img)
+
+
 if __name__ == "__main__":
     build_emblems(ROOT / "emblems")
     build_kinds(ROOT / "kinds")
+    build_signs(ROOT / "signs")
     build_font(ROOT / "fonts" / "arena-pixel.ttf")
     build_sprites(ROOT / "sprites")
     build_icons(ROOT / "icons")
