@@ -297,6 +297,8 @@ public sealed class GameContent
 			f.Error("aim", "a spell cast on the hero aims at its cell");
 		if (!spell.OnSelf && min < 1)
 			f.Error("range", "a spell cast away from the hero has a minimum of at least 1");
+		if (spell.Amount != 0 && spell.Effect is not (SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed))
+			f.Error("amount", "only push, pull and bleed have an amount");
 		return spell;
 	}
 
@@ -318,7 +320,9 @@ public sealed class GameContent
 		var (min, max) = f.Range("range", 1, 15, (1, 1));
 		if (isObject && attack != Attack.None)
 			f.Error("attack", "an object does not attack");
-		return new EnemyDef(
+		if (attack != Attack.Ranged && f.Has("range"))
+			f.Error("range", "only a ranged enemy has a range");
+		var enemy = new EnemyDef(
 			f.String("id"),
 			f.String("name"),
 			glyph.Length > 0 ? glyph[0] : '?',
@@ -332,6 +336,9 @@ public sealed class GameContent
 			quirks,
 			f.String("text", required: false),
 			f.Int("fuse", 0, 10, fallback: 0));
+		if (isObject && (enemy.Steps != 0 || enemy.Damage != 0))
+			f.Error("steps", "an object neither walks nor deals damage");
+		return enemy;
 	}
 
 	static HeroDef ReadHero(Fields f) => new(
@@ -373,6 +380,15 @@ public sealed class GameContent
 				e.Error("amount", "this effect needs a non-zero amount");
 			if (kind is EffectKind.Times && effect.Amount < 2)
 				e.Error("amount", "a ×Mult needs an amount of at least 2");
+			if (kind is not (EffectKind.Base or EffectKind.Mult) && effect.Per != Per.None)
+				e.Error("per", "only base and mult scale with a stat");
+			if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times) && tags.Count > 0)
+				e.Error("tags", "only base, mult and times pick hits by tags");
+			if (kind is EffectKind.On && effect.Do is TriggerAction.GainAp or TriggerAction.GainMp or TriggerAction.AddMult
+				or TriggerAction.Heal && effect.Amount <= 0)
+				e.Error("amount", "this trigger needs an amount above 0");
+			if ((kind is EffectKind.PushTurns || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
+				e.Error("amount", "this effect takes no amount");
 			e.RejectUnknown();
 			effects.Add(effect);
 		}
@@ -383,6 +399,13 @@ public sealed class GameContent
 
 	static ShopDef ReadShop(Fields f)
 	{
+		var ids = new HashSet<string>();
+		void Unique(Fields p, string id)
+		{
+			if (!ids.Add(id))
+				p.Error("id", "duplicate id");
+		}
+
 		var packs = new List<PackDef>();
 		foreach (var p in f.Objects("packs", required: true))
 		{
@@ -390,14 +413,18 @@ public sealed class GameContent
 			var zone = p.String("zone", required: false);
 			if (zone != "" && !Zones.Contains(zone))
 				p.Error("zone", $"unknown zone '{zone}'");
-			packs.Add(new PackDef(p.String("id"), p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Bool("rare", fallback: false)));
+			var id = p.String("id");
+			Unique(p, id);
+			packs.Add(new PackDef(id, p.String("name"), p.Int("price", 0, 100), kind, zone, p.Int("size", 1, 5), p.Bool("rare", fallback: false)));
 			p.RejectUnknown();
 		}
 		var pacts = new List<PactDef>();
 		foreach (var p in f.Objects("pacts", required: true))
 		{
 			var gain = p.Choice("gain", PactGains, Reward.None);
-			var pact = new PactDef(p.String("id"), p.String("name"), p.Int("hp", 0, 100, fallback: 0), p.Int("max_hp", 0, 100, fallback: 0),
+			var pactId = p.String("id");
+			Unique(p, pactId);
+			var pact = new PactDef(pactId, p.String("name"), p.Int("hp", 0, 100, fallback: 0), p.Int("max_hp", 0, 100, fallback: 0),
 				p.Int("enemy_hp", 0, 500, fallback: 0), p.Int("gold", 0, 100, fallback: 0), gain);
 			if (pact.Hp + pact.MaxHp + pact.EnemyHp == 0)
 				p.Error("hp", "a pact costs something: hp, max_hp or enemy_hp");
@@ -451,7 +478,7 @@ public sealed class GameContent
 		}
 		foreach (var dup in enemies.GroupBy(e => e.Glyph).Where(g => g.Count() > 1))
 			problems.Add(new ContentError(EnemiesFile, dup.Last().Id, "glyph", $"'{dup.Key}' is used twice"));
-		if (content.Spells.Values.Any(s => s.Effect == SpellEffect.PlaceBomb) && !content.Enemies.ContainsKey(BombId))
+		if (content.Spells.Values.Any(s => s.Effect == SpellEffect.PlaceBomb) && content.Enemies.GetValueOrDefault(BombId) is not { IsObject: true })
 			problems.Add(new ContentError(EnemiesFile, BombId, "id", "a bomb spell needs an object with id 'bomb'"));
 		foreach (var tableau in content.Tableaux)
 			CheckLayout(content, tableau, problems);

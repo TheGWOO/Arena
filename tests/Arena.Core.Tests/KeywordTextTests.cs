@@ -32,6 +32,7 @@ public class KeywordTextTests
 	[InlineData("Frappe de {derriere}.")]
 	[InlineData("Frappe de {dos.")]
 	[InlineData("Frappe de dos}.")]
+	[InlineData("{purple:+1 Mult} de dos.")]
 	public void An_unknown_keyword_or_a_stray_brace_is_a_problem(string text)
 	{
 		Assert.NotEmpty(KeywordText.Problems(text));

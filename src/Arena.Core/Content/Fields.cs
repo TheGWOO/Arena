@@ -14,6 +14,9 @@ sealed class Fields(string file, string record, JsonElement obj, List<ContentErr
 
 	public List<ContentError> Problems => problems;
 
+	/// <summary>Whether the object holds this field (it is not marked read).</summary>
+	public bool Has(string field) => obj.TryGetProperty(field, out _);
+
 	public void Error(string field, string reason) => problems.Add(new ContentError(file, record, field, reason));
 
 	JsonElement? Get(string field, bool required)

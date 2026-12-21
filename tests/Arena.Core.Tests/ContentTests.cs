@@ -91,6 +91,18 @@ public class ContentTests
 		Assert.Equal(("dummy", "quirks"), (Assert.Single(problems).Record, problems[0].Field));
 	}
 
+	[Theory]
+	[InlineData(""" "attack": "melee", "steps": 2, "range": [2, 4] """, "range")]
+	[InlineData(""" "object": true, "steps": 1 """, "steps")]
+	public void An_enemy_field_its_kind_ignores_is_an_error(string fields, string field)
+	{
+		var problems = ProblemsWith(GameContent.EnemiesFile, $$"""
+			{ "enemies": [ { "id": "dummy", "name": "M", "glyph": "M", "hp": 40, {{fields}} } ] }
+			""");
+
+		Assert.Contains(problems, p => p.Field == field);
+	}
+
 	[Fact]
 	public void A_bar_naming_an_unknown_spell_is_an_error()
 	{
@@ -126,6 +138,10 @@ public class ContentTests
 	[InlineData("""{ "kind": "base", "amount": 5, "tags": ["sideways"] }""", "tags")]
 	[InlineData("""{ "kind": "on", "event": "sneezed", "do": "gain_ap", "amount": 1 }""", "event")]
 	[InlineData("""{ "kind": "base", "amount": 0 }""", "amount")]
+	[InlineData("""{ "kind": "times", "amount": 2, "per": "distance" }""", "per")]
+	[InlineData("""{ "kind": "stat", "stat": "ap", "amount": 1, "tags": ["melee"] }""", "tags")]
+	[InlineData("""{ "kind": "on", "event": "killed", "do": "gain_ap" }""", "amount")]
+	[InlineData("""{ "kind": "push_turns", "amount": 3 }""", "amount")]
 	public void A_relic_effect_outside_the_vocabulary_is_an_error(string effect, string field)
 	{
 		var problems = ProblemsWith(GameContent.RelicsFile, $$"""
@@ -165,6 +181,26 @@ public class ContentTests
 	}
 
 	[Fact]
+	public void Two_packs_with_one_id_are_an_error()
+	{
+		var pack = """{ "id": "p", "name": "P", "price": 3, "kind": "spell", "size": 3 }""";
+		var problems = ProblemsWith(GameContent.ShopFile, Shop("[]").Replace("\"packs\": []", $"\"packs\": [{pack}, {pack}]"));
+
+		Assert.Equal("id", Assert.Single(problems).Field);
+	}
+
+	[Fact]
+	public void A_bomb_spell_needs_a_bomb_object()
+	{
+		var problems = ProblemsWith(GameContent.SpellsFile, """
+			{ "spells": [ { "id": "strike", "name": "F", "cost": 1, "base": 5, "text": "t" },
+			  { "id": "b", "name": "B", "cost": 1, "range": [1, 2], "effect": "place_bomb", "text": "t" } ] }
+			""");
+
+		Assert.Contains(problems, p => p.Record == GameContent.BombId);
+	}
+
+	[Fact]
 	public void A_run_without_a_step_is_an_error()
 	{
 		var problems = ProblemsWith(GameContent.RunFile, """{ "steps": [] }""");
@@ -192,6 +228,7 @@ public class ContentTests
 	[InlineData(""" "range": [1, 3], "effect": "teleport", "aim": "unit" """, "aim")]
 	[InlineData(""" "range": [0, 3] """, "range")]
 	[InlineData(""" "pattern": "spiral" """, "pattern")]
+	[InlineData(""" "base": 5, "amount": 2 """, "amount")]
 	public void A_spell_whose_layers_do_not_fit_is_an_error(string fields, string field)
 	{
 		var problems = ProblemsWith(GameContent.SpellsFile, $$"""
