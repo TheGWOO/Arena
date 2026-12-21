@@ -16,8 +16,9 @@ public partial class ShellPreview : Node2D
 	public override async void _Ready()
 	{
 		RenderingServer.SetDefaultClearColor(new Color("0b0810"));
-		var smoke = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/swirl.gdshader") };
-		AddChild(new ColorRect { Size = new Vector2(Ui.W, Ui.H), Material = smoke, MouseFilter = Control.MouseFilterEnum.Ignore });
+		var cloud = new Smoke();
+		AddChild(cloud);
+		var smoke = cloud.Material;
 		backdrop = new Backdrop { Smoke = smoke };
 		AddChild(backdrop);
 		ui = new Control { Size = new Vector2(Ui.W, Ui.H), Theme = GD.Load<Theme>("res://ui/theme.tres") };
