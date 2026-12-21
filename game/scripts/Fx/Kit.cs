@@ -72,8 +72,10 @@ public static class Kit
 	public static void Pick(Tween t, Control card, Vector2? to)
 	{
 		card.PivotOffset = card.Size / 2;
-		var start = card.GlobalPosition;
-		var target = (to ?? card.GlobalPosition + card.Size / 2 + new Vector2(0, -24)) - card.Size / 2;
+		// in the card's parent's space, set as Position: a global position set on a scaled control slides by its pivot
+		var into = card.GetParent() is CanvasItem p ? p.GetGlobalTransform().AffineInverse() : Transform2D.Identity;
+		var start = card.Position;
+		var target = (to is { } aim ? into * aim : card.Position + card.Size / 2 + new Vector2(0, -24)) - card.Size / 2;
 		var bend = (start + target) / 2 + new Vector2(0, -Mathf.Max(24, Mathf.Abs(target.X - start.X) * 0.25f));
 		var tilt = Mathf.Sign(target.X - start.X) * 0.18f;
 		t.TweenProperty(card, "scale", new Vector2(1.1f, 1.1f), PickPunch).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
@@ -84,7 +86,7 @@ public static class Kit
 		var trail = tier >= Tactile.Tier.Rare && card.GetParent() is CanvasItem layer ? Catch.Trail(layer, card, tier) : null;
 		t.TweenMethod(Callable.From((float k) =>
 		{
-			card.GlobalPosition = Bezier(start, bend, target, k);
+			card.Position = Bezier(start, bend, target, k);
 			trail?.Follow(card.Position + card.Size / 2, k);
 			if (k >= 1 && trail is not null && to is not null)
 			{
