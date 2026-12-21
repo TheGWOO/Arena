@@ -38,10 +38,10 @@ public partial class SettingsPanel : Control
 		{
 			var slider = Slider(key);
 			first ??= slider;
-			rows.AddChild(Row(glyph, slider));
+			rows.AddChild(Row(glyph, slider, key == "music" ? "M" : null));
 		}
 		foreach (var (key, glyph) in Switches)
-			rows.AddChild(Row(glyph, Box(key)));
+			rows.AddChild(Row(glyph, Box(key), key == "full_screen" ? "F11" : null));
 		rows.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
 		rows.AddChild(Look.Slab("back", "ÉCHAP", Close, back: true));
 		area.AddChild(panel);
@@ -50,7 +50,8 @@ public partial class SettingsPanel : Control
 			Look.Focus(first);
 	}
 
-	static HBoxContainer Row(string glyph, Control control)
+	/// <summary>A row: the glyph, the control, and the key that does the same anywhere (M, F11), if any.</summary>
+	static HBoxContainer Row(string glyph, Control control, string? key = null)
 	{
 		// One pitch for every row, slider or box.
 		var line = new HBoxContainer { CustomMinimumSize = new Vector2(0, 16) };
@@ -67,6 +68,18 @@ public partial class SettingsPanel : Control
 		control.FocusExited += () => icon.Texture = Glyphs.Texture(glyph, Ui.Dim);
 		line.AddChild(icon);
 		line.AddChild(control);
+		// The keys sit in one column at the right edge, the boxes' rows stretched to reach it.
+		line.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+		var chip = new Label
+		{
+			Text = key ?? "",
+			ThemeTypeVariation = "PixelDim",
+			VerticalAlignment = VerticalAlignment.Center,
+			HorizontalAlignment = HorizontalAlignment.Right,
+			CustomMinimumSize = new Vector2(18, 0),
+		};
+		chip.AddThemeFontSizeOverride("font_size", 8);
+		line.AddChild(chip);
 		return line;
 	}
 
