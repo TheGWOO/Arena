@@ -127,7 +127,8 @@ static class Scenes
 				var t = 1 + i * 2.2;
 				s.Play(t, "tap", who: who[i]);
 				s.Play(t + 0.3, "tap", who: who[i]);
-				s.Play(t + 0.7, "hit", 2, who: who[i]);
+				var struck = who[i];
+				s.At(t + 0.7, e => e.Hit(1, false, struck));
 				s.Play(t + 1.2, "kill", who: who[i]);
 			}
 		}, SkipIntro: false),
@@ -145,8 +146,8 @@ static class Scenes
 		new("9-rooms.wav", 46, s =>
 		{
 			s.Cast(1.5, 3, [1]);
-			s.Play(6, "cover");
-			s.Play(6.25, "reveal");
+			s.Play(6, "away");
+			s.Play(6.25, "arrive");
 			s.Cast(8, 2);
 			s.Set(12, c => c.Room = Room.Choice);
 			s.Play(12, "panel_in");
@@ -165,14 +166,14 @@ static class Scenes
 			for (var i = 0; i < 2; i++)
 				s.Play(30.2 + 0.05 * i, "deal", i);
 			s.Play(37, "door");
-			s.Play(37.1, "cover");
+			s.Play(37.1, "away");
 			s.Set(37.3, c => c.Room = Room.Fight);
-			s.Play(37.35, "reveal");
+			s.Play(37.35, "arrive");
 		}),
 		new("10-cues.wav", 17, s =>
 		{
 			s.At(0, e => e.MusicOn = false);
-			string[] cues = ["deal", "take", "leave", "panel_in", "panel_out", "cover", "reveal", "select", "deselect", "door", "shop", "flip", "warn"];
+			string[] cues = ["deal", "take", "leave", "panel_in", "panel_out", "away", "arrive", "select", "deselect", "door", "shop", "warn"];
 			for (var i = 0; i < cues.Length; i++)
 			{
 				var name = cues[i];
@@ -189,26 +190,24 @@ static class Scenes
 		new("11-victory.wav", 12, s =>
 		{
 			// The last enemy falls; on the visual kit's victory: the word lands at 120 ms (`victory`), the gains fly
-			// from 820 ms (260 ms each, 50 apart, `gold` as the last lands), the board turns over at 1,000 ms; the
-			// door later reveals the next tableau.
+			// from 820 ms (260 ms each, 50 apart, `gold` as the last lands); the choice's panel comes in.
 			var t = s.Cast(2, 4, [1, 2], turn: 2, who: "brute", kill: true);
 			s.Play(t, "spin");
 			s.Play(t + 0.12, "victory");
 			for (var i = 0; i < 5; i++)
 				s.Play(t + 0.82 + 0.05 * i, "gain", i);
 			s.Play(t + 0.82 + 0.05 * 4 + 0.26, "gold");
-			s.Play(t + 1.0, "cover", 7);
 			s.Set(t + 1.5, c => c.Room = Room.Choice);
 			s.Play(t + 1.5, "panel_in");
 		}),
 		new("12-tableau.wav", 12, s =>
 		{
-			// Twice: the board covers, the next one reveals (rows at 80 + 40 r ms), the enemies drop 60 ms apart, the
-			// hero last after 80 ms of silence.
+			// Twice: the arena slides away, the next one arrives, the enemies drop 60 ms apart, the hero last after
+			// 80 ms of silence.
 			foreach (var t in new[] { 2.0, 7.0 })
 			{
-				s.Play(t, "cover", 7);
-				s.Play(t + 0.35, "reveal", 7);
+				s.Play(t, "away");
+				s.Play(t + 0.35, "arrive");
 				var drop = t + 0.35 + 0.14 + 0.126;
 				for (var i = 0; i < 3; i++)
 					s.Play(drop + 0.06 * i, "figure_drop", 0);
@@ -230,7 +229,6 @@ static class Scenes
 			s.Play(10, "toggle", 0);
 			s.Play(11, "back");
 			s.Play(14, "click");
-			s.Play(14.05, "start");
 			s.Set(14.1, c => c.Room = Room.Fight);
 			var t = s.Cast(19, 4, [1, 2], turn: 2, who: "brute", kill: true);
 			s.Play(t, "spin");
@@ -351,10 +349,9 @@ static class Scenes
 			s.At(11.5, e => e.Lift(Thing.Relic, 2, rare: 1));
 			s.At(11.9, e => e.Drop(Thing.Relic, 2, rare: 1));
 		}),
-		new("19-aim-and-cues.wav", 12, s =>
+		new("19-aim.wav", 3.5, s =>
 		{
-			// Aiming at three figurines (the last a lethal aim), then feel's small cues: pop by size, swish by flight,
-			// thud by weight, a counter's ticks.
+			// Aiming at three figurines (the last a lethal aim).
 			s.At(0, e => e.MusicOn = false);
 			string[] aimed = ["brute", "garde", "colosse"];
 			for (var i = 0; i < 3; i++)
@@ -363,27 +360,13 @@ static class Scenes
 				var lethal = i == 2;
 				s.At(0.5 + 0.6 * i, e => e.Aim(who, lethal));
 			}
-			for (var k = 0; k < 3; k++)
-				s.Play(3 + 0.5 * k, "pop", k);
-			s.At(4.8, e => e.Cue("swish", 120));
-			s.At(5.3, e => e.Cue("swish", 400));
-			for (var k = 1; k <= 3; k++)
-			{
-				var w = k;
-				s.At(6 + 0.6 * k, e => e.Cue("thud", w));
-			}
-			for (var k = 0; k < 10; k++)
-			{
-				var n = k;
-				s.At(8.5 + 0.08 * k, e => e.Cue("tick", n));
-			}
 		}),
 		new("21-feel-cues.wav", 12, s =>
 		{
 			// Feel's moments, lot 1 and 2: a figurine hovered (hero, enemy), the aim locking (empty, on a unit), a cell
 			// pressed then the step's tap, a peak hit's slow motion over the band, a ranged spell's trail, an undo.
-			s.Play(0.5, "figure_hover", 0);
-			s.Play(1.1, "figure_hover", 1);
+			s.At(0.5, e => e.Hover(Thing.Figurine, who: "hero"));
+			s.At(1.1, e => e.Hover(Thing.Figurine));
 			s.Play(2, "aim_lock", 0);
 			s.Play(2.6, "aim_lock", 1);
 			s.Play(3.4, "cell_press", 0);
@@ -392,7 +375,7 @@ static class Scenes
 			var end = s.Cast(5, 6, [0, 1, 2, 3, 4], turn: 3, raiseBy: 2);
 			s.Play(5 + 0.39 + 0.3 + 0.246 + 0.2 + 0.18, "slowmo");
 			s.Play(end + 0.2, "whoosh", 80);
-			s.Play(end + 0.28, "hit", 2);
+			s.At(end + 0.28, e => e.Hit(1, false, null));
 			s.Play(end + 1, "undo");
 		}),
 		new("22-run.wav", 50, s =>
@@ -409,7 +392,6 @@ static class Scenes
 			}
 			s.At(4.3, e => e.Cue("slab_down", 40));
 			s.At(4.4, e => e.Cue("click"));
-			s.At(4.45, e => e.Cue("start"));
 			s.Set(4.5, c => c.Room = Room.Fight);
 			s.At(4.6, e => e.Cue("arrive"));
 			for (var i = 0; i < 3; i++)
@@ -473,7 +455,7 @@ static class Scenes
 			s.At(c0 + 2.5, e => e.Hover(Thing.Card, 0));
 			s.At(c0 + 3.1, e => e.Hover(Thing.Card, 1));
 			s.At(c0 + 3.7, e => e.Hover(Thing.Card, 2, 1));
-			s.At(c0 + 4.4, e => e.Press(Thing.Card, 1));
+			s.At(c0 + 4.4, e => e.Press(Thing.Card));
 			s.At(c0 + 4.45, e => e.Cue("take", 1));
 			s.At(c0 + 4.6, e => e.Cue("leave"));
 

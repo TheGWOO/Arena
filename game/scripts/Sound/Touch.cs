@@ -231,7 +231,7 @@ sealed partial class SoundEngine
 	/// A thing pressed (the mouse button down on it, before it is taken): a low, short click, as the plate sinks (40 ms).
 	/// The taking itself is the flow's <c>take</c>.
 	/// </summary>
-	public void Press(Thing thing, int rare = 0)
+	public void Press(Thing thing)
 	{
 		if (Quiet)
 			return;
@@ -271,44 +271,16 @@ sealed partial class SoundEngine
 			Glock(LadderF(top + tines) * 2, 0.04 * v, at + span + 0.02, 0.9);
 	}
 
-	/// <summary>
-	/// The small generic cues for feel's new feedback (cues that need no sound of their own yet): <c>pop</c> (a thing
-	/// appears or bounces, n = size 0–2), <c>swish</c> (a thing flies, n = its flight in ms), <c>thud</c> (a weight
-	/// lands or the screen shakes, n = 1–3), <c>tick</c> (a counter steps, n = the step, climbing the chord).
-	/// </summary>
+	/// <summary>The cues of feel's moments and the menus' slabs, by name.</summary>
 	void TouchCue(string name, int n)
 	{
 		switch (name)
 		{
-			case "pop":
-				var s = Math.Clamp(n, 0, 2);
-				Tone(sfx, type: "sine", f: 520 * Rnd(0.95, 1.05) / (1 + 0.3 * s), f2: 880 / (1 + 0.3 * s), a: 0.002, d: 0.05 + 0.02 * s, v: 0.05 + 0.02 * s);
-				Noise(sfx, f: 2500, q: 1.5, a: 0.001, d: 0.008, v: 0.03);
-				break;
-			case "swish":
-				var d = Math.Clamp(n > 0 ? n / 1000.0 : 0.15, 0.05, 0.6);
-				Noise(sfx, f: 900 * Rnd(0.9, 1.1), f2: 2600, q: 1, a: d * 0.6, d: d * 0.4, v: 0.05);
-				break;
-			case "thud":
-				var w = Math.Clamp(n, 1, 3);
-				Tone(sfx, f: 110, f2: 50, a: 0.003, d: 0.12 + 0.05 * w, v: 0.12 * w);
-				Noise(sfx, ft: "lowpass", f: 600, f2: 200, a: 0.002, d: 0.08, v: 0.08 * w);
-				break;
-			case "tick":
-				Tone(sfx, f: 1600 * Rnd(0.98, 1.02), a: 0.001, d: 0.012, v: 0.03);
-				MusicBoxTone(LadderF(3 + Math.Clamp(n, 0, 12)) * 2, 0.018);
-				break;
-
-			// ---- feel's cues, by its names (feel's moments, lot 1 and 2, and the menus' slabs) ----
 			case "slab_down":
 				// A menu slab pressed: it sinks 1 px in n ms (40): the wooden key's knock as it bottoms, on a felt pad.
 				slabDownAt = Now;
 				Knock("hero", 0.09, Math.Clamp(n, 0, 60) / 1000.0 * 0.5, 0.4);
 				Noise(sfx, ft: "lowpass", f: 800, a: 0.002, d: 0.025, v: 0.04);
-				break;
-			case "figure_hover":
-				// n: 0 the hero, 1 an enemy (no sprite named: a wooden knock). Hover(Thing.Figurine, who: kind) is better.
-				Hover(Thing.Figurine, who: n == 0 ? "hero" : null);
 				break;
 			case "aim_lock":
 				// The gold brackets close on a cell (90 ms): a dry metal click; n = 1, a unit stands there: a muted mallet.
