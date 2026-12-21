@@ -27,7 +27,10 @@ follows them, not the other way around.
   relics; the art redrawn flat and minimal at the owner's word.
 - **Phase 5, reading** (owner's note, 2026-12-21), done 2026-12-21: tooltips beside what they describe, never over
   it; a silhouette and a face per kind of offer, the spell's cost top left; one kind of offer per won fight, archetypes
-  that open across runs. Next: the owner plays the full prototype.
+  that open across runs.
+- **Phase 6, rarity** (owner's note, 2026-12-21), done 2026-12-21: four tiers (common, uncommon, rare, legendary)
+  told apart at a glance by a seal, a metal and light; a pleasure that rises with the tier, up to the legendary's short
+  moment at a boss. Next: the owner plays the full prototype.
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
@@ -43,9 +46,9 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [design/significance.md](design/significance.md) | When a hit, a turn or a record deserves a celebration, from simulated runs. |
 | [design/climb.md](design/climb.md) | Team decision: the run's arc, three stages up to a final boss, the won run, the endless climb, the stages' factors tuned by bots. |
 | [design/board.md](design/board.md) | Team decision: board layouts (holes, crates, cracked cells, crumbling edge), enemies' quirks, the tableaux and bosses per stage. |
-| [design/pool.md](design/pool.md) | Team decision: phase 4's archetypes (Traque, Horloger), spells, relics that grow, the second hero and its trait. |
+| [design/pool.md](design/pool.md) | Team decision: phase 4's archetypes (Traque, Horloger), spells, relics that grow, the second hero and its trait; one kind of offer per fight; the four tiers of rarity and how often each shows. |
 | [design/art-direction.md](design/art-direction.md) | Art direction (Figurines; flat, minimal pixel art decided by the owner 2026-12-21), sound and game feel, with a [mock-up](art/mockup.html). |
-| [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html); the antechamber between fights ([art/between.html](art/between.html)) and the shell's screens. |
+| [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html); the antechamber between fights ([art/between.html](art/between.html)) and the shell's screens; the plates and how each tier of rarity looks. |
 | [design/sound.md](design/sound.md) | Agreed for the prototype: the sound as game feel; one theme, many moods; toy foley by material. |
 | [design/keywords.md](design/keywords.md) | Team decision: the keyword grammar (pictogram, family colour, definitions beside the tooltip) and its closed vocabulary. |
 | [design/feel.md](design/feel.md) | Team decision: how the game answers the player (hover, aim, hits that escalate with significance), with its timings. |

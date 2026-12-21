@@ -1,13 +1,13 @@
 # Roadmap
 
-> Updated 2026-12-21, after phase 5.
+> Updated 2026-12-21, after phase 6.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
-| 3. P1 to a full prototype | The four phases below, one at a time, then phase 5. | Done (2026-12-21); to be played by the owner |
+| 3. P1 to a full prototype | The four phases below, one at a time, then phases 5 and 6. | Done (2026-12-21); to be played by the owner |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
 
 ## The four phases (owner's notes, 2026-12-21)
@@ -73,7 +73,22 @@ Team decisions, for the owner to review.
 More tiers of rarity, each told apart at a glance, with a pleasure in seeing them that grows with the tier
 ([vision](vision.md#rarity-2026-12-21)). The top tier gets a real moment, short and skipped by a click; commons stay
 quiet; the difficulty holds. Run by its own team under the autonomy mandate, up to the integrated playable.
-**In progress.**
+
+**Done (2026-12-21):**
+- Four tiers: common, uncommon, rare, legendary. Each adds one thing to the one below: a seal of one to three gems
+  that reads in grey, a metal (ice silver, gold, a prism), then light laid smoothly over the flat pixel plate. The
+  same marks in small on the bar, the HUD's medallions and the tooltips
+  ([graphic grammar](design/graphic-grammar.md)).
+- The juice rises with the tier: at rest, under the hand, on landing, when taken. The legendary's moment dims the
+  room, sends rays and a white flash, and lasts under a second; a click hurries it. The cards are dealt by rising
+  tier, so the rarest lands last ([feel](design/feel.md#raritys-moment)). Each tier has its sound step, from silence
+  to that moment ([sound](design/sound.md)).
+- A run shows about 5 rares (it showed 11, as many as commons) and 1 legendary. Legendaries come only from bosses,
+  surely at the second one, and that boss's door and skull say so. Four legendary relics: Couronne, Éternité,
+  Poigne, Hydre ([pool §10](design/pool.md#10-rarity-four-tiers)).
+- Bots win 64 % of runs with the Bretteur and 88 % with the Rôdeur, with stage 3 softened from 1600 % to 1300 % HP.
+
+Team decisions, for the owner to review.
 
 ## P1
 
