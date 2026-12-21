@@ -5,15 +5,20 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// A sheet of every spell's plate, plus an upgrade and a range bonus, for the visual to judge them at the game's own
-/// scale: <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits. Not part of the game.
+/// scale: <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits; <c>--short</c> draws
+/// the shop's shorter plates. Not part of the game.
 /// </summary>
 public partial class PlatePreview : Node2D
 {
+	float height = SpellPlate.PlateSize.Y;
+
 	public override async void _Ready()
 	{
 		var content = GameContent.Load(new GodotContent());
 		RenderingServer.SetDefaultClearColor(new Color("141017"));
 		var args = OS.GetCmdlineUserArgs();
+		if (args.Contains("--short"))
+			height = 100;
 		var i = 0;
 		if (args.Contains("--relics"))
 		{
@@ -51,13 +56,15 @@ public partial class PlatePreview : Node2D
 	T Place<T>(T plate, int i) where T : Control
 	{
 		plate.Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132);
+		if (plate is RelicPlate r)
+			r.Height = height;
 		AddChild(plate);
 		return plate;
 	}
 
 	void Add(SpellDef s, SpellDef? was, int bonus, int i)
 	{
-		var plate = new SpellPlate { Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132) };
+		var plate = new SpellPlate { Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132), Height = height };
 		AddChild(plate);
 		plate.Setup(s, was, bonus);
 	}
