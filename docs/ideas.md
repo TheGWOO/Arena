@@ -126,3 +126,7 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
   already outlived six endless stages (`ClimbSim`, `ARENA_SIM_ENDLESS=6`); climb.md's target was the sixth at the median.
 - **A rare upgrade at the forge:** one card in a few doubling its amount (+2 uses, −2 AP), so the forge has its glint.
 - **A legendary spell:** none yet; one that bends a rule (cast twice, free once a turn) would fit the boss's loot.
+- **A legendary's emblem that leaves its plate** on hover, as Marvel Snap's 3D variants: the emblem on a layer of its
+  own, for a parallax and a cast shadow (éclat).
+- **A fifth tier, if one comes:** the seal already counts gems (four fit); a material beyond the prism is to find, for
+  instance Balatro's negative (inverted colours, a black border). To try on the bench, `plates.tscn --rarity` (éclat).
