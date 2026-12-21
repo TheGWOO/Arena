@@ -112,20 +112,19 @@ number sizes: 30 the total and big hits, 20 values, 10 badges and codes; sans-se
 **Decided (owner, 2026-12-20):** the object itself carries its archetype. A plate's or a slot's frame is the enamel, a
 relic's medallion ring too; two archetypes split it half and half (left side and left halves in the first). Nothing is
 added: no chip, no seal. Only on what makes the build, never on the board. Enamel hues, away from the six meaning
-colours. No name on screen: it is in the hover. (The round dot and the seal stay in the mock-up as rejected variants;
-the seals live on in `Fx/Glyphs` for grey checks.)
+colours. No name on screen: it is in the hover. (The round dot and the seal stay in the mock-up as rejected variants.)
 
 The identities are the design's ([mechanics §5](mechanics.md)); no archetype takes its stat's colour.
 
-| Archetype | Feel | Colour | Seal (grey only) |
-|-----------|------|--------|------|
-| Choc | stone, weight | stone `#9c8466` | a block |
-| Ombre | ink, night | ink indigo `#5d54c4` | a crescent |
-| Rafale | steel, wind | steel `#b7c1cc` | chevrons |
-| Artificier | flame, powder | flame `#ec6b2d` | a spark |
-| Géomancien | moss, growth | moss `#79a24a` | a rune |
-| Tireur | air, a pale horizon | pale sage `#cfe8c0` | a crosshair |
-| Sang | wine, flesh | wine `#a3365a` | a drop |
+| Archetype | Feel | Colour |
+|-----------|------|--------|
+| Choc | stone, weight | stone `#9c8466` |
+| Ombre | ink, night | ink indigo `#5d54c4` |
+| Rafale | steel, wind | steel `#b7c1cc` |
+| Artificier | flame, powder | flame `#ec6b2d` |
+| Géomancien | moss, growth | moss `#79a24a` |
+| Tireur | air, a pale horizon | pale sage `#cfe8c0` |
+| Sang | wine, flesh | wine `#a3365a` |
 
 **Kind is shape, not colour** (silhouettes: team decision, 2026-12-21, the phase 1 idea): spell = a sheet, its
 emblem big (×3; ×2 on the shop's short plate) in a lit niche across its top (*team decision, 2026-12-21*: ×3 bends
@@ -252,8 +251,8 @@ a change of light and arrangement rather than a new screen.
 
 ### The shell's screens
 
-*Team decision (2026-12-21).* The shell (`game/scripts/Shell/`) builds them; their look is here, shown with the real
-theme in `scripts/Fx/shell.tscn` (`--screen menu|intro|pause|settings|end|won`). Icons and key chips, no words.
+*Team decision (2026-12-21).* The shell (`game/scripts/Shell/`) builds them; their look is here, shown in the game
+with `--open menu|pause|settings|end|won`. Icons and key chips, no words.
 
 | Screen | Composition |
 |--------|-------------|
