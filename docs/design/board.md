@@ -107,6 +107,9 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
   lost on its hard door and the final boss. The Béhémoth hits harder (damage 15) on fewer HP (boss3 at 28 %), so it
   threatens without lasting. Measured on the climb's trial factors (110/200, 300/250, 800/375), both heroes,
   9 archetypes × 8 seeds: deaths s3a 2 and 1, s3h 4 and 4, boss3 2 and 3; boss3 turns p50/p90 4/6 and 4/7.
+- **s2h without the Garde** (team decision, 2026-12-21): the Garde stays stage 1's lesson; stage 2 is holes. Its
+  front guard walled off the Rôdeur, who has no way to turn it (deaths 17 of 53 against the Bretteur's 4, on the
+  factors 110/200, 450/250, 1600/375, 12 seeds). A Brute in its place and s2h at 75 %: deaths 5 and 8.
 
 ## Data
 
