@@ -248,6 +248,18 @@ public sealed class Fight
 		return RangeCells(slot).Where(r => r.Sight && Aimable(spell, r.Cell)).Select(r => r.Cell).ToList();
 	}
 
+	/// <summary>Whether the spell in this slot can be aimed at this cell: one of <see cref="CastTargets"/>, checked alone.</summary>
+	public bool CanCastAt(int slot, Cell target)
+	{
+		if (!CanCast(slot))
+			return false;
+		var spell = Bar[slot];
+		if (spell.OnSelf)
+			return target == Hero && Aimable(spell, target);
+		return InBounds(target) && target != Hero && !rocks.Contains(target) && InPattern(spell, target)
+			&& (!spell.LineOfSight || HasLineOfSight(Hero, target)) && Aimable(spell, target);
+	}
+
 	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
 	{
 		Aim.Unit => UnitAt(c) is not null,
@@ -405,7 +417,7 @@ public sealed class Fight
 
 	public IReadOnlyList<FightEvent> Cast(int slot, Cell target)
 	{
-		if (!CastTargets(slot).Contains(target))
+		if (!CanCastAt(slot, target))
 			throw new InvalidOperationException($"Slot {slot} cannot be cast at {target}.");
 		var spell = Bar[slot];
 		var direction = Hero.LineTo(target) ?? Hero.Toward(target) ?? Direction.Down;
