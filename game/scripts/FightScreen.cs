@@ -197,8 +197,10 @@ public sealed partial class FightScreen : Node2D
 		}
 	}
 
-	/// <summary>What each cell the hero can reach would cost if the turn ended there; the hovered enemy's reach.</summary>
+	/// <summary>What each cell the hero can occupy would cost if the turn ended there; the hovered enemy's reach.</summary>
 	internal IReadOnlyDictionary<Cell, int> DangerMap { get; private set; } = new Dictionary<Cell, int>();
+	/// <summary>Actual initiative numbers per threatened cell. Zero denotes environmental damage.</summary>
+	internal IReadOnlyDictionary<Cell, int[]> DangerOrders { get; private set; } = new Dictionary<Cell, int[]>();
 	internal IReadOnlySet<Cell> HoverReach { get; private set; } = new HashSet<Cell>();
 
 	/// <summary>The enemies that would strike the hero where they stand, if the turn ended now.</summary>

@@ -31,6 +31,7 @@ public sealed partial class FightScreen
 		if (!playing)
 		{
 			(DangerMap, Strikers, IncomingDamage) = (new Dictionary<Cell, int>(), new HashSet<int>(), 0);
+			DangerOrders = new Dictionary<Cell, int[]>();
 			dangerFight = null;
 			return;
 		}
@@ -38,10 +39,24 @@ public sealed partial class FightScreen
 		{
 			(dangerFight, dangerVersion) = (Fight, Fight.Version);
 			// A spell can take the hero beyond walking range. Cache the whole board once per state.
-			DangerMap = Fight.DangerMap();
-			var trial = Fight.Clone();
-			Strikers = trial.EndTurn().OfType<EnemyStruck>().Where(e => e.Cells.Contains(Fight.Hero)).Select(e => e.UnitId).ToHashSet();
-			IncomingDamage = DangerMap.GetValueOrDefault(Fight.Hero);
+			var threats = Fight.Threats();
+			var losses = new Dictionary<Cell, int>(threats.Count);
+			var orders = new Dictionary<Cell, int[]>(threats.Count);
+			foreach (var (at, threat) in threats)
+			{
+				losses[at] = threat.Loss;
+				var sources = new List<int>();
+				foreach (var attacker in threat.Attackers)
+					if (units.TryGetValue(attacker, out var view) && view.Order > 0)
+						sources.Add(view.Order);
+				if (threat.Environment)
+					sources.Add(0);
+				orders[at] = sources.ToArray();
+			}
+			DangerMap = losses;
+			DangerOrders = orders;
+			Strikers = threats.TryGetValue(Fight.Hero, out var here) ? here.Attackers.ToHashSet() : new HashSet<int>();
+			IncomingDamage = losses.GetValueOrDefault(Fight.Hero);
 		}
 	}
 

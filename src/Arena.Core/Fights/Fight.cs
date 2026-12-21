@@ -289,33 +289,56 @@ public sealed partial class Fight
 	}
 
 	/// <summary>The HP the hero would lose if the turn ended now with the hero on this cell (0 if they can't stand there).</summary>
-	public int Danger(Cell cell)
+	public int Danger(Cell cell) => SimulateDanger(cell, out _);
+
+	int SimulateDanger(Cell cell, out IReadOnlyList<FightEvent> events)
 	{
+		events = [];
 		if (Status != FightStatus.Playing || cell != Hero && !IsFree(cell))
 			return 0;
 		var trial = Clone();
 		trial.moves.Clear();
 		trial.Hero = cell;
 		var hp = trial.Hp;
-		trial.EndTurn();
+		events = trial.EndTurn();
 		return hp - trial.Hp;
 	}
 
-	/// <summary>Every cell's danger (see <see cref="Danger"/>), for the board's reading layer.</summary>
-	public IReadOnlyDictionary<Cell, int> DangerMap()
+	/// <summary>Net loss and sources in actual initiative order. A blast is separate from enemy strikes.</summary>
+	public sealed record Threat(int Loss, int[] Attackers, bool Environment);
+
+	/// <summary>One end-of-turn trial per possible cell, including cells beyond movement range.</summary>
+	public IReadOnlyDictionary<Cell, Threat> Threats()
 	{
-		var map = new Dictionary<Cell, int>();
+		var map = new Dictionary<Cell, Threat>();
 		for (var y = 0; y < Size; y++)
 		{
 			for (var x = 0; x < Size; x++)
 			{
-				var c = new Cell(x, y);
-				if (Danger(c) is > 0 and var d)
-					map[c] = d;
+				var cell = new Cell(x, y);
+				var loss = SimulateDanger(cell, out var events);
+				if (loss <= 0)
+					continue;
+
+				var attackers = new List<int>();
+				bool environment = false;
+				for (int i = 0; i < events.Count; i++)
+				{
+					if (events[i] is EnemyStruck strike && strike.Cells.Contains(cell))
+						attackers.Add(strike.UnitId);
+					// EndTurn emits HeroHurt immediately after a strike. An independent hit
+					// (including a fuse expiring before initiative) has no attacking unit.
+					if (events[i] is HeroHurt && (i == 0 || events[i - 1] is not EnemyStruck))
+						environment = true;
+				}
+				map[cell] = new Threat(loss, attackers.ToArray(), environment);
 			}
 		}
 		return map;
 	}
+
+	/// <summary>Every cell's danger (see <see cref="Danger"/>), for the board's reading layer.</summary>
+	public IReadOnlyDictionary<Cell, int> DangerMap() => Threats().ToDictionary(pair => pair.Key, pair => pair.Value.Loss);
 
 	// ---- Actions ----
 
