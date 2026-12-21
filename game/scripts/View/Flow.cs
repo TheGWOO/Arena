@@ -25,6 +25,9 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	/// <summary>Set once the screen is built.</summary>
 	public Room Pieces { get; set; } = null!;
 
+	/// <summary>The rarity's moment around a dealt card (the overlay's layers); set once the screen is built.</summary>
+	public RarityFx? Rarity { get; set; }
+
 	/// <summary>The next arena is sliding in: until it lands, the board takes no input.</summary>
 	public bool Covering { get; private set; }
 
@@ -48,6 +51,9 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		if (running.Count == 0 && !Covering)
 			return;
 		hurried = true;
+		// a rarity's moment cut short: the sound cuts its tail
+		if (Rarity?.Playing == true)
+			audio.Cue("skip");
 		foreach (var t in running)
 			t.SetSpeedScale(Hurried);
 	}
@@ -72,6 +78,9 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	/// </summary>
 	public void Deal(IReadOnlyList<Control> cards)
 	{
+		Rarity?.Clear();
+		// A card of a high tier waits a moment before it comes (its charge, RarityFx); the cards after it wait as long.
+		var held = 0.0;
 		for (var i = 0; i < cards.Count; i++)
 		{
 			var card = cards[i];
@@ -79,7 +88,23 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 			card.Modulate = Ui.A(rest, 0);
 			var t = Start(card);
 			var n = i;
-			t.TweenCallback(Callable.From(() => audio.Cue("deal", n))).SetDelay(Kit.DealDelay(i));
+			var tier = card is OfferCard { } o ? (int)o.Hand.Rarity : 0;
+			var start = Kit.DealDelay(i) + held;
+			var wait = held + RarityFx.Hold(tier) / 1000.0;
+			if (Rarity is not null && RarityFx.Plays(tier))
+			{
+				Rarity.Play(Start(Rarity), card, tier, start);
+				var hold = RarityFx.Hold(tier);
+				if (hold > 0)
+					t.TweenCallback(Callable.From(() => audio.Cue("rare_slowmo", hold))).SetDelay(start);
+			}
+			held = wait;
+			t.TweenCallback(Callable.From(() => audio.Cue("deal", n))).SetDelay(Kit.DealDelay(i) + wait);
+			if (wait > 0)
+			{
+				t.TweenInterval(wait);
+				t.Chain();
+			}
 			Kit.Deal(t, card, i, rest);
 			// Landed: a rare plate's light sweeps it (the cards' Reveal).
 			if (card is OfferCard offer)
@@ -95,8 +120,8 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	/// </summary>
 	public void Pick(Control ghost, Vector2? to)
 	{
-		// A rare card glints as it lands (the sound's).
-		audio.Cue("take", ghost is OfferCard { Hand.Rarity: not Tactile.Tier.Common } ? 1 : 0);
+		// A card of a tier glints as it lands (the sound's): its tier, 0 for a common one.
+		audio.Cue("take", ghost is OfferCard o ? (int)o.Hand.Rarity : 0);
 		var t = Start(ghost);
 		Kit.Pick(t, ghost, to);
 		t.Finished += ghost.QueueFree;
@@ -204,7 +229,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	public void Stamp(Control toast) => Kit.Stamp(Start(toast), toast);
 
 	/// <summary>The arena slides out to the left; the fight's goal and queue leave, its turn fades, the lamp comes down.</summary>
-	void Away()
+	public void Away()
 	{
 		if (Between || Covering)
 			return;

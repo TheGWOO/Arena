@@ -43,6 +43,12 @@ sealed partial class Overlay : Control
 
 	public FightScreen Screen { get => s; set => s = value; }
 
+	/// <summary>The rarity's moment around the cards dealt (the flow plays it).</summary>
+	public RarityFx Rarity { get; } = new();
+
+	/// <summary>Dev (<c>--tiers 0,1,2,3</c>): the tier each card on screen wears, by its key, whatever it is.</summary>
+	public static int[]? ForcedTiers { get; set; }
+
 	public override void _Ready()
 	{
 		edge = GetNode<TextureRect>("%Edge");
@@ -69,6 +75,12 @@ sealed partial class Overlay : Control
 		reroll = GetNode<Button>("%RerollButton");
 		reroll.Pressed += () => s.Reroll();
 		shelves = GetNode<Control>("%Shelves");
+		// The rarity's moment: its light under the cards, over the shelves; its sparks over the cards.
+		Rarity.Offers = offers;
+		reward.AddChild(Rarity);
+		reward.MoveChild(Rarity, offers.GetIndex());
+		reward.AddChild(Rarity.Front);
+		reward.MoveChild(Rarity.Front, offers.GetIndex() + 1);
 		// A spell's sheet: its plate under the name and the glance line, then one line where no code says it.
 		var column = tipBody.GetParent();
 		plate = new SpellPlate { Visible = false };

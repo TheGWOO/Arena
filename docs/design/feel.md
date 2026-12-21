@@ -51,6 +51,27 @@ former hover; the rare plate's sweep and the cards' touch run beside the deal, n
 stays about 1.5 s, every step hurried ×4 by a click. Fights got quicker: a plain hit now freezes 40 ms whatever its
 damage (it could reach 110), a kill 90 (was 160); only a Peak hit (3 %) adds its 300 ms slow-down, skipped by a click.
 
+## Rarity's moment
+
+*Team decision (2026-12-21), phase 6; every number a prototype default.* A card's tier plays at two scales: on the
+card (its plate: studs, foil, sweep, [graphic-grammar.md](graphic-grammar.md), "Rarity") and around it, on the screen
+(`View/RarityFx`), wherever cards are dealt between two fights (the loot, the shop, an open pack). The higher the
+tier, the further it goes; commons have none. The flow alone says when (`Flow.Deal`): it holds the card for its
+charge, the cards after it wait as long, it plays the sound's `rare_slowmo` (n = the charge's ms) as the charge starts and `skip` when a click hurries a moment, and the card lands
+with its plate's `Reveal`. The tier just above common, the one met most, never holds the deal. Nothing waits on it: the cards can be taken as they come, and a click hurries it ×4.
+
+| Tier | Before it comes (charge) | As it lands | At rest |
+|------|--------------------------|-------------|---------|
+| Common | - | - | - |
+| Rare | - | a flash, 10 sparks (420 ms) | - |
+| Epic | 170 ms: the room darkens around its place, light gathers there, 10 motes drawn in | a flash, a ring, 20 sparks (650 ms) | a still aura behind it |
+| Legendary | 380 ms: the same, darker, 18 motes | a white flash, the ring, 34 sparks, rays flaring (900 ms) | the aura, faint rays turning slowly |
+
+The effects leave the pixel grid on purpose (smooth light, added; the owner: « mixer pixel art et effets de rendus plus
+propres »); only the sparks and motes stay square. The legendary's rays turning at rest bend « nothing loops unless the
+player caused it », as the rare plate's glint already does: the pleasure of seeing it, kept faint. Seen with `--tiers
+1,2,3` (the cards dealt wear those tiers by key) and the script step `film:dir/name,count,ms`.
+
 ## The board's pieces as tokens
 
 The cards' `Fx.Token` gives the board's pieces their matter: a base is a disc (the unit's colour; white hovered, gold
