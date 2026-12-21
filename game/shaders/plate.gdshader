@@ -143,8 +143,8 @@ void fragment() {
 			float life = beat < 0.16 ? sin(beat / 0.16 * 3.1416) : 0.0;
 			float g = star(s, g0, life > 0.6 ? 2.0 : 1.0) * step(0.55, hash(cell + 3.1)) * step(0.3, life);
 			add += g * face;
-			// the landing's flash: white first, fading as the sweep runs
-			add += r >= 0.0 ? (1.0 - smoothstep(0.0, 0.35, r)) * 0.8 : 0.0;
+			// the landing's flash: it rises to white at 120 ms of 900 (Tactile.LegendaryPeakMs), then fades as the sweep runs
+			add += r >= 0.0 ? smoothstep(0.0, 0.133, r) * (1.0 - smoothstep(0.133, 0.4, r)) * 0.85 : 0.0;
 		}
 		if (tier >= 2) {
 			// at rest, now and then, one glint

@@ -58,10 +58,11 @@ public sealed partial class RelicPlate : Plate
 				// a medal: the plate's corners cut, the medallion and its emblem in colour
 				var tier = TierOf(r.Rare);
 				var rare = tier >= Tactile.Tier.Rare;
-				Body(Medal, r.Zones, rare: rare, face: rare ? RareFace : RelicFace, fillet: tier == Tactile.Tier.Uncommon ? Silver : null);
+				Body(Medal, r.Zones, rare: rare, face: rare ? RareFace : RelicFace, fillet: tier == Tactile.Tier.Uncommon ? Steel : null);
 				Medallion(rare ? Gold : tier == Tactile.Tier.Uncommon ? Silver : Ring, Face, rare);
 				Emblem(Art.RelicEmblem(r));
 				Code(Lines(r, Rules, stacks));
+				Tactile.Corners(this, new Rect2(0, Shoulder, w, h - Shoulder), tier);
 				Tactile.Seal(this, w / 2, h, tier);
 				break;
 			case Shown.Pact when pact is { } p:
@@ -83,6 +84,7 @@ public sealed partial class RelicPlate : Plate
 					_ => Panel2,
 				});
 				Pack(k);
+				Tactile.Corners(this, new Rect2(0, StackStep * 2, w - StackStep * 2, h - StackStep * 2), kt);
 				Tactile.Seal(this, (w - StackStep * 2) / 2, h, kt);
 				break;
 		}
@@ -90,7 +92,7 @@ public sealed partial class RelicPlate : Plate
 
 	const float Notch = 9, StackStep = 3, RodH = 4;
 
-	static readonly Color Face = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"), Silver = new("8b9bb4"),
+	static readonly Color Face = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"), Silver = new("6fb4d0"), Steel = new("9cdcf0"),
 		PactRim = new("a22633");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
@@ -179,7 +181,7 @@ public sealed partial class RelicPlate : Plate
 		if (rare || fillet is not null)
 		{
 			Poly(shape(w, h, inner), fillet ?? Gold);
-			inner++;
+			inner += 2;
 		}
 		Poly(shape(w, h, inner), front);
 	}

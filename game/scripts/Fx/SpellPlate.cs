@@ -93,6 +93,7 @@ public sealed partial class SpellPlate : Plate
 		// top left where every card game puts it: a gold gem and its number, over the niche's corner
 		var tier = TierOf(s.Rare);
 		Tactile.Fillet(this, new Rect2(2, 2, w - 4, h - 4), tier);
+		Tactile.Corners(this, new Rect2(0, 0, w, h), tier);
 		Tactile.Seal(this, w / 2, h, tier);
 		Cost(s.Cost);
 	}
