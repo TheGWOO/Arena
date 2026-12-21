@@ -147,6 +147,99 @@ public static class Kit
 	}
 
 	/// <summary>
+	/// Leaving and entering the antechamber, between two fights (docs/design/graphic-grammar.md, "Between fights: the
+	/// antechamber"). The world slides past a fixed frame: <c>Away</c> at <see cref="VictoryAwayMs"/>, <c>Arrive</c> when
+	/// a door is taken. <c>Slide</c> moves the fight's own HUD pieces (the HP bar, the queue) off and back.
+	/// </summary>
+	public const int VictoryAwayMs = 1000, AwayMs = 320, ArriveMs = 350, ArriveLandMs = 310, SlideOutMs = 120,
+		SlideInMs = 150, WarmMs = 400, LampDelayMs = 120, LampMs = 300;
+
+	/// <summary>How far the world slides: past the screen's edge, in the stage's pixels and in the canvas's.</summary>
+	public const float StageShift = 240, CanvasShift = StageShift * 2;
+
+	/// <summary>
+	/// The fight's world (each item with its own shift: <see cref="StageShift"/> inside the stage's viewport,
+	/// <see cref="CanvasShift"/> on the canvas) slides out to the left, a small step back first; the smoke pans a third as
+	/// far and warms into the antechamber, whose lamp lights. The items stay out until <see cref="Arrive"/>.
+	/// </summary>
+	public static void Away(Tween t, Backdrop backdrop, params (CanvasItem Item, float Shift)[] world)
+	{
+		foreach (var (item, shift) in world)
+		{
+			var rest = Rest(item);
+			t.TweenProperty(item, "position:x", rest.X - shift, AwayMs / 1000.0).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.In);
+		}
+		backdrop.PanBy(t, StageShift / 3, AwayMs);
+		backdrop.To(t, Backdrop.Between, WarmMs);
+	}
+
+	/// <summary>
+	/// The next fight's world slides in from the right (each item from its rest plus its shift), lands 2 px past and
+	/// settles; the smoke pans on, spins through a vortex and cools. The figurines' <see cref="Drop"/> comes on top.
+	/// </summary>
+	public static void Arrive(Tween t, Backdrop backdrop, params (CanvasItem Item, float Shift)[] world)
+	{
+		var land = ArriveLandMs / 1000.0;
+		var settle = (ArriveMs - ArriveLandMs) / 1000.0;
+		foreach (var (item, shift) in world)
+		{
+			var rest = Rest(item);
+			var over = shift / StageShift;
+			SetX(item, rest.X + shift);
+			t.TweenProperty(item, "position:x", rest.X - over, land).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+			t.TweenProperty(item, "position:x", rest.X, settle).SetDelay(land).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.InOut);
+			t.TweenCallback(Callable.From(() => item.RemoveMeta("fx_world"))).SetDelay(ArriveMs / 1000.0);
+		}
+		backdrop.PanBy(t, StageShift / 3, ArriveMs);
+		backdrop.To(t, Backdrop.Vortex, 220);
+		backdrop.To(t, Backdrop.Calm, 800, ArriveMs);
+	}
+
+	/// <summary>A fight's HUD piece leaves by <paramref name="by"/> (canvas pixels), fading. It stays out until <see cref="SlideIn"/>.</summary>
+	public static void SlideOut(Tween t, CanvasItem piece, Vector2 by)
+	{
+		var rest = Rest(piece);
+		t.TweenProperty(piece, "position", rest + by, SlideOutMs / 1000.0).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+		t.TweenProperty(piece, "modulate:a", 0f, SlideOutMs / 1000.0);
+	}
+
+	/// <summary>It comes back from <paramref name="by"/> away, after <paramref name="delayMs"/>.</summary>
+	public static void SlideIn(Tween t, CanvasItem piece, Vector2 by, int delayMs = 0)
+	{
+		var rest = Rest(piece);
+		var delay = delayMs / 1000.0;
+		SetPosition(piece, rest + by);
+		t.TweenProperty(piece, "position", rest, SlideInMs / 1000.0).SetDelay(delay).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+		t.TweenProperty(piece, "modulate:a", 1f, SlideInMs / 1000.0).SetDelay(delay);
+		t.TweenCallback(Callable.From(() => piece.RemoveMeta("fx_world"))).SetDelay(delay + SlideInMs / 1000.0);
+	}
+
+	/// <summary>Where a moved piece rests: kept from its first move until it is back.</summary>
+	static Vector2 Rest(CanvasItem item)
+	{
+		if (!item.HasMeta("fx_world"))
+			item.SetMeta("fx_world", Position(item));
+		return item.GetMeta("fx_world").AsVector2();
+	}
+
+	static Vector2 Position(CanvasItem item) => item switch
+	{
+		Node2D n => n.Position,
+		Control c => c.Position,
+		_ => Vector2.Zero,
+	};
+
+	static void SetPosition(CanvasItem item, Vector2 at)
+	{
+		if (item is Node2D n)
+			n.Position = at;
+		else if (item is Control c)
+			c.Position = at;
+	}
+
+	static void SetX(CanvasItem item, float x) => SetPosition(item, Position(item) with { X = x });
+
+	/// <summary>
 	/// The board turns over: each tile, with what stands on it, tips onto its dark back, row after row from the top.
 	/// The backs, and the <paramref name="table"/> beside them (canvas pixels; none if empty), are where the choices
 	/// are laid, so the wipe must sit under the offers and over the board. It stays covered until <see cref="Reveal"/>.

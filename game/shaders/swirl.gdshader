@@ -8,9 +8,13 @@ uniform float heat = 0.0;
 uniform float turn = 0.0;
 uniform float twist = 0.0;
 uniform float glow = 0.0;
+uniform float warm = 0.0;
+uniform float lamp = 0.0;
+uniform float pan = 0.0;
 
 const float BAYER[16] = float[](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
 const vec3 REST[4] = vec3[](vec3(16., 13., 19.), vec3(26., 21., 30.), vec3(38., 30., 41.), vec3(53., 41., 54.));
+const vec3 WARM[4] = vec3[](vec3(18., 13., 11.), vec3(31., 22., 16.), vec3(47., 32., 20.), vec3(66., 45., 24.));
 const vec3 HOT[4] = vec3[](vec3(28., 13., 14.), vec3(44., 19., 19.), vec3(64., 29., 25.), vec3(88., 41., 30.));
 
 void fragment() {
@@ -19,7 +23,8 @@ void fragment() {
 	float y = (cell.y - 45.0) / 48.0;
 	float r = sqrt(x * x + y * y);
 	float a = atan(y, x) + t * 0.5 + (1.9 - r) * 0.8 + twist * r - turn;
-	x = cos(a) * r;
+	// The pan drifts the smoke itself, not the vortex's eye, so it never wanders off the screen.
+	x = cos(a) * r + pan / 96.0;
 	y = sin(a) * r;
 	for (int k = 0; k < 2; k++) {
 		float nx = x + 0.42 * sin(1.9 * y + t + float(k) * 1.3);
@@ -28,8 +33,10 @@ void fragment() {
 	}
 	float v = 0.75 * (0.5 + 0.5 * sin(3.1 * x + 2.3 * y)) + 0.25 * (0.5 + 0.5 * sin(5.3 * r - t * 2.0));
 	v += glow * max(0.0, 1.0 - r * 0.6);
+	float pool = max(0.0, 1.0 - length(vec2((cell.x - 80.0) / 1.6, cell.y - 17.0)) / 34.0);
+	v = mix(v, v * 0.55 + pool * 0.9 - 0.12, lamp);
 	int bi = (int(cell.y) % 4) * 4 + (int(cell.x) % 4);
 	int idx = int(clamp(floor(v * 3.3 + (BAYER[bi] + 0.5) / 16.0 - 0.55), 0.0, 3.0));
 	float h = min(1.0, heat * 0.9);
-	COLOR = vec4(round(mix(REST[idx], HOT[idx], h)) / 255.0, 1.0);
+	COLOR = vec4(round(mix(mix(REST[idx], HOT[idx], h), WARM[idx], warm)) / 255.0, 1.0);
 }

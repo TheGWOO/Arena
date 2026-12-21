@@ -160,33 +160,80 @@ Chips: +Base teal, +Mult gold, +AP gold gem, +MP blue boot; **×Mult**, the rare
 bigger and solid gold. "Per" reads `/` + what it counts: `/range` for Tir tendu, `/10 ♥` for Sang chaud. The full sentence stays in the hover. Each relic
 also needs its own emblem (art, to come).
 
-### Between fights: the board turned over
+### Between fights: the antechamber
 
-*Decided (owner, 2026-12-20), answering his "the shop overlaps the board"; with the organic victory below.* The left column (run, gold, relics) and
-the bottom bar (hero, spells) never leave the screen and stay hoverable during every choice. At the victory the board
-**turns over** (`Cover`): its dark backs, and a flat table over the right column, are the surface of every choice
-(loot, shop, pack, doors), clearly apart from the fight and darker than any plate. No extra screen and no extra time:
-the turn that used to come at the door now comes at the victory; the door only turns it back (`Reveal`). Tooltips live on one layer above everything, and the board stops answering the pointer while a choice is open.
-Buttons are icons and key chips: rest (heart +15, coin 3), reroll (die, coin 1, R), leave (door, Espace), skip (arrow,
-Espace), cancel (×, Échap).
+*Team decision (2026-12-21), replacing the board turned over, which did not convince the owner (choices still laid
+over the game, no theme of their own, pushed right).* Compared in [art/between.html](../art/between.html): A
+antechamber, B a stall in the board's place (Balatro), C a rug over the dimmed arena (Slay the Spire). A wins: the
+only one that reads as *another place*; B stays a menu where the board was, C is the overlay we leave.
+
+**The idea.** A fight is a tableau; between two tableaux you step into the room next door. At the victory the arena
+slides out to the left, the world moving past a fixed frame; a warm, lamp-lit antechamber is behind it, where the
+offers stand on stone shelves, centred on the screen. The door taken, the next arena slides in from the right. The
+direction says progress; the colour says rest.
+
+**What stays, what leaves.** The frame never moves and stays hoverable: the left column (run, gold, relics) and the
+bottom bar (hero, spells). The fight's own pieces leave with it: the enemies' HP bar (up), the queue (right), the
+turn, par and fury (fade). The advance button keeps its home bottom right: FIN in a fight, `››` Espace between, gold.
+
+**Zones** (canvas 640×360; on a wider canvas, centred on the visible width):
+
+| Zone | Where | What |
+|------|-------|------|
+| Centre | x 172–468, y 18–296 | The offers, centred both ways, standing on shelves. One shelf of up to 3 plates (loot, pack, the replace prompt); the shop on two, 3 above, the rest below, in the shop's order. Doors: 2–3 arches on their sill. |
+| Right column | x 472–632, from y 120 | Services as slabs: rest (heart +N, coin), reroll (die, coin, R). Empty on loot and doors. |
+| Top centre | y 0–24 | A hanging lamp; nothing else. |
+| Left, bottom | as in a fight | The build, hoverable. The slot a new spell would fill pulses. |
+
+**The theme's variation.** The smoke turns from the fight's plum to a warm umber (four tones, same dither) and a pool
+of lamp light sits behind the offers; less heat, no torches. The plates keep their own colours: the room warms, the
+cards stay cool and readable. Sound follows (the sound's design): the same theme with its drums and bass out, the
+filter open, a smaller room.
+
+**Sources** (a short study, 2026-12-21): Balatro (fixed frame, the centre and the music's arrangement change), Slay
+the Spire and Into the Breach (overlay, then a map: a click and a second screen), Inscryption and Hades (choices as
+objects in the place), Luck be a Landlord (under 0.5 s). Kept: Balatro's fixed frame, Hades' doors in the place, and
+a change of light and arrangement rather than a new screen.
+
+### The shell's screens
+
+*Team decision (2026-12-21).* The shell (`game/scripts/Shell/`) builds them; their look is here, shown with the real
+theme in `scripts/Fx/shell.tscn` (`--screen menu|intro|pause|settings|end|won`). Icons and key chips, no words.
+
+| Screen | Composition |
+|--------|-------------|
+| Splash | None of its own: the menu's intro. The wordmark's letters drop in one by one, a gold glint sweeps them, the slabs stand up (`Deal`); about 0.9 s, any key jumps to the end. |
+| Menu | The antechamber before the first fight: warm smoke, the lamp, the wordmark at the top, the hero on a pedestal in the lamp's pool, one row of slabs: gear, `▶ ESPACE` in gold (focused), power. Espace: the first arena arrives from the right (`Arrive`), as after a door. |
+| Pause | A veil over the scene as it is; one panel, a column of slabs: `▶ ÉCHAP`, gear, home, power. |
+| Settings | The same veil and panel: a glyph a row (speaker master, note music, spark effects, shake), a gold slider each; screen effect and full screen as boxes; `↶ ÉCHAP`. |
+| End of a run | The veil (warm for a won run, the fight's for a lost one); the word stamped (`Stamp`), red DÉFAITE or gold VICTOIRE; the run in three figures (flag fights, explosion biggest hit, coin gold); `▶ ESPACE` again, `⌂ ÉCHAP` menu. |
+
+**The wordmark** (`Fx/Wordmark`): the code name ARENA in the pixel font ×6, a gold face lit on top, a brass
+extrusion, a shadow. *Provisional:* the final name is the owner's open decision; it is one constant.
+
+**The theme's pieces** (`game/ui/theme.tres`): `MenuButtonSlab` and `MenuGold` (size 20, a visible gold focus for the
+keyboard), `MenuPanel`, `Veil`, `HSlider` (inset track, gold fill, a gold grabber), `CheckBox` (a hollow rim or a gold
+square). Glyphs as textures for buttons: `Fx.Glyphs.Texture(name)`, among them play, gear, power, home, back, speaker,
+note, spark, shake, screen, full, flag.
 
 ### The flow
 
 | Step | What shows | Fx |
 |------|------------|----|
 | Fight | the total crashes into the enemies' HP bar | (cast kit) |
-| Victory | *decided direction (owner, 2026-12-20): organic, every element moves in its own stylised way.* ~1.3 s on the sound's timeline: the bar bursts; the tiles lift and settle on their own beats outward from the kill; the word lands on the cue; the build bobs and the foil sweeps as the music opens; gains fly to the gold; the board turns over under them; the backdrop spins up | `Victory`, `Breath`, `Bob`, `Hop`, `Gain`, `Cover` |
-| Loot | three plates stand up on the board; the taken one flies to its slot or relic home, which stamps; the others lie down | `standUp`, `take`, `stamp`, `lieDown` |
-| Shop | the stall spreads over the board and the right column; coins fly from the purse when buying; reroll flips the plates | `coin`, `take`, `reroll` |
-| Doors | two arches stand up: reward icon (its kind's shape), enemies on their bases, extra HP in red | `standUp` |
-| Next fight | the backs tip over onto the next fight, a row per clack from the door's side, each tile on its own beat; the backdrop draws into a vortex and calms; foes drop, a beat, the hero lands; the HP bar fills | `Reveal`, `Drop` |
+| Victory | *decided direction (owner, 2026-12-20): organic, every element moves in its own stylised way.* ~1.3 s on the sound's timeline: the bar bursts; the tiles lift and settle on their own beats outward from the kill; the word lands on the cue; the build bobs and the foil sweeps as the music opens; gains fly to the gold; then the arena slides away left, the HP bar and the queue slide off, the smoke warms and the lamp lights | `Victory`, `Breath`, `Bob`, `Hop`, `Gain`, `Away`, `SlideOut` |
+| Loot | three plates stand up on their shelf; the taken one flies to its slot or relic home, which stamps; the others lie down | `Deal`, `Pick`, `Stamp`, `Leave` |
+| Shop | two shelves; services on the right; coins fly from the purse when buying; reroll flips the plates | `Deal`, `Pick`, `Leave` |
+| Doors | two arches stand up on their sill: reward icon (its kind's shape), enemies on their bases, extra HP in red | `Deal` |
+| Next fight | the arches lie down; the next arena slides in from the right, the smoke cools through a short vortex, the HP bar and the queue slide back; foes drop, a beat, the hero lands; the HP bar fills | `Leave`, `Arrive`, `SlideIn`, `Drop` |
 
 ### The Fx kit's timings
 
-*Agreed with the implementation and the sound (2026-12-20).* `game/scripts/View/Flow.cs` (implementation) knows when,
-owns the Tween (a click or key speeds it ×4, never blocks: cards are clickable while they arrive) and fires the sound
-cues; `Arena.Game.Fx.Kit` (visual) says how, adding its tweeners to that Tween and exposing its durations as constants
-so the cues land on them. About 1.5 s of transitions between two fights in all.
+*Agreed with the implementation and the sound (2026-12-20); Away, Arrive and the slides are a team decision
+(2026-12-21).* `game/scripts/View/Flow.cs` (implementation) knows when, owns the Tween (a click or key speeds it ×4,
+never blocks: cards are clickable while they arrive) and fires the sound cues; `Arena.Game.Fx.Kit` (visual) says how,
+adding its tweeners to that Tween and exposing its durations as constants so the cues land on them. About 1.5 s of
+transitions between two fights in all.
 
 | Kit call | What | ms | Stagger | Cue |
 |----------|------|----|---------|-----|
@@ -194,14 +241,16 @@ so the cues land on them. About 1.5 s of transitions between two fights in all.
 | `Pick` | the taken plate is lifted (60), then carried on an arc to its home, tilting and shrinking | 60 + 200 | - | `take` |
 | `Leave` | the others are laid flat and darken | 150 | 30 | `leave` |
 | `PanelIn` / `PanelOut` | the run panel (Tab), the reward panel | 150 / 120 | - | `panel_in` / `panel_out` |
-| `Cover` / `Reveal` | the board's real tiles (what stands on them too) tip over onto dark backs, row by row from the top, each up to 30 ms late on its own; the table beside fades in/out (`shaders/tiles.gdshader`) | 310 / 350 | rows 35 / 40 | `cover` / `reveal`, a clack per row at `CoverRowLandMs(r)` / `RevealRowLandMs(r)` |
-| `Drop` | at Reveal, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
+| `Away` | at `VictoryAwayMs` (1000): the arena (the stage's world nodes: board, figurines, effects) slides left off the screen, easing in; the smoke pans a third as far and warms; the lamp lights from +120 | 320 | - | `away` at the start |
+| `Arrive` | the next arena slides in from the right, easing out, 2 px past and back; the smoke pans on, cools through a vortex | 350 | - | `arrive` at `ArriveLandMs` (310) |
+| `SlideOut` / `SlideIn` | the fight's HUD pieces: the HP bar up, the queue right, 24 px and fading; in again at the end of `Arrive` | 120 / 150 | - | - |
+| `Drop` | at Arrive, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
 | `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
 | `Hover` | a plate rises 3 px | 80 | - | - |
 | `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
 | `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
 | `Bob` / `Hop` | the build's pieces bob from 500 ms; the hero hops at 150 ms | 260 / 220 | 30 | - |
-| `Backdrop` | stirs the arena's smoke (`shaders/swirl.gdshader`, heated by the chain): an extra turn, a twist, a glow; moods `Calm`, `Victory`, `Between`, `Vortex` | 220-800 | - | - |
+| `Backdrop` | stirs the arena's smoke (`shaders/swirl.gdshader`, heated by the chain): an extra turn, a twist, a glow, the antechamber's warmth and lamp, a pan; moods `Calm`, `Victory`, `Between` (warm, lamp lit), `Vortex` | 220-800 | - | - |
 | `Stamp` | victory, defeat: lands big and bright, squashes, settles | 250 | - | - |
 
 The deal's lead lets the cards of the screen before lie half flat before the new ones stand: one wave, no overlap.
