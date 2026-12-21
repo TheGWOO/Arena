@@ -4,7 +4,7 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// The one tooltip, beside the pointer, and its keywords' definitions anchored beside it with no second hover
+/// The one tooltip, beside what the pointer is over (<see cref="TipPlace"/>), and its keywords' definitions anchored beside it with no second hover
 /// (docs/design/keywords.md). The lines are <see cref="FightScreen.HoverInfo"/>'s.
 /// </summary>
 sealed partial class Overlay
@@ -54,48 +54,77 @@ sealed partial class Overlay
 			tipBody.Visible = body.Any();
 			tipNote.Text = Ui.Rich(string.Join("\n", note));
 			tipNote.Visible = note.Count > 0;
+			Wrap(tipBody);
+			Wrap(tipNote);
 			tooltip.ResetSize();
 			Define(s.HoverKeywords(info));
 		}
 		tooltip.Visible = true;
 		var size = tooltip.GetCombinedMinimumSize();
-		float x, y;
-		if (HoveredPlate() is { } card)
-		{
-			// An offer's plate lives under the hand (it lifts, tilts, catches the light): the tooltip stands beside it.
-			x = card.End.X + 4;
-			if (x + size.X > Ui.W - 4)
-				x = card.Position.X - size.X - 4;
-			y = Math.Clamp(card.Position.Y, 4, Ui.H - 4 - size.Y);
-		}
-		else
-		{
-			x = mouse.X + 10;
-			y = mouse.Y + 10;
-			if (x + size.X > Ui.W - 4)
-				x = mouse.X - size.X - 6;
-			if (y + size.Y > Ui.H - 4)
-				y = mouse.Y - size.Y - 6;
-		}
-		tooltip.Position = new Vector2(MathF.Round(x), MathF.Round(y));
-		PlaceDefinitions(tooltip.Position, size, mouse, HoveredPlate() is not null);
+		var defs = definitions is { Visible: true } ? definitions.GetCombinedMinimumSize() : Vector2.Zero;
+		var (anchor, neighbours) = TipAnchor(mouse);
+		var placed = TipPlace.Place(anchor, size, defs, TipBounds, neighbours);
+		tooltip.Position = placed.Tip.Position;
+		if (definitions is { Visible: true })
+			definitions.Position = placed.Defs.Position;
 	}
 
-	/// <summary>The offer, pack or pact plate under the pointer, in this overlay's pixels; null elsewhere.</summary>
-	Rect2? HoveredPlate()
+	/// <summary>Where tooltips may stand: the screen's 640×360, a margin in.</summary>
+	public static readonly Rect2 TipBounds = new(4, 4, Ui.W - 8, Ui.H - 8);
+
+	/// <summary>A tooltip's text wider than this wraps.</summary>
+	const int TipWidth = 156;
+
+	/// <summary>A tooltip line at its own width up to <see cref="TipWidth"/>, wrapped past it.</summary>
+	static void Wrap(RichTextLabel label)
+	{
+		label.AutowrapMode = TextServer.AutowrapMode.Off;
+		label.CustomMinimumSize = Vector2.Zero;
+		if (label.GetContentWidth() <= TipWidth)
+			return;
+		label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+		label.CustomMinimumSize = new Vector2(TipWidth, 0);
+	}
+
+	/// <summary>
+	/// What the tooltip is about, in this overlay's pixels, and what it must leave in sight beside it: a choice's
+	/// fellow choices, a slot's or a relic's fellows. The hovered control (its tip or unit), else the board's cell (a
+	/// figurine stands up out of it), else the pointer.
+	/// </summary>
+	internal (Rect2 Anchor, List<Rect2> Neighbours) TipAnchor(Vector2 mouse)
 	{
 		for (var control = GetViewport().GuiGetHoveredControl(); control is not null; control = control.GetParentControl())
 		{
-			if (!control.HasMeta("tip"))
+			if (!control.HasMeta("tip") && !control.HasMeta("unit"))
 				continue;
-			var tip = control.GetMeta("tip").AsString();
-			if (!tip.StartsWith("offer") && tip is not ("pack" or "pact"))
-				return null;
-			var rect = control.GetGlobalRect();
-			rect.Position -= GetGlobalRect().Position;
-			return rect;
+			var choices = Choices();
+			var fellows = choices.Contains(control) ? choices
+				: control.GetParent().GetChildren().OfType<Control>().Where(c => c.HasMeta("tip") && c.IsVisibleInTree());
+			return (Local(control), fellows.Where(c => c != control).Select(Local).ToList());
 		}
-		return null;
+		if (s.Hovered is { } cell)
+			return (new Rect2(Ui.BX + cell.X * Ui.C, Ui.BY + cell.Y * Ui.C - Ui.C / 2, Ui.C, Ui.C * 1.5f), []);
+		return (new Rect2(mouse - new Vector2(6, 6), new Vector2(12, 12)), []);
+	}
+
+	/// <summary>The choices on screen between two fights: the offers, the plate shown beside them, the services.</summary>
+	List<Control> Choices()
+	{
+		var list = offers.GetChildren().OfType<Control>().Where(c => c.IsVisibleInTree()).ToList();
+		foreach (var c in new Control[] { shown, rest, reroll })
+		{
+			if (c.IsVisibleInTree())
+				list.Add(c);
+		}
+		return list;
+	}
+
+	/// <summary>A control's rectangle in this overlay's pixels.</summary>
+	internal Rect2 Local(Control control)
+	{
+		var rect = control.GetGlobalRect();
+		rect.Position -= GetGlobalRect().Position;
+		return rect;
 	}
 
 	/// <summary>
@@ -159,27 +188,29 @@ sealed partial class Overlay
 		definitions.ResetSize();
 	}
 
+	internal bool TipShown => tooltip.Visible;
+
 	/// <summary>
-	/// Beside the tooltip, top-aligned, on the side away from the pointer. Where it doesn't fit: the other side, or,
-	/// for a tooltip standing beside a plate, under the tooltip, never over the plate. Kept on screen.
+	/// The shown tooltip against its rule, for the tips check (<c>--play tips</c>): on the screen, over neither the
+	/// hovered thing nor its neighbours. Null when none is shown or it keeps the rule.
 	/// </summary>
-	void PlaceDefinitions(Vector2 at, Vector2 size, Vector2 mouse, bool besidePlate)
+	internal string? TipProblem()
 	{
-		if (definitions is not { Visible: true })
-			return;
-		var own = definitions.GetCombinedMinimumSize();
-		var right = at.X >= mouse.X;
-		var x = right ? at.X + size.X + 2 : at.X - own.X - 2;
-		var y = at.Y;
-		if (x + own.X > Ui.W - 4 || x < 4)
+		if (!tooltip.Visible || s.Mouse is not { } mouse)
+			return null;
+		var (anchor, neighbours) = TipAnchor(mouse);
+		var rects = new List<(string Name, Rect2 Rect)> { ("tooltip", tooltip.GetRect()) };
+		if (definitions is { Visible: true })
+			rects.Add(("definitions", definitions.GetRect()));
+		foreach (var (name, rect) in rects)
 		{
-			if (besidePlate)
-				(x, y) = (at.X, at.Y + size.Y + 2);
-			else
-				x = right ? at.X - own.X - 2 : at.X + size.X + 2;
+			if (!TipBounds.Encloses(rect))
+				return $"{name} {rect} leaves the screen";
+			if (TipPlace.Overlap(rect, anchor) > 0)
+				return $"{name} {rect} covers the hovered {anchor}";
+			if (neighbours.FirstOrDefault(n => TipPlace.Overlap(rect, n) > 0) is var n && n != default)
+				return $"{name} {rect} covers a neighbour {n}";
 		}
-		x = Math.Clamp(x, 4, Ui.W - 4 - own.X);
-		y = Math.Clamp(y, 4, Ui.H - 4 - own.Y);
-		definitions.Position = new Vector2(MathF.Round(x), MathF.Round(y));
+		return null;
 	}
 }

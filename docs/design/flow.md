@@ -43,6 +43,23 @@ skip the menus and play in a 1280×720 window.
   2560×1440, 3840×2160) give exactly 640×360; 16:10 gives 640×400; 21:9 853×360; 1366×768 683×384; 1600×900
   640×360 at ×2.5.
 
+### Tooltips
+
+One rule for every tooltip (`View/TipPlace`, team decision, 2026-12-21):
+
+- The tooltip and its definitions form one block, which stands **beside the hovered thing**: a plate, a slot, a relic,
+  a figurine's cell. It never stands at the pointer.
+- The block stays inside `Display.Safe`, 4 px in. It covers neither the thing nor its **neighbours**: the other choices
+  between two fights (offers, the shown plate, the services), or the thing's fellows in the HUD (the bar's slots, the
+  relics).
+- The sides are tried in order: right, left, below, above. The definitions stand beside the tooltip, or under it.
+  When no side of the thing fits, the same sides are tried around the whole group. When nothing fits, the block takes
+  the placement that covers least.
+- A line wider than 156 px wraps.
+
+The check, `--play tips`, hovers every source on screen (the HUD, the offers, the board's cells) and fails when a
+tooltip breaks the rule. `tools/check.ps1` runs it on the fight, the loot, the shop, the doors and an open pack.
+
 ### Settings
 
 Kept in `user://settings.cfg`, read through `Shell.Settings` (`Changed` fires after each change). A glyph a row, no

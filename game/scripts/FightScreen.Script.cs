@@ -15,7 +15,8 @@ public sealed partial class FightScreen
 	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
 	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>pack</c> (open
-	/// the shop's pack), <c>at:x,y</c> (place the screen there on the canvas, as the shell may) and <c>shot:file.png</c>.
+	/// the shop's pack), <c>tips</c> (hover every tooltip on screen and check where it stands; quits, non-zero on a
+	/// problem), <c>at:x,y</c> (place the screen there on the canvas, as the shell may) and <c>shot:file.png</c>.
 	/// </summary>
 	public async Task RunScript(string script)
 	{
@@ -72,6 +73,9 @@ public sealed partial class FightScreen
 					while (Busy || Flow.Covering || victory)
 						await Frames(1);
 					break;
+				case "tips":
+					await CheckTips();
+					break;
 				case "shot":
 					await Frames(2);
 					await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -84,6 +88,50 @@ public sealed partial class FightScreen
 			}
 			await Frames(1);
 		}
+	}
+
+	/// <summary>
+	/// Hovers everything on screen that has a tooltip (the interface's tips and units, the board's cells) and checks each
+	/// tooltip against its placement rule (<see cref="TipPlace"/>), then quits: non-zero on any problem.
+	/// </summary>
+	async Task CheckTips()
+	{
+		var targets = new List<(string Name, Vector2 At)>();
+		void Walk(Node node)
+		{
+			if (node is Control { Visible: false } or CanvasItem { Visible: false })
+				return;
+			if (node is Control c && (c.HasMeta("tip") || c.HasMeta("unit")) && c.IsVisibleInTree())
+			{
+				var rect = overlay.Local(c);
+				targets.Add(($"{(c.HasMeta("tip") ? c.GetMeta("tip").AsString() : $"unit {c.GetMeta("unit")}")}", rect.GetCenter()));
+			}
+			foreach (var child in node.GetChildren())
+				Walk(child);
+		}
+		Walk(this);
+		for (var y = 0; y < Ui.N; y++)
+		{
+			for (var x = 0; x < Ui.N; x++)
+				targets.Add(($"cell {x},{y}", Ui.CellCentre(x, y)));
+		}
+		var shown = 0;
+		var problems = 0;
+		foreach (var (name, at) in targets)
+		{
+			MoveMouse(at);
+			await Frames(3);
+			if (!overlay.TipShown)
+				continue;
+			shown++;
+			if (overlay.TipProblem() is { } problem)
+			{
+				problems++;
+				GD.PrintErr($"tips: {name}: {problem}");
+			}
+		}
+		GD.Print($"tips: {shown} shown, {problems} problems");
+		GetTree().Quit(problems == 0 ? 0 : 1);
 	}
 
 	/// <summary>
