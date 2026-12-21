@@ -105,3 +105,13 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
 - **A two-phase final boss** (board): the Béhémoth changes at half HP, if it stays too short.
 - **Bloom on the board only** (art): it covers the whole window, interface included; separate layers would keep the
   interface's flat colours crisp.
+
+## Left by phase 5 (2026-12-21)
+
+- **First sight** (exposure): mark an item the first time a player meets it, as Balatro's collection does.
+- **Rarity by stage** (exposure): the same pool, with rare offers growing from stage 1 to 3 (Slay the Spire's acts).
+- **Earned modes** (exposure): pacts after a first stage 3 reached, the endless climb after a first win.
+- **The next archetype on the end card** (exposure): show which one the next boss opens, not only what just opened.
+- **The Rôdeur above target** (balance): 90 % of bot runs won since the rare relics moved to the hard doors and
+  bosses; the Bretteur sits at 67 %. Its trait or its HP, once the owner has played it.
+- **Boss3 a little longer** (balance): 8 turns p90 since the phases (was 6); watch it in play.
