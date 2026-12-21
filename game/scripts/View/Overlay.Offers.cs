@@ -185,7 +185,7 @@ sealed partial class Overlay
 	{
 		Clear(shown);
 		shown.RemoveMeta("tip");
-		var at = new Vector2(MathF.Round((160 - SpellPlate.PlateSize.X) / 2), 0);
+		var at = new Vector2(MathF.Round((160 - Fx.Plate.PlateSize.X) / 2), 0);
 		if (s.DoorsOpen)
 		{
 			shown.Visible = false;
@@ -292,7 +292,7 @@ sealed partial class Overlay
 	{
 		if (slots == 0)
 			return;
-		var size = SpellPlate.PlateSize;
+		var size = Fx.Plate.PlateSize;
 		var row = slots * size.X + gap * (slots - 1);
 		var x = MathF.Round((Ui.W - row) / 2);
 		shelves.AddChild(new Shelf { Position = new Vector2(x - 12, foot), Size = new Vector2(row + 24, Shelf.Height) });
