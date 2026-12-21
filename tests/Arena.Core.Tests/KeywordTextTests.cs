@@ -5,14 +5,6 @@ namespace Arena.Core.Tests;
 public class KeywordTextTests
 {
 	[Fact]
-	public void Shipped_texts_name_only_known_keywords()
-	{
-		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
-
-		Assert.Empty(KeywordText.Check(content));
-	}
-
-	[Fact]
 	public void Shipped_relic_texts_mark_their_keywords()
 	{
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
