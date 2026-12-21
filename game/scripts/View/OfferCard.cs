@@ -78,10 +78,10 @@ sealed partial class OfferCard : Button
 		Key(index, offer.Price, affordable);
 		if (offer.Spell is { } spell)
 		{
-			Lay<SpellPlate>(offer.Upgrade is null ? "spell" : "upgrade").Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus);
+			Lay<SpellPlate>(offer.Upgrade is null ? "spell" : "upgrade", offer.Rarity).Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus);
 			return;
 		}
-		Lay<RelicPlate>("relic", offer.Relic!.Rare).Setup(offer.Relic!);
+		Lay<RelicPlate>("relic", offer.Relic!.Rarity).Setup(offer.Relic!);
 	}
 
 	/// <summary>The shop's pack: a few offers of one kind or one archetype, to pick one from.</summary>
@@ -89,7 +89,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", "pack");
 		Key(index, pack.Price, affordable);
-		Lay<RelicPlate>("pack", pack.Rare).SetupPack(pack);
+		Lay<RelicPlate>("pack", pack.Rarity).SetupPack(pack);
 	}
 
 	/// <summary>The shop's pact: a sacrifice for a gain, never forced.</summary>
@@ -105,7 +105,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"spell{index}");
 		Key(index, 0, true);
-		Lay<SpellPlate>("spell").Setup(spell, null, rangeBonus);
+		Lay<SpellPlate>("spell", spell.Rarity).Setup(spell, null, rangeBonus);
 	}
 
 	/// <summary>A relic held, offered to be replaced by the pending pick.</summary>
@@ -113,7 +113,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"relic{index}");
 		Key(index, 0, true);
-		Lay<RelicPlate>("relic", relic.Rare).Setup(relic);
+		Lay<RelicPlate>("relic", relic.Rarity).Setup(relic);
 	}
 
 	/// <summary>A door to the next fight: its arch, what winning gives, who waits behind it, extra enemy HP.</summary>
@@ -125,11 +125,11 @@ sealed partial class OfferCard : Button
 	}
 
 	/// <summary>The card's plate, in the hand at its top; the pointer goes through it to the card.</summary>
-	T Lay<T>(string kind, bool rare = false) where T : Plate, new()
+	T Lay<T>(string kind, Rarity rarity = Rarity.Common) where T : Plate, new()
 	{
 		var plate = new T { Height = height, Rules = Rules };
 		Hand.Kind = kind;
-		Hand.Rarity = rare ? Tactile.Tier.Rare : Tactile.Tier.Common;
+		Hand.Rarity = Tactile.TierOf(rarity);
 		return Hand.Hold(plate);
 	}
 

@@ -77,7 +77,7 @@ sealed partial class SpellCard : Button
 		empty = false;
 		SetMeta("tip", $"spell{slot}");
 		zones = spell.Zones;
-		tier = spell.Rare ? Tactile.Tier.Rare : Tactile.Tier.Common;
+		tier = Tactile.TierOf(spell.Rarity);
 		QueueRedraw();
 		// the emblem in colour (art's)
 		icon.Texture = Art.SpellEmblem(spell.Id);

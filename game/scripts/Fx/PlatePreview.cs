@@ -114,11 +114,24 @@ public partial class PlatePreview : Node2D
 
 	/// <summary>
 	/// The rarity's bench: one plate of each tier, common to legendary, left to right; at rest above, under the hand
-	/// below. <c>--spells</c> a spell's sheet rather than a relic's medal, <c>--packs</c> a pack (<c>--short</c> the shop's); <c>--crisp</c> the light on the texel grid;
+	/// below. <c>--spells</c> a spell's sheet rather than a relic's medal, <c>--packs</c> a pack (<c>--short</c> the shop's); <c>--crisp</c> the light on the texel grid; <c>--content</c> the content's own, by tier;
 	/// <c>--reveal</c> lands them all; <c>--wait S</c> shoots after S seconds.
 	/// </summary>
 	void Rarity(GameContent content, string[] args)
 	{
+		if (args.Contains("--content"))
+		{
+			// the content's own tiers, low to high, as the run deals them
+			var i = 0;
+			foreach (var r in Enum.GetValues<Arena.Core.Content.Rarity>())
+			{
+				foreach (var sp in content.Spells.Values.Where(x => x.Rarity == r).Take(1))
+					Hold(i++, h => h.Hold(new SpellPlate { Rules = rules }).Setup(sp), r);
+				foreach (var rl in content.Relics.Values.Where(x => x.Rarity == r).Reverse().Take(2))
+					Hold(i++, h => h.Hold(new RelicPlate { Rules = rules }).Setup(rl), r);
+			}
+			return;
+		}
 		var spell = content.Spells["javelot"];
 		var relic = content.Relics.Values.First(r => !r.Rare);
 		var tiers = Enum.GetValues<Fx.Tactile.Tier>();
@@ -141,6 +154,14 @@ public partial class PlatePreview : Node2D
 					hand.Reveal();
 			}
 		}
+	}
+
+	void Hold(int i, Action<Tactile> lay, Arena.Core.Content.Rarity r)
+	{
+		var hand = new Tactile { Position = new Vector2(14 + i % 7 * 89, 18 + i / 7 * 168) };
+		AddChild(hand);
+		lay(hand);
+		hand.Rarity = Fx.Tactile.TierOf(r);
 	}
 
 	/// <summary>

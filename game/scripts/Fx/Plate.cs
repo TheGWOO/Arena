@@ -25,7 +25,7 @@ public abstract partial class Plate : Control
 
 	Tactile.Tier? rarity;
 
-	/// <summary>Its rarity, shown on its frame (<see cref="Tactile.Seal"/>); unset, the content's.</summary>
+	/// <summary>Its rarity, shown on its frame (<see cref="Tactile.Seal"/>); unset, the content's (a bench's override).</summary>
 	public Tactile.Tier? Rarity
 	{
 		get => rarity;
@@ -36,8 +36,8 @@ public abstract partial class Plate : Control
 		}
 	}
 
-	/// <summary>The tier it shows: <see cref="Rarity"/> if set, else rare or common as the content says.</summary>
-	protected Tactile.Tier TierOf(bool rare) => rarity ?? (rare ? Tactile.Tier.Rare : Tactile.Tier.Common);
+	/// <summary>The tier it shows: <see cref="Rarity"/> if set, else the content's.</summary>
+	protected Tactile.Tier TierOf(Arena.Core.Content.Rarity r) => rarity ?? Tactile.TierOf(r);
 
 	/// <summary>The plate's height: 122, or less in the shop.</summary>
 	public float Height
