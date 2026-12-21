@@ -136,7 +136,7 @@ public sealed partial class FightScreen
 
 	/// <summary>
 	/// Plays the current fight to its end, greedily and skipping the playback: the cast that takes the most enemy HP,
-	/// else a step toward the nearest enemy, else the turn's end. A playtest step to reach the screens after a fight.
+	/// else a step out of the enemies' reach or toward the nearest enemy, else the turn's end. A playtest step to reach the screens after a fight.
 	/// </summary>
 	async Task AutoFight()
 	{
@@ -182,12 +182,13 @@ public sealed partial class FightScreen
 		if (foes.Count == 0)
 			return null;
 		int Gap(Cell c) => foes.Min(f => f.Manhattan(c));
-		var here = Gap(Fight.Hero);
+		// out of the enemies' reach first, then nearer them
+		(int, int) Worth(Cell c) => (Fight.Danger(c), Gap(c));
 		var cells = Fight.ReachableCells().Keys.ToList();
 		if (cells.Count == 0)
 			return null;
-		var to = cells.MinBy(Gap);
-		return Gap(to) < here ? to : null;
+		var to = cells.MinBy(Worth);
+		return Worth(to).CompareTo(Worth(Fight.Hero)) < 0 ? to : null;
 	}
 
 	/// <summary>A point of the screen (its own 640×360 pixels) in the window's pixels, where real mouse events happen.</summary>

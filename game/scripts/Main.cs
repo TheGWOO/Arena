@@ -19,8 +19,8 @@ namespace Arena.Game;
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
 /// it); <c>--hero rodeur</c> with that hero (for this launch); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
-/// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack</c>
-/// plays the first fight out and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
+/// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack|forge</c>
+/// plays the first fight out (the forge: the second, through its normal door) and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
 /// state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly after start) and
 /// quits; <c>--window 1920x1200</c> sets the window's size (<c>full</c>: full screen), to check another ratio;
 /// <c>--open menu|settings|pause|end|won</c> opens a screen of the shell instead (<c>menu</c> with its splash; the end
@@ -145,7 +145,9 @@ public partial class Main : Node
 		if (Arg(args, "--hero") is { } heroId)
 			hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? throw new ArgumentException($"--hero: no hero '{heroId}'");
 		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1
-			: int.TryParse(Arg(args, "--stage"), out var st) ? Run.StageStart(content, Math.Max(0, st - 1)) : 0;
+			: int.TryParse(Arg(args, "--stage"), out var st) ? Run.StageStart(content, Math.Max(0, st - 1))
+			// the forge's shop follows the second fight, through its normal door
+			: Arg(args, "--screen") == "forge" ? 1 : 0;
 		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
 		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? []);
 		if (open == "pause")
@@ -464,7 +466,8 @@ public partial class Main : Node
 			"shop" => shop,
 			"doors" => shop + ";keyname:Space;wait:0.6",
 			"pack" => shop + ";pack;wait:0.6",
-			_ => throw new ArgumentException($"--screen: unknown screen '{name}' (loot, shop, doors, pack)"),
+			"forge" => shop,
+			_ => throw new ArgumentException($"--screen: unknown screen '{name}' (loot, shop, doors, pack, forge)"),
 		};
 	}
 

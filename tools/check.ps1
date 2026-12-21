@@ -31,13 +31,17 @@ Invoke-Step 'Tooltips' {
 		shop  = $small + @('--screen', 'shop')
 		doors = $small + @('--screen', 'doors')
 		pack  = $small + @('--screen', 'pack')
-		forge = @('--seed', '3', '--tableau', '2', '--hero', 'rodeur', '--kit', 'onde,vampire,fievre,frenesie,crescendo', '--screen', 'shop')
+		forge = @('--seed', '3', '--kit', 'couronne,bombe', '--screen', 'forge')
 	}
 	foreach ($case in $cases.GetEnumerator()) {
 		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' @($case.Value) --play 'wait:0.5;tips' 2>&1 | Out-String
 		if ($LASTEXITCODE -ne 0 -or $output -notmatch 'tips: \d+ shown, 0 problems') {
 			Write-Host $output
 			throw "Tooltips break their rule on the $($case.Key) screen."
+		}
+		if ($output -match 'tips: .*\(Lost') {
+			Write-Host $output
+			throw "The scripted fight was lost before the $($case.Key) screen: the check saw a defeat."
 		}
 	}
 }

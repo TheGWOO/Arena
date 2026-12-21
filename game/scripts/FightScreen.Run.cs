@@ -187,6 +187,9 @@ public sealed partial class FightScreen
 
 	void ShopPick(int index)
 	{
+		// With no pack (the forge), the pact takes the pack's key: the keys follow each other.
+		if (run.Pack is null && index == run.Cards.Count)
+			index = run.Cards.Count + 1;
 		if (index == run.Cards.Count)
 		{
 			if (!run.CanOpenPack)
@@ -207,7 +210,7 @@ public sealed partial class FightScreen
 				audio.Play("nope");
 				return;
 			}
-			overlay.Take(index, null);
+			overlay.Take(run.Pack is null ? run.Cards.Count : index, null);
 			audio.Play("hurt");
 			run.TakePact();
 			AfterReward();

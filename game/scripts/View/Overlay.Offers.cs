@@ -170,7 +170,8 @@ sealed partial class Overlay
 		}
 		if (run.Pact is { } pact)
 		{
-			Card(ShopHeight).Setup(run.Cards.Count + 1, pact, run.CanTakePact);
+			// its key follows the cards' or the pack's: no gap where the forge has no pack
+			Card(ShopHeight).Setup(run.Cards.Count + (run.Pack is null ? 0 : 1), pact, run.CanTakePact);
 			lastCard.Pressed += () => s.Choose(run.Cards.Count + 1);
 		}
 		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
