@@ -1,6 +1,6 @@
 # Adding content
 
-Everything here is loaded and checked by the core (`src/Arena.Core/Content/GameContent.cs`): a wrong field, an
+Everything here is loaded and checked by the core (`src/Arena.Core/Content/GameContent.cs` and its parts): a wrong field, an
 unknown word or a dangling id is a load error with its file, record and field, never a silent no-op. Its art must
 exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/check.ps1`.
 
@@ -17,15 +17,15 @@ Texts name keywords as `{dos}` or `{dos|de dos}`; the vocabulary is `Content/Key
 
 ## The closed vocabularies
 
-A new word in one of these is code, not data: an enum value, its word in `GameContent.cs`, the rule that uses it, and
+A new word in one of these is code, not data: an enum value, its word in the `GameContent` part that reads it, the rule that uses it, and
 how the game shows it.
 
-| Vocabulary | Words in `GameContent.cs` | The rule | Shown by |
-|------------|---------------------------|----------|----------|
-| Spell effect | `SpellEffects` | `Fights/Fight.cs` (`Cast`, `Strike`, `Place`) | `Fx/SpellPlate.cs`, `View/Keywords.cs` (`Of`) |
-| Relic effect, trigger, stat, tag | `EffectKinds`, `Events`, `Actions`, `Stats`, `Pers`, `HitTags` | `Fights/Fight.cs`, `Fights/Loadout.cs` | `Fx/RelicPlate.cs` |
-| Enemy attack, quirk | `Attacks`, `Quirks` | `Fights/Fight.cs` (enemies) | the keywords of its `text` |
-| Cell of a layout | `Floor`, `Rock`, `HeroGlyph` | `Fight.Start` | `View/Stage.cs` |
-| Reward | `Rewards`, `PactGains` | `Runs/Run.cs` (`MakeOffers`, `TakePact`) | `Fx/DoorPlate.cs`, `FightScreen.Tips.cs` |
-| Pack kind | `PackKinds` | `Run.PackOffers` | `Fx/RelicPlate.cs`, `Fx/Art.cs` (`PackEmblem`) |
+| Vocabulary | Words in `GameContent` | The rule | Shown by |
+|------------|------------------------|----------|----------|
+| Spell effect | `SpellEffects` (`.Build`) | `Fights/Fight.Cast.cs` (`Cast`, `Strike`, `Place`) | `Fx/SpellPlate.cs`, `View/Keywords.cs` (`Of`) |
+| Relic effect, trigger, stat, tag | `EffectKinds`, `Events`, `Actions`, `Stats`, `Pers`, `HitTags` (`.Build`) | `Fights/Fight.Cast.cs`, `Fights/Loadout.cs` | `Fx/RelicPlate.cs` |
+| Enemy attack, quirk | `Attacks`, `Quirks` (`.Board`) | `Fights/Fight.Enemies.cs` | the keywords of its `text` |
+| Cell of a layout | `Floor`, `Rock`, `HeroGlyph` (`.Board`) | `Fight.Start` | `View/Stage.cs` |
+| Reward | `Rewards`, `PactGains` (`.Run`) | `Runs/Run.cs` (`MakeOffers`, `TakePact`) | `Fx/DoorPlate.cs`, `FightScreen.Tips.cs` |
+| Pack kind | `PackKinds` (`.Run`) | `Run.PackOffers` | `Fx/RelicPlate.cs`, `Fx/Art.cs` (`PackEmblem`) |
 | Archetype (`zones`) | `Zones` | `Run.ZoneOffers` | `View/Ui.cs` (`ZoneName`), `Fx/Glyphs.cs` (`Archetypes.Colour`) |

@@ -21,7 +21,22 @@ public sealed class Unit(int id, EnemyDef def, Cell cell, Direction facing, int 
 	/// <summary>Enemy phases left before it explodes on its own (a bomb's fuse); 0 for none.</summary>
 	public int Fuse { get; internal set; } = def.Fuse;
 
-	internal Unit Clone() => new(Id, Def, Cell, Facing, Order, MaxHp) { Hp = Hp, Fuse = Fuse };
+	/// <summary>The damage it deals, before the fury: its own, grown by the stage's scale.</summary>
+	public int Damage { get; init; } = def.Damage;
+
+	/// <summary>The titan mark it wears: the stage it was grown for, 0 for none (display only).</summary>
+	public int Stage { get; init; }
+
+	/// <summary>The hero's prey: one unit at a time (set by the spells, docs/design/pool.md).</summary>
+	public bool Prey { get; internal set; }
+
+	/// <summary>Takes no step in its next enemy phase (it still strikes if it can), then the state wears off.</summary>
+	public bool Slowed { get; internal set; }
+
+	internal Unit Clone() => new(Id, Def, Cell, Facing, Order, MaxHp)
+	{
+		Hp = Hp, Fuse = Fuse, Damage = Damage, Stage = Stage, Prey = Prey, Slowed = Slowed,
+	};
 }
 
 public enum FightStatus { Playing, Won, Lost }
