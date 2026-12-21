@@ -898,7 +898,8 @@ public sealed partial class FightScreen : Node2D
 			}
 		}
 		var uiChanged = HoverUi != ui;
-		if (uiChanged && ui is not null)
+		// A plate under the hand rings its own touch (the cards' Tactile); the rest of the interface its hover.
+		if (uiChanged && ui is not null && Tactile.Current is null)
 			audio.Play("hover");
 		HoverUi = ui;
 		if (unit != HoveredUnit && unit is { } entered && Planning && IsFigure(entered))
