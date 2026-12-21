@@ -143,6 +143,21 @@ public class ClimbTests
 	}
 
 	[Fact]
+	public void An_endless_boss_gives_no_heart()
+	{
+		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 2) + 2);
+		var hearts = run.Hearts;
+		Assert.True(run.Fight.Tableau.Boss);
+
+		FightBot.Play(run.Fight);
+		Assert.Equal(FightStatus.Won, run.Fight.Status);
+		run.FinishFight();
+
+		Assert.Equal(2, hearts);
+		Assert.Equal(hearts, run.Hearts);
+	}
+
+	[Fact]
 	public void The_final_boss_s_HP_is_known_from_the_first_fight()
 	{
 		var run = Run.Start(Climb, 1);

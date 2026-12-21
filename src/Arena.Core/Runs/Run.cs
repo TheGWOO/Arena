@@ -103,7 +103,7 @@ public sealed class Run
 	/// <summary>The hero as chosen, before the hearts.</summary>
 	public HeroDef Hero { get; }
 
-	/// <summary>The bosses beaten: each gave <see cref="RunDef.Heart"/> max HP.</summary>
+	/// <summary>The bosses beaten before the endless climb (which gives none): each gave <see cref="RunDef.Heart"/> max HP.</summary>
 	public int Hearts { get; private set; }
 
 	/// <summary>The final boss is beaten: the run is won, whatever happens in the endless climb.</summary>
@@ -209,7 +209,7 @@ public sealed class Run
 	public static Run Start(GameContent content, ulong seed, int startAt = 0, HeroDef? hero = null)
 	{
 		var run = new Run(content, seed, hero ?? content.Heroes[0]) { FightIndex = startAt };
-		run.Hearts = Enumerable.Range(0, startAt).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
+		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
 		run.StartFight(content.Tableau(run.DoorsAt(startAt)[0]));
@@ -326,7 +326,7 @@ public sealed class Run
 		Gold += LastGold;
 		Hp = Math.Min(MaxHp, Fight.Hp + content.Rules.HealAfterFight);
 		enemyHpNext = 0;
-		if (tableau.Boss)
+		if (tableau.Boss && !Endless)
 		{
 			Hearts++;
 			Hp = MaxHp;
