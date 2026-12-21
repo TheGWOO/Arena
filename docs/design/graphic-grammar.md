@@ -242,7 +242,7 @@ transitions between two fights in all.
 | `Leave` | the others are laid flat and darken | 150 | 30 | `leave` |
 | `PanelIn` / `PanelOut` | the run panel (Tab), the reward panel | 150 / 120 | - | `panel_in` / `panel_out` |
 | `Away` | at `VictoryAwayMs` (1000): the arena (the stage's world nodes: board, figurines, effects) slides left off the screen, easing in (shift: `CanvasShift` + the safe rect's left offset, half that in the stage's pixels, so a wide window sees it go too); the smoke pans a third as far and warms; the lamp lights from +120 | 320 | - | `away` at the start |
-| `Arrive` | the next arena slides in from the right, easing out, 2 px past and back; the smoke pans on, cools through a vortex | 350 | - | `arrive` at the start; the sound's own landing falls at `ArriveLandMs` (310) |
+| `Arrive` | the next arena slides in from the right, easing out, 2 px past and back; the smoke pans on, cools through a vortex | 350 | - | `arrive` at `ArriveLandMs` (310), the sound starting on the landing |
 | `SlideOut` / `SlideIn` | the fight's HUD pieces: the HP bar up, the queue right, 24 px and fading; in again at the end of `Arrive` | 120 / 150 | - | - |
 | `Drop` | at Arrive, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
 | `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
