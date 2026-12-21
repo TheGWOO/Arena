@@ -42,7 +42,6 @@ public sealed partial class FightScreen : Node2D
 		public long Cast { get; set; }
 		public float Shown { get; set; }
 		public double Ft { get; set; } = -1e9;
-		public double Fc { get; set; } = -1e9;
 		public double Fx { get; set; } = -1e9;
 		public bool Done { get; set; }
 		public int Chain { get; set; }
@@ -117,7 +116,6 @@ public sealed partial class FightScreen : Node2D
 
 	/// <summary>Whether a total past 9 999 sits on the HP bar, hiding the bar's own number.</summary>
 	internal bool TotalOnBar => TotalAt() is not null && Meter.Shown >= 10_000;
-	internal SpellDef? MeterSpell => MeterOn >= 0.5f ? castSpell : Selected is { } s ? Fight.Bar[s] : null;
 	internal int TableauIndex => run.FightIndex;
 	internal int TableauCount => run.FightCount;
 	internal bool Busy { get; private set; }

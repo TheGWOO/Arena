@@ -20,15 +20,6 @@ static class Ui
 		Line2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), White = new(1, 1, 1), Shadow = new(0, 0, 0, 0.55f),
 		Violet = new("a77bff");
 
-	/// <summary>A flat pixel slab: a dark fill of the colour and a one-pixel rim of it, for tags and boxes.</summary>
-	public static StyleBoxFlat Slab(Color colour, float fill = 0.3f)
-	{
-		var box = new StyleBoxFlat { BgColor = Shade(colour, fill), BorderColor = colour, AntiAliasing = false };
-		box.SetBorderWidthAll(1);
-		box.SetContentMarginAll(2);
-		return box;
-	}
-
 	static Font? pixel;
 
 	/// <summary>The pixel font (game/art/fonts): sizes 10, 20, 30... land on whole pixels.</summary>
@@ -48,9 +39,6 @@ static class Ui
 		_ when HasSprite(id) => id,
 		_ => "dummy",
 	};
-
-	/// <summary>The colour of an archetype (docs/design/mechanics.md §8).</summary>
-	public static Color ZoneColour(string zone) => Arena.Game.Fx.Archetypes.Colour(zone);
 
 	public static string ZoneName(string zone) => zone switch
 	{

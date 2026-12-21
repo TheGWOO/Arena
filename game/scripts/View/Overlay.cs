@@ -1,4 +1,3 @@
-using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Runs;
 using Arena.Game.Fx;
@@ -15,9 +14,8 @@ sealed partial class Overlay : Control
 	static readonly PackedScene OfferScene = GD.Load<PackedScene>("res://scenes/ui/offer_card.tscn");
 
 	Control reward = null!;
-	Label rewardTitle = null!;
 	Control shown = null!;
-	Control offers = null!, stats = null!, buttons = null!;
+	Control offers = null!, buttons = null!;
 	Button rest = null!, reroll = null!;
 	string builtFor = "";
 	TextureRect edge = null!;
@@ -38,9 +36,6 @@ sealed partial class Overlay : Control
 	bool dealNext, openNext, runNext;
 	bool rewardShown, closing, runShown;
 	float dimA;
-
-	/// <summary>The relics on the panel's stats row: those an offer under the pointer doesn't echo dim.</summary>
-	readonly List<Control> relicIcons = [];
 
 	/// <summary>Cards out of their container: taken or leaving, over the panels.</summary>
 	Control ghosts = null!;
@@ -63,14 +58,12 @@ sealed partial class Overlay : Control
 		tipTitle = GetNode<Label>("%TipTitle");
 		tipBody = GetNode<RichTextLabel>("%TipBody");
 		reward = GetNode<Control>("%Reward");
-		rewardTitle = GetNode<Label>("%RewardTitle");
-		rewardTitle.Visible = false;
+		offers = GetNode<Control>("%Offers");
+		buttons = GetNode<VBoxContainer>("%Services");
 		// What a pack or a replacement is about: the opened pack's plate, the plate being placed; its name on hover.
 		shown = new Control { CustomMinimumSize = new Vector2(160, SpellPlate.PlateSize.Y), MouseFilter = MouseFilterEnum.Pass };
-		rewardTitle.AddSibling(shown);
-		offers = GetNode<Control>("%Offers");
-		stats = GetNode<HBoxContainer>("%Stats");
-		buttons = GetNode<VBoxContainer>("%Services");
+		buttons.AddChild(shown);
+		buttons.MoveChild(shown, 0);
 		rest = GetNode<Button>("%RestButton");
 		rest.Pressed += () => s.Rest();
 		reroll = GetNode<Button>("%RerollButton");
@@ -95,8 +88,6 @@ sealed partial class Overlay : Control
 		Edge();
 		Toast();
 		Reward();
-		for (var i = 0; i < relicIcons.Count; i++)
-			relicIcons[i].SelfModulate = Ui.A(Colors.White, s.Hud.RelicEchoed(i) == false ? 0.3f : 1);
 		// Only the run panel dims the screen: between fights the arena is away instead, and the build stays in sight.
 		var dimmed = s.RunOpen;
 		dimA += ((dimmed ? 1 : 0) - dimA) * Math.Min(1, 16 * (float)delta);
@@ -249,11 +240,9 @@ sealed partial class Overlay : Control
 			offers.Modulate = Colors.Transparent;
 		}
 		Clear(offers);
-		Stats(run);
 		buttons.Visible = !s.PathOpen;
 		// Only a pack and a replacement say what they are, in the right column; the shop's services stand there.
 		Shown(run);
-		stats.Visible = false;
 		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
 		if (s.PathOpen)
 			Doors(run);
@@ -384,48 +373,6 @@ sealed partial class Overlay : Control
 		ServicePlate.Dress(reroll, ServicePlate.Kind.Reroll, 0, run.RerollCost, "R");
 	}
 
-	// ---- A button's face: icons and key chips, no sentence ----
-
-	static void Face(Button button, params Control[] parts)
-	{
-		button.Text = "";
-		if (button.GetNodeOrNull("Face") is { } old)
-		{
-			button.RemoveChild(old);
-			old.QueueFree();
-		}
-		var face = new HBoxContainer { Name = "Face", MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
-		face.AddThemeConstantOverride("separation", 3);
-		face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		face.Modulate = button.Disabled ? Ui.A(Colors.White, 0.4f) : Colors.White;
-		foreach (var part in parts)
-			face.AddChild(part);
-		button.AddChild(face);
-	}
-
-	static Bit Glyph(string glyph, Color colour) =>
-		new() { Glyph = glyph, Colour = colour, CustomMinimumSize = new Vector2(Ui.GlyphSize(glyph).X, 12), MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-
-	static Label Text(string text, Color colour) =>
-		new() { Text = text, ThemeTypeVariation = "Pixel", Modulate = colour, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-
-	static Control Space() => new() { CustomMinimumSize = new Vector2(4, 0), MouseFilter = MouseFilterEnum.Ignore };
-
-	/// <summary>A key's chip: its name in a thin frame.</summary>
-	static Control KeyChip(string key)
-	{
-		var chip = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-		chip.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-		{
-			BgColor = Colors.Transparent,
-			BorderColor = Ui.Dim,
-			BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
-			ContentMarginLeft = 3, ContentMarginRight = 3, ContentMarginTop = 0, ContentMarginBottom = 0,
-		});
-		chip.AddChild(new Label { Text = key.ToUpperInvariant(), ThemeTypeVariation = "PixelDim", MouseFilter = MouseFilterEnum.Ignore });
-		return chip;
-	}
-
 	/// <summary>The right column's plate: the pack opened, or what a full bar is to make room for; none otherwise.</summary>
 	void Shown(Run run)
 	{
@@ -503,34 +450,6 @@ sealed partial class Overlay : Control
 		{
 			container.RemoveChild(child);
 			child.QueueFree();
-		}
-	}
-
-	/// <summary>The hero as the run stands: HP, AP, MP, then the bar's emblems and the relics.</summary>
-	void Stats(Run run)
-	{
-		Clear(stats);
-		relicIcons.Clear();
-		stats.AddChild(new Bit { Glyph = "coin", Colour = Ui.Gold, CustomMinimumSize = new Vector2(8, 12), MouseFilter = MouseFilterEnum.Ignore });
-		Stat(run.Gold.ToString(), Ui.Gold, "gold");
-		if (run.Relics.Count > 0)
-			stats.AddChild(new Control { CustomMinimumSize = new Vector2(6, 0) });
-		for (var i = 0; i < run.Relics.Count; i++)
-			Icon(Ui.RelicEmblem(run.Relics[i]), Colors.White, $"relic{i}");
-
-		void Stat(string text, Color colour, string tip)
-		{
-			var label = new Label { Text = text, ThemeTypeVariation = "Pixel", Modulate = colour, MouseFilter = MouseFilterEnum.Pass };
-			label.SetMeta("tip", tip);
-			stats.AddChild(label);
-		}
-
-		void Icon(Texture2D texture, Color colour, string tip)
-		{
-			var icon = new TextureRect { Texture = texture, Modulate = colour, StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Pass };
-			icon.SetMeta("tip", tip);
-			stats.AddChild(icon);
-			relicIcons.Add(icon);
 		}
 	}
 

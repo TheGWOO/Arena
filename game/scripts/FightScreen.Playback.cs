@@ -340,7 +340,6 @@ public sealed partial class FightScreen
 		flyAt = -1;
 		MeterOn = 1;
 		Meter.Shown = ended.Total;
-		Meter.Fc = Clock.Now;
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
 		var record = Significance.IsRecord(Fight.Rules, ended.Total, recordBefore);
 		audio.Stamp((int)Fight.TierOfTurn(ended.Total), record);

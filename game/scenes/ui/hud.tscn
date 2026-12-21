@@ -94,15 +94,6 @@ offset_right = 136.0
 offset_bottom = 28.0
 metadata/tip = "gold"
 
-[node name="Coin" type="Control" parent="TurnPanel/GoldBox"]
-layout_mode = 0
-offset_right = 9.0
-offset_bottom = 22.0
-mouse_filter = 2
-script = ExtResource("4_bit")
-Glyph = "coin"
-Colour = Color(1, 0.722, 0.11, 1)
-
 [node name="Gold" type="Label" parent="TurnPanel/GoldBox"]
 unique_name_in_owner = true
 layout_mode = 0
