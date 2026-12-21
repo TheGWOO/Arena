@@ -19,10 +19,14 @@ sealed class Effects
 
 	public sealed record EdgeFlash(Color Col, double T0, double Life);
 
+	/// <summary>A spell's flight from the hero to its target (canvas points), straight or arcing <paramref name="Arc"/> canvas pixels high.</summary>
+	public sealed record Streak(Vector2 From, Vector2 To, double T0, double Life, Color Col, float Arc);
+
 	public List<Pop> Pops { get; } = [];
 	public List<Part> Parts { get; } = [];
 	public List<EmberP> Embers { get; } = [];
 	public List<Flame> Flames { get; } = [];
+	public List<Streak> Streaks { get; } = [];
 	public EdgeFlash? Edge { get; set; }
 	public float Trauma { get; private set; }
 
@@ -75,6 +79,8 @@ sealed class Effects
 
 	public void Flash(Color col, double life, double now) => Edge = new EdgeFlash(col, now, life);
 
+	public void Fly(Vector2 from, Vector2 to, double ms, Color col, float arc, double now) => Streaks.Add(new Streak(from, to, now, ms, col, arc));
+
 	/// <summary>The total burns: chunky flame pixels rise from its box, more and hotter as the chain heats.</summary>
 	public void Burn(float rate, float x, float y, float w, float heat, double now)
 	{
@@ -91,6 +97,7 @@ sealed class Effects
 	{
 		Pops.RemoveAll(p => now - p.T0 > p.Life);
 		Parts.RemoveAll(p => now - p.T0 > p.Life);
+		Streaks.RemoveAll(s => now - s.T0 > s.Life + 80);
 		Embers.RemoveAll(e => now - e.T0 > e.Life);
 		Flames.RemoveAll(f => now - f.T0 > f.Life || now < f.T0);
 	}
@@ -99,6 +106,7 @@ sealed class Effects
 	{
 		Pops.Clear();
 		Parts.Clear();
+		Streaks.Clear();
 		Flames.Clear();
 		Trauma = 0;
 		Edge = null;
