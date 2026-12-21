@@ -33,6 +33,7 @@ sealed partial class Stage : Node2D
 	{
 		Floor();
 		Runes();
+		Delayed();
 		Reading();
 		FacingMarks();
 		Rocks();
@@ -51,10 +52,13 @@ sealed partial class Stage : Node2D
 		R(bx - 3, by - 3, cs * n + 5, cs * n + 5, new Color("29232f"));
 		R(bx - 3, by - 3, cs * n + 5, 1, new Color("4d4558"));
 		R(bx - 1, by - 1, cs * n + 1, cs * n + 1, new Color("120c1a"));
+		var holes = S.ShownHoles;
 		for (var y = 0; y < n; y++)
 		{
 			for (var x = 0; x < n; x++)
 			{
+				if (holes.Contains(new Cell(x, y)))
+					continue;
 				var odd = (x + y) % 2 == 1;
 				// A victory's breath lifts and lights each tile on its beat.
 				var (lift, light) = S.TileBreath(x, y);
@@ -65,7 +69,86 @@ sealed partial class Stage : Node2D
 				R(bx + x * cs, ty, cs - 1, 1, Lit(odd ? new Color("46404f") : new Color("413b4a"), light));
 				if (Ui.Hash(x, y, 7) < 0.35f)
 					R(bx + x * cs + 3 + MathF.Floor(Ui.Hash(x, y, 1) * 12), ty + 4 + MathF.Floor(Ui.Hash(x, y, 2) * 10), 2, 1, new Color("2d2934"));
+				if (S.ShownCracks.Contains(new Cell(x, y)))
+					Crack(bx + x * cs, ty, x, y);
 			}
+		}
+		foreach (var h in holes)
+			Hole(h, holes);
+	}
+
+	// ---- The board's new cells (docs/design/board.md): holes and cracks; crates stand with the rocks ----
+
+	static readonly Color[] FarWall = [new("6a6176"), new("433b4e"), new("3a3344"), new("2b2533"), new("221d29"), new("17121e")];
+	static readonly Color Deep = new("08050c"), DeepLow = new("1a1229"), Wisp = new("4a3168"), Void = new("05030a"),
+		WallLit = new("2e2738"), WallDim = new("1d1726"), Joint = new("1d1824"), Course = new("17121e");
+
+	/// <summary>
+	/// A hole: no floor. The pit's far wall in courses of stone, lit from above, then the smoke the arena floats on,
+	/// a slow violet wisp in the deep. Holes side by side make one pit, without joints.
+	/// </summary>
+	void Hole(Cell h, IReadOnlyCollection<Cell> holes)
+	{
+		const int w = Ui.CS + 1;
+		var x0 = Ui.LBX + h.X * Ui.CS - 1;
+		var y0 = Ui.LBY + h.Y * Ui.CS - 1;
+		var left = holes.Contains(new Cell(h.X - 1, h.Y));
+		var right = holes.Contains(new Cell(h.X + 1, h.Y));
+		var up = holes.Contains(new Cell(h.X, h.Y - 1));
+		var down = holes.Contains(new Cell(h.X, h.Y + 1));
+		var xa = left ? x0 - 1 : x0;
+		var xb = right ? x0 + w + 1 : x0 + w;
+		var drift = (int)Math.Floor(S.Clock.Now / 900);
+		for (var j = up ? -1 : 0; j < w + (down ? 1 : 0); j++)
+		{
+			var k = Math.Max(0, (j - 6f) / (w - 6));
+			R(xa, y0 + j, xb - xa, 1, Deep.Lerp(DeepLow, k));
+			for (var i = xa; i < xb; i++)
+			{
+				if ((i + j) % 2 == 0 && Ui.Hash(i + drift, y0 + j, 3) < 0.1f + 0.25f * k)
+					R(i, y0 + j, 1, 1, Deep.Lerp(DeepLow, k).Lerp(Wisp, 0.45f));
+			}
+		}
+		if (!up)
+		{
+			for (var j = 0; j < FarWall.Length; j++)
+				R(xa, y0 + j, xb - xa, 1, FarWall[j]);
+			R(xa, y0 + 3, xb - xa, 1, Joint);
+			for (var i = xa; i < xb; i++)
+			{
+				if ((i - h.X * 5) % 7 == 0)
+					R(i, y0 + 1, 1, 2, FarWall[3]);
+				if ((i + 3 - h.X * 5) % 7 == 0)
+					R(i, y0 + 4, 1, 1, Course);
+			}
+		}
+		if (!left)
+			R(x0, y0 + (up ? 0 : 1), 1, w - (up ? 0 : 1), Void);
+		if (!right)
+		{
+			var top = up ? 0 : 1;
+			R(x0 + w - 1, y0 + top, 1, Math.Max(0, 7 - top), WallLit);
+			R(x0 + w - 1, y0 + 7, 1, w - 7, WallDim);
+		}
+		if (!down)
+			R(xa, y0 + w - 1, xb - xa, 1, Void);
+	}
+
+	static readonly Color CrackDark = new("120c1a"), CrackLit = new("c9bfd6");
+
+	/// <summary>A cracked tile: a split across it, its lip catching the light, pulsing: it goes next.</summary>
+	void Crack(float x0, float y0, int x, int y)
+	{
+		var pulse = 0.55f + 0.45f * MathF.Sin((float)(S.Clock.Now * 0.008));
+		// a zigzag from the top left to the bottom right, seeded by the cell
+		var cy = 3 + (int)(Ui.Hash(x, y, 11) * 4);
+		for (var i = 1; i < Ui.CS - 2; i++)
+		{
+			if (i % 3 == 0)
+				cy += Ui.Hash(x + i, y, 12) < 0.5f ? 1 : -1;
+			cy = Math.Clamp(cy + (i % 2), 2, Ui.CS - 4);
+			R(x0 + i, y0 + cy, 1, 1, CrackDark);
+			R(x0 + i, y0 + cy - 1, 1, 1, Ui.A(CrackLit, pulse));
 		}
 	}
 
@@ -394,11 +477,13 @@ sealed partial class Stage : Node2D
 		R(c.X + 2, c.Y + 2, 1, 1, Ui.Gold);
 	}
 
+	/// <summary>Rocks, and crates (rocks that break): one sprite each, a cell's size.</summary>
 	void Rocks()
 	{
 		var rock = Art.Sprite("rock");
+		var crate = Art.Sprite("crate");
 		foreach (var cell in S.ShownRocks)
-			DrawTexture(rock, new Vector2(Ui.LBX + cell.X * Ui.CS, Ui.LBY + cell.Y * Ui.CS));
+			DrawTexture(S.ShownCrates.Contains(cell) ? crate : rock, new Vector2(Ui.LBX + cell.X * Ui.CS, Ui.LBY + cell.Y * Ui.CS));
 	}
 
 	/// <summary>Runes: a teal diamond carved in the floor, pulsing slowly.</summary>
@@ -479,9 +564,58 @@ sealed partial class Stage : Node2D
 		else
 			DrawTexture(Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Disc, new Vector2I(15, 6), face), at.Position, Ui.A(Colors.White, alpha));
 		Ellipse(cx, cy, 5, 1, Ui.A(new Color("29232f"), 0.85f));
+		if (u.Dead || alpha < 1)
+			return;
+		if (u.Prey)
+			Sight(cx, cy);
+		if (u.Slowed)
+			Shackle(cx, cy);
 	}
 
 	static readonly Color Iron = new("3a3440"), Rivet = new("8d97ab");
+
+	/// <summary>
+	/// The delayed strikes waiting for your next turn: their cells in a slow gold speckle, the bell's hourglass on the
+	/// first. Yours, so gold, and still: an aimed area is brighter and crawls.
+	/// </summary>
+	void Delayed()
+	{
+		var pulse = 0.45f + 0.2f * MathF.Sin((float)S.Clock.Now * 0.004f);
+		foreach (var cells in S.ShownDelayed)
+		{
+			alpha = pulse;
+			foreach (var cell in cells)
+				Speckle(cell, Ui.Gold);
+			alpha = 1;
+			if (cells.Count == 0)
+				continue;
+			var c = Centre(cells[0]);
+			Arena.Game.Fx.Glyphs.Draw(this, "kw_differe", c.X - 2, c.Y - 3, Ui.A(Ui.Ink, 0.8f));
+			Arena.Game.Fx.Glyphs.Draw(this, "kw_differe", c.X - 3, c.Y - 4, Ui.Gold);
+		}
+	}
+
+	/// <summary>The prey's mark: a hunter's sight, gold corner brackets around its base, breathing.</summary>
+	void Sight(float cx, float cy)
+	{
+		var c = Ui.A(Ui.Gold, 0.7f + 0.3f * MathF.Sin((float)S.Clock.Now * 0.006f));
+		foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+		{
+			var x = cx + sx * 10;
+			var y = cy + 1 + sy * 5;
+			R(sx < 0 ? x : x - 2, y, 3, 1, c);
+			R(x, sy < 0 ? y : y - 1, 1, 2, c);
+		}
+	}
+
+	/// <summary>The shackle of a slowed unit: an iron chain on the left of its base, clear of its HP plate.</summary>
+	void Shackle(float cx, float cy)
+	{
+		Arena.Game.Fx.Glyphs.Draw(this, "kw_entrave", cx - 13, cy + 1, Ui.Ink);
+		Arena.Game.Fx.Glyphs.Draw(this, "kw_entrave", cx - 14, cy, Steel);
+	}
+
+	static readonly Color Steel = new("a3afc0");
 
 	void Ellipse(float cx, float cy, int rx, int ry, Color col)
 	{

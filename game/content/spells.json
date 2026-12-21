@@ -111,6 +111,10 @@
     {
       "id": "moulinet", "name": "Moulinet", "cost": 2, "uses": 0, "range": [0, 0], "area": "circle", "base": 4, "zones": ["rafale"],
       "text": "Frappe la {zone} des 8 cases autour de toi."
+    },
+    {
+      "id": "retour", "name": "Retour", "cost": 1, "range": [0, 0], "effect": "rewind", "zones": ["horloger", "ombre"],
+      "text": "Te ramène où tu as commencé le tour."
     }
   ]
 }

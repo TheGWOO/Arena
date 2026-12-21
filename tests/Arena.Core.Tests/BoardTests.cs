@@ -196,7 +196,7 @@ public class BoardTests
 	}
 
 	[Fact]
-	public void The_edge_crumbles_side_by_side_and_spares_the_hero_and_heavy_units()
+	public void The_edge_crumbles_side_by_side_and_slides_heavy_units_toward_the_centre()
 	{
 		var fight = Make(new TableauDef("test", ["Y..M.K.", ".......", ".......", "...B...", ".......", ".......", "...H..."], Boss: true, Crumble: true), Scale.One);
 		Assert.Equal(7, fight.Cracks.Count);
@@ -207,8 +207,8 @@ public class BoardTests
 		Assert.Contains(events.OfType<UnitFell>(), f => f.Cell == new Cell(3, 0));
 		Assert.Contains(events.OfType<UnitFell>(), f => f.Cell == new Cell(5, 0));
 		Assert.Empty(events.OfType<Exploded>());
-		Assert.Equal(6, fight.Holes.Count);
-		Assert.Contains(new Cell(0, 0), fight.Cracks);
+		Assert.Equal(7, fight.Holes.Count);
+		Assert.Equal(new Cell(0, 1), fight.UnitAt(new Cell(0, 1))!.Cell);
 		Assert.Contains(events.OfType<Cracked>(), c => c.Cells.All(x => x.X == 6));
 	}
 
@@ -221,5 +221,26 @@ public class BoardTests
 		Assert.Equal(new Cell(3, 6), fight.TurnStartCell);
 		fight.EndTurn();
 		Assert.Equal(new Cell(3, 4), fight.TurnStartCell);
+	}
+
+	[Fact]
+	public void A_spell_from_the_back_opens_a_carapace_too()
+	{
+		var fight = Make([".......", ".......", "...H...", "...S...", ".......", ".......", "......."]);
+		fight.At(3, 3).Facing = Direction.Down;
+
+		Assert.False(fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Blocked);
+		Assert.True(fight.At(3, 3).Open);
+	}
+
+	[Fact]
+	public void The_hero_on_a_collapsing_cell_slides_toward_the_centre()
+	{
+		var fight = Make(new TableauDef("test", ["...H...", ".......", ".......", ".......", ".......", ".......", "...M..."], Boss: true, Crumble: true), Scale.One);
+
+		fight.EndTurn();
+
+		Assert.Equal(new Cell(3, 1), fight.Hero);
+		Assert.True(fight.IsHole(new Cell(3, 0)));
 	}
 }

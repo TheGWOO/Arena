@@ -35,6 +35,13 @@ sealed class UnitView(int id, string kind, bool hero)
 	/// <summary>When its HP plate was last struck (the fight's ms), for the plate's jump.</summary>
 	public double PlateAt { get; set; } = double.NegativeInfinity;
 	public bool Dead { get; set; }
+
+	/// <summary>It fell into a hole: it sank and faded there, so its defeat adds no second fade.</summary>
+	public bool Fell { get; set; }
+
+	/// <summary>The build's states, as shown: the prey's mark, the shackle of a slowed unit.</summary>
+	public bool Prey { get; set; }
+	public bool Slowed { get; set; }
 	public Direction Face { get; set; } = Direction.Down;
 	public bool LookLeft { get; set; }
 	public float Hpd { get; set; }

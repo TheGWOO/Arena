@@ -561,28 +561,44 @@ public sealed partial class Fight
 	}
 
 	/// <summary>
-	/// Whether a carapace turns this hit away: spell and rune hits, until a collision or an explosion opens it for the
-	/// rest of the turn (the opening hit lands).
+	/// Whether a carapace turns this hit away: every hit until a figure (a collision, an explosion, a spell from its
+	/// back) opens it for the rest of the turn; the opening hit lands.
 	/// </summary>
 	bool Shielded(Unit unit, HitKind kind)
 	{
 		if (!unit.Def.Has(Quirk.Carapace))
 			return false;
-		if (kind is HitKind.Impact or HitKind.Explosion)
+		if (kind is HitKind.Impact or HitKind.Explosion || kind == HitKind.Spell && IsBehind(unit))
 			unit.Open = true;
 		return !unit.Open;
 	}
 
 	/// <summary>
-	/// The crumbling edge: the cracked cells collapse into holes (except under the hero or a heavy unit, which keep
-	/// theirs cracked), what stood there falls, then the next side cracks.
+	/// The crumbling edge: the cracked cells collapse into holes and what stood there falls, then the next side
+	/// cracks. The hero and a heavy unit don't fall: they slide one cell toward the centre first, so no one is left on
+	/// a pillar; if that cell is taken, theirs stays cracked until the next turn.
 	/// </summary>
 	void Collapse(Action action)
 	{
+		var centre = new Cell(Size / 2, Size / 2);
 		foreach (var c in cracks.OrderBy(c => c.Y).ThenBy(c => c.X).ToList())
 		{
-			if (c == Hero || UnitAt(c) is { } heavy && heavy.Def.Has(Quirk.Heavy))
-				continue;
+			var inward = c.Toward(centre) is { } d ? c + d.Offset() : c;
+			if (c == Hero)
+			{
+				if (!IsFree(inward))
+					continue;
+				action.Events.Add(new HeroMoved(c, inward));
+				Hero = inward;
+			}
+			else if (UnitAt(c) is { } heavy && heavy.Def.Has(Quirk.Heavy))
+			{
+				if (!IsFree(inward))
+					continue;
+				action.Events.Add(new UnitMoved(heavy.Id, c, inward, Pushed: true));
+				heavy.Cell = inward;
+				EnterCell(action, heavy);
+			}
 			cracks.Remove(c);
 			rocks.Remove(c);
 			crates.Remove(c);

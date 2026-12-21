@@ -106,6 +106,16 @@ sealed partial class Overlay : Control
 			edge.Modulate = Ui.A(s.Fx.Edge!.Col, 0.5f * (float)(1 - a / s.Fx.Edge.Life));
 	}
 
+	/// <summary>
+	/// The run's end card freezes the fight under it (its process disabled): the toast goes, so the card is alone; it
+	/// comes back by itself (each frame) if the fight goes on, as in the endless climb.
+	/// </summary>
+	public override void _Notification(int what)
+	{
+		if (what == NotificationDisabled && toast is not null)
+			toast.Visible = false;
+	}
+
 	void Toast()
 	{
 		var status = s.Planning ? (s.Fight.Status, s.Run.Status) : (FightStatus.Playing, RunStatus.Fighting);
@@ -127,7 +137,7 @@ sealed partial class Overlay : Control
 		toastTitle.Modulate = won ? Ui.Gold : Ui.Red;
 		toastHint.Text = status.Item2 == RunStatus.Reward
 			? $"+{s.Run.LastGold} or{(s.Run.LastClean ? " · sans dégât" : "")} · PV {s.Fight.Hp} → {s.Run.Hp} · Espace"
-			: $"Combat {s.TableauIndex + 1}/{s.TableauCount} · Espace · nouvelle partie";
+			: $"Combat {s.TableauIndex + 1}/{s.TableauCount} · Espace";
 		var style = (StyleBoxFlat)toast.GetThemeStylebox("panel").Duplicate();
 		style.BorderColor = won ? Ui.Gold : Ui.Red;
 		toast.AddThemeStyleboxOverride("panel", style);

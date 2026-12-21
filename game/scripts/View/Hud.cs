@@ -34,6 +34,7 @@ sealed partial class Hud : Control
 
 	Label turn = null!, gold = null!, poolValue = null!, incoming = null!;
 	Pips floorPips = null!, par = null!;
+	Climb climb = null!;
 	Bit fury = null!, incomingIcon = null!;
 	GoalBar pool = null!;
 	HeroStats stats = null!;
@@ -51,6 +52,10 @@ sealed partial class Hud : Control
 	public override void _Ready()
 	{
 		floorPips = GetNode<Pips>("%FloorPips");
+		// the climb takes the floor's pips' place, wider: three stages of fights
+		climb = new Climb { Position = floorPips.Position, Size = new Vector2(150, floorPips.Size.Y), MouseFilter = MouseFilterEnum.Ignore };
+		floorPips.Visible = false;
+		floorPips.AddSibling(climb);
 		turn = GetNode<Label>("%Turn");
 		par = GetNode<Pips>("%ParPips");
 		fury = GetNode<Bit>("%Fury");
@@ -192,8 +197,8 @@ sealed partial class Hud : Control
 	public override void _Process(double delta)
 	{
 		var f = s.Fight;
-		floorPips.Count = s.TableauCount;
-		floorPips.Full = s.TableauIndex + 1;
+		(climb.Stages, climb.Steps, climb.Stage, climb.Step) = (s.Run.StageCount, s.Run.StepCount, s.Run.Stage, s.Run.Step);
+		climb.Modulate = floorPips.Modulate;
 
 		Preview();
 		Hero(f);

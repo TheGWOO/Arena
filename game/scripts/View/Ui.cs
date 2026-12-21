@@ -25,17 +25,7 @@ static class Ui
 	/// <summary>The pixel font (game/art/fonts): sizes 10, 20, 30... land on whole pixels.</summary>
 	public static Font Pixel => pixel ??= GD.Load<Font>("res://art/fonts/arena-pixel.ttf");
 
-	public static string ZoneName(string zone) => zone switch
-	{
-		"choc" => "Choc",
-		"ombre" => "Ombre",
-		"rafale" => "Rafale",
-		"artificier" => "Artificier",
-		"geomancien" => "Géomancien",
-		"tireur" => "Tireur",
-		"sang" => "Sang",
-		_ => zone,
-	};
+	public static string ZoneName(string zone) => Arena.Game.Fx.Archetypes.Name(zone);
 
 	/// <summary>Where a spell is cast from and what it covers, in a few words: "2–5 · en vue", "au contact", "croix".</summary>
 	public static string Reach(Arena.Core.Content.SpellDef s)
