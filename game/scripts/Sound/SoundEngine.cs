@@ -703,6 +703,9 @@ sealed partial class SoundEngine
 				Knock("hero", 0.16, 0.26, 0.8);
 				Lute(tones, LadderF(0), tones.Now + 0.27, 0.2, false);
 				Lute(tones, LadderF(2), tones.Now + 0.295, 0.15, false);
+				// n: its rarity (1 rare, 2 above): it glints as it lands.
+				if (n > 0)
+					Glint(n, 0.7, 0.27);
 				break;
 			case "piece_down":
 			case "leave":
