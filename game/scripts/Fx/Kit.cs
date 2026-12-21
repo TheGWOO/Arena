@@ -9,8 +9,8 @@ namespace Arena.Game.Fx;
 /// defaults, agreed with the sound (docs/design/graphic-grammar.md, "The Fx kit's timings").
 /// <para>
 /// The idea: everything between two fights is a piece of the diorama. A card stands up from the floor like a figurine
-/// set on the board, the taken one is lifted and carried to its home, the others are laid flat, and the board's tiles
-/// flip over in a wave to set the next fight.
+/// set on the board, the taken one is lifted and carried to its home, the others are laid flat; the arena slides away
+/// into the antechamber and the next one slides in.
 /// </para>
 /// </summary>
 public static class Kit
@@ -21,21 +21,12 @@ public static class Kit
 		HoverMs = 80, GainMs = 260, GainStaggerMs = 50, DropMs = 180, DropStaggerMs = 60, DropBeatMs = 80;
 
 	/// <summary>
-	/// The board turning over, row by row: a row starts every <c>RowMs</c>, each tile a little after its row (up to
-	/// <c>JitterMs</c>, its own), and tips over in <c>FlipMs</c>. One stone clack of the sound per row, at
-	/// <see cref="CoverRowMs"/>/<see cref="RevealRowMs"/>.
-	/// </summary>
-	public const int CoverRowMs = 35, CoverFlipMs = 70, RevealRowMs = 40, RevealFlipMs = 80, TileJitterMs = 30,
-		CoverMs = (Rows - 1) * CoverRowMs + TileJitterMs + CoverFlipMs,
-		RevealMs = (Rows - 1) * RevealRowMs + TileJitterMs + RevealFlipMs;
-
-	/// <summary>
 	/// The victory, ~1.3 s, on the sound's timeline (0 = the fight is won). The word lands at <c>VictoryLandMs</c>, the
 	/// sound's cue "victory" with it; the build bobs and the foil sweeps when the music opens; the gains pop and fly; the
 	/// board turns over under them. A click hurries it all.
 	/// </summary>
 	public const int VictoryLandMs = 120, VictoryHopMs = 150, VictoryBobMs = 500, BobStaggerMs = 30, VictoryFoilMs = 620,
-		VictoryGainsMs = 820, VictoryCoverMs = 1000, BreathMs = 360, BreathRingMs = 45, BreathJitterMs = 70;
+		VictoryGainsMs = 820, BreathMs = 360, BreathRingMs = 45, BreathJitterMs = 70;
 
 	const int Rows = 7;
 
@@ -45,7 +36,7 @@ public static class Kit
 	const double DealTime = DealMs / 1000.0, DealStagger = DealStaggerMs / 1000.0, DealLead = DealLeadMs / 1000.0,
 		PickPunch = PickPunchMs / 1000.0, PickTime = PickMs / 1000.0, LeaveTime = LeaveMs / 1000.0,
 		LeaveStagger = LeaveStaggerMs / 1000.0, PanelInTime = PanelInMs / 1000.0, PanelOutTime = PanelOutMs / 1000.0,
-		StampTime = StampMs / 1000.0, CoverTime = CoverMs / 1000.0, RevealTime = RevealMs / 1000.0,
+		StampTime = StampMs / 1000.0,
 		HoverTime = HoverMs / 1000.0, GainTime = GainMs / 1000.0, GainStagger = GainStaggerMs / 1000.0,
 		DropTime = DropMs / 1000.0;
 
@@ -238,53 +229,6 @@ public static class Kit
 	}
 
 	static void SetX(CanvasItem item, float x) => SetPosition(item, Position(item) with { X = x });
-
-	/// <summary>
-	/// The board turns over: each tile, with what stands on it, tips onto its dark back, row after row from the top.
-	/// The backs, and the <paramref name="table"/> beside them (canvas pixels; none if empty), are where the choices
-	/// are laid, so the wipe must sit under the offers and over the board. It stays covered until <see cref="Reveal"/>.
-	/// </summary>
-	public static void Cover(Tween t, ColorRect wipe, Rect2 board, Rect2 table = default)
-	{
-		var tiles = Tiles(wipe, board, table, CoverRowMs, CoverFlipMs);
-		tiles.SetShaderParameter("reveal", 0f);
-		tiles.SetShaderParameter("progress", 0f);
-		t.TweenMethod(Callable.From((float k) => tiles.SetShaderParameter("progress", k)), 0f, 1f, CoverTime);
-	}
-
-	/// <summary>The backs tip over the other way onto the next fight, live under them. The caller hides the wipe after.</summary>
-	public static void Reveal(Tween t, ColorRect wipe, Rect2 board, Rect2 table = default)
-	{
-		var tiles = Tiles(wipe, board, table, RevealRowMs, RevealFlipMs);
-		tiles.SetShaderParameter("reveal", 1f);
-		tiles.SetShaderParameter("progress", 0f);
-		t.TweenMethod(Callable.From((float k) => tiles.SetShaderParameter("progress", k)), 0f, 1f, RevealTime);
-	}
-
-	/// <summary>When row <paramref name="row"/> of a cover (or reveal) lands, for its clack.</summary>
-	public static int CoverRowLandMs(int row) => row * CoverRowMs + CoverFlipMs;
-	public static int RevealRowLandMs(int row) => row * RevealRowMs + RevealFlipMs;
-
-	/// <summary>The wipe's tile shader, laid on the board's grid (<paramref name="board"/>: the 7×7 board, canvas pixels).</summary>
-	static ShaderMaterial Tiles(ColorRect wipe, Rect2 board, Rect2 table, int rowMs, int flipMs)
-	{
-		if (wipe.Material is not ShaderMaterial m || m.Shader.ResourcePath != "res://shaders/tiles.gdshader")
-		{
-			m = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/tiles.gdshader") };
-			wipe.Material = m;
-		}
-		wipe.Color = Colors.White;
-		wipe.Modulate = Colors.White;
-		m.SetShaderParameter("size", wipe.Size);
-		m.SetShaderParameter("origin", board.Position);
-		m.SetShaderParameter("cell", board.Size.X / Rows);
-		m.SetShaderParameter("cells", (float)Rows);
-		m.SetShaderParameter("row_ms", (float)rowMs);
-		m.SetShaderParameter("flip_ms", (float)flipMs);
-		m.SetShaderParameter("jitter_ms", (float)TileJitterMs);
-		m.SetShaderParameter("table", new Vector4(table.Position.X, table.Position.Y, table.Size.X, table.Size.Y));
-		return m;
-	}
 
 	/// <summary>
 	/// The board breathes out at a victory: <paramref name="ms"/> after the win, how high (canvas pixels) the tile at
