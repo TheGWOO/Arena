@@ -83,7 +83,7 @@ public sealed partial class RelicPlate : Control, IHeld
 				// a medal: the plate's corners cut, the medallion and its emblem in colour
 				Body(Medal, r.Zones, rare: r.Rare);
 				Medallion(r.Rare ? Gold : Rim2, Face, r.Rare);
-				Emblem(Ui.RelicEmblem(r), new Vector2(23, 10));
+				Emblem(Ui.RelicEmblem(r));
 				Code(Lines(r));
 				if (r.Rare)
 					Tactile.Studs(this, new Rect2(0, 0, w, h), 3);
@@ -92,7 +92,8 @@ public sealed partial class RelicPlate : Control, IHeld
 				// a contract: a banner, its foot cut in a V
 				Body(Banner, [], new Color("6b2a2e"));
 				Medallion(Red, RedFill);
-				DrawTextureRect(Ui.Icon("drop"), new Rect2(29, 16, 24, 24), false, Red);
+				var (dc, _, dz) = Disc;
+				DrawTextureRect(Ui.Icon("drop"), new Rect2(dc - new Vector2(8, 8) * dz, new Vector2(16, 16) * dz), false, Red);
 				Code([PactLine(p)]);
 				break;
 			case Shown.Pack when pack is { } k:
@@ -132,11 +133,8 @@ public sealed partial class RelicPlate : Control, IHeld
 
 	/// <summary>
 	/// The plate's body in its silhouette: the shadow (when not held), the rim, the enamel (one archetype all round,
-	/// two split left and right), the face, a lit top edge.
-	/// </summary>
-	/// <summary>
-	/// The plate's body: its outline in the rim's colour or the archetypes' enamel, then its face. A rare one has a gold
-	/// fillet inside the enamel and a warmer face, so it draws the eye before the hand comes.
+	/// two split left and right), the face, a lit top edge. A rare one has a gold fillet inside the enamel and a warmer
+	/// face, so it draws the eye before the hand comes.
 	/// </summary>
 	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false)
 	{
@@ -178,25 +176,35 @@ public sealed partial class RelicPlate : Control, IHeld
 
 	void Poly(Vector2[] pts, Color c) => DrawColoredPolygon(pts, c);
 
-	/// <summary>An emblem in colour, 36×36 at <paramref name="at"/>, over its shadow.</summary>
-	void Emblem(Texture2D tex, Vector2 at)
+	/// <summary>
+	/// The medallion's centre, radius and the emblem's zoom: big on a tall plate (the emblem ×3, breaking out of the
+	/// medallion a little), as before on the shop's short one.
+	/// </summary>
+	(Vector2 Centre, int Radius, int Zoom) Disc => SpellPlate.IsShort(height) ? (new(41, 28), 22, 2) : (new(41, 36), 29, 3);
+
+	/// <summary>An emblem in colour, 18×18 at the medallion's zoom, centred on it, over its shadow.</summary>
+	void Emblem(Texture2D tex)
 	{
-		DrawTextureRect(tex, new Rect2(at + new Vector2(0, 2), 36, 36), false, new Color(0, 0, 0, 0.5f));
-		DrawTextureRect(tex, new Rect2(at, 36, 36), false);
+		var (c, _, z) = Disc;
+		var at = c - new Vector2(9, 9) * z;
+		var size = new Vector2(18, 18) * z;
+		DrawTextureRect(tex, new Rect2(at + new Vector2(0, z), size), false, new Color(0, 0, 0, 0.5f));
+		DrawTextureRect(tex, new Rect2(at, size), false);
 	}
 
 	/// <summary>The medallion: a rim, its face, and a glow behind the emblem (dithered rings), warm on a rare.</summary>
 	void Medallion(Color rim, Color fill, bool rare = false)
 	{
-		var c = new Vector2(41, 28);
-		DrawCircle(c, 22, rim);
-		DrawCircle(c, 21, fill);
+		var (c, r, _) = Disc;
+		DrawCircle(c, r, rim);
+		DrawCircle(c, r - 1, fill);
 		var (glow, glow2) = rare ? (RareGlow, RareGlow2) : (fill.Lerp(Text, 0.06f), fill.Lerp(Text, 0.12f));
-		for (var y = -20; y < 20; y++)
+		var g2 = r - 2;
+		for (var y = -g2; y < g2; y++)
 		{
-			for (var x = -20; x < 20; x++)
+			for (var x = -g2; x < g2; x++)
 			{
-				var d = ((x + 0.5f) * (x + 0.5f) + (y + 0.5f) * (y + 0.5f)) / 400f;
+				var d = ((x + 0.5f) * (x + 0.5f) + (y + 0.5f) * (y + 0.5f)) / (g2 * g2);
 				var even = (x + y) % 2 == 0;
 				Color? g = d < 0.2f ? glow2 : d < 0.4f ? (even ? glow2 : glow) : d < 0.7f ? glow : d < 0.95f && even ? glow : null;
 				if (g is { } col)
@@ -205,24 +213,40 @@ public sealed partial class RelicPlate : Control, IHeld
 		}
 	}
 
+	/// <summary>
+	/// A pack: a fan of its sealed cards on the front sheet, as many as it holds, their kind's shape (a sheet for a
+	/// spell, a disc for a relic, both in turn for any), in its archetype's colour, gold if rare, each a "?"; the middle
+	/// one raised. Under it, what you take: "1/N".
+	/// </summary>
 	void Pack(PackDef k)
 	{
-		// what it holds, as tokens on the front sheet: a square (spells), a round (relics), both (any)
-		var rim = k.Rare ? Gold : Text;
-		var y = 18f;
-		if (k.Kind == "spell")
-			Fx.Token.Draw(this, Fx.Token.Shape.Slab, new Rect2(26, y, 22, 22), rim);
-		else if (k.Kind == "relic")
-			Fx.Token.Draw(this, Fx.Token.Shape.Disc, new Rect2(26, y, 22, 22), rim);
-		else
+		var tight = SpellPlate.IsShort(height);
+		var face = k.Rare ? Gold : k.Zone != "" ? Archetypes.Colour(k.Zone) : Sealed;
+		var n = Math.Max(1, k.Size);
+		var (cw, ch) = tight ? (18, 24) : (24, 34);
+		var mid = (n - 1) / 2f;
+		var step = n > 1 ? MathF.Min(tight ? 15 : 19, (66f - cw) / (n - 1)) : 0;
+		var x0 = MathF.Round(38 - (cw + step * (n - 1)) / 2);
+		var y0 = tight ? 16f : 24f;
+		// the outer cards first, the raised middle one on top
+		foreach (var i in Enumerable.Range(0, n).OrderByDescending(i => MathF.Abs(i - mid)))
 		{
-			Fx.Token.Draw(this, Fx.Token.Shape.Slab, new Rect2(18, y + 2, 18, 18), rim);
-			Fx.Token.Draw(this, Fx.Token.Shape.Disc, new Rect2(40, y + 2, 18, 18), rim);
+			var lift = MathF.Round(4 - MathF.Abs(i - mid) * 2.5f);
+			var x = MathF.Round(x0 + i * step);
+			var relic = k.Kind == "relic" || k.Kind != "spell" && i % 2 == 1;
+			var at = relic
+				? new Rect2(x - 2, y0 + (ch - cw - 4) / 2f + 2 - lift, cw + 4, cw + 4)
+				: new Rect2(x, y0 + 2 - lift, cw, ch);
+			Fx.Token.Draw(this, relic ? Fx.Token.Shape.Disc : Fx.Token.Shape.Slab, at, face, lift: 0, shadow: 0.6f);
+			var qw = Ui.Pixel.GetStringSize("?", HorizontalAlignment.Left, -1, 10).X;
+			Write("?", MathF.Round(at.GetCenter().X - qw / 2), MathF.Round(at.GetCenter().Y - 6), Ink, 10, shadow: false);
 		}
-		var label = $"1/{k.Size}";
+		var label = $"1/{n}";
 		var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 20).X;
-		Write(label, (SpellPlate.PlateSize.X - StackStep * 2 - tw) / 2, SpellPlate.IsShort(height) ? 54 : 60, Text, 20);
+		Write(label, MathF.Round((SpellPlate.PlateSize.X - StackStep * 2 - tw) / 2), tight ? 58 : height - 36, Text, 20);
 	}
+
+	static readonly Color Sealed = new("8d7f9c");
 
 	// ---- the effects as lines of tokens ----
 
@@ -374,7 +398,11 @@ public sealed partial class RelicPlate : Control, IHeld
 			rows.Add(line[(cut + 1)..]);
 		}
 		var tight = SpellPlate.IsShort(height);
-		var y = tight ? 54f : 60f;
+		// the lines centred in what the medallion leaves, so the plate's lower half is not a hole
+		var (c, radius, _) = Disc;
+		var top = c.Y + radius + 4;
+		var total = rows.Sum(row => (row.Any(t => t is Chip { Kind: "times" }) ? 24 : 19) - (tight ? 3 : 0)) - 4;
+		var y = MathF.Round(Math.Max(top, top + (height - 6 - top - total) / 2));
 		foreach (var row in rows)
 		{
 			var width = Lay(row, 0, 0, false);
