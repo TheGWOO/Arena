@@ -14,16 +14,7 @@ public sealed partial class Fight
 	/// <summary>The delayed spells that land at the start of the hero's next turn, in cast order.</summary>
 	public IReadOnlyList<DelayedStrike> Delayed => delayed;
 
-	/// <summary>The hero's cell when this turn began: where a rewind leads.</summary>
-	public Cell TurnStart { get; private set; }
-
-	partial void CopyBuild(Fight other)
-	{
-		delayed.AddRange(other.delayed);
-		TurnStart = other.TurnStart;
-	}
-
-	partial void FightStarting() => TurnStart = Hero;
+	partial void CopyBuild(Fight other) => delayed.AddRange(other.delayed);
 
 	/// <summary>
 	/// The hero's turn begins: the Mult and AP carried over (their relics), then the delayed spells land, in the new
@@ -31,7 +22,6 @@ public sealed partial class Fight
 	/// </summary>
 	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft)
 	{
-		TurnStart = Hero;
 		var action = HeroAction(events);
 		var percent = Math.Min(100, Effects(EffectKind.MultCarry).Sum(e => e.Amount));
 		var mult = Math.Max(1, lastMult * percent / 100);
@@ -65,7 +55,7 @@ public sealed partial class Fight
 		{
 			SpellEffect.Bleed or SpellEffect.Rage => Hp > spell.Amount,
 			SpellEffect.Detonate => Bombs().Any(),
-			SpellEffect.Rewind => TurnStart != Hero && IsFree(TurnStart),
+			SpellEffect.Rewind => TurnStartCell != Hero && IsFree(TurnStartCell),
 			_ => true,
 		};
 	}
@@ -98,7 +88,7 @@ public sealed partial class Fight
 	{
 		Aim.Unit => UnitAt(c) is not null && (spell.Effect != SpellEffect.Swap || !IsHole(c)),
 		Aim.Empty => IsFree(c),
-		Aim.Rock => rocks.Contains(c),
+		Aim.Rock => rocks.Contains(c) && !crates.Contains(c),
 		Aim.Prey => UnitAt(c) is { Prey: true },
 		_ => !rocks.Contains(c),
 	};
@@ -197,8 +187,8 @@ public sealed partial class Fight
 				Explode(action);
 				break;
 			case SpellEffect.Rewind:
-				action.Events.Add(new HeroMoved(Hero, TurnStart, Leap: true));
-				Hero = TurnStart;
+				action.Events.Add(new HeroMoved(Hero, TurnStartCell, Leap: true));
+				Hero = TurnStartCell;
 				Trigger(action, TriggerEvent.Teleported, null, default);
 				break;
 			case SpellEffect.Burst:

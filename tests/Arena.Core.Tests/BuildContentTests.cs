@@ -10,9 +10,9 @@ public class BuildContentTests
 	{
 		var shipped = DirectorySource.FindRepositoryContent();
 		var files = Directory.GetFiles(shipped.Directory, "*.json")
-			.ToDictionary(Path.GetFileName, f => File.ReadAllText(f))!;
+			.ToDictionary(f => Path.GetFileName(f), f => File.ReadAllText(f));
 		files[file] = text;
-		return GameContent.Load(new MemorySource(files!)).Problems;
+		return GameContent.Load(new MemorySource(files)).Problems;
 	}
 
 	[Fact]
