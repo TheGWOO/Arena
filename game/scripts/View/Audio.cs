@@ -1,3 +1,4 @@
+using Arena.Game.Fx;
 using Arena.Game.Sound;
 using Godot;
 
@@ -59,6 +60,7 @@ sealed partial class Audio : Node
 		if (Instance is not null && IsInstanceValid(Instance) && Instance != this)
 			return;
 		Instance = this;
+		Tactile.Touched += Touched;
 		var master = AudioServer.GetBusIndex("Master");
 		if (AudioServer.GetBusEffectCount(master) == 0)
 			AudioServer.AddBusEffect(master, new AudioEffectCompressor { Threshold = -14, Ratio = 4 });
@@ -70,8 +72,10 @@ sealed partial class Audio : Node
 
 	public override void _ExitTree()
 	{
-		if (Instance == this)
-			Instance = null;
+		if (Instance != this)
+			return;
+		Tactile.Touched -= Touched;
+		Instance = null;
 	}
 
 	public override void _Process(double delta)
@@ -131,6 +135,49 @@ sealed partial class Audio : Node
 
 	/// <inheritdoc cref="SoundEngine.Rare"/>
 	public void Rare(int rare) => engine.Rare(rare);
+
+	/// <inheritdoc cref="SoundEngine.Press"/>
+	public void Press(Thing thing, int rare = 0) => engine.Press(thing, rare);
+
+	/// <summary>
+	/// A plate in the hand (cartes' contract, Fx/Tactile): hovered, pressed, revealed. Leaving and releasing are
+	/// silent, as is a rare plate's idle twinkle; taking it is the flow's <c>take</c>. Leaving does not cancel a hover
+	/// not yet heard: the next plate's hover may come first in the frame, and the dwell already hushes a fast sweep.
+	/// </summary>
+	void Touched(Tactile hand, Tactile.Touch touch)
+	{
+		var thing = hand.Kind switch
+		{
+			"relic" => Thing.Relic,
+			"pack" => Thing.Pack,
+			"door" => Thing.Door,
+			_ => Thing.Card,
+		};
+		var rare = hand.Rarity == Tactile.Tier.Rare ? 1 : 0;
+		switch (touch)
+		{
+			case Tactile.Touch.HoverIn:
+				engine.Hover(thing, SlotOf(hand), rare);
+				break;
+			case Tactile.Touch.Press:
+				engine.Press(thing, rare);
+				break;
+			case Tactile.Touch.Reveal:
+				engine.Rare(rare);
+				break;
+		}
+	}
+
+	/// <summary>A plate's place in its row (its card's index), so a sweep along the shelf climbs.</summary>
+	static int SlotOf(Node hand)
+	{
+		for (Node? n = hand; n?.GetParent() is { } parent; n = parent)
+		{
+			if (parent is Container)
+				return n.GetIndex();
+		}
+		return 0;
+	}
 
 	/// <inheritdoc cref="SoundEngine.Aim"/>
 	public void Aim(string? who, bool lethal = false) => engine.Aim(who, lethal);

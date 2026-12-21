@@ -179,7 +179,26 @@ board, figurines and HUD stay pixel-safe.
 **Rarity** is a shape first, read in grey: **four gold studs** on the frame. Then the foil: gold hairlines engraved
 over the face (faint at rest, lit near the band), the band's heart pale gold, glints where it passes; at rest, one
 glint every ~3 s; a light sweep when the card lands (`OfferCard.Reveal`, called by the flow). Common plates keep a faint
-sheen on their lit pixels. Tiers: common, rare (relics, packs). No drag: a click takes the card, the flight is the flow's `Pick`.
+sheen on their lit pixels. No drag: a click takes the card, the flight is the flow's `Pick`.
+
+**Tiers** (team decision, 2026-12-21):
+
+| Tier | Where | Carried by |
+|------|-------|------------|
+| Common | everything else | the enamel frame, the faint sheen |
+| Rare | relics and packs marked rare in the core | gold studs, gold foil, a glint at rest, the landing sweep, the sound's `Rare` |
+
+Kinds keep their own forms, which are not tiers: an upgrade has its gold chevron and its changes in gold, a pact its red
+medallion, a pack its stacked plates. Spells get no tier in this phase: a tier only means something once the content
+(phase 4) makes some spells rarer. The plate already wears `Tactile.Tier.Rare` for any kind, so a core field is all it
+would take.
+
+### Tokens
+
+*Team decision (2026-12-21).* A token is a small physical piece, not a flat icon (`Fx/Token`): a **disc**, a **gem** or a
+**slab** (notched corners), baked pixel-true per size and colour. Its rim is lit top-left and shaded bottom-right, it
+has an inner bevel and a glint, and its hard shadow lengthens with its lift. A **sunk** token is a socket, the place
+where a spent one was. Sizes on the HUD: 7-9 px; on the board: up to 22 px. Seen in `plates.tscn --tokens`.
 
 ### Between fights: the antechamber
 

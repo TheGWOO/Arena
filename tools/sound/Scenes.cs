@@ -336,7 +336,7 @@ static class Scenes
 		new("18-rare.wav", 14, s =>
 		{
 			// Rarity: a common card hovered, a rare one, an epic one; a rare dealt in a row of four; a rare and an epic
-			// revealed; a rare lifted and placed. Over the antechamber's music.
+			// revealed; a card and a door pressed; a rare lifted and placed. Over the antechamber's music.
 			s.Set(0, c => c.Room = Room.Choice);
 			s.At(1, e => e.Hover(Thing.Card, 1));
 			s.At(2, e => e.Hover(Thing.Card, 2, rare: 1));
@@ -346,6 +346,8 @@ static class Scenes
 			s.At(4.65, e => e.Rare(1));
 			s.At(7, e => e.Rare(1));
 			s.At(9, e => e.Rare(2));
+			s.At(10.5, e => e.Press(Thing.Card));
+			s.At(11, e => e.Press(Thing.Door));
 			s.At(11.5, e => e.Lift(Thing.Relic, 2, rare: 1));
 			s.At(11.9, e => e.Drop(Thing.Relic, 2, rare: 1));
 		}),

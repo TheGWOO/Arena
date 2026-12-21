@@ -66,6 +66,9 @@ public sealed partial class Tactile : Control
 	/// <summary>What it is, for the sound: spell, upgrade, relic, pack, pact, door.</summary>
 	public string Kind { get; set; } = "spell";
 
+	/// <summary>Its place in its row (key 1 is 0), for the sound's pitch.</summary>
+	public int Slot { get; set; }
+
 	/// <summary>The plate under the hand now, if any: the generic hover tick stays quiet over it.</summary>
 	public static Tactile? Current { get; private set; }
 
