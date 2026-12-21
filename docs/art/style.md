@@ -46,4 +46,7 @@ Contact sheets (colour, grey, silhouette): [spells](style/emblems-spells.png), [
 ## Keyword pictograms
 
 One-colour glyphs in `game/scripts/Fx/Glyphs.cs`, 7 pixels high like the font's capitals, tinted by the code that
-draws them, so they sit inside a line of text.
+draws them, so they sit inside a line of text: `kw_<id>`, at most 7×7, one-pixel strokes, a shape of its own in
+grey (the colour only names the family).
+
+![Keyword pictograms](style/keywords.png)
