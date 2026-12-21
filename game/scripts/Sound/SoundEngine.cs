@@ -471,9 +471,6 @@ sealed partial class SoundEngine
 			case "note":
 				Note(n, big ? 0.6 : 0.2, false);
 				break;
-			case "mult":
-				Mult(n);
-				break;
 			case "explode":
 				Noise(sfx, ft: "lowpass", f: 2500, f2: 120, d: 0.8, v: 0.9);
 				Tone(sfx, type: "triangle", f: 70, f2: 30, d: 0.6, v: 0.8);
