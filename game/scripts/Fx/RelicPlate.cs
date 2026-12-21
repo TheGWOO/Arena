@@ -80,7 +80,7 @@ public sealed partial class RelicPlate : Plate
 
 	const float Cut = 9, Notch = 9, StackStep = 3;
 
-	static readonly Color Face = new("3b3343"), RareFace = new("2e2528"), RareGlow = new("4a3b35"), RareGlow2 = new("5c4733");
+	static readonly Color Face = new("3b3343"), RareFace = new("2e2528"), RareGlow = new("4a3b35");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
 	delegate Vector2[] Outline(float w, float h, float i);
@@ -103,7 +103,7 @@ public sealed partial class RelicPlate : Plate
 
 	/// <summary>
 	/// The plate's body in its silhouette: the shadow (when not held), the rim, the enamel (one archetype all round,
-	/// two split left and right), the face, a lit top edge. A rare one has a gold fillet inside the enamel and a warmer
+	/// two split left and right), the face, flat. A rare one has a gold fillet inside the enamel and a warmer
 	/// face, so it draws the eye before the hand comes.
 	/// </summary>
 	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false)
@@ -138,8 +138,6 @@ public sealed partial class RelicPlate : Plate
 			inner++;
 		}
 		Poly(shape(w, h, inner), rare ? RareFace : Panel2);
-		var top = shape(w, h, inner);
-		R(top[0].X, top[0].Y, top[1].X - top[0].X, 1, new Color(1, 1, 1, 0.08f));
 	}
 
 	static Vector2[] Shift(Vector2[] pts, Vector2 by) => pts.Select(p => p + by).ToArray();
@@ -159,23 +157,20 @@ public sealed partial class RelicPlate : Plate
 		Emblem(this, tex, c - new Vector2(9, 9) * z, z);
 	}
 
-	/// <summary>The medallion: a rim, its face, and a glow behind the emblem (dithered rings), warm on a rare.</summary>
+	/// <summary>The medallion, flat: a rim, its face, and one flat disc behind the emblem, warm on a rare.</summary>
 	void Medallion(Color rim, Color fill, bool rare = false)
 	{
 		var (c, r, _) = Disc;
 		DrawCircle(c, r, rim);
 		DrawCircle(c, r - 1, fill);
-		var (glow, glow2) = rare ? (RareGlow, RareGlow2) : (fill.Lerp(Text, 0.06f), fill.Lerp(Text, 0.12f));
-		var g2 = r - 2;
+		var glow = rare ? RareGlow : fill.Lerp(Text, 0.06f);
+		var g2 = r - 5;
 		for (var y = -g2; y < g2; y++)
 		{
 			for (var x = -g2; x < g2; x++)
 			{
-				var d = ((x + 0.5f) * (x + 0.5f) + (y + 0.5f) * (y + 0.5f)) / (g2 * g2);
-				var even = (x + y) % 2 == 0;
-				Color? g = d < 0.2f ? glow2 : d < 0.4f ? (even ? glow2 : glow) : d < 0.7f ? glow : d < 0.95f && even ? glow : null;
-				if (g is { } col)
-					R(c.X + x, c.Y + y, 1, 1, col);
+				if ((x + 0.5f) * (x + 0.5f) + (y + 0.5f) * (y + 0.5f) < g2 * g2)
+					R(c.X + x, c.Y + y, 1, 1, glow);
 			}
 		}
 	}

@@ -70,9 +70,12 @@ sealed partial class Figurines : Node2D
 		{
 			if (!sprites.TryGetValue(u, out var sprite))
 			{
+				// Its poses if drawn (rest, breath, lunge), else the sprite alone, bobbing.
+				var poses = Art.Poses(u.Kind);
 				sprite = new Sprite2D
 				{
-					Texture = Art.Sprite(u.Kind),
+					Texture = poses ?? Art.Sprite(u.Kind),
+					Hframes = poses is null ? 1 : 3,
 					Centered = false,
 					Material = new ShaderMaterial { Shader = Effect },
 				};
@@ -97,8 +100,14 @@ sealed partial class Figurines : Node2D
 		var ready = u.IsHero && s.Selected is not null && s.Planning ? 1 : 0;
 		var lift = (u.Lift > 0 ? 2 : 0) + Math.Max(hovered ? 1 + hop : 0, ready);
 		var squash = u.Sq > 0.4f ? 1 : 0;
-		var bob = u.Dead ? 0 : (int)Math.Floor((s.Clock.Now / 650 + u.Phase) % 2);
-		var width = sprite.Texture.GetWidth();
+		// At rest it breathes: rest and breath frames in turn, out of step with the others (a drawn pose keeps its feet
+		// on the floor; a sprite without poses bobs whole). Striking or casting, the lunge.
+		var beat = u.Dead ? 0 : (int)Math.Floor((s.Clock.Now / 650 + u.Phase) % 2);
+		var posed = sprite.Hframes == 3;
+		if (posed)
+			sprite.Frame = !u.Dead && s.Clock.Now < u.LungeUntil ? 2 : beat;
+		var bob = posed ? 0 : beat;
+		var width = sprite.Texture.GetWidth() / sprite.Hframes;
 		// The feet stand on the sprite's next-to-last row, whatever its height (a boss is taller).
 		sprite.Position = new Vector2(foot.X - width / 2, foot.Y - (sprite.Texture.GetHeight() - 2) - lift + squash - bob);
 		// A drop as the fight appears: the stand-in's offset, and its scale kept on the feet.

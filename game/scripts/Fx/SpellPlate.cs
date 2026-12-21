@@ -6,7 +6,7 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// A spell's plate, the same everywhere (the bar's hover, a loot card, the shop, the replace prompt), in the order of
-/// docs/design/spells.md §2. At a glance, no words: its emblem in a lit niche; AP pips; uses (∞, or pips); the range as
+/// docs/design/spells.md §2. At a glance, no words: its emblem in a niche; AP pips; uses (∞, or pips); the range as
 /// numbers, or a glyph for contact and self; arms or corners when cast in line or diagonal; an arc when it needs no line
 /// of sight; the damage pattern if it has an area. Then the payoff: the Base in its teal box, the effects and the
 /// figures it can form as keyword pictograms. Its frame is its archetypes' enamel. An upgrade shows what it changes,
@@ -40,15 +40,13 @@ public sealed partial class SpellPlate : Plate
 		var w = PlateSize.X;
 		var h = Height;
 		var tight = Short;
-		// the slab: shadow, lip, face, rim, lit top edge, an inner bevel
+		// the slab, flat: a hard shadow, the rim, the face
 		if (Shadow)
 			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
 		R(1, 1, w - 2, h - 2, Panel2);
-		R(1, 1, w - 2, 1, new Color(1, 1, 1, 0.08f));
-		R(2, h - 3, w - 4, 1, new Color(0, 0, 0, 0.25f));
 
-		// the emblem, big, in a lit niche across the plate (×3 on a tall plate, ×2 in the shop)
+		// the emblem, big, in a niche across the plate (×3 on a tall plate, ×2 in the shop)
 		var upgraded = before is not null;
 		var niche = new Rect2(4, 4, w - 8, tight ? 42 : 58);
 		Niche(niche, upgraded ? Gold : Rim2);
@@ -117,8 +115,8 @@ public sealed partial class SpellPlate : Plate
 	}
 
 	/// <summary>
-	/// The emblem's niche: a recessed, lamp-lit hollow, its rim lit on top and shaded below, a soft glow behind the
-	/// emblem (dithered rings), so the picture sits in light rather than on a flat face.
+	/// The emblem's niche, flat: a dark hollow in its rim, one flat disc of glow behind the emblem (no falloff), so the
+	/// picture stands on a field of its own.
 	/// </summary>
 	void Niche(Rect2 r, Color rim)
 	{
@@ -133,15 +131,10 @@ public sealed partial class SpellPlate : Plate
 			{
 				var dx = (x + px + 0.5f - cx) / (w * 0.5f);
 				var dy = (y + py + 0.5f - cy) / (h * 0.5f);
-				var d = dx * dx + dy * dy;
-				var even = (px + py) % 2 == 0;
-				Color? c = d < 0.28f ? (d < 0.12f && even ? Glow2 : Glow) : d < 0.5f && even ? Glow : d < 0.75f && even && py % 2 == 0 ? Glow : null;
-				if (c is { } col)
-					R(x + px, y + py, 1, 1, col);
+				if (dx * dx + dy * dy < 0.5f)
+					R(x + px, y + py, 1, 1, Glow);
 			}
 		}
-		R(x + 1, y + 1, w - 2, 1, new Color(0, 0, 0, 0.45f));
-		R(x + 1, y + h - 2, w - 2, 1, new Color(1, 1, 1, 0.07f));
 	}
 
 	/// <summary>How the spell is aimed, only when not free: arms (in line) or corners (diagonal), 17×17.</summary>

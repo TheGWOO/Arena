@@ -186,8 +186,9 @@ public sealed partial class GameContent
 			f.Error("amount", "only push, pull, bleed, drain and rage have an amount");
 		if (spell.Effect == SpellEffect.Rage != spell.Mult > 0)
 			f.Error("mult", "a rage, and only a rage, raises the turn's Mult (mult above 0)");
-		if (spell.Effect == SpellEffect.Burst != (spell.Aim == Aim.Rock) || spell.Aim == Aim.Rock && (spell.Area != Area.Cell || spell.OnSelf))
-			f.Error("aim", "a burst, and only a burst, aims at one rock");
+		if (spell.Aim == Aim.Rock && spell.Effect != SpellEffect.Burst
+			|| spell.Effect == SpellEffect.Burst && (spell.Aim is not (Aim.Rock or Aim.Empty) || spell.Area != Area.Cell || spell.OnSelf))
+			f.Error("aim", "a burst aims at one rock or one empty cell, and only a burst aims at a rock");
 		if (spell.Effect == SpellEffect.Drain && spell.Base == 0)
 			f.Error("base", "a drain heals on its hits: it needs a base");
 		return spell;

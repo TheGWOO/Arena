@@ -1,8 +1,7 @@
 // A plate held in the hand (Fx/Tactile): its picture, rendered at the canvas's own resolution in a SubViewport, is
-// drawn here texel for texel, crisp even while it turns a degree or two toward the pointer (fat-pixel sampling). The
-// lean is also told by light: the rim on the pointer's side catches the light, the far rim darkens. The
-// light follows the pointer: a faint sheen on the lit pixels of any plate; on a rare one, gold foil, its engraved
-// lines lit near the band, and glints. See docs/design/graphic-grammar.md, "Held in the hand".
+// drawn here texel for texel, crisp even while it turns a degree or two toward the pointer (fat-pixel sampling). Flat
+// pixel art: no light, sheen or glint (the light, foil and sweep uniforms are kept for Tactile, unused). See
+// docs/design/graphic-grammar.md, "Held in the hand".
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 
@@ -56,46 +55,7 @@ void fragment() {
 		COLOR = vec4(0.0);
 	} else {
 		vec3 rgb = col.rgb / col.a;
-		vec2 q = (s - plate.xy) / plate.zw; // 0..1 on the plate
-		vec2 e = s - plate.xy; // texels from the plate's corner
-		float lum = dot(rgb, vec3(0.3, 0.59, 0.11));
-		float lit = smoothstep(0.3, 0.7, lum);
-		float along = q.x * 0.75 + q.y * 0.25;
-		float d = abs(along - sheen);
-
-		// the lean: the outer two pixels on the pointer's side catch the light, the far ones fall in shade
-		vec2 edge = vec2(e.x < 2.0 ? -1.0 : e.x >= plate.z - 2.0 ? 1.0 : 0.0, e.y < 2.0 ? -1.0 : e.y >= plate.w - 2.0 ? 1.0 : 0.0);
-		float facing = dot(edge, tilt) * hover;
-		rgb = facing > 0.0 ? mix(rgb, light.rgb, min(facing, 1.0) * 0.45) : rgb * (1.0 + max(facing, -1.0) * 0.3);
-
-		if (tier == 0) {
-			// a faint sheen on the lit pixels only
-			float band = 1.0 - step(0.08, d);
-			rgb = mix(rgb, light.rgb, band * lit * hover * 0.3);
-		} else {
-			// rare: gold foil. The band's heart in pale gold
-			// engraved hairlines over the face, only near the band (at rest they read as a dark hatch)
-			float near = (1.0 - smoothstep(0.05, 0.25, d)) * hover;
-			float line = step(mod(e.x + e.y, 5.0), 0.99);
-			float face = 1.0 - lit;
-			rgb = mix(rgb, gold.rgb, line * face * 0.6 * near);
-			float core = (1.0 - step(0.05, d)) * hover;
-			rgb = mix(rgb, mix(light.rgb, gold.rgb, 0.3), core * mix(0.22, 0.6, lit));
-			// glints: one per 14-texel cell, where the band passes
-			vec2 cell = floor(e / 14.0);
-			vec2 at = cell * 14.0 + 2.0 + floor(vec2(hash(cell), hash(cell + 7.3)) * 10.0) + plate.xy;
-			float cd = abs((at.x - plate.x) / plate.z * 0.75 + (at.y - plate.y) / plate.w * 0.25 - sheen);
-			float g = star(s, at, 1.0) * step(cd, 0.1) * step(0.55, hash(cell + 3.1)) * hover;
-			rgb = mix(rgb, g >= 1.0 ? vec3(1.0) : gold.rgb, min(g, 1.0) * face);
-			// at rest, now and then, one glint
-			float t = twinkle * (1.0 - twinkle) * 4.0;
-			float rest = star(s, plate.xy + floor(spark * plate.zw), t > 0.6 ? 2.0 : 1.0) * step(0.01, twinkle);
-			rgb = mix(rgb, rest >= 1.0 ? vec3(1.0) : gold.rgb, rest * step(0.3, t));
-		}
-		if (sweep > -0.5) {
-			float b = 1.0 - step(0.05, abs(along - sweep));
-			rgb = mix(rgb, tier == 0 ? light.rgb : vec3(1.0, 0.93, 0.75), b * mix(0.2, 0.8, lit));
-		}
+		// flat pixel art: no light, no sheen, no foil glint; the plate is what it is
 		float a = col.a * tint.a;
 		COLOR = vec4(rgb * tint.rgb * a, a);
 	}

@@ -234,8 +234,9 @@ public sealed partial class Fight
 				Trigger(action, TriggerEvent.Teleported, null, default);
 				break;
 			case SpellEffect.Burst:
-				rocks.Remove(target);
-				action.Events.Add(new RockBurst(target));
+				// a rock bursts, or an empty cell (a firecracker): either way an explosion there
+				if (rocks.Remove(target))
+					action.Events.Add(new RockBurst(target));
 				Blast(action, target);
 				Explode(action);
 				break;
