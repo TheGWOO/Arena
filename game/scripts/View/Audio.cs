@@ -157,7 +157,7 @@ sealed partial class Audio : Node
 		switch (touch)
 		{
 			case Tactile.Touch.HoverIn:
-				engine.Hover(thing, SlotOf(hand), rare);
+				engine.Hover(thing, hand.Slot, rare);
 				break;
 			case Tactile.Touch.Press:
 				engine.Press(thing, rare);
@@ -166,17 +166,6 @@ sealed partial class Audio : Node
 				engine.Rare(rare);
 				break;
 		}
-	}
-
-	/// <summary>A plate's place in its row (its card's index), so a sweep along the shelf climbs.</summary>
-	static int SlotOf(Node hand)
-	{
-		for (Node? n = hand; n?.GetParent() is { } parent; n = parent)
-		{
-			if (parent is Container)
-				return n.GetIndex();
-		}
-		return 0;
 	}
 
 	/// <inheritdoc cref="SoundEngine.Aim"/>

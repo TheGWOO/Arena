@@ -120,7 +120,7 @@ Every gesture on the table's things answers, in their material, without ever cha
 `rare`: 0 common, 1 rare, 2 above. A rare thing hovered or placed glints softly too.
 
 The plates call nothing: `Audio` listens to their hand (`Fx/Tactile.Touched`): `HoverIn` is a hover (its slot: the
-card's place in its row), `Press` a press, `Reveal` the glint; leaving, releasing and a rare plate's idle twinkle
+plate's `Slot`, its place in the row), `Press` a press, `Reveal` the glint; leaving, releasing and a rare plate's idle twinkle
 stay silent.
 
 **Never tiring (prototype defaults):** a hover sounds only once the pointer rests 35 ms (under the 100 ms
