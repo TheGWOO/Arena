@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=34 format=3]
+[gd_resource type="Theme" load_steps=35 format=3]
 
 [ext_resource type="FontFile" path="res://art/fonts/arena-pixel.ttf" id="1_pixel"]
 [ext_resource type="Texture2D" path="res://art/ui/grabber.png" id="2_grabber"]
@@ -450,6 +450,23 @@ shadow_size = 4
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
+[sub_resource type="StyleBoxFlat" id="check_focus"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.722, 0.11, 1)
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
+anti_aliasing = false
+
 [resource]
 default_font_size = 8
 Badge/base_type = &"Label"
@@ -476,12 +493,20 @@ CheckBox/colors/font_color = Color(0.631, 0.592, 0.659, 1)
 CheckBox/colors/font_focus_color = Color(0.957, 0.925, 0.875, 1)
 CheckBox/colors/font_hover_color = Color(0.957, 0.925, 0.875, 1)
 CheckBox/colors/font_pressed_color = Color(0.957, 0.925, 0.875, 1)
+CheckBox/constants/check_v_offset = 0
 CheckBox/constants/h_separation = 6
 CheckBox/font_sizes/font_size = 10
 CheckBox/fonts/font = SubResource("pixel_spaced")
 CheckBox/icons/checked = ExtResource("4_check_on")
+CheckBox/icons/checked_disabled = ExtResource("4_check_on")
+CheckBox/icons/radio_checked = ExtResource("4_check_on")
+CheckBox/icons/radio_checked_disabled = ExtResource("4_check_on")
+CheckBox/icons/radio_unchecked = ExtResource("5_check_off")
+CheckBox/icons/radio_unchecked_disabled = ExtResource("5_check_off")
 CheckBox/icons/unchecked = ExtResource("5_check_off")
-CheckBox/styles/focus = SubResource("menu_focus")
+CheckBox/icons/unchecked_disabled = ExtResource("5_check_off")
+CheckBox/styles/disabled = SubResource("empty")
+CheckBox/styles/focus = SubResource("check_focus")
 CheckBox/styles/hover = SubResource("empty")
 CheckBox/styles/hover_pressed = SubResource("empty")
 CheckBox/styles/normal = SubResource("empty")
