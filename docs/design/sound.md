@@ -41,13 +41,31 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
 | Growl | The enemy beat | Darker, saturated | — |
 | Danger (overlay, 0–1) | HP at 35 % and below | Darker, deeper tape wow, a little bit-crush | Heartbeat on the pulse, no lead |
 | Boss (**decided**, owner, 2026-12-20: "very cool, keep it") | The Colosse's fight | Saturated, slightly crushed | Bass an octave lower, drum on every pulse |
-| Choice | Reward, pack | Low-pass 2.4 kHz, more room, a little quieter | Pad, lute, soft bass; the tune on a music box; no pulse |
-| Shop | The shop | Low-pass 3 kHz, a touch of drive and tape wow (a radio behind the counter) | No drum; shaker, bass; the tune on a music box |
+| Title (team decision, 2026-12-21) | Splash, menu, settings, the end of a run | Low-pass 2.3 kHz, a big room, more tape wow | The arena at night, empty: pad, lute and the flute alone; no bass, no pulse |
+| Antechamber (team decision, 2026-12-21, on look's room between fights) | Loot, pack, shop, doors | Warm and close: low-pass open at 4.2 kHz, a small room, a touch of tape warmth; the lamp's faint oil crackle | The band's breather: the tune plucked on the lute over the pad; no drum, no bass; the shop adds a soft shaker |
+| Pause (team decision, 2026-12-21) | The game paused | Behind a wall (low-pass 650 Hz), quieter | Music box only |
 | Lift (transient) | A record of the run | The low-pass opens toward 12 kHz for about a bar, then settles | — |
 | Curtain (transient) | Leaving a tableau | The low-pass dips and the music ducks for about half a second, then reopens | — |
-| Back room | Doors, defeat | Muffled through a wall, more room | Pad, lute and a music box; no drum or bass |
+| Back room | A defeat | Muffled through a wall, more room | Pad, lute and a music box; no drum or bass |
 | Tape stop | A defeat | Speed and pitch fall to nothing in 1.4 s, then the back room fades in | — |
 | Bright | The run won | Fully open | — |
+
+### The flow (team decision, 2026-12-21)
+
+- **One sound above the game:** the theme starts with the splash and never cuts: menu, run, pause, end of run. The
+  first `Audio` in the tree plays; a later one only forwards to it. It keeps playing while the game is paused.
+- **Turning the theme:** on a bar line, leaving the fight for a choice or the shop starts part B (lower, calmer, in
+  twos), on the lute: the exit from the fight is heard at once. Back to a fight, or a run started from the title,
+  starts part A with the band. The pause keeps the theme's place.
+- **To the antechamber and back:** `away` as the arena slides out (a long low scrape of the table, then the lamp
+  lighting with a soft whump; its crackle starts), `arrive` as the next one lands (at the kit's ArriveLandMs: a settle,
+  the scrape's tail, the smoke's whirl). They replace `cover` / `reveal`, kept for older callers.
+- **Splash:** a figurine set on the table, then the theme's first three notes on soft bells over a rolled Dm9, about
+  1.2 s, the music silent; the theme fades in behind.
+- **Volumes:** master, music, effects, 0 to 1 as sliders read them, heard on a square curve (half is about −12 dB),
+  gliding in 50 ms. `test` plays a hit's knock and note for the effects' slider; the music is its own test.
+- **Interface:** `hover`, `click`, `back`, `toggle` (n = 1 on), `slider` (n = 0 to 10, its pitch follows the value),
+  `start` (a run begins), `pause_in` / `pause_out`. Wooden keys and soft mallets on the chord: the table's own sounds.
 
 ### Sound effects
 

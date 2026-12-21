@@ -632,7 +632,10 @@ sealed partial class Overlay : Control
 		if (key != tipKey)
 		{
 			tipKey = key;
-			tipTitle.Text = info[0];
+			// The title is a plain label: its tags go, the first one's colour stays.
+			var (title, colour) = Ui.Plain(info[0]);
+			tipTitle.Text = title;
+			tipTitle.Modulate = colour ?? Colors.White;
 			var spell = s.HoverSpell;
 			plate.Visible = spell is not null;
 			if (spell is { } sp)

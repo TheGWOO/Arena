@@ -5,13 +5,19 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// Feeds the engine-free <see cref="SoundEngine"/> (sound design) to Godot through one generator on the master bus,
-/// which compresses. The fight screen sets the <see cref="Context"/> every frame and calls <see cref="Play"/>.
+/// which compresses. One sound lives above the whole game, so the theme plays from the splash on and never cuts:
+/// the first <c>Audio</c> to enter the tree (an autoload, or the shell's) is <see cref="Instance"/>; any later one
+/// (the fight scene's own node) only forwards to it. It keeps running while the game is paused.
 /// </summary>
 sealed partial class Audio : Node
 {
 	const int Rate = 44100;
 	const float Latency = 0.06f;
-	readonly SoundEngine engine = new(Rate, (int)(Time.GetTicksUsec() & 0x7fffffff));
+	static SoundEngine? shared;
+	readonly SoundEngine engine = shared ??= new(Rate, (int)(Time.GetTicksUsec() & 0x7fffffff));
+
+	/// <summary>The sound that plays: the first <c>Audio</c> in the tree.</summary>
+	public static Audio? Instance { get; private set; }
 	AudioStreamGeneratorPlayback? output;
 	float[] left = [], right = [];
 	readonly List<(ulong At, string Name, int N)> later = [];
@@ -28,8 +34,31 @@ sealed partial class Audio : Node
 		set => engine.Quiet = value;
 	}
 
+	/// <summary>The player's volumes, 0 to 1 as sliders read them (sound design, Volumes).</summary>
+	public double MasterVolume
+	{
+		get => engine.MasterVolume;
+		set => engine.MasterVolume = value;
+	}
+
+	public double MusicVolume
+	{
+		get => engine.MusicVolume;
+		set => engine.MusicVolume = value;
+	}
+
+	public double EffectsVolume
+	{
+		get => engine.EffectsVolume;
+		set => engine.EffectsVolume = value;
+	}
+
 	public override void _Ready()
 	{
+		ProcessMode = ProcessModeEnum.Always;
+		if (Instance is not null && IsInstanceValid(Instance) && Instance != this)
+			return;
+		Instance = this;
 		var master = AudioServer.GetBusIndex("Master");
 		if (AudioServer.GetBusEffectCount(master) == 0)
 			AudioServer.AddBusEffect(master, new AudioEffectCompressor { Threshold = -14, Ratio = 4 });
@@ -39,8 +68,16 @@ sealed partial class Audio : Node
 		output = player.GetStreamPlayback() as AudioStreamGeneratorPlayback;
 	}
 
+	public override void _ExitTree()
+	{
+		if (Instance == this)
+			Instance = null;
+	}
+
 	public override void _Process(double delta)
 	{
+		if (Instance != this)
+			return;
 		Due();
 		if (output is null)
 			return;
@@ -94,11 +131,22 @@ sealed partial class Audio : Node
 			engine.Cue(name, n);
 			return;
 		}
-		later.Add((Time.GetTicksMsec() + (ulong)delayMs, name, n));
+		var owner = Instance ?? this;
+		owner.later.Add((Time.GetTicksMsec() + (ulong)delayMs, name, n));
+	}
+
+	/// <summary>Drops the cues waiting to play and fades out what rings (a run abandoned). The music goes on.</summary>
+	public void Silence()
+	{
+		(Instance ?? this).later.Clear();
+		engine.Silence();
 	}
 
 	void Due()
 	{
+		// Paused: delayed cues wait and play on resume.
+		if (engine.Context.Room == Room.Pause)
+			return;
 		var now = Time.GetTicksMsec();
 		for (var i = 0; i < later.Count; i++)
 		{
