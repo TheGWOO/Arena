@@ -73,10 +73,10 @@
       ]
     },
     {
-      "id": "s2h", "hp_percent": 95, "reward": "rare",
+      "id": "s2h", "hp_percent": 75, "reward": "rare",
       "layout": [
         "__.L.__",
-        "_..G.._",
+        "_..B.._",
         ".......",
         ".T...V.",
         ".......",
