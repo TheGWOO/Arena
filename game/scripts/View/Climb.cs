@@ -6,7 +6,7 @@ namespace Arena.Game.View;
 /// <summary>
 /// The climb, top left (docs/design/climb.md, docs/design/graphic-grammar.md « Phase 4 »): one group of pips per
 /// stage, a slab per fight and a skull for its boss; the fights behind you pale gold, the current one gold and raised,
-/// the ones ahead sockets; the final boss's skull always lit, the run's promise. In the endless climb: the stage's
+/// the ones ahead sockets; the final boss's skull always lit, the run's promise. In the endless climb: ∞ and the stage's
 /// number in gold, then its own fights. After the last skull, that boss's HP in red: the titan waiting.
 /// </summary>
 sealed partial class Climb : Control
@@ -33,6 +33,9 @@ sealed partial class Climb : Control
 		var endless = Stage >= Stages;
 		if (endless)
 		{
+			// The end card's climb-on mark, then the stage: the same ∞ on the card's slab and here.
+			Glyphs.Draw(this, "inf", x, y + 1, Ui.Gold);
+			x += 9;
 			var label = (Stage + 1).ToString();
 			Ui.Write(this, label, x, y + 3, 10, Ui.Gold, align: HorizontalAlignment.Left);
 			x += Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 10).X + 3;
