@@ -35,6 +35,18 @@ public sealed partial class Tactile : Control
 	/// <summary>How long a plate's landing lasts, by tier, in ms (none on a common): the legendary's is its moment.</summary>
 	public static int RevealMs(Tier t) => t switch { Tier.Uncommon => 350, Tier.Rare => 520, Tier.Legendary => 900, _ => 0 };
 
+	/// <summary>
+	/// A tier's signature colour, for what the screen draws around a plate: none (transparent) for a common, silver,
+	/// gold, and for a legendary the prism's hue at <paramref name="clock"/> seconds (it turns as the plate's does).
+	/// </summary>
+	public static Color TierColour(Tier t, double clock = 0) => t switch
+	{
+		Tier.Uncommon => new Color("c0cbdc"),
+		Tier.Rare => new Color("ffb81c"),
+		Tier.Legendary => Color.FromHsv((float)(clock * 0.12 % 1.0), 0.55f, 1f),
+		_ => new Color(1, 1, 1, 0),
+	};
+
 	/// <summary>When the legendary's landing peaks (its flash, the rays at their widest), in ms: the sound lands on it.</summary>
 	public const int LegendaryPeakMs = 120;
 
