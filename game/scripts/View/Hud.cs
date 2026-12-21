@@ -1,5 +1,6 @@
 using Arena.Core.Content;
 using Arena.Core.Fights;
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -104,7 +105,7 @@ sealed partial class Hud : Control
 			child.QueueFree();
 		for (var i = 0; i < held.Count; i++)
 			relics.AddChild(RelicIcon(held[i], i));
-		portrait.Texture = Ui.Sprite("hero");
+		portrait.Texture = Art.Sprite("hero");
 	}
 
 	/// <summary>The purse's centre on the canvas: where a victory's gains fly.</summary>
@@ -166,7 +167,7 @@ sealed partial class Hud : Control
 		box.AddChild(new TextureRect
 		{
 			// Art's emblem carries its own colour: no tint.
-			Texture = Ui.RelicEmblem(relic),
+			Texture = Art.RelicEmblem(relic),
 			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
 			MouseFilter = MouseFilterEnum.Ignore,
 		});
@@ -212,10 +213,10 @@ sealed partial class Hud : Control
 
 		var playing = f.Status == FightStatus.Playing;
 		// Between two fights the end slot goes on (Espace), or gives up a replacement (Échap); at the doors, a door does.
-		end.Disabled = s.Busy || s.PathOpen;
+		end.Disabled = s.Busy || s.DoorsOpen;
 		end.Text = s.RewardOpen ? s.Pending is null ? ">> ESPACE" : "X ÉCHAP" : playing ? "FIN" : ">>";
 		end.AddThemeFontSizeOverride("font_size", s.RewardOpen ? 10 : 20);
-		var ready = (!playing || s.Planning && NothingLeft(f)) && s.Pending is null && !s.PathOpen;
+		var ready = (!playing || s.Planning && NothingLeft(f)) && s.Pending is null && !s.DoorsOpen;
 		end.ThemeTypeVariation = ready ? "GoldButton" : "";
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
 	}

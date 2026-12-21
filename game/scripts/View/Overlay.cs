@@ -61,7 +61,7 @@ sealed partial class Overlay : Control
 		offers = GetNode<Control>("%Offers");
 		buttons = GetNode<VBoxContainer>("%Services");
 		// What a pack or a replacement is about: the opened pack's plate, the plate being placed; its name on hover.
-		shown = new Control { CustomMinimumSize = new Vector2(160, SpellPlate.PlateSize.Y), MouseFilter = MouseFilterEnum.Pass };
+		shown = new Control { CustomMinimumSize = new Vector2(160, Fx.Plate.PlateSize.Y), MouseFilter = MouseFilterEnum.Pass };
 		buttons.AddChild(shown);
 		buttons.MoveChild(shown, 0);
 		rest = GetNode<Button>("%RestButton");

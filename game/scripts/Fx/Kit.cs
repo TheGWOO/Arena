@@ -47,10 +47,10 @@ public static class Kit
 	public static double DealDelay(int i) => DealLead + DealStagger * i;
 
 	/// <summary>
-	/// Card <paramref name="i"/> of <paramref name="n"/> stands up from the floor, from hidden (alpha 0) to
+	/// Card <paramref name="i"/> stands up from the floor, from hidden (alpha 0) to
 	/// <paramref name="rest"/>: it grows from a flat line at its foot, overshoots, and lightens as it rises.
 	/// </summary>
-	public static void Deal(Tween t, Control card, int i, int n, Color rest)
+	public static void Deal(Tween t, Control card, int i, Color rest)
 	{
 		var delay = DealDelay(i);
 		var at = card.Position;

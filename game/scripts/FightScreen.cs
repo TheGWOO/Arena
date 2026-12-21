@@ -119,7 +119,7 @@ public sealed partial class FightScreen : Node2D
 	internal int TableauIndex => run.FightIndex;
 	internal int TableauCount => run.FightCount;
 	internal bool Busy { get; private set; }
-	internal bool Planning => !Busy && !RewardOpen && !PathOpen;
+	internal bool Planning => !Busy && !RewardOpen && !DoorsOpen;
 
 	/// <summary>An offer waiting for the spell or relic it replaces: from the free offers or the open pack, or a shop card.</summary>
 	internal (bool Shop, int Index)? Pending { get; private set; }
@@ -131,7 +131,7 @@ public sealed partial class FightScreen : Node2D
 	internal IReadOnlyList<(Cell Cell, bool Sight)> RangeView { get; private set; } = [];
 
 	/// <summary>Between two fights, the doors to the next one are on screen.</summary>
-	internal bool PathOpen => run.Status == RunStatus.Doors;
+	internal bool DoorsOpen => run.Status == RunStatus.Doors;
 	internal bool ShowDanger => Planning && Fight.Status == FightStatus.Playing;
 
 	/// <summary>The offers between two fights are on screen.</summary>

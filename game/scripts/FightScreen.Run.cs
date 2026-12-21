@@ -56,7 +56,7 @@ public sealed partial class FightScreen
 		Refresh();
 	}
 
-	static UnitView ViewOf(Unit u) => new(u.Id, Ui.SpriteOf(u.Def.Id), hero: false)
+	static UnitView ViewOf(Unit u) => new(u.Id, Art.SpriteOf(u.Def.Id), hero: false)
 	{
 		Inert = u.IsObject,
 		Order = u.Order,
@@ -109,7 +109,7 @@ public sealed partial class FightScreen
 
 	void Continue()
 	{
-		if (Busy || RewardOpen || PathOpen || victory || run.Status != RunStatus.Reward && run.Status != RunStatus.Shop && Clock.Real - overAt < 700)
+		if (Busy || RewardOpen || DoorsOpen || victory || run.Status != RunStatus.Reward && run.Status != RunStatus.Shop && Clock.Real - overAt < 700)
 			return;
 		switch (run.Status)
 		{
@@ -259,7 +259,7 @@ public sealed partial class FightScreen
 	/// <summary>Picks the next fight among the doors.</summary>
 	public void ChooseDoor(int index)
 	{
-		if (!PathOpen || Flow.Covering || index < 0 || index >= run.Doors.Count)
+		if (!DoorsOpen || Flow.Covering || index < 0 || index >= run.Doors.Count)
 			return;
 		overlay.Take(index, null);
 		audio.Cue("door");
@@ -291,7 +291,7 @@ public sealed partial class FightScreen
 		if (run.Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack)
 			return;
 		RewardOpen = false;
-		if (PathOpen)
+		if (DoorsOpen)
 			Refresh();
 		else
 			Flow.Cut(ShowFight);

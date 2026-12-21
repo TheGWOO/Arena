@@ -1,5 +1,6 @@
 using Arena.Core.Fights;
 using Arena.Core.Grid;
+using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -395,7 +396,7 @@ sealed partial class Stage : Node2D
 
 	void Rocks()
 	{
-		var rock = Ui.Sprite("rock");
+		var rock = Art.Sprite("rock");
 		foreach (var cell in S.ShownRocks)
 			DrawTexture(rock, new Vector2(Ui.LBX + cell.X * Ui.CS, Ui.LBY + cell.Y * Ui.CS));
 	}

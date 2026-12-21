@@ -127,7 +127,7 @@ public sealed partial class FightScreen
 	}
 
 	/// <summary>A menu covers the board: the offers, the doors, or the run panel.</summary>
-	internal bool Modal => RunOpen || RewardOpen || PathOpen;
+	internal bool Modal => RunOpen || RewardOpen || DoorsOpen;
 
 	/// <summary>The tips that stay alive under a menu: the build, and the menu's own cards.</summary>
 	static bool BuildTip(string tip) =>
@@ -190,7 +190,7 @@ public sealed partial class FightScreen
 
 	async Task ClickBoard()
 	{
-		if (Busy || RewardOpen || PathOpen || Flow.Covering)
+		if (Busy || RewardOpen || DoorsOpen || Flow.Covering)
 			return;
 		if (Fight.Status != FightStatus.Playing)
 		{
@@ -225,7 +225,7 @@ public sealed partial class FightScreen
 			return;
 		if (SlotOf(key) is { } slot)
 		{
-			if (PathOpen)
+			if (DoorsOpen)
 				ChooseDoor(slot);
 			else if (!RewardOpen)
 				Select(slot);
@@ -266,7 +266,7 @@ public sealed partial class FightScreen
 			case Key.R when RewardOpen:
 				Reroll();
 				break;
-			case Key.R when !Busy && !PathOpen:
+			case Key.R when !Busy && !DoorsOpen:
 				Retry();
 				break;
 		}

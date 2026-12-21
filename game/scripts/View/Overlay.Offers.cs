@@ -15,7 +15,7 @@ sealed partial class Overlay
 	/// </summary>
 	void Reward()
 	{
-		var open = s.RewardOpen || s.PathOpen;
+		var open = s.RewardOpen || s.DoorsOpen;
 		if (!open)
 		{
 			if (rewardShown)
@@ -47,11 +47,11 @@ sealed partial class Overlay
 			offers.Modulate = Colors.Transparent;
 		}
 		Clear(offers);
-		buttons.Visible = !s.PathOpen;
+		buttons.Visible = !s.DoorsOpen;
 		// Only a pack and a replacement say what they are, in the right column; the shop's services stand there.
 		Shown(run);
 		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
-		if (s.PathOpen)
+		if (s.DoorsOpen)
 			Doors(run);
 		else if (s.Pending is { } p)
 			Replaced(run, p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index]);
@@ -127,7 +127,7 @@ sealed partial class Overlay
 	/// <summary>The bar slot a spell on offer would fill, or -1: none on offer, or the bar is full.</summary>
 	int NewSpellSlot(Run run)
 	{
-		if (s.PathOpen || s.Pending is not null || run.Bar.Count >= s.Content.Rules.MaxSpells)
+		if (s.DoorsOpen || s.Pending is not null || run.Bar.Count >= s.Content.Rules.MaxSpells)
 			return -1;
 		var shown = run.Status == RunStatus.Shop ? run.Cards.Where(c => c is not null).Select(c => c!) : run.Offers;
 		return shown.Any(o => o.IsSpell) ? run.Bar.Count : -1;
@@ -185,8 +185,8 @@ sealed partial class Overlay
 	{
 		Clear(shown);
 		shown.RemoveMeta("tip");
-		var at = new Vector2(MathF.Round((160 - SpellPlate.PlateSize.X) / 2), 0);
-		if (s.PathOpen)
+		var at = new Vector2(MathF.Round((160 - Fx.Plate.PlateSize.X) / 2), 0);
+		if (s.DoorsOpen)
 		{
 			shown.Visible = false;
 			return;
@@ -269,7 +269,7 @@ sealed partial class Overlay
 		Clear(shelves);
 		var cards = offers.GetChildren().OfType<OfferCard>().ToList();
 		var run = s.Run;
-		if (s.PathOpen)
+		if (s.DoorsOpen)
 		{
 			Row(cards, cards.Count, 236, 30, c => cards.IndexOf(c));
 			return;
@@ -292,7 +292,7 @@ sealed partial class Overlay
 	{
 		if (slots == 0)
 			return;
-		var size = SpellPlate.PlateSize;
+		var size = Fx.Plate.PlateSize;
 		var row = slots * size.X + gap * (slots - 1);
 		var x = MathF.Round((Ui.W - row) / 2);
 		shelves.AddChild(new Shelf { Position = new Vector2(x - 12, foot), Size = new Vector2(row + 24, Shelf.Height) });
