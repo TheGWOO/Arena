@@ -829,6 +829,30 @@ sealed partial class SoundEngine
 			case "victory":
 				Victory();
 				break;
+			case "run_won":
+				RunWon();
+				break;
+			case "stage":
+				// A new stage begins (n = its number, from 1): a deep door, then the ladder climbs one rung per stage.
+				Knock("behemoth", 0.3, 0, 1);
+				Tone(sfx, type: "triangle", f: 62, f2: 46, d: 0.6, v: 0.35);
+				for (var i = 0; i <= Math.Clamp(n, 1, 6); i++)
+					Mallet(LadderF(3 + 2 * i), 0.07 + 0.01 * i, 0.25 + i * 0.11);
+				break;
+			case "heart":
+				// A boss's heart taken (+max HP): two soft beats, then a warm fifth on the glockenspiel.
+				Tone(sfx, f: 58, f2: 42, d: 0.16, v: 0.5);
+				Tone(sfx, 0.2, f: 54, f2: 40, d: 0.2, v: 0.4);
+				Glock(LadderF(7), 0.08, 0.45, 0.4);
+				Glock(LadderF(11), 0.09, 0.53, 0.55);
+				break;
+			case "endless":
+				// The endless climb begins after the run is won: a low toll that hangs, the music darkening under it.
+				Mallet(LadderF(0), 0.14);
+				Tone(sfx, type: "triangle", f: LadderF(0) / 2, d: 1.6, v: 0.3);
+				Glock(LadderF(4), 0.05, 0.5, 0.3);
+				Breath(3);
+				break;
 			case "gain":
 				// A token of the victory flies to the gold (50 ms apart): a soft coin and one step up the music's chord per
 				// token, on the music box.
@@ -917,6 +941,23 @@ sealed partial class SoundEngine
 		stampDepth = 0.1;
 		liftAt = Now + start;
 		liftDepth = 0.3;
+	}
+
+	/// <summary>
+	/// The run won (the final boss beaten): the fight's victory, longer, the flute climbing to the top of the chord
+	/// over a strum, a sparkle of bells as it lands, and the music lifting fully. About 3 s; the screen sets Won after.
+	/// </summary>
+	void RunWon()
+	{
+		Tone(sfx, type: "triangle", f: 70, f2: 45, d: 0.5, v: 0.35);
+		var start = Phrase([1, 1, 1, 2, 6], 0.1, true);
+		OpensInMs = (int)Math.Round(start * 1000);
+		for (var i = 0; i < 5; i++)
+			Glock(LadderF(10 + i), 0.05, start + 6 * Eighth + i * 0.06, 0.7);
+		stampAt = Now;
+		stampDepth = 0.15;
+		liftAt = Now + start;
+		liftDepth = 0.5;
 	}
 
 	/// <summary>
