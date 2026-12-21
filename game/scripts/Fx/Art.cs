@@ -67,6 +67,7 @@ static class Art
 			.Concat(things.Where(id => !HasEmblem("things", id)).Select(id => $"thing {id}"))
 			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
 			.Concat(content.Heroes.Skip(1).Where(h => !HasSprite(h.Id)).Select(h => $"hero {h.Id}"))
+			.Concat(content.Heroes.Where(h => h.Trait is { } t && !HasEmblem("relics", t.Id)).Select(h => $"trait {h.Id}"))
 			.Concat(Arena.Game.View.Keywords.Lacking(content.Rules).Select(id => $"keyword {id}"))
 			.ToList();
 		Plate.Survey(content);

@@ -22,7 +22,8 @@ public sealed partial class FightScreen
 		if (HoveredUnit is { } id && (Selected is null || HoverUi is not null || Hovered is null))
 		{
 			if (id == HeroId)
-				return [Fight.Loadout.Hero.Name, $"{{red:{Fight.Hp} PV}} · {{gold:{ActionPoints} PA}} · {{blue:{MovementPoints} PM}}"];
+				return [Fight.Loadout.Hero.Name, $"{{red:{Fight.Hp} PV}} · {{gold:{ActionPoints} PA}} · {{blue:{MovementPoints} PM}}",
+					.. Fight.Loadout.Hero.Trait is { } t ? [$"{t.Name} : {t.Text}"] : Array.Empty<string>()];
 			if (Fight.UnitById(id) is { } u)
 				return UnitInfo(u);
 		}
@@ -40,6 +41,8 @@ public sealed partial class FightScreen
 			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
 				var relic = run.Relics[int.Parse(r[5..])];
 				return [relic.Name, relic.Text];
+			case "trait" when Fight.Loadout.Hero.Trait is { } heroTrait:
+				return [heroTrait.Name, heroTrait.Text];
 			case "hp":
 				return [$"PV {run.Hp}/{run.MaxHp}", $"+{content.Rules.HealAfterFight} après une victoire."];
 			case { } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer:

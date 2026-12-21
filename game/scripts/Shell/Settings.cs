@@ -21,6 +21,9 @@ public static class Settings
 	/// <summary>The screen's post-process (bloom, scanlines, fringe, vignette).</summary>
 	public static bool ScreenFx { get; private set; } = true;
 
+	/// <summary>The last hero chosen (its id), the hero choice's focus; "" before the first run.</summary>
+	public static string Hero { get; private set; } = "";
+
 	public static event Action? Changed;
 
 	public static void Load()
@@ -34,6 +37,7 @@ public static class Settings
 		FullScreen = cfg.GetValue("display", "full_screen", FullScreen).AsBool();
 		Shake = Unit(cfg.GetValue("display", "shake", Shake));
 		ScreenFx = cfg.GetValue("display", "screen_fx", ScreenFx).AsBool();
+		Hero = cfg.GetValue("run", "hero", Hero).AsString();
 	}
 
 	public static void Set(string key, Variant value)
@@ -46,6 +50,7 @@ public static class Settings
 			case "full_screen": FullScreen = value.AsBool(); break;
 			case "shake": Shake = Unit(value); break;
 			case "screen_fx": ScreenFx = value.AsBool(); break;
+			case "hero": Hero = value.AsString(); break;
 			default: throw new ArgumentException($"no setting '{key}'");
 		}
 		Save();
@@ -60,6 +65,7 @@ public static class Settings
 		"full_screen" => FullScreen,
 		"shake" => Shake,
 		"screen_fx" => ScreenFx,
+		"hero" => Hero,
 		_ => throw new ArgumentException($"no setting '{key}'"),
 	};
 
@@ -72,6 +78,7 @@ public static class Settings
 		cfg.SetValue("display", "full_screen", FullScreen);
 		cfg.SetValue("display", "shake", Shake);
 		cfg.SetValue("display", "screen_fx", ScreenFx);
+		cfg.SetValue("run", "hero", Hero);
 		cfg.Save(File);
 	}
 
