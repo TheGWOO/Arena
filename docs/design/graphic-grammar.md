@@ -128,7 +128,8 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 | Sang | wine, flesh | wine `#a3365a` | a drop |
 
 **Kind is shape, not colour** (silhouettes: team decision, 2026-12-21, the phase 1 idea): spell = a sheet, its
-emblem big (×3; ×2 on the shop's short plate) in a lit niche across its top, the reach under it, lower when there is
+emblem big (×3; ×2 on the shop's short plate) in a lit niche across its top (*team decision, 2026-12-21*: ×3 bends
+art's one-scale rule, `docs/art/style.md` rule 1, for the reward's pull; one screen never mixes ×3 and ×2 plates), the reach under it, lower when there is
 no area, so the face has no hole; relic = a medal, the plate's corners cut, a big round medallion (gold rim if rare), the emblem ×3 breaking out of
 it a little, its effect lines centred in what is left; pack = a stack, two sheets peeking behind, on the front one its
 emblem big (art's grimoire for spells, chest otherwise), "1/N" under it, and at its foot a small fan of its sealed

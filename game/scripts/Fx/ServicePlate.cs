@@ -67,7 +67,7 @@ public sealed partial class ServicePlate : Control
 		// lay out from the centre: [token amount]  [coin price]  [key]
 		var font = Ui.Pixel;
 		float Width(string s) => font.GetStringSize(s, HorizontalAlignment.Left, -1, 10).X;
-		var lead = kind == Kind.Rest ? 18 + 2 + Width($"+{amount}") : 18;
+		var lead = kind == Kind.Rest ? 18 + 2 + Width($"+{amount}") + 9 : 18;
 		var total = lead + 8 + 9 + 2 + Width(price.ToString()) + (key != "" ? 8 + 11 : 0);
 		var x = MathF.Round((w - total) / 2);
 
@@ -79,7 +79,9 @@ public sealed partial class ServicePlate : Control
 		if (kind == Kind.Rest)
 		{
 			Ui.Write(this, $"+{amount}", x, y, 10, Ui.Red * shade, align: HorizontalAlignment.Left);
-			x += Width($"+{amount}");
+			x += Width($"+{amount}") + 1;
+			Ui.Glyph(this, "heart", x, y - 3, Ui.Red * shade);
+			x += 8;
 		}
 		x += 6;
 		Token.Draw(this, Token.Shape.Disc, new Rect2(x, y - 4, 9, 9), Coin * shade);
