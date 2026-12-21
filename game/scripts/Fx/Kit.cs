@@ -66,7 +66,8 @@ public static class Kit
 
 	/// <summary>
 	/// The card taken is lifted (a punch), then carried along an arc to <paramref name="to"/> (a canvas point), tilting
-	/// and shrinking into it; with no target, it rises and fades where it is.
+	/// and shrinking into it; with no target, it rises and fades where it is. A rare or a legendary card draws a trail of
+	/// its tier's light and is caught at <paramref name="to"/> with a burst, at <c>PickPunchMs + PickMs</c>.
 	/// </summary>
 	public static void Pick(Tween t, Control card, Vector2? to)
 	{
@@ -78,7 +79,19 @@ public static class Kit
 		t.TweenProperty(card, "scale", new Vector2(1.1f, 1.1f), PickPunch).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
 		t.TweenProperty(card, "modulate", new Color(1.6f, 1.5f, 1.3f, 1), PickPunch);
 		t.Chain();
-		t.TweenMethod(Callable.From((float k) => card.GlobalPosition = Bezier(start, bend, target, k)), 0f, 1f, PickTime)
+		// a rare or a legendary leaves a trail of its light and is caught where it lands (Fx/Catch): no time added
+		var tier = card is View.OfferCard o ? o.Hand.Rarity : Tactile.Tier.Common;
+		var trail = tier >= Tactile.Tier.Rare && card.GetParent() is CanvasItem layer ? Catch.Trail(layer, card, tier) : null;
+		t.TweenMethod(Callable.From((float k) =>
+		{
+			card.GlobalPosition = Bezier(start, bend, target, k);
+			trail?.Follow(card.Position + card.Size / 2, k);
+			if (k >= 1 && trail is not null && to is not null)
+			{
+				trail.Land(card.Position + card.Size / 2);
+				trail = null;
+			}
+		}), 0f, 1f, PickTime)
 			.SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
 		t.TweenProperty(card, "rotation", tilt, PickTime).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
 		t.TweenProperty(card, "scale", new Vector2(0.25f, 0.25f), PickTime).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
