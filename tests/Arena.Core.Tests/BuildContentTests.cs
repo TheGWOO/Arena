@@ -48,6 +48,7 @@ public class BuildContentTests
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "base": 5, "mult": 2, "text": "t" }""", "mult")]
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "effect": "drain", "amount": 4, "text": "t" }""", "base")]
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "aim": "rock", "base": 5, "text": "t" }""", "aim")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "effect": "burst", "aim": "unit", "text": "t" }""", "aim")]
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [0, 0], "effect": "detonate", "area": "circle", "text": "t" }""", "area")]
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "effect": "rewind", "text": "t" }""", "range")]
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "effect": "place_rock", "status": "prey", "text": "t" }""", "status")]
