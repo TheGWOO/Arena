@@ -56,14 +56,43 @@ sealed partial class Overlay
 		}
 		tooltip.Visible = true;
 		var size = tooltip.GetCombinedMinimumSize();
-		var x = mouse.X + 10;
-		var y = mouse.Y + 10;
-		if (x + size.X > Ui.W - 4)
-			x = mouse.X - size.X - 6;
-		if (y + size.Y > Ui.H - 4)
-			y = mouse.Y - size.Y - 6;
+		float x, y;
+		if (HoveredPlate() is { } card)
+		{
+			// An offer's plate lives under the hand (it lifts, tilts, catches the light): the tooltip stands beside it.
+			x = card.End.X + 4;
+			if (x + size.X > Ui.W - 4)
+				x = card.Position.X - size.X - 4;
+			y = Math.Clamp(card.Position.Y, 4, Ui.H - 4 - size.Y);
+		}
+		else
+		{
+			x = mouse.X + 10;
+			y = mouse.Y + 10;
+			if (x + size.X > Ui.W - 4)
+				x = mouse.X - size.X - 6;
+			if (y + size.Y > Ui.H - 4)
+				y = mouse.Y - size.Y - 6;
+		}
 		tooltip.Position = new Vector2(MathF.Round(x), MathF.Round(y));
-		PlaceDefinitions(tooltip.Position, size, mouse);
+		PlaceDefinitions(tooltip.Position, size, mouse, HoveredPlate() is not null);
+	}
+
+	/// <summary>The offer, pack or pact plate under the pointer, in this overlay's pixels; null elsewhere.</summary>
+	Rect2? HoveredPlate()
+	{
+		for (var control = GetViewport().GuiGetHoveredControl(); control is not null; control = control.GetParentControl())
+		{
+			if (!control.HasMeta("tip"))
+				continue;
+			var tip = control.GetMeta("tip").AsString();
+			if (!tip.StartsWith("offer") && tip is not ("pack" or "pact"))
+				return null;
+			var rect = control.GetGlobalRect();
+			rect.Position -= GetGlobalRect().Position;
+			return rect;
+		}
+		return null;
 	}
 
 	/// <summary>Fills the definitions' panel with the first keywords, each its pictogram, word and few words.</summary>
@@ -101,18 +130,27 @@ sealed partial class Overlay
 		definitions.ResetSize();
 	}
 
-	/// <summary>Beside the tooltip, top-aligned, on the side away from the pointer when it fits; kept on screen.</summary>
-	void PlaceDefinitions(Vector2 at, Vector2 size, Vector2 mouse)
+	/// <summary>
+	/// Beside the tooltip, top-aligned, on the side away from the pointer. Where it doesn't fit: the other side, or,
+	/// for a tooltip standing beside a plate, under the tooltip, never over the plate. Kept on screen.
+	/// </summary>
+	void PlaceDefinitions(Vector2 at, Vector2 size, Vector2 mouse, bool besidePlate)
 	{
 		if (definitions is not { Visible: true })
 			return;
 		var own = definitions.GetCombinedMinimumSize();
 		var right = at.X >= mouse.X;
 		var x = right ? at.X + size.X + 2 : at.X - own.X - 2;
+		var y = at.Y;
 		if (x + own.X > Ui.W - 4 || x < 4)
-			x = right ? at.X - own.X - 2 : at.X + size.X + 2;
+		{
+			if (besidePlate)
+				(x, y) = (at.X, at.Y + size.Y + 2);
+			else
+				x = right ? at.X - own.X - 2 : at.X + size.X + 2;
+		}
 		x = Math.Clamp(x, 4, Ui.W - 4 - own.X);
-		var y = Math.Clamp(at.Y, 4, Ui.H - 4 - own.Y);
+		y = Math.Clamp(y, 4, Ui.H - 4 - own.Y);
 		definitions.Position = new Vector2(MathF.Round(x), MathF.Round(y));
 	}
 }

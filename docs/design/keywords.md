@@ -13,6 +13,8 @@ explaining them. Pillars served: the game plays at once, and placement is power,
 
 - In a tooltip, a keyword is **its pictogram followed by its word, both in the colour of its family**. Values are in
   the colour of what they count: `+2 Mult` gold, `15 Base` teal, `+1 PA` gold, `+1 PM` blue, `3 PV` red.
+- The tooltip of an offer, a pack or a pact stands **beside its plate**, not at the pointer, so the plate stays in
+  sight under the hand.
 - Next to the tooltip, a second panel gives **the definitions of its keywords**, one line each, at most 3. It sits
   top-aligned, on the side away from the pointer. Nothing to hover, nothing to learn first.
 - Outside a sentence (a plate, a medallion), a keyword is a **chip**: its pictogram, sometimes followed by its word in
@@ -67,7 +69,8 @@ resource cache (`TakeOverPath`).
 
 ## Edge cases
 
-- When there is no room on the right, the panel goes to the left; it always stays on screen.
+- When there is no room on the far side, the definitions go to the other side. Beside a plate, they go under the
+  tooltip instead, never over the plate. They always stay on screen.
 - A tooltip with no keyword gets no panel.
 - A keyword missing from `Keywords.Infos` is not rendered (the tag stays raw) and the core rejects it: two guards.
 
