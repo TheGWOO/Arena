@@ -271,6 +271,121 @@ static class Scenes
 			s.At(11, e => e.MasterVolume = 0.5);
 			s.At(13, e => e.MasterVolume = 1);
 		}),
+		new("15-hover.wav", 24, s =>
+		{
+			// Each thing hovered slowly along a row of five (250 ms on each), then the same row swept fast (20 ms on
+			// each: only the last answers), then a pointer trembling on one card's edge (silent after the first).
+			s.At(0, e => e.MusicOn = false);
+			Thing[] things = [Thing.Card, Thing.Relic, Thing.Pack, Thing.Door, Thing.Token, Thing.Button];
+			var t = 2.5;
+			foreach (var thing in things)
+			{
+				for (var i = 0; i < 5; i++)
+				{
+					var slot = i;
+					s.At(t + 0.25 * i, e => e.Hover(thing, slot));
+				}
+				s.At(t + 1.3, e => e.Unhover());
+				t += 1.8;
+			}
+			string[] figurines = ["hero", "brute", "shield", "colosse", "poudrier", "dummy"];
+			for (var i = 0; i < figurines.Length; i++)
+			{
+				var who = figurines[i];
+				s.At(t + 0.3 * i, e => e.Hover(Thing.Figurine, who: who));
+			}
+			t += 2.5;
+			for (var i = 0; i < 5; i++)
+			{
+				var slot = i;
+				s.At(t + 0.02 * i, e => e.Hover(Thing.Card, slot));
+			}
+			t += 1.2;
+			for (var i = 0; i < 8; i++)
+			{
+				s.At(t + 0.1 * i, e => e.Hover(Thing.Card, 2));
+				s.At(t + 0.1 * i + 0.05, e => e.Unhover());
+			}
+		}, SkipIntro: false),
+		new("16-hover-x100.wav", 26, s =>
+		{
+			// The hundredth time: one card hovered and left every 250 ms, a hundred times, over the music.
+			for (var i = 0; i < 100; i++)
+			{
+				var slot = i % 5;
+				s.At(0.5 + 0.25 * i, e => e.Hover(Thing.Card, slot));
+				s.At(0.5 + 0.25 * i + 0.15, e => e.Unhover());
+			}
+		}),
+		new("17-lift-drop.wav", 14, s =>
+		{
+			// Lifted then placed (a slot), lifted then put back: a card, a relic, a pack, a token, a figurine.
+			s.At(0, e => e.MusicOn = false);
+			Thing[] things = [Thing.Card, Thing.Relic, Thing.Pack, Thing.Token, Thing.Figurine];
+			for (var i = 0; i < things.Length; i++)
+			{
+				var thing = things[i];
+				var slot = i;
+				var t = 0.5 + 2.4 * i;
+				s.At(t, e => e.Lift(thing, slot, who: "hero"));
+				s.At(t + 0.4, e => e.Drop(thing, slot, who: "hero"));
+				s.At(t + 1.2, e => e.Lift(thing, slot, who: "hero"));
+				s.At(t + 1.6, e => e.Drop(thing, slot, placed: false, who: "hero"));
+			}
+		}, SkipIntro: false),
+		new("18-rare.wav", 14, s =>
+		{
+			// Rarity: a common card hovered, a rare one, an epic one; a rare dealt in a row of four; a rare and an epic
+			// revealed; a rare lifted and placed. Over the antechamber's music.
+			s.Set(0, c => c.Room = Room.Choice);
+			s.At(1, e => e.Hover(Thing.Card, 1));
+			s.At(2, e => e.Hover(Thing.Card, 2, rare: 1));
+			s.At(3, e => e.Hover(Thing.Card, 3, rare: 2));
+			for (var k = 0; k < 4; k++)
+				s.Play(4.5 + 0.05 * k, "deal", k);
+			s.At(4.65, e => e.Rare(1));
+			s.At(7, e => e.Rare(1));
+			s.At(9, e => e.Rare(2));
+			s.At(11.5, e => e.Lift(Thing.Relic, 2, rare: 1));
+			s.At(11.9, e => e.Drop(Thing.Relic, 2, rare: 1));
+		}),
+		new("19-aim-and-cues.wav", 12, s =>
+		{
+			// Aiming at three figurines (the last a lethal aim), then feel's small cues: pop by size, swish by flight,
+			// thud by weight, a counter's ticks.
+			s.At(0, e => e.MusicOn = false);
+			string[] aimed = ["brute", "shield", "colosse"];
+			for (var i = 0; i < 3; i++)
+			{
+				var who = aimed[i];
+				var lethal = i == 2;
+				s.At(0.5 + 0.6 * i, e => e.Aim(who, lethal));
+			}
+			for (var k = 0; k < 3; k++)
+				s.Play(3 + 0.5 * k, "pop", k);
+			s.At(4.8, e => e.Cue("swish", 120));
+			s.At(5.3, e => e.Cue("swish", 400));
+			for (var k = 1; k <= 3; k++)
+			{
+				var w = k;
+				s.At(6 + 0.6 * k, e => e.Cue("thud", w));
+			}
+			for (var k = 0; k < 10; k++)
+			{
+				var n = k;
+				s.At(8.5 + 0.08 * k, e => e.Cue("tick", n));
+			}
+		}),
+		new("20-hover-under-cast.wav", 10, s =>
+		{
+			// The mix: the pointer wanders over the spell bar during a cast; the hits and the stamp stay in front.
+			var end = s.Cast(1, 6, [2, 4], turn: 2, kill: true);
+			for (var t = 0.8; t < end + 1; t += 0.32)
+			{
+				var slot = (int)(t * 3) % 5;
+				s.At(t, e => e.Hover(Thing.Card, slot));
+			}
+		}),
 	];
 
 	public static void Render(Scene scene, string path)
