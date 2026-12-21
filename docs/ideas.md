@@ -81,3 +81,10 @@ and spot broken relic combos. Worth adding once the round's rules exist.
 
 Kept as context in [the concept search](research/concept-search.md): « Le Pli » (a pared-down belote, the safest
 fallback and the one that excited the owner), « Territoire » (Faeria × Othello tiles), the pétanque outsider.
+
+## Left by phase 2 (2026-12-21)
+
+- **Definitions that fade with habit** (keywords): shown on their own the first 3 times a keyword is met, then only
+  while a key is held. Needs a counter in the profile; worth it once phase 4 grows the vocabulary.
+- **Pictograms in place of PA, PM and PV** in sentences (gem, boot, heart). To test.
+- **Rare spells** (content, phase 4): plates already wear the rare tier for any kind; a core field is all a spell needs.
