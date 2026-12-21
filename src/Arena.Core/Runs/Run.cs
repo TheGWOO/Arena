@@ -89,7 +89,7 @@ public sealed record Offer(SpellDef? Spell, RelicDef? Relic, SpellUpgrade? Upgra
 /// after a boss, a heart first. Beating the last stage's boss wins the run; the endless climb replays the stages,
 /// growing (docs/design/climb.md). Deterministic from its seed and the player's choices.
 /// </summary>
-public sealed class Run
+public sealed partial class Run
 {
 	readonly GameContent content;
 	readonly Pcg32 random;
@@ -185,9 +185,7 @@ public sealed class Run
 	{
 		if (bossHp.TryGetValue(stage, out var hp))
 			return hp;
-		var start = StageStart(content, stage);
-		var steps = content.Run.Stages[stage % StageCount].Steps.Count;
-		var boss = Enumerable.Range(start, steps).SelectMany(DoorsAt).Select(content.Tableau).FirstOrDefault(t => t.Boss);
+		var boss = BossOf(stage);
 		hp = boss is null ? 0 : Fight.Start(content, boss, Loadout.Fresh(content), ScaleOf(stage)).StartEnemyHp;
 		bossHp[stage] = hp;
 		return hp;
@@ -199,6 +197,21 @@ public sealed class Run
 	/// <summary>The fights the next step offers, while <see cref="Status"/> is <see cref="RunStatus.Doors"/>.</summary>
 	public IReadOnlyList<TableauDef> Doors =>
 		Status == RunStatus.Doors ? DoorsAt(FightIndex).Select(content.Tableau).ToList() : [];
+
+	/// <summary>Doors to plan for during a fight or its shop. At the doors themselves, the same choices as Doors.</summary>
+	public IReadOnlyList<TableauDef> NextDoors => Status switch
+	{
+		RunStatus.Lost or RunStatus.Won => [],
+		RunStatus.Doors => Doors,
+		_ when FightIndex == FightCount - 1 && !Victory => [],
+		_ => DoorsAt(FightIndex + 1).Select(content.Tableau).ToList(),
+	};
+
+	/// <summary>The boss of this stage, including its replay in the endless climb. Null for a stage without a boss.</summary>
+	public TableauDef? StageBoss => BossOf(Stage);
+
+	TableauDef? BossOf(int stage) => content.Run.Stages[stage % StageCount].Steps
+		.SelectMany(step => step).Select(content.Tableau).FirstOrDefault(t => t.Boss);
 
 	/// <summary>The kind of reward the current free offers are: the won tableau's; a boss's is rare unless it names one.</summary>
 	public Reward RewardKind => tableau.Reward == Reward.None && tableau.Boss ? Reward.Rare : tableau.Reward;
@@ -413,6 +426,8 @@ public sealed class Run
 
 	void OfferReward()
 	{
+		seen.Clear();
+		batch = 0;
 		Status = RunStatus.Reward;
 		offers = MakeOffers();
 		if (offers.Count == 0)
@@ -445,6 +460,7 @@ public sealed class Run
 
 	void AfterPick()
 	{
+		Remember(offers);
 		offers = [];
 		if (Status == RunStatus.Pack)
 		{
@@ -524,13 +540,11 @@ public sealed class Run
 		Status = RunStatus.Shop;
 		rerolls = 0;
 		Rested = false;
+		packContents = [];
 		cards = ShopCards();
+		Remember(cards.OfType<Offer>());
 		var shop = content.Shop;
-		var packs = shop.Packs.Where(p => PackFits(p) && PackOffers(p, draw: false).Count > 0).ToList();
-		// An archetype's pack holds the phase's kind: it says so, for its plate and its tip.
-		Pack = packs.Count > 0 ? packs[random.NextBelow(packs.Count)] : null;
-		if (Pack is { Kind: PackKind.Any } any)
-			Pack = any with { Kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic };
+		StockPack();
 		Pact = Phase == Phase.Forge && shop.Pacts.Count > 0 ? shop.Pacts[random.NextBelow(shop.Pacts.Count)] : null;
 	}
 
@@ -559,8 +573,9 @@ public sealed class Run
 		Gold -= pack.Price;
 		Pack = null;
 		OpenedPack = pack;
-		offers = PackOffers(pack, draw: true);
-		Status = offers.Count > 0 ? RunStatus.Pack : RunStatus.Shop;
+		offers = packContents;
+		packContents = [];
+		Status = RunStatus.Pack;
 	}
 
 	/// <summary>Whether the pact can be taken: it must leave the hero alive, with some max HP.</summary>
@@ -610,6 +625,7 @@ public sealed class Run
 		Gold -= RerollCost;
 		rerolls++;
 		cards = ShopCards();
+		Remember(cards.OfType<Offer>());
 	}
 
 	/// <summary>Leaves the shop: the doors to the next fight, or the next fight.</summary>
@@ -618,6 +634,7 @@ public sealed class Run
 		if (Status != RunStatus.Shop)
 			throw new InvalidOperationException("Not in the shop.");
 		cards = [];
+		packContents = [];
 		Pack = null;
 		Pact = null;
 		FightIndex++;
@@ -709,7 +726,7 @@ public sealed class Run
 			var due = LegendaryDue(bossLoots);
 			if (size > 0 && RelicPool(LegendaryOnly).Any() && (random.NextBelow(rules.LegendaryOdds) == 0 || due))
 			{
-				picks.AddRange(ZoneOffers(RelicOffers(LegendaryOnly), 1));
+				picks.Add(LegendaryOffer());
 				LegendariesShown++;
 			}
 		}
@@ -730,12 +747,12 @@ public sealed class Run
 		switch (Phase)
 		{
 			case Phase.Spells:
-				picks.AddRange(ZoneOffers(SpellPool(), count));
+				picks.AddRange(ZoneOffers(ForSale(SpellPool()), count));
 				break;
 			case Phase.Relics:
-				if (count > 0 && random.NextBelow(content.Shop.Rarity.RareOdds) == 0 && RelicPool(RareOnly).Any())
-					picks.AddRange(ZoneOffers(RelicOffers(RareOnly), 1));
-				picks.AddRange(ZoneOffers(RelicOffers(Plain), count - picks.Count, picks));
+				if (count > 0 && random.NextBelow(content.Shop.Rarity.RareOdds) == 0)
+					picks.AddRange(ZoneOffers(ForSale(RelicOffers(RareOnly)).Where(o => LastSeen(o) == 0), 1));
+				picks.AddRange(ZoneOffers(ForSale(RelicOffers(Plain)), count - picks.Count, picks));
 				break;
 			default:
 				picks.AddRange(UpgradeOffers().Take(count).Select(o => o with { Price = content.Shop.UpgradePrice }));
@@ -752,40 +769,38 @@ public sealed class Run
 		_ => false,
 	};
 
-	/// <summary>A pack's offers: of the pack's kind, or for an archetype's pack, of the phase's; drawn, or all the candidates.</summary>
-	List<Offer> PackOffers(PackDef pack, bool draw)
-	{
-		var kind = pack.Kind != PackKind.Any ? pack.Kind : Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic;
-		var pool = (kind == PackKind.Spell ? SpellPool(pack.Zone) : RelicOffers(pack.Rare ? RareOnly : Plain, pack.Zone)).Select(Free);
-		return draw ? ZoneOffers(pool, pack.Size) : pool.ToList();
-	}
-
 	/// <summary>
-	/// Offers not already held: the first shares a zone with what the hero holds, the second comes from a zone the hero
-	/// has none of, the rest are free (docs/design/mechanics.md §6). Missing kinds fall back to any.
+	/// Fresh offers first. One for the build, one outside it, the rest free (docs/design/pool.md §11).
+	/// A small pool may cycle, oldest offers first.
 	/// </summary>
 	List<Offer> ZoneOffers(IEnumerable<Offer> candidates, int count, IReadOnlyList<Offer>? taken = null)
 	{
 		var pool = candidates.DistinctBy(o => o.Id).OrderBy(o => o.Id, StringComparer.Ordinal)
 			.Where(o => taken is null || taken.All(t => t.Id != o.Id)).ToList();
-		var held = bar.SelectMany(s => s.Zones).Concat(relics.SelectMany(r => r.Zones)).ToHashSet();
+		var held = HeldZones();
 		// The starting kit spans zones: it only counts once a reward has been taken.
 		if (bar.Count == Hero.Bar.Count && relics.Count == 0)
 			held.Clear();
+		var preferred = pool.Count > 0 && NeedsReplace(pool[0]) ? LeadingZones() : held;
+		if (!pool.Any(o => o.Zones.Any(preferred.Contains)))
+			preferred = held;
 
 		var picks = new List<Offer>();
 		void Pick(Func<Offer, bool> wanted)
 		{
-			var choices = pool.Where(o => !picks.Contains(o) && wanted(o)).ToList();
-			if (choices.Count == 0)
-				choices = pool.Where(o => !picks.Contains(o)).ToList();
-			if (choices.Count > 0)
-				picks.Add(Weighted(choices));
+			if (pool.Count == 0)
+				return;
+			var oldest = pool.Min(LastSeen);
+			var fresh = pool.Where(o => LastSeen(o) == oldest).ToList();
+			var choices = fresh.Where(wanted).ToList();
+			var pick = Weighted(choices.Count > 0 ? choices : fresh);
+			picks.Add(pick);
+			pool.Remove(pick);
 		}
 		for (var i = 0; i < count; i++)
 		{
 			if (i == 0)
-				Pick(o => held.Count == 0 || o.Zones.Any(held.Contains));
+				Pick(o => preferred.Count == 0 || o.Zones.Any(preferred.Contains));
 			else if (i == 1)
 				Pick(o => !o.Zones.Any(held.Contains) && o.Zones.All(z => picks.All(p => !p.Zones.Contains(z))));
 			else
@@ -827,11 +842,14 @@ public sealed class Run
 			if (s.Effect is SpellEffect.Push or SpellEffect.Pull)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Amount, 1));
 		}
+		int Seen(SpellUpgrade u) => seen.GetValueOrDefault((bar[u.Slot].Id, u.Kind));
 		var picks = new List<SpellUpgrade>();
 		while (picks.Count < rules.Offers && pool.Count > 0)
 		{
-			var fresh = pool.Where(u => picks.All(p => p.Slot != u.Slot)).ToList();
-			var from = fresh.Count > 0 ? fresh : pool;
+			var oldest = pool.Min(Seen);
+			var fresh = pool.Where(u => Seen(u) == oldest).ToList();
+			var different = fresh.Where(u => picks.All(p => p.Slot != u.Slot)).ToList();
+			var from = different.Count > 0 ? different : fresh;
 			var pick = from[random.NextBelow(from.Count)];
 			picks.Add(pick);
 			pool.Remove(pick);

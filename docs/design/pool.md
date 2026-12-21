@@ -123,7 +123,7 @@ The Bretteur leans to Choc and Ombre; the Rôdeur shows the new Traque from the 
 | Hero | PV | PA | PM | Bar | Trait |
 |------|----|----|----|-----|-------|
 | Bretteur | 60 | 6 | 3 | Entaille, Bourrade, Javelot | — |
-| **Rôdeur** | 50 | 6 | 4 | Entaille, Harpon, Javelot | **Instinct**: +2 Mult aux coups sur la {proie}. |
+| **Rôdeur** | 50 | 6 | 4 | Entaille, Harpon, Javelot | **Instinct**: +1 Mult aux coups sur la {proie} (§11). |
 
 - **The trait** is a relic built into the hero (`heroes.json`, `trait`: name, text, effects in the relic vocabulary):
   it never takes a slot, is never offered or sold, and stacks like any relic.
@@ -211,8 +211,8 @@ reward kind, shown on the door before the fight.
 |-----------------|-------|---------------------|------|
 | opener | **Spells** | spells | spells, a spell pack |
 | normal door | **Forge** | upgrades | upgrades (4 gold), the pact |
-| hard door | **Relics** | relics, one rare | relics (one in four rare), a relic pack |
-| boss | **Relics**, after its heart | relics, one rare, sometimes a legendary | the same |
+| hard door | **Relics** | relics, one rare | relics, a rare pack when enough stock remains |
+| boss | **Relics**, after its heart | relics, one rare, sometimes a legendary | relics, preferably a pack of a held archetype |
 
 A stage reads *spells → forge or relics → relics*. The door to step 2 is the clearest choice of the stage: an easy
 fight that sharpens what you hold, or a hard one for a rare relic. Relics are earned (hard doors, bosses), as Slay the
@@ -296,6 +296,49 @@ second boss and did not save them (as many won without the three new ones). Stag
 the Bretteur stays in its 60–75 % target, the Rôdeur a little below where it was, and fights keep their length. The
 endless climb was already easy before (31 of 48 won runs past six endless stages; now 31 of 46): left to the climb.
 
-## 11. Next
+## 11. A reason to shop and a reason to save
 
-- **Packs:** `Paquet Traque`, `Paquet Horloger` in `shop.json` (the climb's).
+**Team decision (2026-12-21), prototype defaults.** Keep one kind per visit, five relics and the current controls.
+The first three spells are free alternatives. The counter sells different spells, and the pack is a third draw.
+The same applies to relics and to individual forge improvements (a cheaper spell and a stronger one are different).
+Each reroll favours things the player has not seen this visit. A small pool may cycle, oldest offers first.
+The pack is set aside when the shop opens, so a paid reroll cannot sell its contents. Offer a pack only when it has
+its full advertised choice. Opening one and then buying the same item used to be possible.
+
+- The first shop has a plain spell pack. Later spell shops and boss shops favour packs of a held archetype when
+  possible. A hard door gives first refusal to the rare pack before its boss. A normal door keeps the forge and its
+  pact. Keep the same loot, counter, pack and door steps throughout, with no extra prompt.
+- Gold starts at 2. A win pays 3, a boss 6, plus 1 for a clean fight. Prices stay familiar. With 6 after a clean
+  opener one can buy a common spell (4) or a plain pack (3), or save enough to afford a rare pack (9) after a hard
+  door. Spending 4 now still leaves room for a forge upgrade (4) after either a clean or a messy normal door.
+- With a full bar or relic rack the first offer leans on the most represented archetypes among the player's
+  acquisitions. Leave a way out with the second offer. Counting the whole starting kit as an equal signal makes
+  almost everything a match. With 7 gold after the opener the bot filled all six spell slots by the last stage in all 134
+  qualifying runs, then declined the last spell loot 110 times.
+- A legendary draws among all eligible legendaries, independent of zone overlap. When the next boss already wins
+  the run, prefer a legendary with an immediate effect to one that starts at ×1 and grows only *after* a boss.
+  Keep the appointment even when there is just one candidate. A relic tagged with every zone unlocks last but
+  does not make the entire pool a match for the next draw.
+- The Rôdeur's Instinct gives +1 on prey alongside the new pool. Its extra movement and Harpon stay.
+
+On the phase 6 build, across 9 focuses × seeds 1–8 per hero, 138 runs saw a legendary and **every first one was
+Couronne**. In 104 runs it arrived at the second boss. It neither grew nor multiplied a hit above ×1 before victory.
+With other legendaries allowed on equal terms, wins rose from 46 to 54 and 63 to 68 out of 72 respectively. Do not
+judge the difficulty from the previous pool alone.
+
+**Check before integrating combat changes.** Start a Bretteur with five archetypes, seeds 1–1000, win the opener
+with `Run.Win()`, choose the second spell, open the pack, skip and reroll. The first shelf repeated loot on 583
+seeds, the pack overlapped loot or shelf on 762, the reroll repeated shelf cards on 778. All three are now zero.
+With all nine archetypes and that same route through the hard door, the first boss showed Poigne 52 times,
+Couronne 57, Éternité 61 and Hydre 59. The former 238 legendary draws were all Couronne.
+
+On seed 1 in the first pool, after taking Feinte, a clean first win leaves 6. Buying Grappin for 4 and winning the
+hard door clean leaves 6 to spend before the Colosse. Saving instead leaves 10, enough to spend 9 choosing
+Masse critique or Assassin. On that route FightBot took 5 turns against the boss with Grappin and 4 with
+Masse critique. On seed 5, buying Moulinet took 3 turns versus 4 with the first rare pack pick. Test the trade
+in play. If one route consistently buys the better outcome regardless of the kit, revisit it.
+
+Across both heroes with all archetypes open, 90/136 runs that reached the last stage started it with five relics,
+now 57/127. A spell acquired after fight 7 was used before the end in 58/133 runs reaching fight 8, now 100/127.
+The bot saves 4 when buying a plain pack, so it never buys the opening pack on 6. Letting it spend that reserve
+at the opener still gave 85/127. See [the climb](climb.md#preparing-the-stage) for the difficulty checks.

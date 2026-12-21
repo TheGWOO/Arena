@@ -23,8 +23,8 @@ climb (Balatro's). It serves the foundations' *clear notches*, *titans* and *num
 
 | Step | Doors | Notch (tableau `hp_percent`) | Reward |
 |------|-------|------------------------------|--------|
-| 1 | one opener | 100 | spells |
-| 2 | two doors: a normal one, a **hard** one | 150 / 200 | normal: the **forge** (upgrades); hard: **rare** |
+| 1 | one opener | per tableau | spells |
+| 2 | two doors: a normal one, a **hard** one | per tableau | normal: the **forge** (upgrades); hard: **rare** |
 | 3 | the stage's boss (one sentence) | the boss's own | **heart**, then **rare** |
 
 A shop after every fight, the boss included, of the reward's kind (the phases, [pool.md](pool.md) §9). 9 fights, 3
@@ -37,7 +37,7 @@ on top of the tableau's notch.
 
 | | Stage 1 | Stage 2 | Stage 3 (final) | Endless, each stage after |
 |---|---|---|---|---|
-| Enemy HP | ×1.1 | ×4 | ×16 | ×1.3 (see below) |
+| Enemy HP | ×1.1 | ×4 | ×13 | ×1.3 (see below) |
 | Enemy damage | ×2 | ×2.5 | ×3.75 | ×1.75 |
 | Hero's max HP (start 60, +30 per heart) | 60 | 90 | 120 | no more hearts |
 
@@ -50,7 +50,7 @@ only with that much HP. Damage alone does not harden the run: a coherent build k
 - **Heart** (after each boss): +30 max HP and a full heal.
 - **Rare**: 1 of 3 relics, free (the hard door, the boss): one of them rare, at a boss sometimes a legendary
   ([pool.md](pool.md) §10). A reward kind beside spell, relic, upgrade.
-- **Gold**: as P1 (+5 a fight, +3 without damage); a boss pays double.
+- **Gold** starts at 2. A win pays 3, a boss 6, plus 1 when the hero ends with at least the HP they started with.
 
 ### Winning and the endless climb
 
@@ -145,6 +145,38 @@ Gaps left for the owner's play:
 - `RunTests`: stage scaling, the heart, the rare reward, the win at the final boss, the endless stage's tableaux and
   scale, `--stage`.
 - `ClimbSim` (`ARENA_SIM=1`): the table above, per stage, tableau and archetype.
+
+## Preparing the stage
+
+**Team decision (2026-12-21).** `Run.NextDoors` exposes the next doors before leaving the shop and `Run.StageBoss`
+the current stage's boss from the opener. Reading either consumes no draw and commits to no door.
+The Colosse rewards getting round its guard, the Scarabée asks for an opening (a back hit, collision or
+explosion), and the Béhémoth's rim crumbles. Use these
+existing differences to choose what to buy. The counter and its prices are in [pool §11](pool.md#11-a-reason-to-shop-and-a-reason-to-save).
+
+On the phase 6 build, replaying the eighth fight through *both* doors from each of 133 identical states, 99 passed
+both, 21 only the forge door, 2 only the hard door and 11 neither (one bot timeout counts as a failure). Door
+difficulty also depends on the enemies and their positions. The tableau HP percentage alone does not rank them.
+Keep the fast boss fights and avoid increasing the HP of every enemy to offset the shop.
+
+Play the first stage to learn the counter. In the second, decide whether to prepare a collision at the forge or
+save for the hard door's rare pack. In the third, compare what a new spell displaces against what already works
+on the shrinking board. No extra stop between fights.
+
+**Progression branch check, before parallel combat changes.** RunBot, each of 9 focuses on seeds 1–8.
+Failures include hitting FightBot's 15-turn search limit. Turn percentiles include losses. The bot takes the
+doors by seed, values a prey highly, favours one focus, never rerolls or takes a pact and drops the first
+off-focus item. These results test the budget and the length of fights. Player preferences still need a playtest.
+
+| Hero | Won before → now | Turns p50/p90 before → now | Failures by stage now | Of which timed out |
+|---|---|---|---|---|
+| Bretteur | 46 → 55 / 72 | 37/46 → 36/45 | 2, 3, 12 | 1 |
+| Rôdeur | 63 → 53 / 72 | 29/36 → 30/38 | 3, 9, 7 | 2 |
+
+With the same new shop but Instinct still at +2, the Rôdeur won 60/72 in 28/34 turns. With no new acquisitions
+after the second boss (rest and growth still allowed), wins are 54 and 59. Late trades now change the play more
+often but the bot's replacements can cost it a win, particularly on the Rôdeur. Watch whether players value
+keeping an established engine as well as risking a different one. Recheck after combat tuning.
 
 ## Open questions
 

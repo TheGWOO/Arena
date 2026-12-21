@@ -1,0 +1,85 @@
+using Arena.Core.Content;
+
+namespace Arena.Core.Runs;
+
+// The loot, counter and sealed pack share one visit's stock (docs/design/pool.md §11).
+public sealed partial class Run
+{
+	readonly Dictionary<(string Id, UpgradeKind? Kind), int> seen = [];
+	int batch;
+	List<Offer> packContents = [];
+
+	void Remember(IEnumerable<Offer> shown)
+	{
+		batch++;
+		foreach (var offer in shown)
+			seen[(offer.Id, offer.Upgrade?.Kind)] = batch;
+	}
+
+	int LastSeen(Offer offer) => seen.GetValueOrDefault((offer.Id, offer.Upgrade?.Kind));
+
+	IEnumerable<Offer> ForSale(IEnumerable<Offer> pool) =>
+		pool.Where(o => packContents.All(p => p.Id != o.Id));
+
+	// All-zone relics require all zones unlocked, but should not make every card a match.
+	IEnumerable<string> RelicZones() => relics.Where(r => r.Zones.Count != content.Archetypes.Count).SelectMany(r => r.Zones);
+
+	HashSet<string> HeldZones() => bar.SelectMany(s => s.Zones).Concat(RelicZones()).ToHashSet();
+
+	// When replacing something, lean on the player's choices rather than the starting kit.
+	HashSet<string> LeadingZones()
+	{
+		var counts = bar.Where(s => !Hero.Bar.Contains(s.Id)).SelectMany(s => s.Zones)
+			.Concat(RelicZones()).CountBy(zone => zone).ToList();
+		var most = counts.Select(p => p.Value).DefaultIfEmpty().Max();
+		return counts.Where(p => p.Value == most).Select(p => p.Key).ToHashSet();
+	}
+
+	Offer LegendaryOffer()
+	{
+		var pool = RelicOffers(LegendaryOnly).OrderBy(o => o.Id, StringComparer.Ordinal).ToList();
+		// Just before the last stage a ×1 that grows on beating a boss would pay only in endless.
+		if (bossLoots == StageCount - 1)
+		{
+			var immediate = pool.Where(o => o.Relic!.Effects.Any(e => e.Grow?.On != GrowOn.Boss)).ToList();
+			if (immediate.Count > 0)
+				pool = immediate;
+		}
+		return Weighted(pool);
+	}
+
+	/// <summary>Set aside a full, distinct pack. Rerolls change only the counter, never what is in the pack.</summary>
+	void StockPack()
+	{
+		Pack = null;
+		if (Phase == Phase.Forge)
+			return;
+
+		var packs = content.Shop.Packs.Where(PackFits)
+			.Select(p => (Pack: p, Pool: PackOffers(p)))
+			.Where(p => p.Pool.Count >= p.Pack.Size).ToList();
+		if (packs.Count == 0)
+			return;
+
+		var held = HeldZones();
+		bool Preferred(PackDef pack)
+		{
+			if (FightIndex == 0)
+				return pack.Zone == "" && !pack.Rare;
+			if (RewardKind == Reward.Rare && !tableau.Boss)
+				return pack.Rare;
+			return held.Contains(pack.Zone);
+		}
+		var preferred = packs.Where(p => Preferred(p.Pack)).ToList();
+		var from = preferred.Count > 0 ? preferred : packs;
+		var (pack, pool) = from[random.NextBelow(from.Count)];
+		Pack = pack with { Kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic };
+		packContents = ZoneOffers(pool, pack.Size);
+	}
+
+	List<Offer> PackOffers(PackDef pack)
+	{
+		var pool = Phase == Phase.Spells ? SpellPool(pack.Zone) : RelicOffers(pack.Rare ? RareOnly : Plain, pack.Zone);
+		return pool.Where(o => LastSeen(o) == 0).Select(Free).ToList();
+	}
+}
