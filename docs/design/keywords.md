@@ -13,10 +13,8 @@ explaining them. Pillars served: the game plays at once, and placement is power,
 
 - In a tooltip, a keyword is **its pictogram followed by its word, both in the colour of its family**. Values are in
   the colour of what they count: `+2 Mult` gold, `15 Base` teal, `+1 PA` gold, `+1 PM` blue, `3 PV` red.
-- The tooltip of an offer, a pack or a pact stands **beside its plate**, not at the pointer, so the plate stays in
-  sight under the hand.
-- Next to the tooltip, a second panel gives **the definitions of its keywords**, at most 3: the keyword as a title, its few words under it. It sits
-  top-aligned, on the side away from the pointer. Nothing to hover, nothing to learn first.
+- Next to the tooltip, a second panel gives **the definitions of its keywords**, at most 3: the keyword as a title,
+  its few words under it. Nothing to hover, nothing to learn first. Where the two stand: [flow.md §Tooltips](flow.md#tooltips).
 - Outside a sentence (a plate, a medallion), a keyword is a **chip**: its pictogram, sometimes followed by its word in
   the pixel font, with no box around it.
 
@@ -73,8 +71,6 @@ resource cache (`TakeOverPath`).
 
 ## Edge cases
 
-- When there is no room on the far side, the definitions go to the other side. Beside a plate, they go under the
-  tooltip instead, never over the plate. They always stay on screen.
 - A tooltip with no keyword gets no panel.
 - A keyword missing from `Keywords.Infos` is not rendered (the tag stays raw) and the core rejects it: two guards.
 
@@ -109,8 +105,7 @@ way:
 ## Team decisions (2026-12-21)
 
 1. Pictogram and word in the family's colour, four families. Values are coloured by what they count.
-2. Definitions anchored beside the tooltip: at most 3, the keyword as a title, no nesting. An offer's tooltip
-   stands beside its plate.
+2. Definitions beside the tooltip: at most 3, the keyword as a title, no nesting (placement: flow.md §Tooltips).
 3. A closed vocabulary checked by the core. The texts name keywords and never repeat their definitions.
 4. Phase 4's ten (vitrine): proie and chute are figures (gold: they add Mult), entravé moves (blue: it stops the
    steps), différé, trou and caisse are on the board, charge, vole, lourd and carapace work against you (red).

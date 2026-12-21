@@ -7,7 +7,7 @@ namespace Arena.Game.Fx;
 /// <summary>
 /// A sheet of every plate at the game's own scale, all at once, which no screen of the game shows:
 /// <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits. By default every spell, an
-/// upgrade and a range bonus; <c>--relics N</c> page N of the relics, pacts and packs; <c>--doors</c>;
+/// upgrade and a range bonus; <c>--relics N</c> page N of the relics, pacts and packs; <c>--kinds</c> one of each kind; <c>--doors</c>;
 /// <c>--services</c>; <c>--tokens</c>; <c>--tactile</c> the hand. <c>--short</c> draws the shop's shorter plates.
 /// Not part of the game.
 /// </summary>
@@ -52,6 +52,8 @@ public partial class PlatePreview : Node2D
 				y += 38;
 			}
 		}
+		else if (args.Contains("--kinds"))
+			Kinds(content);
 		else if (args.Contains("--doors"))
 		{
 			foreach (var t in content.Tableaux.Take(14))
@@ -62,7 +64,7 @@ public partial class PlatePreview : Node2D
 			foreach (var s in content.Spells.Values)
 				Add(s, null, 0, i++);
 			var jav = content.Spells["javelot"];
-			Add(jav with { RangeMax = jav.RangeMax + 1, Base = jav.Base + 4 }, jav, 0, i++);
+			Add(jav with { Base = jav.Base + 4 }, jav, 0, i++);
 			Add(jav, null, 2, i++);
 		}
 		var wait = Array.IndexOf(args, "--wait") is var wi and >= 0 ? double.Parse(args[wi + 1], System.Globalization.CultureInfo.InvariantCulture) : 0.3;
@@ -106,6 +108,31 @@ public partial class PlatePreview : Node2D
 					hand.Reveal();
 			}
 		}
+	}
+
+	/// <summary>
+	/// One of each kind, side by side, to read them apart (graphic-grammar.md, "Reading at a glance"): spells, the four
+	/// upgrades, relics common and rare, a pact, packs, doors.
+	/// </summary>
+	void Kinds(GameContent content)
+	{
+		var i = 0;
+		var jav = content.Spells["javelot"];
+		Add(jav, null, 0, i++);
+		Add(content.Spells.Values.First(s => s.IsArea), null, 0, i++);
+		Add(jav with { Base = jav.Base + 4 }, jav, 0, i++);
+		Add(jav with { Cost = jav.Cost - 1 }, jav, 0, i++);
+		Add(jav with { RangeMax = jav.RangeMax + 1 }, jav, 0, i++);
+		var push = content.Spells.Values.First(s => s.Effect == SpellEffect.Push);
+		Add(push with { Amount = push.Amount + 1 }, push, 0, i++);
+		Add(jav with { Uses = jav.Uses + 1 }, jav, 0, i++);
+		Place(new RelicPlate(), i++).Setup(content.Relics.Values.First(r => !r.Rare));
+		Place(new RelicPlate(), i++).Setup(content.Relics.Values.Where(r => !r.Rare).Skip(6).First());
+		Place(new RelicPlate(), i++).Setup(content.Relics.Values.First(r => r.Rare));
+		Place(new RelicPlate(), i++).SetupPact(content.Shop.Pacts[0]);
+		Place(new RelicPlate(), i++).SetupPack(content.Shop.Packs[0]);
+		foreach (var t in content.Tableaux.Where(t => t.Reward != Reward.None).DistinctBy(t => t.Reward).Take(3))
+			Place(new DoorPlate(), i++).Setup(t, content);
 	}
 
 	T Place<T>(T plate, int i) where T : Plate

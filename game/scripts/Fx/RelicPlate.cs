@@ -56,7 +56,7 @@ public sealed partial class RelicPlate : Plate
 		{
 			case Shown.Relic when relic is { } r:
 				// a medal: the plate's corners cut, the medallion and its emblem in colour
-				Body(Medal, r.Zones, rare: r.Rare);
+				Body(Medal, r.Zones, rare: r.Rare, face: r.Rare ? RareFace : RelicFace);
 				Medallion(r.Rare ? Gold : Rim2, Face, r.Rare);
 				Emblem(Art.RelicEmblem(r));
 				Code(Lines(r, Rules, stacks));
@@ -65,7 +65,7 @@ public sealed partial class RelicPlate : Plate
 				break;
 			case Shown.Pact when pact is { } p:
 				// a contract: a banner, its foot cut in a V
-				Body(Banner, [], new Color("6b2a2e"));
+				Body(Banner, [], new Color("6b2a2e"), face: PactFace);
 				Medallion(Red, RedFill);
 				var (dc, _, dz) = Disc;
 				DrawTextureRect(Art.Icon("drop"), new Rect2(dc - new Vector2(8, 8) * dz, new Vector2(16, 16) * dz), false, Red);
@@ -73,7 +73,12 @@ public sealed partial class RelicPlate : Plate
 				break;
 			case Shown.Pack when pack is { } k:
 				// a stack: two sheets behind the front one
-				Body(Stack, k.Zone == "" ? [] : [k.Zone], rare: k.Rare);
+				Body(Stack, k.Zone == "" ? [] : [k.Zone], rare: k.Rare, face: k.Kind switch
+				{
+					PackKind.Spell => SpellFace,
+					PackKind.Relic => RelicFace,
+					_ => Panel2,
+				});
 				Pack(k);
 				if (k.Rare)
 					Tactile.Studs(this, new Rect2(0, StackStep * 2, w - StackStep * 2, h - StackStep * 2));
@@ -81,9 +86,9 @@ public sealed partial class RelicPlate : Plate
 		}
 	}
 
-	const float Cut = 9, Notch = 9, StackStep = 3;
+	const float Cut = 14, Notch = 9, StackStep = 3;
 
-	static readonly Color Face = new("3b3343"), RareFace = new("2e2528"), RareGlow = new("4a3b35");
+	static readonly Color Face = new("4d3734"), RareFace = new("47322a"), RareGlow = new("5e4636");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
 	delegate Vector2[] Outline(float w, float h, float i);
@@ -109,8 +114,9 @@ public sealed partial class RelicPlate : Plate
 	/// two split left and right), the face, flat. A rare one has a gold fillet inside the enamel and a warmer
 	/// face, so it draws the eye before the hand comes.
 	/// </summary>
-	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false)
+	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false, Color? face = null)
 	{
+		var front = face ?? Panel2;
 		var (w, h) = (PlateSize.X, Height);
 		if (shape == Stack)
 		{
@@ -118,7 +124,7 @@ public sealed partial class RelicPlate : Plate
 			{
 				var by = new Vector2(StackStep * k, -StackStep * k);
 				Poly(Shift(Stack(w, h, 0), by), Rim);
-				Poly(Shift(Stack(w, h, 1), by), Ui.Shade(Panel2, 0.8f + 0.1f * (2 - k)));
+				Poly(Shift(Stack(w, h, 1), by), Ui.Shade(front, 0.8f + 0.1f * (2 - k)));
 			}
 		}
 		if (Shadow)
@@ -140,7 +146,7 @@ public sealed partial class RelicPlate : Plate
 			Poly(shape(w, h, inner), Gold);
 			inner++;
 		}
-		Poly(shape(w, h, inner), rare ? RareFace : Panel2);
+		Poly(shape(w, h, inner), front);
 	}
 
 	static Vector2[] Shift(Vector2[] pts, Vector2 by) => pts.Select(p => p + by).ToArray();
@@ -262,8 +268,8 @@ public sealed partial class RelicPlate : Plate
 				"dos" => new G("dos", Gold),
 				"explosion" => new G("explosion", Dim),
 				"collision" => new G("collision", Dim),
-				"melee" => new G("contact", Dim),
-				"ranged" or "far" => new G("range", Dim),
+				"melee" => new G("contact", Text),
+				"ranged" or "far" => new G("range", Text),
 				"rune" => new G("rune", Dim),
 				"proie" => new G("proie", Gold),
 				"slowed" => new G("entrave", Dim),
@@ -301,7 +307,7 @@ public sealed partial class RelicPlate : Plate
 				result.Add(new Chip("base", e.Amount));
 				break;
 			case EffectKind.Runes:
-				trigger.Add(new G("runes", Dim));
+				trigger.Add(new G("runes", Text));
 				result.Add(new Chip("base", e.Amount));
 				break;
 			case EffectKind.PushTurns:
@@ -311,15 +317,15 @@ public sealed partial class RelicPlate : Plate
 			case EffectKind.On:
 				trigger.AddRange(e.Event switch
 				{
-					TriggerEvent.Killed => [new G("skull", Dim)],
-					TriggerEvent.KilledFromBehind => [new G("skull", Dim), new G("dos", Gold)],
+					TriggerEvent.Killed => [new G("skull", Text)],
+					TriggerEvent.KilledFromBehind => [new G("skull", Text), new G("dos", Gold)],
 					TriggerEvent.Teleported => [new G("teleport", Dim)],
 					TriggerEvent.Collided => [new G("collision", Dim)],
 					TriggerEvent.Exploded => [new G("explosion", Dim)],
-					TriggerEvent.Cast => [new G("cast", Dim)],
-					TriggerEvent.Rune => [new G("runes", Dim)],
-					TriggerEvent.KilledPrey => [new G("skull", Dim), new G("proie", Gold)],
-					var ev => Missed<Piece[]>($"trigger {ev}", [new G("runes", Dim)]),
+					TriggerEvent.Cast => [new G("cast", Text)],
+					TriggerEvent.Rune => [new G("runes", Text)],
+					TriggerEvent.KilledPrey => [new G("skull", Text), new G("proie", Gold)],
+					var ev => Missed<Piece[]>($"trigger {ev}", [new G("runes", Text)]),
 				});
 				result.Add(e.Do switch
 				{
@@ -344,13 +350,13 @@ public sealed partial class RelicPlate : Plate
 				break;
 			case EffectKind.RangedPush:
 				// a ranged strike pushes: range › push N
-				trigger.Add(new G("range", Dim));
+				trigger.Add(new G("range", Text));
 				result.Add(new Chip("push", e.Amount));
 				break;
 			case EffectKind.PreyPasses:
 				// the prey dies › the mark passes on
-				trigger.AddRange([new G("skull", Dim), new G("proie", Gold)]);
-				result.AddRange([new G("arrow", Dim), new G("proie", Gold)]);
+				trigger.AddRange([new G("skull", Text), new G("proie", Gold)]);
+				result.AddRange([new G("arrow", Text), new G("proie", Gold)]);
 				break;
 			case EffectKind.PreyExposed:
 				// the prey › struck as from behind
@@ -399,7 +405,7 @@ public sealed partial class RelicPlate : Plate
 		if (p.Gain == Reward.Relic)
 			line.Add(new G("relic", Text));
 		else if (p.Gain == Reward.Upgrade)
-			line.Add(new G("chevron", Gold));
+			line.Add(new G("upgrade", Gold));
 		return line;
 	}
 
@@ -426,19 +432,39 @@ public sealed partial class RelicPlate : Plate
 			rows.Add(line[(cut + 1)..]);
 		}
 		var tight = Short;
-		// the lines centred in what the medallion leaves, so the plate's lower half is not a hole
+		// the lines centred in what the medallion leaves, so the plate's lower half is not a hole; twice the size when
+		// they all fit, so the payoff reads from afar (the face's one big number)
 		var (c, radius, _) = Disc;
 		var top = c.Y + radius + 4;
-		var total = rows.Sum(row => (row.Any(t => t is Chip { Kind: "times" }) ? 24 : 19) - (tight ? 3 : 0)) - 4;
-		var y = MathF.Round(Math.Max(top, top + (Height - 6 - top - total) / 2));
-		foreach (var row in rows)
+		// each row twice the size when it fits the width; all at 1 when they would not fit the height
+		var scales = rows.Select(row =>
 		{
-			var width = Lay(row, 0, 0, false);
-			var tall = row.Any(t => t is Chip { Kind: "times" });
-			Lay(row, MathF.Round((PlateSize.X - width) / 2), y + (tall ? 0 : 3), true);
-			y += (tall ? 24 : 19) - (tight ? 3 : 0);
+			big = 2;
+			var fits = Lay(row, 0, 0, false) <= PlateSize.X - 8;
+			big = 1;
+			return fits ? 2 : 1;
+		}).ToList();
+		float RowH(int i) => (scales[i] == 2 ? 26 : rows[i].Any(t => t is Chip { Kind: "times" }) ? 24 : 19) - (tight ? 3 : 0);
+		if (Enumerable.Range(0, rows.Count).Sum(RowH) - 4 > Height - 6 - top)
+			scales = scales.Select(_ => 1).ToList();
+		var total = Enumerable.Range(0, rows.Count).Sum(RowH) - 4;
+		var y = MathF.Round(Math.Max(top, top + (Height - 6 - top - total) / 2));
+		for (var i = 0; i < rows.Count; i++)
+		{
+			big = scales[i];
+			var width = Lay(rows[i], 0, 0, false);
+			var tall = big == 2 || rows[i].Any(t => t is Chip { Kind: "times" });
+			Lay(rows[i], MathF.Round((PlateSize.X - width) / 2), y + (tall ? 0 : 3), true);
+			y += RowH(i);
 		}
+		big = 1;
 	}
+
+	/// <summary>The code's scale while it is laid: 1, or 2 when it fits.</summary>
+	int big = 1;
+
+	/// <summary>A chip's height at the code's scale.</summary>
+	float ChipH => big == 2 ? 24 : 14;
 
 	/// <summary>Lays pieces from (x, y) and returns the width; draws only when <paramref name="draw"/>.</summary>
 	float Lay(List<Piece> pieces, float x, float y, bool draw)
@@ -448,11 +474,11 @@ public sealed partial class RelicPlate : Plate
 		{
 			x += t switch
 			{
-				G g => Glyph(g.Name, g.C, x, y + 3, draw),
-				Icon i => DrawIcon(i.Name, x, y + 1, draw),
+				G g => Glyph(g.Name, g.C, x, MathF.Round(y + (ChipH - 7 * big) / 2), draw),
+				Icon i => DrawIcon(i.Name, x, y + 2 * big - 1, draw),
 				Chip c => ChipAt(c, x, y, draw),
 				Per p => PerAt(p.What, x, y, draw),
-				Note n => Write(n.Text, x, y + 1, Dim, 10, draw),
+				Note n => Write(n.Text, x, y + ChipH / 2 - 6, Dim, 10, draw),
 				_ => 0,
 			} + 2;
 		}
@@ -463,37 +489,38 @@ public sealed partial class RelicPlate : Plate
 	{
 		// the board's figures and moves are keywords: mots' pictograms, in their family's colour
 		if (Core.Content.KeywordText.IsKeyword(name))
-			return draw ? Keywords.Chip(this, name, x, y) : Keywords.GlyphSize(name).X;
-		if (name == "relic")
+			return draw ? Keywords.Chip(this, name, x, y, scale: big) : Keywords.GlyphSize(name, big).X;
+		// what a pact gives: its kind's token, as a door shows it
+		if (name is "relic" or "upgrade")
 		{
+			var size = 9 * big + (name == "upgrade" ? 2 : 0);
 			if (draw)
-			{
-				DrawCircle(new Vector2(x + 4, y + 4), 4.5f, c);
-				DrawCircle(new Vector2(x + 4, y + 4), 3.5f, Panel2);
-			}
-			return 9;
+				KindToken(this, name == "relic" ? Kind.Relic : Kind.Upgrade, new Rect2(x, MathF.Round(y + 3.5f * big - size / 2f), size, size));
+			return size;
 		}
 		if (draw)
-			Glyphs.Draw(this, name, x, y, c);
-		return Glyphs.Size(name).X;
+			Glyphs.Draw(this, name, x, y, c, big);
+		return Glyphs.Size(name, big).X;
 	}
 
 	float DrawIcon(string name, float x, float y, bool draw)
 	{
 		if (draw)
-			DrawTextureRect(Art.Icon(name), new Rect2(x, y, 10, 10), false, Dim);
-		return 10;
+			DrawTextureRect(Art.Icon(name), new Rect2(x, y, 10 * big, 10 * big), false, Text);
+		return 10 * big;
 	}
 
 	float PerAt(string what, float x, float y, bool draw)
 	{
-		var w = Write("/", x, y + 1, Dim, 10, draw);
+		var ty = y + ChipH / 2 - 6;
+		var gy = MathF.Round(y + (ChipH - 7 * big) / 2);
+		var w = Write("/", x, ty, Dim, 10, draw);
 		if (what == "heart")
 		{
-			w += Write("10", x + w, y + 1, Dim, 10, draw);
-			return w + 1 + Glyph("heart", Red, x + w + 1, y + 4, draw);
+			w += Write("10", x + w, ty, Dim, 10, draw);
+			return w + 1 + Glyph("heart", Red, x + w + 1, gy, draw);
 		}
-		return w + 1 + Glyph(what, Dim, x + w + 1, y + 3, draw);
+		return w + 1 + Glyph(what, Text, x + w + 1, gy, draw);
 	}
 
 	/// <summary>A value chip: +Base teal, +Mult gold, ×Mult big solid gold, AP gem, MP boot, push, HP, max HP boxed, gold, foes' HP.</summary>
@@ -531,16 +558,17 @@ public sealed partial class RelicPlate : Plate
 			n = $"+{c.Amount}%";
 		else if (c.Kind == "carry")
 			n = $"{c.Amount}%";
-		var textW = Ui.Pixel.GetStringSize(n, HorizontalAlignment.Left, -1, 10).X;
-		var gw = glyph == "" ? 0 : Glyphs.Size(glyph).X + 1;
-		var w = textW + gw + 5;
+		var font = 10 * big;
+		var textW = Ui.Pixel.GetStringSize(n, HorizontalAlignment.Left, -1, font).X;
+		var gw = glyph == "" ? 0 : Glyphs.Size(glyph, big).X + big;
+		var w = textW + gw + 3 + 2 * big;
 		if (draw)
 		{
-			R(x, y, w, 14, border);
-			R(x + 1, y + 1, w - 2, 12, fill);
-			Write(n, x + 2, y + 2, c.Kind == "hp" ? Red : Text, 10, true);
+			R(x, y, w, ChipH, border);
+			R(x + 1, y + 1, w - 2, ChipH - 2, fill);
+			Write(n, x + 1 + big, y + 2, c.Kind == "hp" ? Red : Text, font, true);
 			if (glyph != "")
-				Glyphs.Draw(this, glyph, x + 3 + textW, y + 7 - Glyphs.Size(glyph).Y / 2, gc);
+				Glyphs.Draw(this, glyph, x + 1 + 2 * big + textW, MathF.Round(y + ChipH / 2 - Glyphs.Size(glyph, big).Y / 2f), gc, big);
 		}
 		return w;
 	}
