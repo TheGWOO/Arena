@@ -158,7 +158,6 @@ public partial class Main : Node
 		if (menu is { } leaving)
 		{
 			menu = null;
-			audio.Cue("start");
 			leaving.MouseFilter = Control.MouseFilterEnum.Stop;
 			var fade = leaving.CreateTween();
 			fade.TweenProperty(leaving, "modulate:a", 0f, LeaveMenuSeconds);
@@ -258,11 +257,12 @@ public partial class Main : Node
 		if (settings is not null)
 			return;
 		settings = new SettingsPanel();
+		menu?.Cover(true);
 		settings.Closed += () =>
 		{
 			settings = null;
 			pause?.Focus();
-			menu?.Focus();
+			menu?.Cover(false);
 		};
 		layer.AddChild(settings);
 		layer.MoveChild(veil, -1);

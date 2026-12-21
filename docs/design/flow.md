@@ -71,7 +71,7 @@ any screen), no key remapping yet.
   `ProcessMode.Disabled`: its input and time stop, its picture stays.
 - **Sound:** one `Audio` under Main from the splash to quit (`ProcessMode.Always`), given to each run. The shell sets
   `Context.Room`: `Title` on the menu and the end card, `Pause` in the pause (the run sets its own room again when it
-  resumes); cues `splash`, `start` (the run plays `arrive`), `pause_in`, `pause_out`, `click`, `back`, `toggle`, `slider`, `test`; `hover` on
+  resumes; its first arena plays `arrive`); cues `splash`, `pause_in`, `pause_out`, `click`, `back`, `toggle`, `slider`, `test`; `hover` on
   focus.
 - **Look:** the pieces are the look's (`Fx/Wordmark`, `Lamp`, `Shelf`, `Glyphs`, `Kit.Deal`, `Kit.Stamp`; theme
   `MenuGold`, `MenuButtonSlab`, `MenuPanel`, `Veil`, `HSlider`, `CheckBox`). The shell's full-window smoke (`Fx.Smoke`) lies
