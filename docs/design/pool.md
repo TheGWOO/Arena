@@ -123,7 +123,7 @@ The Bretteur leans to Choc and Ombre; the Rôdeur shows the new Traque from the 
 | Hero | PV | PA | PM | Bar | Trait |
 |------|----|----|----|-----|-------|
 | Bretteur | 60 | 6 | 3 | Entaille, Bourrade, Javelot | — |
-| **Rôdeur** | 50 | 6 | 4 | Entaille, Flair, Javelot | **Instinct**: +2 Mult aux coups sur la {proie}. |
+| **Rôdeur** | 50 | 6 | 4 | Entaille, Harpon, Javelot | **Instinct**: +2 Mult aux coups sur la {proie}. |
 
 - **The trait** is a relic built into the hero (`heroes.json`, `trait`: name, text, effects in the relic vocabulary):
   it never takes a slot, is never offered or sold, and stacks like any relic.
@@ -190,6 +190,10 @@ diluted the offers. Artificier stays the lowest (4–5/8): its runs that fail di
 without a bomb or a rock to fire, so its explosion relics stayed dead. *Pétard* is its entry: an explosion on any
 empty cell, every turn (a burst aimed at an empty cell). 24 seeds a hero, stages 110/200 300/250 800/375: 34 → 40 won
 of 48 (71 % → 83 %; the others win 7–8 of 8).
+
+**The Rôdeur's bar** (team decision, 2026-12-21): Flair dealt nothing and made no figure, and the Rôdeur's runs died
+at the stage 2 hard door. Harpon (pull 2, marks the prey) takes its place. 24 seeds, stages 110/200 450/250 1600/375,
+the Rôdeur: traque 6 → 13 won, horloger 10 → 15, geomancien 7 → 13. 60 HP instead of 50 changed nothing.
 
 ## 9. Next
 
