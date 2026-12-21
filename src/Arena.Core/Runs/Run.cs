@@ -103,7 +103,7 @@ public sealed class Run
 	/// <summary>The hero as chosen, before the hearts.</summary>
 	public HeroDef Hero { get; }
 
-	/// <summary>The bosses beaten: each gave <see cref="RunDef.Heart"/> max HP.</summary>
+	/// <summary>The bosses beaten before the endless climb (which gives none): each gave <see cref="RunDef.Heart"/> max HP.</summary>
 	public int Hearts { get; private set; }
 
 	/// <summary>The final boss is beaten: the run is won, whatever happens in the endless climb.</summary>
@@ -209,7 +209,7 @@ public sealed class Run
 	public static Run Start(GameContent content, ulong seed, int startAt = 0, HeroDef? hero = null)
 	{
 		var run = new Run(content, seed, hero ?? content.Heroes[0]) { FightIndex = startAt };
-		run.Hearts = Enumerable.Range(0, startAt).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
+		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
 		run.StartFight(content.Tableau(run.DoorsAt(startAt)[0]));
@@ -242,21 +242,30 @@ public sealed class Run
 		return content.Run.Stages[defined].Steps[step];
 	}
 
-	/// <summary>A stage's scale: its own, or in the endless climb, the last stage's grown by the endless percents.</summary>
+	/// <summary>
+	/// A stage's scale: its own, or in the endless climb, the replayed stage's own HP scale grown so its boss has the
+	/// final boss's HP times the endless growth, and the last stage's damage grown by the endless percents. The
+	/// tableaux keep the notches made for their stage: stage 1's, at stage 3's scale, would be a wall.
+	/// </summary>
 	Scale ScaleOf(int stage)
 	{
 		var run = content.Run;
 		var last = run.Stages.Count - 1;
 		if (stage <= last)
 			return new Scale(run.Stages[stage].HpPercent, run.Stages[stage].DamagePercent, stage);
-		long hp = run.Stages[last].HpPercent;
+		double growth = 1;
 		long damage = run.Stages[last].DamagePercent;
 		for (var s = last; s < stage; s++)
 		{
-			hp = Math.Min(MaxPercent, hp * run.EndlessHpPercent / 100);
+			growth = Math.Min(MaxPercent, growth * run.EndlessHpPercent / 100);
 			damage = Math.Min(MaxPercent, damage * run.EndlessDamagePercent / 100);
 		}
-		return new Scale((int)hp, (int)damage, stage);
+		var replayed = stage % run.Stages.Count;
+		var own = BossHp(replayed);
+		var hp = own > 0
+			? run.Stages[replayed].HpPercent * (double)BossHp(last) / own * growth
+			: run.Stages[last].HpPercent * growth;
+		return new Scale((int)Math.Min(MaxPercent, Math.Round(hp)), (int)damage, stage);
 	}
 
 	/// <summary>The endless climb's growth stops here, so a fight's numbers stay within an int.</summary>
@@ -317,7 +326,7 @@ public sealed class Run
 		Gold += LastGold;
 		Hp = Math.Min(MaxHp, Fight.Hp + content.Rules.HealAfterFight);
 		enemyHpNext = 0;
-		if (tableau.Boss)
+		if (tableau.Boss && !Endless)
 		{
 			Hearts++;
 			Hp = MaxHp;

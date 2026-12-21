@@ -116,6 +116,48 @@ public class ClimbTests
 	}
 
 	[Fact]
+	public void An_endless_stage_s_boss_is_the_final_boss_grown_whatever_its_tableaux_notch()
+	{
+		var first = Shipped.Tableau("s1a");
+		TableauDef[] tableaux =
+		[
+			first with { Id = "big", HpPercent = 30 },
+			first with { Id = "big_lord", HpPercent = 30, Boss = true, Reward = Reward.None },
+			first with { Id = "small", HpPercent = 10 },
+			first with { Id = "small_lord", HpPercent = 10, Boss = true, Reward = Reward.None },
+		];
+		var content = new GameContent
+		{
+			Rules = Climb.Rules, Spells = Climb.Spells, Enemies = Climb.Enemies, Heroes = Climb.Heroes,
+			Relics = Climb.Relics, Shop = Climb.Shop, Archetypes = Climb.Archetypes, Tableaux = tableaux,
+			Run = new RunDef(
+				[new StageDef(100, 100, [["big"], ["big_lord"]]), new StageDef(300, 200, [["small"], ["small_lord"]])],
+				400, 150, 30),
+		};
+
+		var run = Run.Start(content, 1, startAt: Run.StageStart(content, 2));
+
+		Assert.Equal("big", run.Fight.Tableau.Id);
+		Assert.InRange(run.StageBossHp, run.FinalBossHp * 4 - 4, run.FinalBossHp * 4 + 4);
+		Assert.Equal(300, run.Scale.DamagePercent);
+	}
+
+	[Fact]
+	public void An_endless_boss_gives_no_heart()
+	{
+		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 2) + 2);
+		var hearts = run.Hearts;
+		Assert.True(run.Fight.Tableau.Boss);
+
+		FightBot.Play(run.Fight);
+		Assert.Equal(FightStatus.Won, run.Fight.Status);
+		run.FinishFight();
+
+		Assert.Equal(2, hearts);
+		Assert.Equal(hearts, run.Hearts);
+	}
+
+	[Fact]
 	public void The_final_boss_s_HP_is_known_from_the_first_fight()
 	{
 		var run = Run.Start(Climb, 1);

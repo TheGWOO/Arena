@@ -106,7 +106,11 @@ static class FightBot
 	static double Value(Fight before, Fight after) =>
 		after.Status == FightStatus.Won ? 1e12 - 15.0 * (before.Hp - after.Hp)
 		: after.Status == FightStatus.Lost ? -1e12
-		: EnemyHp(before) - EnemyHp(after) + 40.0 * (before.Enemies.Count() - after.Enemies.Count()) - 15.0 * (before.Hp - after.Hp);
+		: EnemyHp(before) - EnemyHp(after) + 40.0 * (before.Enemies.Count() - after.Enemies.Count()) - 15.0 * (before.Hp - after.Hp)
+			+ 40.0 * (Prey(after) - Prey(before));
+
+	/// <summary>A living prey is worth a kill: its mark pays on the next hit, which the search may not reach.</summary>
+	static int Prey(Fight fight) => fight.Enemies.Any(u => u.Prey) ? 1 : 0;
 
 	static int Nearest(Fight fight, Cell c) => fight.Enemies.Select(u => u.Cell.Manhattan(c)).DefaultIfEmpty(0).Min();
 

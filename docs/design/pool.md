@@ -1,7 +1,7 @@
 # The pool, phase 4: archetypes, spells, relics
 
-> Status: **team decision (2026-12-21)**, phase 4 « content », the build session. Not built yet. Numbers are
-> **prototype defaults**; the climb's simulations tune them. Extends [mechanics.md](mechanics.md) §5 (the synergy
+> Status: **built, team decision (2026-12-21)**, phase 4 « content », the build session. Numbers are
+> **prototype defaults**, tuned by the climb's simulations (§8). Extends [mechanics.md](mechanics.md) §5 (the synergy
 > map); its rules (§3.4 of [foundations](foundations.md): canonical order, one generation of echoes, events never
 > feed themselves) still hold.
 
