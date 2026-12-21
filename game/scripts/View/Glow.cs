@@ -3,22 +3,30 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// Light, drawn additively over the stage: the braziers throw warm, flickering pools, and the chain adds a glow over
+/// Light, drawn additively over the stage: the braziers throw warm, flickering pools in hard rings, and the chain adds a glow over
 /// the arena. It shakes with the board.
 /// </summary>
 sealed partial class Glow : Node2D
 {
 	static readonly Texture2D Spot = new GradientTexture2D
 	{
-		Width = 64,
-		Height = 64,
+		// flat pixel art: the pool in three hard rings, not a smooth falloff, a texel a stage pixel
+		Width = 58,
+		Height = 58,
 		Fill = GradientTexture2D.FillEnum.Radial,
 		FillFrom = new Vector2(0.5f, 0.5f),
 		FillTo = new Vector2(1, 0.5f),
-		Gradient = new Gradient { Colors = [new Color(1, 1, 1, 1), new Color(1, 1, 1, 0)], Offsets = [0, 1] },
+		Gradient = new Gradient
+		{
+			Colors = [new Color(1, 1, 1, 1), new Color(1, 1, 1, 0.6f), new Color(1, 1, 1, 0.3f), new Color(1, 1, 1, 0)],
+			Offsets = [0, 0.3f, 0.6f, 0.9f],
+			InterpolationMode = Gradient.InterpolationModeEnum.Constant,
+		},
 	};
 
 	public FightScreen Screen { get; set; } = null!;
+
+	public override void _Ready() => TextureFilter = TextureFilterEnum.Nearest;
 
 	public override void _Process(double delta) => QueueRedraw();
 
