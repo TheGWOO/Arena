@@ -320,11 +320,12 @@ sealed partial class SoundEngine
 				Noise(sfx, f: 1600 * Rnd(0.9, 1.1), f2: 4200, q: 1.3, a: fly * 0.8, d: 0.03, v: 0.06);
 				break;
 			case "undo":
-				// The hero dissolves (90 ms) and forms again (140 ms): a reversed shimmer, then a soft knock.
-				Noise(sfx, ft: "highpass", f: 5000, f2: 2000, a: 0.08, d: 0.03, v: 0.03);
+				// The hero forms again on the key (140 ms, from a ghost): a reversed shimmer, two tines falling, a soft
+				// knock as it stands.
+				Noise(sfx, ft: "highpass", f: 5000, f2: 2000, a: 0.11, d: 0.03, v: 0.03);
 				MusicBoxTone(LadderF(9) * 2, 0.02, 0.0);
-				MusicBoxTone(LadderF(7) * 2, 0.02, 0.09);
-				Knock("hero", 0.07, 0.23, 0.2);
+				MusicBoxTone(LadderF(7) * 2, 0.02, 0.06);
+				Knock("hero", 0.07, 0.14, 0.2);
 				break;
 		}
 	}
