@@ -149,7 +149,8 @@ public partial class Main : Node
 
 	void ShowMenu(bool intro)
 	{
-		menu = new Menu { Intro = intro };
+		menu = new Menu { Intro = intro, Heroes = content.Heroes, Hero = hero };
+		menu.HeroChosen += ChooseHero;
 		menu.Play += () => StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
 		menu.OpenSettings += ShowSettings;
 		menu.Quit += Quit;
