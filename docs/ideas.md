@@ -81,3 +81,8 @@ and spot broken relic combos. Worth adding once the round's rules exist.
 
 Kept as context in [the concept search](research/concept-search.md): « Le Pli » (a pared-down belote, the safest
 fallback and the one that excited the owner), « Territoire » (Faeria × Othello tiles), the pétanque outsider.
+
+## For phase 2, from phase 1 (2026-12-21)
+
+- **A silhouette per kind of offer on the shelf** (look): spell, relic, pack each with its own outline in the
+  antechamber, instead of plates that all look alike. Goes with the cards' appeal.

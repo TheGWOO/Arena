@@ -1,13 +1,13 @@
 # Roadmap
 
-> Updated 2026-12-21.
+> Updated 2026-12-21, after phase 1.
 
 | Phase | Goal | Status |
 |-------|------|--------|
 | 0. Setup | Repo, engine, core, tests, docs, agent policy. | Done |
 | 1. First prototype | One round: is placement × AP fun? | Played; led to the [foundations](design/foundations.md) |
 | 2. P1, « the first stage » | Is the core fun, are finite fights short and tense, do modifiers form a direction? | Built, played, polished (2026-12-21) |
-| 3. P1 to a full prototype | The four phases below, one at a time. | **Next** |
+| 3. P1 to a full prototype | The four phases below, one at a time. | **In progress:** phase 1 done (2026-12-21) |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Later |
 
 ## The four phases (owner's notes, 2026-12-21)
@@ -18,6 +18,10 @@ Run one at a time, each by its own orchestrator and team, under the
 1. **Flow and screens.** Splash, main menu, settings: the whole flow. True fullscreen, never a small window with black
    borders. Each phase of play gets a layout of its own; the upgrade phases most of all: their own space and theme
    variation that marks leaving the fight, centred, no longer laid over the board.
+   **Done (2026-12-21):** full screen with no bars at any ratio, splash, menu, pause, settings, end card
+   ([flow](design/flow.md)); between fights, the arena slides away to a warm antechamber, offers centred on shelves,
+   sound to match ([graphic grammar](design/graphic-grammar.md#between-fights-the-antechamber),
+   [sound](design/sound.md)). Team decisions, for the owner to review.
 2. **Look and feel.** Cleaner, more efficient silhouettes for spell icons and figures (still simple and minimal). A
    keyword grammar in texts (colour, pictogram, anchored explanations: whatever reads fastest). Appeal of cards and
    plates (a reward makes you want it, more so when rare; shaders that say rarity, as in Balatro). Signs and feedback
@@ -39,7 +43,7 @@ Three milestones, each playable with `pwsh tools/play.ps1`.
    ([graphic-grammar.md](design/graphic-grammar.md)). **Played.**
 3. **The ambience and polish** (2026-12-20/21): the theme's moods and cues, sound proportionate to the hit, the spell
    sheet after Dofus, archetypes by enamel colour, the build visible during choices, the board turned over as the
-   table of choices, transitions through one kit. **Done.**
+   table of choices (replaced by the antechamber in phase 1), transitions through one kit. **Done.**
 
 **Success:** 3–5 turns and 1–2 minutes a fight; 10–20 % HP lost when played well; stalling never pays; understood
 without text; numbers that surprise upward; Bowling and Backstab runs that feel different.

@@ -17,8 +17,10 @@ follows them, not the other way around.
 
 - **P1, « the first stage »** (agreed 2026-12-20): built, played and polished by a team of sessions (sound, visual,
   design, implementation) on 2026-12-20/21.
-- **Next:** four phases, one at a time (flow and screens, look and feel, code cleanup, content), run autonomously
-  under the [autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21); see the [roadmap](roadmap.md).
+- **Four phases**, one at a time (flow and screens, look and feel, code cleanup, content), run autonomously under the
+  [autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21); see the [roadmap](roadmap.md). **Phase 1, flow
+  and screens,** done 2026-12-21: full screen, splash, menu, pause, settings, and the antechamber between fights.
+  Next: phase 2, look and feel.
 
 A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
 
@@ -35,8 +37,9 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [design/significance.md](design/significance.md) | When a hit, a turn or a record deserves a celebration, from simulated runs. |
 | [design/arena-round.md](design/arena-round.md) | Superseded: the first prototype's round. |
 | [design/art-direction.md](design/art-direction.md) | Proposal: art direction, sound and game feel, with a playable [mock-up](art/mockup.html). |
-| [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html). |
+| [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html); the antechamber between fights ([art/between.html](art/between.html)) and the shell's screens. |
 | [design/sound.md](design/sound.md) | Agreed for the prototype: the sound as game feel; one theme, many moods; toy foley by material. |
+| [design/flow.md](design/flow.md) | Team decision: the application around the runs (splash, menu, pause, settings, end card) and how the picture fills any screen. |
 | [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
 | [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
 | [glossary.md](glossary.md) | The project's vocabulary. |

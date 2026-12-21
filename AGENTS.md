@@ -10,8 +10,9 @@ small tactical grid. The hero spends action points (AP) on spells; where they st
 short, finite fights chain into a run with rewards and a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase: P1, « the first stage », built and polished (2026-12-21); next, the four phases of
-`docs/roadmap.md`, one at a time, under the [autonomy mandate](#autonomy-mandate-owner-2026-12-21).** Read
+**Current phase: P1, « the first stage », built and polished (2026-12-21), then the four phases of
+`docs/roadmap.md`, one at a time, under the [autonomy mandate](#autonomy-mandate-owner-2026-12-21): phase 1 (flow and
+screens) done 2026-12-21; next, phase 2 (look and feel).** Read
 `docs/README.md` first, then `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
 
 **The guardrail:** the game must play at once and stay fast. A round is a short score attack, never a slow tactical
@@ -24,7 +25,7 @@ battle; no tutorial screens or long expositions. When a proposal makes rounds lo
 | `docs/` | Vision, system designs, decisions, roadmap. Start at `docs/README.md`. |
 | `src/Arena.Core/` | Engine-free game logic. No Godot. `Fights/` a fight's rules (`Fight`), `Runs/` the run (`Run`), `Content/` loading and validation, `Grid/` cells and directions, `Random/` the seeded generator. |
 | `tests/Arena.Core.Tests/` | xUnit tests for the core, including the architecture guard, and the bots that simulate play (`FightBot`, `RunBot`, `CleanBot`, `SignificanceSim`). |
-| `game/` | The Godot project (`project.godot`, `Arena.csproj`): `scenes/` (the fight and its `ui/`), `scripts/`, `ui/theme.tres`, `shaders/`, `art/` (font, sprites, icons). `scripts/Main.cs` is the entry point and lists the launch options. Content is JSON in `game/content/`. |
+| `game/` | The Godot project (`project.godot`, `Arena.csproj`): `scenes/` (the fight and its `ui/`), `scripts/` (`Shell/` the menus, settings and display; `View/` and `FightScreen.cs` the run; `Fx/` the visual kit; `Sound/` the music and effects), `ui/theme.tres`, `shaders/`, `art/` (font, sprites, icons). `scripts/Main.cs` is the entry point and the application's flow, and lists the launch options (they skip the menus). Content is JSON in `game/content/`. |
 | `tools/` | PowerShell scripts: `check.ps1` (full verification), `godot.ps1` (run Godot), `play.ps1` (build and play). `art/make_art.py` rebuilds `game/art/` from its pixel grids (needs `fonttools`). |
 
 ## The dependency rule

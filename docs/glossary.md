@@ -44,6 +44,7 @@ prototype default and may change with it.
 | Pack *(proposed)* | paquet | A shop item: pick 1 of 2–3 offers of one kind or one archetype. |
 | Pact *(proposed)* | pacte | A shop item, never forced: PV, max PV or a harder next fight, for gold, a relic or an upgrade. |
 | Door *(proposed)* | porte | One of the fights offered for the next step of a run, with its enemies and its reward. |
+| Antechamber *(proposed)* | antichambre | The warm room between two fights, revealed as the arena slides away: loot, shop, pack and doors stand there; the menu is its first visit. |
 | Upgrade *(proposed)* | amélioration | A reward that improves a spell held: +Base, −1 PA, +1 use, +1 range or +1 push. |
 | Fuse *(proposed)* | mèche | A bomb left alone explodes at the end of the hero's turn. |
 | Keyword *(proposed)* | mot-clé | A word naming a rule, explained under any tooltip that uses it. |
