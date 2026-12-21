@@ -315,26 +315,10 @@ static class Scenes
 				s.At(0.5 + 0.25 * i + 0.15, e => e.Unhover());
 			}
 		}),
-		new("17-lift-drop.wav", 14, s =>
-		{
-			// Lifted then placed (a slot), lifted then put back: a card, a relic, a pack, a token, a figurine.
-			s.At(0, e => e.MusicOn = false);
-			Thing[] things = [Thing.Card, Thing.Relic, Thing.Pack, Thing.Token, Thing.Figurine];
-			for (var i = 0; i < things.Length; i++)
-			{
-				var thing = things[i];
-				var slot = i;
-				var t = 0.5 + 2.4 * i;
-				s.At(t, e => e.Lift(thing, slot, who: "hero"));
-				s.At(t + 0.4, e => e.Drop(thing, slot, who: "hero"));
-				s.At(t + 1.2, e => e.Lift(thing, slot, who: "hero"));
-				s.At(t + 1.6, e => e.Drop(thing, slot, placed: false, who: "hero"));
-			}
-		}, SkipIntro: false),
 		new("18-rare.wav", 14, s =>
 		{
 			// Rarity: a common card hovered, a rare one, an epic one; a rare dealt in a row of four; a rare and an epic
-			// revealed; a card and a door pressed; a rare lifted and placed. Over the antechamber's music.
+			// revealed; a card and a door pressed. Over the antechamber's music.
 			s.Set(0, c => c.Room = Room.Choice);
 			s.At(1, e => e.Hover(Thing.Card, 1));
 			s.At(2, e => e.Hover(Thing.Card, 2, rare: 1));
@@ -346,8 +330,6 @@ static class Scenes
 			s.At(9, e => e.Rare(2));
 			s.At(10.5, e => e.Press(Thing.Card));
 			s.At(11, e => e.Press(Thing.Door));
-			s.At(11.5, e => e.Lift(Thing.Relic, 2, rare: 1));
-			s.At(11.9, e => e.Drop(Thing.Relic, 2, rare: 1));
 		}),
 		new("19-aim.wav", 3.5, s =>
 		{
