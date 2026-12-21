@@ -89,7 +89,7 @@ sealed partial class Hud : Control
 		for (var i = 0; i < SlotCount; i++)
 		{
 			if (i < bar.Count)
-				cards[i].Setup(i, bar[i], Ui.EmblemOf(bar[i].Id));
+				cards[i].Setup(i, bar[i]);
 			else
 				cards[i].SetupEmpty(i);
 		}
