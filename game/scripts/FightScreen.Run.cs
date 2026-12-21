@@ -78,10 +78,7 @@ public sealed partial class FightScreen
 	{
 		foreach (var u in Fight.Units.Where(u => !units.ContainsKey(u.Id)))
 			units[u.Id] = ViewOf(u);
-		shownRocks.Clear();
-		shownRocks.UnionWith(Fight.Rocks);
-		shownRunes.Clear();
-		shownRunes.UnionWith(Fight.Runes);
+		SyncTerrain();
 		hero.Put(Fight.Hero);
 		hero.Dis = 0;
 		(hero.Ox, hero.Oy, hero.Lift) = (0, 0, 0);
@@ -118,13 +115,28 @@ public sealed partial class FightScreen
 				Refresh();
 				break;
 			case RunStatus.Won or RunStatus.Lost when Ended is { } ended:
-				ended(new RunOutcome(run.Status == RunStatus.Won, run.Status == RunStatus.Won ? run.FightCount : run.FightIndex,
+				ended(new RunOutcome(run.Victory, run.Status == RunStatus.Won ? run.FightCount : run.FightIndex,
 					run.FightCount, run.BestTurn, run.Gold, run.Seed));
 				break;
 			case RunStatus.Won or RunStatus.Lost:
 				Flow.Cut(() => NewRun(0));
 				break;
 		}
+	}
+
+	/// <summary>The final boss is beaten and the hero alive: the run can go on into the endless climb.</summary>
+	internal bool CanClimbOn => run.Status == RunStatus.Won;
+
+	/// <summary>The endless climb's stage the run reached, from 1; 0 before it.</summary>
+	internal int EndlessStage => run.Endless ? run.Stage - run.StageCount + 1 : 0;
+
+	/// <summary>Goes on after the final boss: its reward, then the shop and the endless climb.</summary>
+	internal void ClimbOn()
+	{
+		if (!CanClimbOn)
+			return;
+		run.Continue();
+		Continue();
 	}
 
 	/// <summary>

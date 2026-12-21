@@ -35,7 +35,7 @@ public sealed partial class RelicPlate : Plate
 		Changed();
 	}
 
-	static readonly Color MultFill = new("3a2c0e"), Blue = new("79aee8"), RedFill = new("3a1416"), Heal = new("6fcf6f");
+	static readonly Color MultFill = new("3a2c0e"), Blue = new("79aee8"), RedFill = new("3a1416");
 
 	// ---- a code: pieces laid on a line ----
 
@@ -222,6 +222,9 @@ public sealed partial class RelicPlate : Plate
 
 	// ---- the effects as lines of pieces ----
 
+	/// <summary>Codes <paramref name="r"/>'s effects without drawing them (<see cref="Plate.Survey"/>).</summary>
+	public static void Measure(RelicDef r, Rules rules) => _ = Lines(r, rules);
+
 	static List<List<Piece>> Lines(RelicDef r, Rules rules)
 	{
 		var lines = new List<List<Piece>>();
@@ -258,7 +261,11 @@ public sealed partial class RelicPlate : Plate
 				"collision" => new G("collision", Dim),
 				"melee" => new G("contact", Dim),
 				"ranged" or "far" => new G("range", Dim),
-				_ => new Note(tag),
+				"rune" => new G("rune", Dim),
+				"proie" => new G("proie", Gold),
+				"slowed" => new G("entrave", Dim),
+				"delayed" => new G("differe", Dim),
+				_ => Missed<Piece>($"relic tag {tag}", new Note(tag)),
 			});
 			if (tag == "far")
 				trigger.Add(new Note($"{rules.FarDistance}+"));
@@ -282,7 +289,8 @@ public sealed partial class RelicPlate : Plate
 					Stat.MovementPoints => "mp",
 					Stat.MaxHp => "maxhp",
 					Stat.Push => "push",
-					_ => "range",
+					Stat.Range => "range",
+					var s => Missed($"stat {s}", "range"),
 				}, e.Amount));
 				break;
 			case EffectKind.CollisionFigure:
@@ -306,7 +314,9 @@ public sealed partial class RelicPlate : Plate
 					TriggerEvent.Collided => [new G("collision", Dim)],
 					TriggerEvent.Exploded => [new G("explosion", Dim)],
 					TriggerEvent.Cast => [new G("cast", Dim)],
-					_ => [new G("runes", Dim)],
+					TriggerEvent.Rune => [new G("runes", Dim)],
+					TriggerEvent.KilledPrey => [new G("skull", Dim), new G("proie", Gold)],
+					var ev => Missed<Piece[]>($"trigger {ev}", [new G("runes", Dim)]),
 				});
 				result.Add(e.Do switch
 				{
@@ -315,8 +325,47 @@ public sealed partial class RelicPlate : Plate
 					TriggerAction.AddMult => new Chip("mult", e.Amount),
 					TriggerAction.Heal => new Chip("heal", e.Amount),
 					TriggerAction.PushOn => new Chip("push", e.Amount),
-					_ => new Icon("wall"),
+					TriggerAction.PlaceRock => new Icon("wall"),
+					var a => Missed<Piece>($"action {a}", new Icon("wall")),
 				});
+				break;
+			case EffectKind.BlastPush:
+				// explosions push: explosion › push N
+				trigger.Add(new G("explosion", Dim));
+				result.Add(new Chip("push", e.Amount));
+				break;
+			case EffectKind.BlastSafe:
+				// explosions spare you: explosion › the safe shield
+				trigger.Add(new G("explosion", Dim));
+				result.Add(new G("safe", Teal));
+				break;
+			case EffectKind.RangedPush:
+				// a ranged strike pushes: range › push N
+				trigger.Add(new G("range", Dim));
+				result.Add(new Chip("push", e.Amount));
+				break;
+			case EffectKind.PreyPasses:
+				// the prey dies › the mark passes on
+				trigger.AddRange([new G("skull", Dim), new G("proie", Gold)]);
+				result.AddRange([new G("arrow", Dim), new G("proie", Gold)]);
+				break;
+			case EffectKind.PreyExposed:
+				// the prey › struck as from behind
+				trigger.Add(new G("proie", Gold));
+				result.Add(new G("dos", Gold));
+				break;
+			case EffectKind.MultCarry:
+				// at the next turn (the hourglass) › the Mult kept, N %
+				trigger.Add(new G("differe", Dim));
+				result.Add(new Chip("carry", e.Amount));
+				break;
+			case EffectKind.ApCarry:
+				// at the next turn › the AP left, up to N
+				trigger.Add(new G("differe", Dim));
+				result.Add(new Chip("ap", e.Amount));
+				break;
+			default:
+				Missed($"relic effect {e.Kind}", 0);
 				break;
 		}
 		if (e.Per == Core.Content.Per.Distance)
@@ -325,6 +374,10 @@ public sealed partial class RelicPlate : Plate
 			result.Add(new Per("heart"));
 		else if (e.Per == Core.Content.Per.MpLeft)
 			result.Add(new Per("boot"));
+		else if (e.Per == Core.Content.Per.AdjacentEnemies)
+			result.Add(new Per("contact"));
+		else if (e.Per != Core.Content.Per.None)
+			Missed($"per {e.Per}", 0);
 		return (trigger, result);
 	}
 
@@ -460,7 +513,7 @@ public sealed partial class RelicPlate : Plate
 		var (border, fill, glyph, gc) = c.Kind switch
 		{
 			"base" => (Teal, TealFill, "", Teal),
-			"mult" => (Gold, MultFill, "", Gold),
+			"mult" or "carry" => (Gold, MultFill, "", Gold),
 			"ap" => (Gold, Panel2, "gem", Gold),
 			"mp" => (Blue, Panel2, "boot", Blue),
 			"push" => (Text, Panel2, "arrow", Text),
@@ -473,6 +526,8 @@ public sealed partial class RelicPlate : Plate
 		};
 		if (c.Kind == "foes")
 			n = $"+{c.Amount}%";
+		else if (c.Kind == "carry")
+			n = $"{c.Amount}%";
 		var textW = Ui.Pixel.GetStringSize(n, HorizontalAlignment.Left, -1, 10).X;
 		var gw = glyph == "" ? 0 : Glyphs.Size(glyph).X + 1;
 		var w = textW + gw + 5;

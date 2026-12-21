@@ -1,5 +1,6 @@
 using Arena.Core;
 using Arena.Core.Content;
+using Arena.Core.Runs;
 using Arena.Game.Fx;
 using Arena.Game.Shell;
 using Arena.Game.Sound;
@@ -15,7 +16,8 @@ namespace Arena.Game;
 /// <para>
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>); <c>--tableau N</c>
-/// starts the run on that fight (from 1); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
+/// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
+/// it); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
 /// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack</c>
 /// plays the first fight out and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
@@ -28,7 +30,7 @@ namespace Arena.Game;
 public partial class Main : Node
 {
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
-	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--kit", "--trace", "--window", "--open"];
+	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--kit", "--trace", "--window", "--open"];
 
 	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
@@ -115,7 +117,8 @@ public partial class Main : Node
 			return;
 		}
 
-		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1 : 0;
+		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1
+			: int.TryParse(Arg(args, "--stage"), out var st) ? Run.StageStart(content, Math.Max(0, st - 1)) : 0;
 		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
 		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? []);
 		if (open == "pause")
@@ -194,7 +197,15 @@ public partial class Main : Node
 		// The run's last picture stays still under the card, and its keys go to the card.
 		if (run is not null)
 			run.ProcessMode = ProcessModeEnum.Disabled;
-		end = new EndCard { Outcome = outcome };
+		end = new EndCard { Outcome = outcome, CanClimbOn = run?.CanClimbOn == true, EndlessStage = run?.EndlessStage ?? 0 };
+		end.ClimbOn += () =>
+		{
+			CloseEnd();
+			if (run is null)
+				return;
+			run.ProcessMode = ProcessModeEnum.Inherit;
+			run.ClimbOn();
+		};
 		end.Again += () => Cut(() =>
 		{
 			CloseEnd();

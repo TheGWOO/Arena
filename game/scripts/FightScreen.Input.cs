@@ -274,9 +274,9 @@ public sealed partial class FightScreen
 
 	static int? SlotOf(InputEventKey key)
 	{
-		Key[] row = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5];
-		Key[] pad = [Key.Kp1, Key.Kp2, Key.Kp3, Key.Kp4, Key.Kp5];
-		for (var i = 0; i < 5; i++)
+		Key[] row = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6];
+		Key[] pad = [Key.Kp1, Key.Kp2, Key.Kp3, Key.Kp4, Key.Kp5, Key.Kp6];
+		for (var i = 0; i < row.Length; i++)
 		{
 			if (key.PhysicalKeycode == row[i] || key.Keycode == row[i] || key.Keycode == pad[i] || key.PhysicalKeycode == pad[i])
 				return i;

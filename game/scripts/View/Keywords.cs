@@ -48,7 +48,21 @@ static partial class Keywords
 		["objet"] = new("Objet", Family.Board),
 		["garde"] = new("Garde", Family.Threat),
 		["fureur"] = new("Fureur", Family.Threat),
+		["proie"] = new("Proie", Family.Figure),
+		["chute"] = new("Chute", Family.Figure),
+		["entrave"] = new("Entravé", Family.Move),
+		["differe"] = new("Différé", Family.Board),
+		["trou"] = new("Trou", Family.Board),
+		["caisse"] = new("Caisse", Family.Board),
+		["charge"] = new("Charge", Family.Threat),
+		["vole"] = new("Vole", Family.Threat),
+		["lourd"] = new("Lourd", Family.Threat),
+		["carapace"] = new("Carapace", Family.Threat),
 	};
+
+	/// <summary>The core's keywords that have no word, pictogram or definition here. The smoke check fails on any.</summary>
+	public static IEnumerable<string> Lacking(Rules r) => KeywordText.Vocabulary
+		.Where(id => !Infos.ContainsKey(id) || !Fx.Glyphs.Has($"kw_{id}") || Define(id, r) == "");
 
 	public static string Word(string id) => Infos[id].Word;
 
@@ -82,6 +96,16 @@ static partial class Keywords
 		"zone" => "frappe chaque case dessinée, même vide.",
 		"garde" => "tes sorts de face ne lui font rien ; {collision|collisions} et {explosion|explosions} passent.",
 		"objet" => "n'agit pas ; inutile de l'abattre pour gagner.",
+		"proie" => "un seul ennemi marqué à la fois ; tes coups sur lui gagnent du {mult|Mult}.",
+		"entrave" => "ne marche pas à sa prochaine phase ; frappe encore à portée.",
+		"differe" => "la zone frappe au début de ton prochain tour.",
+		"trou" => "ni marche, ni obstacle à la vue ; poussé dedans, un ennemi tombe : {chute}.",
+		"caisse" => "un {rocher} qu'une {collision} ou une {explosion} casse.",
+		"chute" => $"l'ennemi tombe : +{r.FigureMult} Mult, puis un coup de ses PV restants.",
+		"charge" => "aligné avec toi, fonce jusqu'à ton contact et frappe ; un {trou} sur sa route l'avale.",
+		"vole" => "passe au-dessus des {trou|trous}, ne tombe jamais.",
+		"lourd" => "ne tombe jamais : un {trou} l'arrête comme un mur, {collision}.",
+		"carapace" => "tes sorts ne lui font rien tant qu'une figure ne l'a pas ouverte ({collision}, {explosion} ou un coup dans son {dos}) ; ouverte jusqu'à ta fin de tour.",
 		_ => "",
 	};
 

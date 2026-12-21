@@ -1,0 +1,130 @@
+using Arena.Core.Content;
+using Arena.Core.Fights;
+using Arena.Core.Runs;
+
+namespace Arena.Core.Tests;
+
+/// <summary>The climb (docs/design/climb.md): stages that grow the enemies, hearts, the final boss, the endless climb.</summary>
+public class ClimbTests
+{
+	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
+
+	/// <summary>
+	/// Two stages on weak copies of the first fight: an easy fight, then a hard door (rare) beside a normal one, then a
+	/// boss. Stage 2 has ×3 HP and ×2 damage; the endless climb ×4 and ×1.5 a stage.
+	/// </summary>
+	static readonly GameContent Climb = MakeClimb();
+
+	static GameContent MakeClimb()
+	{
+		var first = Shipped.Tableau("s1a");
+		TableauDef[] tableaux =
+		[
+			first with { Id = "easy", HpPercent = 10 },
+			first with { Id = "hard", HpPercent = 10, Reward = Reward.Rare },
+			first with { Id = "lord", HpPercent = 10, Boss = true, Reward = Reward.None },
+		];
+		IReadOnlyList<IReadOnlyList<string>> steps = [["easy"], ["hard", "easy"], ["lord"]];
+		return new GameContent
+		{
+			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
+			Relics = Shipped.Relics, Shop = Shipped.Shop, Archetypes = Shipped.Archetypes, Tableaux = tableaux,
+			Run = new RunDef([new StageDef(100, 100, steps), new StageDef(300, 200, steps)], 400, 150, 30),
+		};
+	}
+
+	static Run Won(Run run)
+	{
+		FightBot.Play(run.Fight);
+		Assert.Equal(FightStatus.Won, run.Fight.Status);
+		run.FinishFight();
+		return run;
+	}
+
+	[Fact]
+	public void A_stage_grows_its_enemies_and_marks_them()
+	{
+		var run = Run.Start(Climb, 1, startAt: 3);
+
+		Assert.Equal((1, 0, 3), (run.Stage, run.Step, run.StepCount));
+		Assert.All(run.Fight.Enemies, u =>
+		{
+			Assert.Equal(Math.Max(1, u.Def.Hp * 10 / 100 * 300 / 100), u.Hp);
+			Assert.Equal(u.Def.Damage * 2, u.Damage);
+			Assert.Equal(1, u.Stage);
+		});
+	}
+
+	[Fact]
+	public void A_beaten_boss_gives_a_heart_heals_in_full_and_pays_more()
+	{
+		var run = Won(Run.Start(Climb, 1, startAt: 2));
+
+		Assert.Equal(1, run.Hearts);
+		Assert.Equal(Shipped.Heroes[0].Hp + 30, run.MaxHp);
+		Assert.Equal(run.MaxHp, run.Hp);
+		Assert.Equal(Shipped.Shop.GoldBoss + (run.LastClean ? Shipped.Shop.GoldClean : 0), run.LastGold);
+		Assert.Equal(Reward.Rare, run.RewardKind);
+	}
+
+	[Fact]
+	public void A_hard_door_offers_rare_relics()
+	{
+		var run = Won(Run.Start(Climb, 1, startAt: 1));
+
+		Assert.Equal(RunStatus.Reward, run.Status);
+		Assert.NotEmpty(run.Offers);
+		Assert.All(run.Offers, o => Assert.True(o.Relic is { Rare: true }));
+	}
+
+	[Fact]
+	public void Starting_at_a_later_stage_gives_the_hearts_of_the_bosses_before()
+	{
+		var run = Run.Start(Climb, 1, startAt: 3);
+
+		Assert.Equal(1, run.Hearts);
+		Assert.Equal(run.MaxHp, run.Hp);
+		Assert.False(run.Victory);
+	}
+
+	[Fact]
+	public void The_last_stage_s_boss_wins_the_run_then_the_endless_climb_replays_the_stages_grown()
+	{
+		var run = Won(Run.Start(Climb, 1, startAt: 5));
+
+		Assert.Equal(RunStatus.Won, run.Status);
+		Assert.True(run.Victory);
+
+		run.Continue();
+		Assert.Equal(Reward.Rare, run.RewardKind);
+		if (run.Status == RunStatus.Reward)
+			run.Skip();
+		run.Leave();
+
+		Assert.Equal((2, 0, true), (run.Stage, run.Step, run.Endless));
+		Assert.Equal("easy", run.Fight.Tableau.Id);
+		Assert.Equal(new Scale(1200, 300, 2), run.Fight.Scale);
+	}
+
+	[Fact]
+	public void Each_endless_stage_grows_on_the_last()
+	{
+		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 3));
+
+		Assert.Equal(new Scale(4800, 450, 3), run.Scale);
+		Assert.True(run.Victory);
+	}
+
+	[Fact]
+	public void Dying_in_the_endless_climb_ends_a_run_still_won()
+	{
+		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 4));
+		while (run.Fight.Status == FightStatus.Playing && run.Fight.Turn < 100)
+			run.Fight.EndTurn();
+
+		run.FinishFight();
+
+		Assert.Equal(RunStatus.Lost, run.Status);
+		Assert.True(run.Victory);
+	}
+}

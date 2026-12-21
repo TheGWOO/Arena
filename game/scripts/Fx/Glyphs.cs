@@ -42,6 +42,7 @@ public static class Glyphs
 		["full"] = ["1100011", "1000001", "0000000", "0000000", "0000000", "1000001", "1100011"],
 		["flag"] = ["1111100", "1111110", "1111100", "1000000", "1000000", "1000000", "1000000"],
 		// keyword pictograms (docs/design/keywords.md): one colour, tinted by the family of the word, 1:1 in text
+		["safe"] = ["11111", "10001", "10101", "10001", "01010", "00100"],
 		["kw_dos"] = ["0011100", "0111110", "1100011", "1000001", "1000001"],
 		["kw_mult"] = ["10001", "01010", "00100", "01010", "10001"],
 		["kw_tourner"] = ["0011110", "0100001", "1000001", "1000111", "1000011", "0100000", "0011000"],
@@ -59,7 +60,19 @@ public static class Glyphs
 		["kw_zone"] = ["0011100", "0010100", "1110111", "1000001", "1110111", "0010100", "0011100"],
 		["kw_garde"] = ["1111111", "1000001", "1000001", "1000001", "0100010", "0010100", "0001000"],
 		["kw_objet"] = ["0111110", "1000001", "1111111", "1000001", "1111111", "1000001", "0111110"],
+		["kw_proie"] = ["0011100", "0100010", "1001001", "1011101", "1001001", "0100010", "0011100"],
+		["kw_entrave"] = ["0110110", "1001001", "1001001", "0110110"],
+		["kw_differe"] = ["1111111", "0100010", "0010100", "0001000", "0010100", "0111110", "1111111"],
+		["kw_trou"] = ["1000001", "1000001", "1100011", "0111110"],
+		["kw_caisse"] = ["1111111", "1100011", "1010101", "1001001", "1010101", "1100011", "1111111"],
+		["kw_chute"] = ["0001000", "0001000", "0101010", "0011100", "0001000", "0000000", "1111111"],
+		["kw_charge"] = ["1100100", "0000110", "1111111", "0000110", "1100100"],
+		["kw_vole"] = ["1100011", "1110111", "0111110", "0001000"],
+		["kw_lourd"] = ["0011100", "0010100", "0111110", "1111111", "1111111", "0111110"],
+		["kw_carapace"] = ["0011100", "0110110", "1101011", "1010101", "1111111"],
 	};
+
+	public static bool Has(string name) => Bits.ContainsKey(name);
 
 	public static Vector2 Size(string name, int scale = 1) => new(Bits[name][0].Length * scale, Bits[name].Length * scale);
 
@@ -103,22 +116,21 @@ public static class Glyphs
 }
 
 /// <summary>
-/// The seven archetypes' identity: an enamel colour, shown only on what makes the build (cards, slots, relics), never
-/// on the board. Away from the six meaning colours (gold, red, blue, teal, violet, heal green).
+/// The archetypes' identity (game/content/archetypes.json): an enamel colour, shown only on what makes the build (cards,
+/// slots, relics), never on the board. Away from the six meaning colours (gold, red, blue, teal, violet, heal green).
 /// </summary>
 public static class Archetypes
 {
-	public static Color Colour(string id) => id switch
-	{
-		"choc" => new Color("9c8466"),
-		"ombre" => new Color("5d54c4"),
-		"rafale" => new Color("b7c1cc"),
-		"artificier" => new Color("ec6b2d"),
-		"geomancien" => new Color("79a24a"),
-		"tireur" => new Color("cfe8c0"),
-		"sang" => new Color("a3365a"),
-		_ => new Color("a197a8"),
-	};
+	static IReadOnlyDictionary<string, Arena.Core.Content.ArchetypeDef> known =
+		new Dictionary<string, Arena.Core.Content.ArchetypeDef>();
+
+	/// <summary>Takes the content's archetypes, once it is loaded.</summary>
+	public static void Use(IReadOnlyDictionary<string, Arena.Core.Content.ArchetypeDef> archetypes) => known = archetypes;
+
+	public static Color Colour(string id) =>
+		known.TryGetValue(id, out var a) ? new Color(a.Colour) : new Color("a197a8");
+
+	public static string Name(string id) => known.TryGetValue(id, out var a) ? a.Name : id;
 
 	/// <summary>
 	/// An object's frame in enamel, <paramref name="width"/> pixels inside <paramref name="frame"/>: one archetype all

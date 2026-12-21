@@ -1,0 +1,290 @@
+namespace Arena.Core.Content;
+
+// The player's build: spells, relics and their effects, heroes, zones.
+public sealed partial class GameContent
+{
+	/// <summary>The object a <see cref="SpellEffect.PlaceBomb"/> spell creates.</summary>
+	public const string BombId = "bomb";
+
+	static readonly Dictionary<string, Pattern> Patterns = new()
+	{
+		["any"] = Pattern.Any,
+		["line"] = Pattern.Line,
+		["diagonal"] = Pattern.Diagonal,
+	};
+
+	static readonly Dictionary<string, Area> Areas = new()
+	{
+		["cell"] = Area.Cell,
+		["cross"] = Area.Cross,
+		["circle"] = Area.Circle,
+		["line"] = Area.Line,
+	};
+
+	static readonly Dictionary<string, Aim> Aims = new()
+	{
+		["unit"] = Aim.Unit,
+		["cell"] = Aim.Cell,
+		["empty"] = Aim.Empty,
+		["rock"] = Aim.Rock,
+		["prey"] = Aim.Prey,
+	};
+
+	static readonly Dictionary<string, SpellStatus> Statuses = new()
+	{
+		["none"] = SpellStatus.None,
+		["prey"] = SpellStatus.Prey,
+		["slowed"] = SpellStatus.Slowed,
+	};
+
+	static readonly Dictionary<string, SpellEffect> SpellEffects = new()
+	{
+		["none"] = SpellEffect.None,
+		["push"] = SpellEffect.Push,
+		["pull"] = SpellEffect.Pull,
+		["teleport"] = SpellEffect.Teleport,
+		["swap"] = SpellEffect.Swap,
+		["place_rock"] = SpellEffect.PlaceRock,
+		["place_bomb"] = SpellEffect.PlaceBomb,
+		["bleed"] = SpellEffect.Bleed,
+		["detonate"] = SpellEffect.Detonate,
+		["burst"] = SpellEffect.Burst,
+		["drain"] = SpellEffect.Drain,
+		["rage"] = SpellEffect.Rage,
+		["rewind"] = SpellEffect.Rewind,
+	};
+
+	static readonly Dictionary<string, EffectKind> EffectKinds = new()
+	{
+		["base"] = EffectKind.Base,
+		["mult"] = EffectKind.Mult,
+		["stat"] = EffectKind.Stat,
+		["times"] = EffectKind.Times,
+		["collision_figure"] = EffectKind.CollisionFigure,
+		["runes"] = EffectKind.Runes,
+		["push_turns"] = EffectKind.PushTurns,
+		["on"] = EffectKind.On,
+		["blast_push"] = EffectKind.BlastPush,
+		["blast_safe"] = EffectKind.BlastSafe,
+		["ranged_push"] = EffectKind.RangedPush,
+		["prey_passes"] = EffectKind.PreyPasses,
+		["prey_exposed"] = EffectKind.PreyExposed,
+		["mult_carry"] = EffectKind.MultCarry,
+		["ap_carry"] = EffectKind.ApCarry,
+	};
+
+	static readonly Dictionary<string, Per> Pers = new()
+	{
+		["distance"] = Per.Distance,
+		["missing_hp"] = Per.MissingHp,
+		["mp_left"] = Per.MpLeft,
+		["adjacent_enemies"] = Per.AdjacentEnemies,
+	};
+
+	static readonly Dictionary<string, Stat> Stats = new()
+	{
+		["ap"] = Stat.ActionPoints,
+		["mp"] = Stat.MovementPoints,
+		["max_hp"] = Stat.MaxHp,
+		["push"] = Stat.Push,
+		["range"] = Stat.Range,
+	};
+
+	static readonly Dictionary<string, TriggerEvent> Events = new()
+	{
+		["killed"] = TriggerEvent.Killed,
+		["killed_dos"] = TriggerEvent.KilledFromBehind,
+		["teleported"] = TriggerEvent.Teleported,
+		["collided"] = TriggerEvent.Collided,
+		["exploded"] = TriggerEvent.Exploded,
+		["cast"] = TriggerEvent.Cast,
+		["rune"] = TriggerEvent.Rune,
+		["killed_prey"] = TriggerEvent.KilledPrey,
+	};
+
+	static readonly Dictionary<string, TriggerAction> Actions = new()
+	{
+		["gain_ap"] = TriggerAction.GainAp,
+		["gain_mp"] = TriggerAction.GainMp,
+		["place_rock"] = TriggerAction.PlaceRock,
+		["push_on"] = TriggerAction.PushOn,
+		["add_mult"] = TriggerAction.AddMult,
+		["heal"] = TriggerAction.Heal,
+	};
+
+	/// <summary>The tags a hit can carry; a modifier naming another tag is a content error.</summary>
+	public static readonly IReadOnlySet<string> HitTags = new HashSet<string>
+	{
+		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far", "proie", "slowed",
+		"delayed",
+	};
+
+	static IReadOnlyList<string> ReadZones(Fields f) => f.StringList("zones", required: false);
+
+	static ArchetypeDef ReadArchetype(Fields f)
+	{
+		var archetype = new ArchetypeDef(f.String("id"), f.String("name"), f.String("colour"));
+		if (archetype.Colour.Length != 6 || !archetype.Colour.All(Uri.IsHexDigit))
+			f.Error("colour", "a colour is six hex digits, rrggbb");
+		return archetype;
+	}
+
+	static SpellDef ReadSpell(Fields f)
+	{
+		var (min, max) = f.Range("range", 0, 15, (1, 1));
+		var effect = f.Choice("effect", SpellEffects, SpellEffect.None);
+		var area = f.Choice("area", Areas, Area.Cell);
+		var places = effect is SpellEffect.Teleport or SpellEffect.PlaceRock or SpellEffect.PlaceBomb;
+		var aim = f.Choice("aim", Aims, effect == SpellEffect.Burst ? Aim.Rock
+			: places ? Aim.Empty : area != Area.Cell || max == 0 ? Aim.Cell : Aim.Unit);
+		var spell = new SpellDef(
+			f.String("id"),
+			f.String("name"),
+			f.Int("cost", 0, 20),
+			f.Int("uses", 0, 5, fallback: 1),
+			min,
+			max,
+			f.Choice("pattern", Patterns, Pattern.Any),
+			f.Bool("line_of_sight", fallback: max >= 2),
+			aim,
+			area,
+			f.Int("base", 0, 1_000_000, fallback: 0),
+			effect,
+			f.Int("amount", 0, 50, fallback: 0),
+			f.Bool("turns", fallback: false),
+			ReadZones(f),
+			f.String("text"),
+			f.Bool("rare", fallback: false),
+			f.Int("mult", 0, 100, fallback: 0),
+			f.Choice("status", Statuses, SpellStatus.None),
+			f.Bool("delay", fallback: false));
+		var self = SpellDef.IsSelfEffect(spell.Effect);
+		var amounts = spell.Effect is SpellEffect.Push or SpellEffect.Pull or SpellEffect.Bleed or SpellEffect.Drain or SpellEffect.Rage;
+		if (amounts && spell.Amount == 0)
+			f.Error("amount", "push, pull, bleed, drain and rage need an amount");
+		if (spell.Effect is SpellEffect.Pull && spell.Pattern != Pattern.Line)
+			f.Error("pattern", "a pull needs a target in line");
+		if (spell.Area == Area.Line && spell.Pattern != Pattern.Line)
+			f.Error("pattern", "a line area needs a target in line");
+		if (places && (spell.Aim != Aim.Empty || spell.Area != Area.Cell || spell.OnSelf))
+			f.Error("aim", "teleporting and placing aim at one free cell");
+		if (self != spell.OnSelf && spell.Area == Area.Cell)
+			f.Error("range", "bleed, detonate, rage and rewind, and only they, are cast on the hero alone (range [0, 0])");
+		if (self && spell.Area != Area.Cell)
+			f.Error("area", "bleed, detonate, rage and rewind cover the hero's cell alone");
+		if (spell.Aim == Aim.Prey && (spell.Area != Area.Cell || spell.OnSelf || spell.Base == 0))
+			f.Error("aim", "a spell aimed at the prey strikes it alone, away from the hero");
+		if (spell.Status != SpellStatus.None && (spell.OnSelf && spell.Area == Area.Cell || spell.Aim is Aim.Empty or Aim.Rock))
+			f.Error("status", "a status is left on the units a spell hits");
+		if (spell.Delay && (spell.Base == 0 || spell.Effect != SpellEffect.None || spell.Status != SpellStatus.None || spell.OnSelf))
+			f.Error("delay", "a delayed spell only strikes, away from the hero");
+		if (spell.OnSelf && spell.Aim != Aim.Cell)
+			f.Error("aim", "a spell cast on the hero aims at its cell");
+		if (!spell.OnSelf && min < 1)
+			f.Error("range", "a spell cast away from the hero has a minimum of at least 1");
+		if (spell.Amount != 0 && !amounts)
+			f.Error("amount", "only push, pull, bleed, drain and rage have an amount");
+		if (spell.Effect == SpellEffect.Rage != spell.Mult > 0)
+			f.Error("mult", "a rage, and only a rage, raises the turn's Mult (mult above 0)");
+		if (spell.Effect == SpellEffect.Burst != (spell.Aim == Aim.Rock) || spell.Aim == Aim.Rock && (spell.Area != Area.Cell || spell.OnSelf))
+			f.Error("aim", "a burst, and only a burst, aims at one rock");
+		if (spell.Effect == SpellEffect.Drain && spell.Base == 0)
+			f.Error("base", "a drain heals on its hits: it needs a base");
+		return spell;
+	}
+
+	static HeroDef ReadHero(Fields f)
+	{
+		var hero = new HeroDef(
+			f.String("id"),
+			f.String("name"),
+			f.Int("hp", 1, 10_000),
+			f.Int("action_points", 1, 20),
+			f.Int("movement_points", 0, 20),
+			f.StringList("bar"));
+		if (!f.Has("trait"))
+			return hero;
+		var t = f.Object("trait");
+		var trait = new RelicDef(hero.Id, t.String("name"), t.String("text"), [], ReadEffects(t));
+		t.RejectUnknown();
+		return hero with { Trait = trait };
+	}
+
+	static RelicDef ReadRelic(Fields f) =>
+		new(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), ReadEffects(f), f.Bool("rare", fallback: false));
+
+	/// <summary>A relic's (or a trait's) effects, from the closed vocabulary.</summary>
+	static List<RelicEffect> ReadEffects(Fields f)
+	{
+		var effects = new List<RelicEffect>();
+		foreach (var e in f.Objects("effects", required: true))
+		{
+			var kind = e.Choice("kind", EffectKinds) ?? EffectKind.Base;
+			var tags = e.StringList("tags", required: false);
+			foreach (var tag in tags.Where(t => !HitTags.Contains(t)))
+				e.Error("tags", $"unknown tag '{tag}' (expected one of: {string.Join(", ", HitTags)})");
+			var effect = new RelicEffect(
+				kind,
+				e.Int("amount", -1000, 1000, fallback: 0),
+				tags,
+				e.Choice("per", Pers, Per.None),
+				kind == EffectKind.Stat ? e.Choice("stat", Stats) ?? Stat.ActionPoints : Stat.ActionPoints,
+				kind == EffectKind.On ? e.Choice("event", Events) ?? TriggerEvent.Killed : TriggerEvent.Killed,
+				kind == EffectKind.On ? e.Choice("do", Actions) ?? TriggerAction.GainAp : TriggerAction.GainAp);
+			if (kind is EffectKind.Base or EffectKind.Mult or EffectKind.Stat or EffectKind.CollisionFigure or EffectKind.Runes
+				&& effect.Amount == 0)
+				e.Error("amount", "this effect needs a non-zero amount");
+			if (kind is EffectKind.Times && effect.Amount < 2)
+				e.Error("amount", "a ×Mult needs an amount of at least 2");
+			if (kind is not (EffectKind.Base or EffectKind.Mult) && effect.Per != Per.None)
+				e.Error("per", "only base and mult scale with a stat");
+			if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times) && tags.Count > 0)
+				e.Error("tags", "only base, mult and times pick hits by tags");
+			if (kind is EffectKind.On && effect.Do is TriggerAction.GainAp or TriggerAction.GainMp or TriggerAction.AddMult
+				or TriggerAction.Heal && effect.Amount <= 0)
+				e.Error("amount", "this trigger needs an amount above 0");
+			if (kind is EffectKind.BlastPush or EffectKind.RangedPush or EffectKind.ApCarry && effect.Amount <= 0)
+				e.Error("amount", "this rule needs an amount above 0");
+			if (kind is EffectKind.MultCarry && effect.Amount is <= 0 or > 100)
+				e.Error("amount", "a Mult carried over is a percentage, 1 to 100");
+			if ((kind is EffectKind.PushTurns or EffectKind.BlastSafe or EffectKind.PreyPasses or EffectKind.PreyExposed || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
+				e.Error("amount", "this effect takes no amount");
+			e.RejectUnknown();
+			effects.Add(effect);
+		}
+		if (effects.Count == 0)
+			f.Error("effects", "a relic needs at least one effect");
+		return effects;
+	}
+
+	static void CheckBuild(GameContent content, List<ContentError> problems)
+	{
+		// The archetypes (zones) things carry must be ones archetypes.json knows.
+		var zones = string.Join(", ", content.Archetypes.Keys);
+		void Zones(string file, string id, string field, IEnumerable<string> carried)
+		{
+			foreach (var zone in carried.Where(z => !content.Archetypes.ContainsKey(z)))
+				problems.Add(new ContentError(file, id, field, $"unknown zone '{zone}' (expected one of: {zones})"));
+		}
+		foreach (var spell in content.Spells.Values)
+			Zones(SpellsFile, spell.Id, "zones", spell.Zones);
+		foreach (var relic in content.Relics.Values)
+			Zones(RelicsFile, relic.Id, "zones", relic.Zones);
+		foreach (var pack in content.Shop.Packs.Where(p => p.Zone != ""))
+			Zones(ShopFile, pack.Id, "zone", [pack.Zone]);
+
+		foreach (var hero in content.Heroes)
+		{
+			if (hero.Bar.Count == 0 || hero.Bar.Count > content.Rules.MaxSpells)
+				problems.Add(new ContentError(HeroesFile, hero.Id, "bar", $"must hold one to {content.Rules.MaxSpells} spells"));
+			foreach (var spell in hero.Bar.Where(s => !content.Spells.ContainsKey(s)))
+				problems.Add(new ContentError(HeroesFile, hero.Id, "bar", $"unknown spell '{spell}'"));
+			foreach (var reason in hero.Trait is { } trait ? KeywordText.Problems(trait.Text) : [])
+				problems.Add(new ContentError(HeroesFile, hero.Id, "trait.text", reason));
+		}
+		if (content.Spells.Values.Any(s => s.Effect == SpellEffect.PlaceBomb) && content.Enemies.GetValueOrDefault(BombId) is not { IsObject: true })
+			problems.Add(new ContentError(EnemiesFile, BombId, "id", "a bomb spell needs an object with id 'bomb'"));
+		if (content.Heroes.Count == 0)
+			problems.Add(new ContentError(HeroesFile, "heroes", "(list)", "at least one hero is needed"));
+	}
+}

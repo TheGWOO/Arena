@@ -126,6 +126,32 @@ public sealed partial class FightScreen
 				case HeroHurt hurt:
 					Hurt(hurt);
 					break;
+				case UnitFell fell:
+					await Fall(fell);
+					break;
+				case CellChanged changed:
+					await Change(changed);
+					break;
+				case Cracked cracked:
+					await Crack(cracked);
+					break;
+				case RockBurst burst:
+					await Burst(burst);
+					break;
+				case StatusApplied applied:
+					Status(applied);
+					await Clock.Wait(100);
+					break;
+				case DelayedPlaced placed:
+					await DelayedSet(placed);
+					break;
+				case DelayedLanded landed:
+					await Toll(landed);
+					break;
+				case Carried carried:
+					Carry(carried);
+					await Clock.Wait(150);
+					break;
 			}
 		}
 		await Clock.Wait(150);
@@ -144,6 +170,8 @@ public sealed partial class FightScreen
 		Refresh();
 		Clock.Animate(t => MeterOn = t, MeterOn, 1, 120);
 		await Clock.Wait(120);
+		var charges = Charges(events);
+		var charging = -1;
 		foreach (var e in events)
 		{
 			switch (e)
@@ -158,6 +186,19 @@ public sealed partial class FightScreen
 					var v = units[step.UnitId];
 					if (step.To.X != step.From.X)
 						v.LookLeft = step.To.X < step.From.X;
+					if (charges.TryGetValue(step, out var cells))
+					{
+						charging = step.UnitId;
+						audio.Play("charge", cells, who: v.Kind);
+					}
+					else if (charging != step.UnitId)
+						charging = -1;
+					if (charging == step.UnitId)
+					{
+						// a charge: low, fast strides, dust at each
+						await Hop(v, step.To, ChargeStepMs, 1);
+						break;
+					}
 					await Hop(v, step.To, 150, 3);
 					audio.Play("tap", who: v.Kind);
 					break;
@@ -173,6 +214,11 @@ public sealed partial class FightScreen
 				case UnitMoved { Pushed: true } push:
 					audio.Play("slide", 70 * Math.Max(1, push.From.Manhattan(push.To)));
 					await Slide(units[push.UnitId], push.To, 70, lift: true);
+					break;
+				case HeroMoved slid:
+					// the crumbling edge slides you a cell inward
+					audio.Play("slide", 70 * Math.Max(1, slid.From.Manhattan(slid.To)));
+					await Slide(hero, slid.To, 70, lift: true);
 					break;
 				case EnemyStruck strike:
 					await Strike(strike);
@@ -197,6 +243,32 @@ public sealed partial class FightScreen
 					break;
 				case UnitTurned turned:
 					units[turned.UnitId].Face = turned.Facing;
+					break;
+				case UnitFell fell:
+					await Fall(fell);
+					break;
+				case CellChanged changed:
+					await Change(changed);
+					break;
+				case Cracked cracked:
+					await Crack(cracked);
+					break;
+				case RockBurst burst:
+					await Burst(burst);
+					break;
+				case StatusApplied applied:
+					Status(applied);
+					await Clock.Wait(100);
+					break;
+				case DelayedPlaced placed:
+					await DelayedSet(placed);
+					break;
+				case DelayedLanded landed:
+					await Toll(landed);
+					break;
+				case Carried carried:
+					Carry(carried);
+					await Clock.Wait(150);
 					break;
 				case TurnStarted:
 					audio.Play("turn");
@@ -269,6 +341,7 @@ public sealed partial class FightScreen
 			{
 				HitKind.Explosion => "Explosion",
 				HitKind.Rune => "Rune",
+				HitKind.Fall => "Chute",
 				_ => null,
 			};
 		if (label is not null)
@@ -314,6 +387,7 @@ public sealed partial class FightScreen
 			Arena.Core.Fights.Figure.Dos => $"De dos +{raised.By}",
 			Arena.Core.Fights.Figure.Collision => $"Collision +{raised.By}",
 			Arena.Core.Fights.Figure.Explosion => $"Explosion +{raised.By}",
+			Arena.Core.Fights.Figure.Fall => $"Chute +{raised.By}",
 			_ => $"Relique +{raised.By}",
 		};
 		heatTarget = Math.Min(1, heatTarget + 0.12f);
@@ -391,6 +465,13 @@ public sealed partial class FightScreen
 
 	void Kill(UnitView u)
 	{
+		if (u.Fell)
+		{
+			// It is already gone into the void: the defeat only counts.
+			u.Dead = true;
+			Clock.HitStop(60);
+			return;
+		}
 		u.Dead = true;
 		lastKill = new Vector2I((int)MathF.Round(u.X), (int)MathF.Round(u.Y));
 		var p = Pos(u);
@@ -399,6 +480,195 @@ public sealed partial class FightScreen
 		Clock.HitStop(90);
 		Fx.Shake(0.25f);
 		audio.Play("kill", who: u.Kind);
+	}
+
+	/// <summary>A unit falls into a hole: it reaches the hole's cell if it is not there yet, then sinks and fades, a puff of dust at the rim.</summary>
+	async Task Fall(UnitFell fell)
+	{
+		if (!units.TryGetValue(fell.UnitId, out var v))
+			return;
+		if ((int)MathF.Round(v.X) != fell.Cell.X || (int)MathF.Round(v.Y) != fell.Cell.Y)
+			await Slide(v, fell.Cell, 60, lift: true);
+		v.Fell = true;
+		audio.Play("fall", who: v.Kind);
+		var x = Ui.BX + (fell.Cell.X + 0.5f) * Ui.C;
+		var y = Ui.BY + (fell.Cell.Y + 0.35f) * Ui.C;
+		Fx.Dust(x, y, 10, new Color("8a7f99"), Clock.Now);
+		Clock.Animate(t => (v.Oy, v.Dis) = (FallDepth * t * t, 1.25f * t), 0, 1, FallMs, Clock.Linear);
+		await Clock.Wait(FallMs * 0.6);
+	}
+
+	/// <summary>How long a fall lasts, and how far the figurine sinks (canvas pixels).</summary>
+	public const int FallMs = 380, FallDepth = 16;
+
+	/// <summary>A cell changes: a crate (or a burst rock) breaks into floor, a cracked cell collapses into a hole.</summary>
+	async Task Change(CellChanged changed)
+	{
+		var c = changed.Cell;
+		var x = Ui.BX + (c.X + 0.5f) * Ui.C;
+		var y = Ui.BY + (c.Y + 0.5f) * Ui.C;
+		var crate = shownCrates.Remove(c);
+		var rock = shownRocks.Remove(c);
+		if (changed.Now == Terrain.Hole)
+		{
+			shownCracks.Remove(c);
+			shownRunes.Remove(c);
+			shownHoles.Add(c);
+			// one rumble for a side giving way, not one per cell
+			if (Clock.Now - collapseHeardAt > 200)
+				audio.Play("crack", 1);
+			collapseHeardAt = Clock.Now;
+			Fx.Dust(x, y, 18, new Color("6e6478"), Clock.Now);
+			Fx.Chips(x, y, 8, new Color("5a5266"), Clock.Now);
+			Fx.Shake(0.2f);
+			await Clock.Wait(60);
+			return;
+		}
+		if (crate)
+		{
+			// planks burst outward
+			audio.Play("crate");
+			Fx.Chips(x, y, 12, new Color("c98f52"), Clock.Now);
+			Fx.Chips(x, y, 6, new Color("8d97ab"), Clock.Now);
+			Fx.Dust(x, y, 12, new Color("b8a58e"), Clock.Now);
+			Fx.Shake(0.3f);
+			await Clock.Wait(90);
+		}
+		else if (rock)
+		{
+			Fx.Chips(x, y, 10, new Color("918a96"), Clock.Now);
+			Fx.Dust(x, y, 14, new Color("b4adb8"), Clock.Now);
+		}
+	}
+
+	double collapseHeardAt = double.NegativeInfinity;
+
+	const double ChargeStepMs = 70;
+
+	/// <summary>
+	/// The first step of each charge in an enemy phase, with its length in cells: a charger's run of steps that ends on its
+	/// strike or its fall (a charger walking into line strikes nothing that phase).
+	/// </summary>
+	Dictionary<FightEvent, int> Charges(IReadOnlyList<FightEvent> events)
+	{
+		var charges = new Dictionary<FightEvent, int>(ReferenceEqualityComparer.Instance);
+		for (var i = 0; i < events.Count; i++)
+		{
+			if (events[i] is not UnitMoved { Pushed: false } first || !IsCharger(first.UnitId))
+				continue;
+			var cells = 0;
+			var j = i;
+			for (; j < events.Count; j++)
+			{
+				if (events[j] is UnitMoved { Pushed: false } m)
+				{
+					if (m.UnitId != first.UnitId)
+						break;
+					cells++;
+				}
+				else if (events[j] is EnemyStruck or UnitFell)
+					break;
+			}
+			var ends = j < events.Count && events[j] switch
+			{
+				EnemyStruck s => s.UnitId == first.UnitId,
+				UnitFell f => f.UnitId == first.UnitId,
+				_ => false,
+			};
+			if (ends)
+				charges[first] = cells;
+			i = j - 1;
+		}
+		return charges;
+	}
+
+	bool IsCharger(int id) =>
+		units.TryGetValue(id, out var v) && content.Enemies.TryGetValue(v.Kind, out var def) && def.Attack == Attack.Charge;
+
+	/// <summary>A rock bursts: it flies apart, and the explosion that follows takes its cell.</summary>
+	async Task Burst(RockBurst burst)
+	{
+		var c = burst.Cell;
+		var x = Ui.BX + (c.X + 0.5f) * Ui.C;
+		var y = Ui.BY + (c.Y + 0.5f) * Ui.C;
+		shownRocks.Remove(c);
+		audio.Play("burst");
+		Fx.Chips(x, y, 14, new Color("918a96"), Clock.Now);
+		Fx.Chips(x, y, 6, new Color("5a5266"), Clock.Now);
+		Fx.Dust(x, y, 16, new Color("b4adb8"), Clock.Now);
+		Fx.Shake(0.3f);
+		await Clock.Wait(80);
+	}
+
+	/// <summary>A spell leaves a state: the prey's mark (passed on when the last prey fell), or the shackle.</summary>
+	void Status(StatusApplied applied)
+	{
+		if (!units.TryGetValue(applied.UnitId, out var v))
+			return;
+		var p = Pos(v);
+		switch (applied.Status)
+		{
+			case SpellStatus.Prey:
+				var passed = AllViews().Any(o => o.Prey && o.Dead);
+				foreach (var o in AllViews())
+					o.Prey = false;
+				v.Prey = true;
+				audio.Play("mark", passed ? 1 : 0);
+				Fx.PopAt(p.X, p.Y - 30, "Proie", Ui.Gold, Clock.Now, size: 10, rise: 6);
+				break;
+			case SpellStatus.Slowed:
+				v.Slowed = true;
+				audio.Play("slowed");
+				Fx.PopAt(p.X, p.Y - 30, "Entrave", Ui.Text, Clock.Now, size: 10, rise: 6);
+				break;
+		}
+	}
+
+	/// <summary>A delayed strike is armed: its cells wait, the bell touched.</summary>
+	async Task DelayedSet(DelayedPlaced placed)
+	{
+		shownDelayed.Add(placed.Cells);
+		audio.Play("toll_set");
+		foreach (var c in placed.Cells)
+			Fx.Dust(Ui.BX + (c.X + 0.5f) * Ui.C, Ui.BY + (c.Y + 0.5f) * Ui.C, 3, Ui.Gold, Clock.Now);
+		await Clock.Wait(140);
+	}
+
+	/// <summary>A delayed strike lands at the turn's start: the bell rung over its cells, before its hits.</summary>
+	async Task Toll(DelayedLanded landed)
+	{
+		var at = shownDelayed.FindIndex(c => c.SequenceEqual(landed.Cells));
+		if (at >= 0)
+			shownDelayed.RemoveAt(at);
+		audio.Play("toll");
+		foreach (var c in landed.Cells)
+			Fx.Ring(Ui.BX + (c.X + 0.5f) * Ui.C, Ui.BY + (c.Y + 0.5f) * Ui.C, Ui.Gold, Clock.Now);
+		Fx.Shake(0.25f);
+		await Clock.Wait(220);
+	}
+
+	/// <summary>The last turn hands this one its Mult and its AP: they pop over the hero, the ratchet heard.</summary>
+	void Carry(Carried carried)
+	{
+		var p = Pos(hero);
+		audio.Play("carry", (int)Math.Min(6, carried.Mult - 1 + carried.Ap));
+		if (carried.Mult > 1)
+			Fx.PopAt(p.X, p.Y - 30, $"×{Ui.Number(carried.Mult)}", Ui.Gold, Clock.Now, size: 10, rise: 8);
+		if (carried.Ap > 0)
+			Fx.PopAt(p.X, p.Y - 42, $"+{carried.Ap} PA", Ui.Gold, Clock.Now, size: 10, rise: 8);
+	}
+
+	/// <summary>Cells crack: they will give way when your next turn starts.</summary>
+	async Task Crack(Cracked cracked)
+	{
+		audio.Play("crack", 0);
+		foreach (var c in cracked.Cells)
+		{
+			shownCracks.Add(c);
+			Fx.Dust(Ui.BX + (c.X + 0.5f) * Ui.C, Ui.BY + (c.Y + 0.6f) * Ui.C, 4, new Color("6e6478"), Clock.Now);
+		}
+		Fx.Shake(0.15f);
+		await Clock.Wait(160);
 	}
 
 	async Task Explode(Exploded boom)

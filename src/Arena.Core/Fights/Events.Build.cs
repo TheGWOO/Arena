@@ -1,0 +1,21 @@
+using Arena.Core.Content;
+using Arena.Core.Grid;
+
+namespace Arena.Core.Fights;
+
+// The events of the build's own verbs (docs/design/pool.md); the board's are in Events.cs.
+
+/// <summary>A rock burst (a burst spell): it is gone, and an explosion follows at its cell.</summary>
+public sealed record RockBurst(Cell Cell) : FightEvent;
+
+/// <summary>A spell left a state on a unit: it became the prey, or it is slowed.</summary>
+public sealed record StatusApplied(int UnitId, SpellStatus Status) : FightEvent;
+
+/// <summary>A delayed spell was cast: its cells wait for the start of the hero's next turn.</summary>
+public sealed record DelayedPlaced(IReadOnlyList<Cell> Cells, SpellDef Spell) : FightEvent;
+
+/// <summary>A delayed spell lands, at the start of the hero's turn; its hits follow.</summary>
+public sealed record DelayedLanded(IReadOnlyList<Cell> Cells, SpellDef Spell) : FightEvent;
+
+/// <summary>What the last turn handed this one: the starting Mult (above 1) and the AP carried over.</summary>
+public sealed record Carried(long Mult, int Ap) : FightEvent;

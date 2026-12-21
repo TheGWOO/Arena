@@ -55,6 +55,9 @@ public sealed partial class FightScreen : Node2D
 	readonly Dictionary<int, UnitView> units = [];
 	readonly HashSet<Cell> shownRocks = [];
 	readonly HashSet<Cell> shownRunes = [];
+	readonly HashSet<Cell> shownHoles = [];
+	readonly HashSet<Cell> shownCrates = [];
+	readonly HashSet<Cell> shownCracks = [];
 	GameContent content = null!;
 
 	internal GameContent Content => content;
@@ -140,6 +143,37 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>The rocks and runes as the playback has shown them so far (the core's state is already the end's).</summary>
 	internal IReadOnlyCollection<Cell> ShownRocks => shownRocks;
 	internal IReadOnlyCollection<Cell> ShownRunes => shownRunes;
+	internal IReadOnlyCollection<Cell> ShownHoles => shownHoles;
+	internal IReadOnlyCollection<Cell> ShownCrates => shownCrates;
+	internal IReadOnlyCollection<Cell> ShownCracks => shownCracks;
+
+	/// <summary>The cells of the delayed strikes waiting for the hero's next turn, as shown.</summary>
+	readonly List<IReadOnlyList<Cell>> shownDelayed = [];
+	internal IReadOnlyList<IReadOnlyList<Cell>> ShownDelayed => shownDelayed;
+
+	/// <summary>
+	/// The board as the core has it once a playback is over: its cells (rocks, crates, holes, cracks, runes), the
+	/// delayed strikes waiting, the prey and the slowed.
+	/// </summary>
+	void SyncTerrain()
+	{
+		shownRocks.Clear();
+		shownRocks.UnionWith(Fight.Rocks);
+		shownRunes.Clear();
+		shownRunes.UnionWith(Fight.Runes);
+		shownHoles.Clear();
+		shownHoles.UnionWith(Fight.Holes);
+		shownCrates.Clear();
+		shownCrates.UnionWith(Fight.Crates);
+		shownCracks.Clear();
+		shownCracks.UnionWith(Fight.Cracks);
+		shownDelayed.Clear();
+		shownDelayed.AddRange(Fight.Delayed.Select(d => d.Cells));
+		foreach (var v in AllViews())
+		{
+			(v.Prey, v.Slowed) = Fight.UnitById(v.Id) is { } u ? (u.Prey, u.Slowed) : (false, false);
+		}
+	}
 
 	/// <summary>What each cell the hero can reach would cost if the turn ended there; the hovered enemy's reach.</summary>
 	internal IReadOnlyDictionary<Cell, int> DangerMap { get; private set; } = new Dictionary<Cell, int>();
@@ -224,6 +258,7 @@ public sealed partial class FightScreen : Node2D
 	{
 		givenAudio = sharedAudio;
 		content = gameContent;
+		Arena.Game.Fx.Archetypes.Use(gameContent.Archetypes);
 		kit = startKit;
 		startAt = Math.Clamp(fightIndex, 0, gameContent.Run.Steps.Count - 1);
 		seed = runSeed;

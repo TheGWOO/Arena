@@ -1,27 +1,5 @@
 namespace Arena.Core.Content;
 
-/// <summary>The game's basic numbers (prototype defaults, in <c>game/content/rules.json</c>; docs/design/mechanics.md).</summary>
-public sealed record Rules(
-	int GridSize,
-	int FigureMult,
-	int CollisionBase,
-	int ExplosionBase,
-	int ExplosionHeroDamage,
-	int HealAfterFight,
-	int MaxSpells,
-	int MaxRelics,
-	int Par,
-	int FuryDamage,
-	int ChainMult,
-	int BlazeMult,
-	int GoodTurn,
-	int BigTurn,
-	int HugeTurn,
-	int RecordGain,
-	int BleedAp,
-	int FarDistance,
-	int MissingHpStep);
-
 /// <summary>Where a spell can be cast from: the cells within its range it may aim at (docs/design/mechanics.md §3).</summary>
 public enum Pattern
 {
@@ -62,6 +40,24 @@ public enum Aim
 
 	/// <summary>A free cell (teleport, place).</summary>
 	Empty,
+
+	/// <summary>A rock (a burst).</summary>
+	Rock,
+
+	/// <summary>The prey, wherever it stands in range.</summary>
+	Prey,
+}
+
+/// <summary>A state a spell leaves on the enemies it hits (docs/design/pool.md §2).</summary>
+public enum SpellStatus
+{
+	None,
+
+	/// <summary>It becomes the prey, the only one: its spell hits get +<see cref="Rules.PreyMult"/> Mult.</summary>
+	Prey,
+
+	/// <summary>It takes no step in the next enemy phase.</summary>
+	Slowed,
 }
 
 /// <summary>The verb a spell adds to its strike (if it has a Base).</summary>
@@ -77,6 +73,21 @@ public enum SpellEffect
 
 	/// <summary>Pay <see cref="SpellDef.Amount"/> HP, gain <see cref="Rules.BleedAp"/> AP.</summary>
 	Bleed,
+
+	/// <summary>Every bomb on the board explodes now, in the order they were laid.</summary>
+	Detonate,
+
+	/// <summary>The aimed rock bursts: it is gone, and an explosion strikes around its cell.</summary>
+	Burst,
+
+	/// <summary>Each enemy its strike hits heals the hero by <see cref="SpellDef.Amount"/> HP.</summary>
+	Drain,
+
+	/// <summary>Pay <see cref="SpellDef.Amount"/> HP, raise the turn's Mult by <see cref="SpellDef.Mult"/>.</summary>
+	Rage,
+
+	/// <summary>The hero leaps back to the cell where the turn began.</summary>
+	Rewind,
 }
 
 /// <summary>
@@ -99,8 +110,16 @@ public sealed record SpellDef(
 	int Amount,
 	bool Turns,
 	IReadOnlyList<string> Zones,
-	string Text)
+	string Text,
+	bool Rare = false,
+	int Mult = 0,
+	SpellStatus Status = SpellStatus.None,
+	bool Delay = false)
 {
+	/// <summary>Effects cast on the hero alone (range [0, 0], one cell).</summary>
+	public static bool IsSelfEffect(SpellEffect effect) => effect is SpellEffect.Bleed or SpellEffect.Detonate or SpellEffect.Rage
+		or SpellEffect.Rewind;
+
 	/// <summary>Cast on the hero's own cell (range 0): an area around the hero, or a spell on the hero.</summary>
 	public bool OnSelf => RangeMax == 0;
 
@@ -125,7 +144,7 @@ public sealed record SpellDef(
 				figures.Add(Fights.Figure.Dos);
 			if (Effect is SpellEffect.Push or SpellEffect.Pull)
 				figures.Add(Fights.Figure.Collision);
-			if (Effect == SpellEffect.PlaceBomb)
+			if (Effect is SpellEffect.PlaceBomb or SpellEffect.Detonate or SpellEffect.Burst)
 				figures.Add(Fights.Figure.Explosion);
 			return figures;
 		}
@@ -140,47 +159,15 @@ public sealed record SpellDef(
 		: [IsMelee ? "melee" : "ranged", IsArea ? "area" : "single"];
 }
 
-/// <summary>What a unit does in the enemy phase.</summary>
-public enum Attack
-{
-	/// <summary>Nothing: an object.</summary>
-	None,
+/// <summary>An archetype: a zone of the synergy map, its name and its colour (<c>rrggbb</c>).</summary>
+public sealed record ArchetypeDef(string Id, string Name, string Colour);
 
-	/// <summary>Moves next to the hero, then strikes.</summary>
-	Melee,
-
-	/// <summary>Moves to a cell in range with line of sight, then strikes.</summary>
-	Ranged,
-}
-
-public enum Quirk
-{
-	/// <summary>Spell hits from its front deal nothing.</summary>
-	FrontGuard,
-
-	/// <summary>Explodes when it dies, hurting its eight neighbours.</summary>
-	Explodes,
-}
-
-public sealed record EnemyDef(
-	string Id,
-	string Name,
-	char Glyph,
-	long Hp,
-	bool IsObject,
-	Attack Attack,
-	int Steps,
-	int Damage,
-	int RangeMin,
-	int RangeMax,
-	IReadOnlySet<Quirk> Quirks,
-	string Text,
-	int Fuse = 0)
-{
-	public bool Has(Quirk quirk) => Quirks.Contains(quirk);
-}
-
-public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, int MovementPoints, IReadOnlyList<string> Bar);
+/// <summary>
+/// A hero: a stat shape, a start bar and, maybe, a trait: a relic built in, which takes no slot and is never offered
+/// (docs/design/pool.md §7).
+/// </summary>
+public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, int MovementPoints, IReadOnlyList<string> Bar,
+	RelicDef? Trait = null);
 
 /// <summary>One modifier's effect, from a closed vocabulary (docs/design/mechanics.md, « Three shapes »).</summary>
 public enum EffectKind
@@ -208,10 +195,40 @@ public enum EffectKind
 
 	/// <summary>Trigger: when <see cref="RelicEffect.Event"/> happens, do <see cref="RelicEffect.Do"/>.</summary>
 	On,
+
+	/// <summary>Rule: an explosion pushes its four orthogonal neighbours <see cref="RelicEffect.Amount"/> cells away.</summary>
+	BlastPush,
+
+	/// <summary>Rule: explosions never hurt the hero.</summary>
+	BlastSafe,
+
+	/// <summary>Rule: a ranged spell that only strikes pushes what it hits <see cref="RelicEffect.Amount"/> cells away.</summary>
+	RangedPush,
+
+	/// <summary>Rule: when the prey dies, the nearest enemy becomes the prey.</summary>
+	PreyPasses,
+
+	/// <summary>Rule: every hit on the prey counts as from its back.</summary>
+	PreyExposed,
+
+	/// <summary>Rule: the turn's Mult starts the next turn at <see cref="RelicEffect.Amount"/> % of where it ended.</summary>
+	MultCarry,
+
+	/// <summary>Rule: AP left unspent come back next turn, at most <see cref="RelicEffect.Amount"/>.</summary>
+	ApCarry,
 }
 
 /// <summary>A stat a number can scale with.</summary>
-public enum Per { None, Distance, MissingHp, MpLeft }
+public enum Per
+{
+	None,
+	Distance,
+	MissingHp,
+	MpLeft,
+
+	/// <summary>The enemies next to the hero.</summary>
+	AdjacentEnemies,
+}
 
 public enum Stat { ActionPoints, MovementPoints, MaxHp, Push, Range }
 
@@ -230,6 +247,9 @@ public enum TriggerEvent
 
 	/// <summary>A rune strikes.</summary>
 	Rune,
+
+	/// <summary>The prey is killed.</summary>
+	KilledPrey,
 }
 
 public enum TriggerAction
@@ -256,80 +276,3 @@ public sealed record RelicEffect(
 	TriggerAction Do);
 
 public sealed record RelicDef(string Id, string Name, string Text, IReadOnlyList<string> Zones, IReadOnlyList<RelicEffect> Effects, bool Rare = false);
-
-/// <summary>A kind of reward: what a won fight offers, or what a pact gives.</summary>
-public enum Reward
-{
-	None,
-
-	/// <summary>A spell for the bar.</summary>
-	Spell,
-
-	/// <summary>A relic.</summary>
-	Relic,
-
-	/// <summary>An upgrade of a spell held.</summary>
-	Upgrade,
-}
-
-/// <summary>
-/// One fight's board: one string per row. <c>.</c> floor, <c>#</c> rock, <c>H</c> the hero, any enemy's glyph.
-/// Enemies' HP is scaled by <see cref="HpPercent"/>; <see cref="Reward"/> is what winning it offers (none for the
-/// last fight); <see cref="Par"/> overrides the rules' par if above 0.
-/// </summary>
-public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0);
-
-/// <summary>The run's steps in order; each holds the doors (tableaux) the player picks the next fight from.</summary>
-public sealed record RunDef(IReadOnlyList<IReadOnlyList<string>> Steps);
-
-/// <summary>What a pack holds.</summary>
-public enum PackKind
-{
-	/// <summary>Spells and relics.</summary>
-	Any,
-	Spell,
-	Relic,
-}
-
-/// <summary>A pack sold in the shop: open it to pick one of <see cref="Size"/> spells or relics, or none.</summary>
-/// <param name="Zone">Only items of this zone, or any zone if empty.</param>
-public sealed record PackDef(string Id, string Name, int Price, PackKind Kind, string Zone, int Size, bool Rare);
-
-/// <summary>
-/// A pact: a sacrifice the shop offers, never forced. It costs HP, max HP or a harder next fight, and gives gold, a
-/// relic or an upgrade (<see cref="Gain"/>: never a spell).
-/// </summary>
-public sealed record PactDef(string Id, string Name, int Hp, int MaxHp, int EnemyHp, int Gold, Reward Gain);
-
-/// <summary>
-/// How upgrades are offered: <see cref="Offers"/> of them, on different spells while there are enough. +Base gives
-/// <see cref="BasePercent"/> % of the spell's Base (at least <see cref="BaseMin"/>); +1 use stops at
-/// <see cref="MaxUses"/>, +1 range at <see cref="MaxRange"/>.
-/// </summary>
-public sealed record UpgradeRules(int Offers, int BaseMin, int BasePercent, int MaxUses, int MaxRange);
-
-/// <summary>The economy between fights (prototype defaults, in <c>game/content/shop.json</c>).</summary>
-/// <param name="LootSize">How many free offers a won fight gives.</param>
-/// <param name="RareOdds">A shop's relic card is rare one time in this many.</param>
-/// <param name="PactMaxHpFloor">A pact is offered only if it leaves at least this much max HP.</param>
-public sealed record ShopDef(
-	int GoldStart,
-	int GoldPerFight,
-	int GoldClean,
-	int SpellPrice,
-	int RelicPrice,
-	int RarePrice,
-	int RerollPrice,
-	int RerollStep,
-	int RestPrice,
-	int RestHeal,
-	int Cards,
-	int LootSize,
-	int RareOdds,
-	int PactMaxHpFloor,
-	UpgradeRules Upgrades,
-	IReadOnlyList<PackDef> Packs,
-	IReadOnlyList<PactDef> Pacts)
-{
-	public static readonly ShopDef None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, new UpgradeRules(0, 0, 0, 0, 0), [], []);
-}

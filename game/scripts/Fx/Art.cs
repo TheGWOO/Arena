@@ -13,6 +13,9 @@ static class Art
 	/// <summary>The figurine of an enemy or object of the content, by its id.</summary>
 	public static string SpriteOf(string id) => HasSprite(id) ? id : "dummy";
 
+	/// <summary>A hero's figurine: its own (the Rôdeur's), or the first hero's, drawn as "hero" (the Bretteur).</summary>
+	public static string HeroSprite(string id) => HasSprite(id) ? id : "hero";
+
 	public static Texture2D Icon(string kind) => Held($"res://art/icons/{kind}.png");
 
 	/// <summary>
@@ -53,7 +56,7 @@ static class Art
 	static Texture2D Emblem(string kind, string id) => HasEmblem(kind, id) ? Held(EmblemPath(kind, id)) : Icon("gem");
 
 	/// <summary>
-	/// Prints each spell, relic, shop thing and enemy of the content that has no art of its own (it would show the gem
+	/// Prints each spell, relic, shop thing, enemy and keyword of the content that has no art of its own (it would show the gem
 	/// or the dummy) and returns how many. The smoke check fails on any.
 	/// </summary>
 	public static int Missing(Arena.Core.Content.GameContent content)
@@ -63,7 +66,11 @@ static class Art
 			.Concat(content.Relics.Keys.Where(id => !HasEmblem("relics", id)).Select(id => $"relic {id}"))
 			.Concat(things.Where(id => !HasEmblem("things", id)).Select(id => $"thing {id}"))
 			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
+			.Concat(content.Heroes.Skip(1).Where(h => !HasSprite(h.Id)).Select(h => $"hero {h.Id}"))
+			.Concat(Arena.Game.View.Keywords.Lacking(content.Rules).Select(id => $"keyword {id}"))
 			.ToList();
+		Plate.Survey(content);
+		missing.AddRange(Plate.Unknown.Select(word => $"plate {word}"));
 		foreach (var m in missing)
 			GD.Print($"art missing: {m}");
 		return missing.Count;

@@ -1,6 +1,7 @@
 {
   "gold_start": 4,
   "gold_per_fight": 5,
+  "gold_boss": 10,
   "gold_clean": 3,
   "spell_price": 4,
   "relic_price": 6,
@@ -24,7 +25,9 @@
     { "id": "artificier", "name": "Paquet Artificier", "price": 6, "zone": "artificier", "size": 3 },
     { "id": "geomancien", "name": "Paquet Géomancien", "price": 6, "zone": "geomancien", "size": 3 },
     { "id": "tireur", "name": "Paquet Tireur", "price": 6, "zone": "tireur", "size": 3 },
-    { "id": "sang", "name": "Paquet Sang", "price": 6, "zone": "sang", "size": 3 }
+    { "id": "sang", "name": "Paquet Sang", "price": 6, "zone": "sang", "size": 3 },
+    { "id": "traque", "name": "Paquet Traque", "price": 6, "zone": "traque", "size": 3 },
+    { "id": "horloger", "name": "Paquet Horloger", "price": 6, "zone": "horloger", "size": 3 }
   ],
   "pacts": [
     { "id": "saignee", "name": "Saignée", "hp": 10, "gold": 5 },

@@ -17,5 +17,6 @@
   "record_gain": 150,
   "bleed_ap": 2,
   "far_distance": 4,
-  "missing_hp_step": 10
+  "missing_hp_step": 10,
+  "prey_mult": 1
 }

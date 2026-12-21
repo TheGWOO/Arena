@@ -71,6 +71,50 @@
     {
       "id": "saignee", "name": "Saignée", "cost": 0, "range": [0, 0], "effect": "bleed", "amount": 6, "zones": ["sang"],
       "text": "Paie 6 PV, gagne 2 PA."
+    },
+    {
+      "id": "flair", "name": "Flair", "cost": 1, "uses": 2, "range": [1, 6], "status": "prey", "zones": ["traque", "tireur"],
+      "text": "Désigne la {proie}."
+    },
+    {
+      "id": "harpon", "name": "Harpon", "cost": 2, "range": [2, 5], "pattern": "line", "base": 4, "effect": "pull", "amount": 2,
+      "status": "prey", "zones": ["traque", "choc"], "text": "{attraction|Attire} de 2 : la cible devient la {proie}."
+    },
+    {
+      "id": "hallali", "name": "Hallali", "rare": true, "cost": 3, "range": [1, 7], "line_of_sight": false, "aim": "prey",
+      "base": 18, "zones": ["traque", "tireur"], "text": "Frappe la {proie}, où qu'elle soit."
+    },
+    {
+      "id": "glas", "name": "Glas", "cost": 3, "range": [1, 4], "line_of_sight": false, "area": "cross", "base": 14, "delay": true,
+      "zones": ["horloger", "geomancien"], "text": "{differe|Différé} : frappe la {zone} au début de ton prochain tour."
+    },
+    {
+      "id": "entrave", "name": "Entrave", "cost": 2, "range": [1, 4], "base": 6, "status": "slowed", "zones": ["horloger", "tireur"],
+      "text": "{entrave|Entrave} la cible : elle ne bouge pas au prochain tour."
+    },
+    {
+      "id": "amorce", "name": "Amorce", "cost": 1, "range": [0, 0], "effect": "detonate", "zones": ["artificier"],
+      "text": "Tes bombes {explosion|explosent} tout de suite."
+    },
+    {
+      "id": "eclat", "name": "Éclat", "cost": 2, "uses": 2, "range": [1, 4], "line_of_sight": false, "effect": "burst",
+      "zones": ["geomancien", "artificier"], "text": "Un {rocher} {explosion|explose}."
+    },
+    {
+      "id": "morsure", "name": "Morsure", "cost": 2, "base": 7, "effect": "drain", "amount": 4, "zones": ["sang", "rafale"],
+      "text": "Frappe, et te rend 4 PV par ennemi touché."
+    },
+    {
+      "id": "rage", "name": "Rage", "cost": 0, "range": [0, 0], "effect": "rage", "amount": 8, "mult": 2, "zones": ["sang"],
+      "text": "Paie 8 PV : +2 {mult|Mult du tour}."
+    },
+    {
+      "id": "moulinet", "name": "Moulinet", "cost": 2, "uses": 0, "range": [0, 0], "area": "circle", "base": 4, "zones": ["rafale"],
+      "text": "Frappe la {zone} des 8 cases autour de toi."
+    },
+    {
+      "id": "retour", "name": "Retour", "cost": 1, "range": [0, 0], "effect": "rewind", "zones": ["horloger", "ombre"],
+      "text": "Te ramène où tu as commencé le tour."
     }
   ]
 }
