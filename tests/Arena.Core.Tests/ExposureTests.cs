@@ -133,6 +133,7 @@ public class ExposureTests
 		Assert.Equal(RunStatus.Reward, run.Status);
 		Assert.Equal(Phase.Relics, run.Phase);
 		Assert.True(run.Gold > gold);
-		Assert.All(run.Offers, o => Assert.True(o.Relic!.Rare));
+		Assert.All(run.Offers, o => Assert.True(o.IsRelic));
+		Assert.Contains(run.Offers, o => o.Relic!.Rare);
 	}
 }

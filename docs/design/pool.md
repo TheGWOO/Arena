@@ -12,7 +12,7 @@
   Both were in the « not built yet » catalogue or foundations' « other levers » (enemies as a layer, time).
 - **The thin ones fill up:** Artificier and Sang had one or two spells; they get two each. Rafale gets a cheap area.
 - **Bridges:** each new item carries two archetypes where the loop allows (mechanics §5).
-- **Rare spells:** a `rare` field, as relics have (phase 2's track). One for now.
+- **Rare spells:** a tier, as relics have (phase 2's track; four tiers since phase 6, §10).
 - **Archetypes become content:** `game/content/archetypes.json` (id, name, colour), in place of three lists in code
   (phase 3's track). The colours are the visuals' to pick.
 
@@ -211,8 +211,8 @@ reward kind, shown on the door before the fight.
 |-----------------|-------|---------------------|------|
 | opener | **Spells** | spells | spells, a spell pack |
 | normal door | **Forge** | upgrades | upgrades (4 gold), the pact |
-| hard door | **Relics** | rare relics | relics (one in four rare), a relic pack |
-| boss | **Relics**, after its heart | rare relics | the same |
+| hard door | **Relics** | relics, one rare | relics (one in four rare), a relic pack |
+| boss | **Relics**, after its heart | relics, one rare, sometimes a legendary | the same |
 
 A stage reads *spells → forge or relics → relics*. The door to step 2 is the clearest choice of the stage: an easy
 fight that sharpens what you hold, or a hard one for a rare relic. Relics are earned (hard doors, bosses), as Slay the
@@ -253,6 +253,49 @@ Fights stay short: p90 3–9 turns a tableau, boss3 8 (was 6). The Bretteur come
 leaves it upward (rare relics suit Traque). Both rhythms were tried; the shipped one won on reading (the door's
 choice), not on numbers.
 
-## 10. Next
+## 10. Rarity: four tiers
+
+*Team decision (2026-12-21), phase 6 « rareté ».* The owner wants more tiers, read at a glance, with a pleasure that
+grows with the tier. The study (Slay the Spire, Balatro, Monster Train, Hades, Diablo; notes
+`phase6/butin/etude-reference.md`) agrees on three or four tiers, each a kind of thing more than a size: a number, a
+loop, a build, a rule bent. The top one is an appointment: Slay the Spire's boss relic, Monster Train's fixed rare
+packs, Diablo's pity.
+
+**Measured before** (`RaritySim`, 72 runs a hero): a run showed **~11 rare relics** against ~10 common ones, since
+every hard door and boss offered three. Rare was the commonest relic reward.
+
+| Tier (`Rarity`) | For the player | Carried by | From | A run shows |
+|---|---|---|---|---|
+| `Common` | a brick: a number, a stat | spells, relics, packs | everywhere, weight 6 | ~20 cards |
+| `Uncommon` | a piece that ties a loop: a trigger, a rule, a relic that grows | spells, relics | everywhere, weight 2 | ~10 |
+| `Rare` | a multiplier that makes a build (×2 on a loop) | spells (2), relics (8), the rare pack | one card in each loot of a hard door or a boss; a relic shop's first card one time in 4; the rare pack | ~5 |
+| `Legendary` | bends a rule of the run | relics only | **bosses only**: a card of the loot one time in 4, and **surely at the run's second boss** if none was shown yet; never sold, never in a pack | ~1 |
+
+- **Data:** `"rarity"` on a spell, relic or pack (`common` by default); `shop.json` `rarity`: the weights, the
+  surcharges (uncommon +1, rare and legendary +4 gold on the kind's price), `rare_odds`, `legendary_odds`,
+  `legendary_by`. A pack is common or rare, nothing else (a content error).
+- **The draw:** spells, and relics below rare, are drawn by weight within the offers' zone leaning (mechanics §6); a
+  rare relic and a legendary each have a card of their own.
+- **The appointment:** `Run.LegendaryPromised(door)` says a boss's loot will surely show one, so the door can show it.
+  A playtest started at a later stage counts the bosses before it.
+- **Upgrades and pacts** carry no tier: the forge stays sober.
+- **The bar's spells** are common. Rare spells: Hallali, Tourbillon. Legendary relics: Couronne (its nine zones open it
+  last), and three without a zone, for any build from the first run: Éternité (the turn's Mult never falls), Colosse
+  (+2 AP), Hydre (each kill: +2 AP and +2 Mult).
+
+**Measured** (`ClimbSim` and `RaritySim`, 9 archetypes × 8 seeds a hero; won, turns to the final boss's end p50/p90):
+
+| | Bretteur | Rôdeur | Rares / legendaries a run shows |
+|---|---|---|---|
+| before | 48/72 (67 %), 36/46 | 65/72 (90 %), 26/34 | ~11 / 0 |
+| tiers, stage 3 at 1600 % | 37/72 (51 %), 36/45 | 59/72 (82 %), 29/37 | ~5 / ~1 (first at step 5) |
+| **tiers, stage 3 at 1300 %, as shipped** | **46/72 (64 %), 37/46** | **63/72 (88 %), 29/36** | ~5 / ~1, in 95 % of runs |
+
+With a third of the rares, the runs died in stage 3 (s3a and s3h: 27 deaths of 35). The legendaries come at the
+second boss and did not save them (as many won without the three new ones). Stage 3's HP went from 1600 % to 1300 %:
+the Bretteur stays in its 60–75 % target, the Rôdeur a little below where it was, and fights keep their length. The
+endless climb was already easy before (31 of 48 won runs past six endless stages; now 31 of 46): left to the climb.
+
+## 11. Next
 
 - **Packs:** `Paquet Traque`, `Paquet Horloger` in `shop.json` (the climb's).

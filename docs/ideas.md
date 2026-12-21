@@ -119,3 +119,10 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
   number, top left, as on the plates, would read the same everywhere.
 - **A bigger prey chip** (cards): the range line's prey chip (Hallali) stays small beside the big numbers; ×2 when the
   range is drawn large.
+
+## Rarity, after phase 6 (2026-12-21)
+
+- **The endless climb is easy:** on `main` before phase 6, 31 of 48 won Bretteur runs and 49 of 65 Rôdeur runs
+  already outlived six endless stages (`ClimbSim`, `ARENA_SIM_ENDLESS=6`); climb.md's target was the sixth at the median.
+- **A rare upgrade at the forge:** one card in a few doubling its amount (+2 uses, −2 AP), so the forge has its glint.
+- **A legendary spell:** none yet; one that bends a rule (cast twice, free once a turn) would fit the boss's loot.

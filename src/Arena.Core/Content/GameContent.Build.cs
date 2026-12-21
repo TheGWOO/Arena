@@ -154,7 +154,7 @@ public sealed partial class GameContent
 			f.Bool("turns", fallback: false),
 			ReadZones(f),
 			f.String("text"),
-			f.Bool("rare", fallback: false),
+			f.Choice("rarity", Rarities, Rarity.Common),
 			f.Int("mult", 0, 100, fallback: 0),
 			f.Choice("status", Statuses, SpellStatus.None),
 			f.Bool("delay", fallback: false));
@@ -212,7 +212,7 @@ public sealed partial class GameContent
 	}
 
 	static RelicDef ReadRelic(Fields f) =>
-		new(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), ReadEffects(f), f.Bool("rare", fallback: false));
+		new(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), ReadEffects(f), f.Choice("rarity", Rarities, Rarity.Common));
 
 	/// <summary>A relic's (or a trait's) effects, from the closed vocabulary.</summary>
 	static List<RelicEffect> ReadEffects(Fields f)
