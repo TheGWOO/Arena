@@ -45,7 +45,7 @@
       "quirks": ["carapace", "heavy"], "text": "{carapace|Carapace}."
     },
     {
-      "id": "behemoth", "name": "Béhémoth", "glyph": "W", "hp": 200, "attack": "melee", "steps": 2, "damage": 11,
+      "id": "behemoth", "name": "Béhémoth", "glyph": "W", "hp": 200, "attack": "melee", "steps": 2, "damage": 15,
       "quirks": ["heavy"], "text": "Le bord s'effondre à chaque tour."
     },
     {

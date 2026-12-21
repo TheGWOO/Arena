@@ -103,6 +103,10 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
 - **Measured** (2026-12-21, `RunBot` on the shipped run, 7 archetypes × 10 seeds): 67 of 70 runs won. Turns
   p50/p90: openers and doors 3–5 / 3–8, stage 3's doors the longest (s3h 5/8, 2 deaths); boss1 4/6, boss2 2/4, boss3
   3/6. Deaths come from long fights, not big hits: at stage 3 fewer HP beat fewer enemies.
+- **Where the run is decided** (team decision, 2026-12-21): stage 3's opener is a breath (s3a at 35 %), the run is
+  lost on its hard door and the final boss. The Béhémoth hits harder (damage 15) on fewer HP (boss3 at 28 %), so it
+  threatens without lasting. Measured on the climb's trial factors (110/200, 300/250, 800/375), both heroes,
+  9 archetypes × 8 seeds: deaths s3a 2 and 1, s3h 4 and 4, boss3 2 and 3; boss3 turns p50/p90 4/6 and 4/7.
 
 ## Data
 
