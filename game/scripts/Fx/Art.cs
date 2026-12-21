@@ -53,7 +53,7 @@ static class Art
 	static Texture2D Emblem(string kind, string id) => HasEmblem(kind, id) ? Held(EmblemPath(kind, id)) : Icon("gem");
 
 	/// <summary>
-	/// Prints each spell, relic, shop thing and enemy of the content that has no art of its own (it would show the gem
+	/// Prints each spell, relic, shop thing, enemy and keyword of the content that has no art of its own (it would show the gem
 	/// or the dummy) and returns how many. The smoke check fails on any.
 	/// </summary>
 	public static int Missing(Arena.Core.Content.GameContent content)
@@ -63,6 +63,7 @@ static class Art
 			.Concat(content.Relics.Keys.Where(id => !HasEmblem("relics", id)).Select(id => $"relic {id}"))
 			.Concat(things.Where(id => !HasEmblem("things", id)).Select(id => $"thing {id}"))
 			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
+			.Concat(Arena.Game.View.Keywords.Lacking(content.Rules).Select(id => $"keyword {id}"))
 			.ToList();
 		foreach (var m in missing)
 			GD.Print($"art missing: {m}");

@@ -16,6 +16,8 @@ public static partial class KeywordText
 		"poussee", "attraction", "tourner", "teleport", "echange",
 		"rocher", "rune", "zone", "vue", "meche", "objet",
 		"garde", "fureur",
+		"proie", "entrave", "differe",
+		"trou", "caisse", "chute", "charge", "vole", "lourd", "carapace",
 	];
 
 	/// <summary>The colour tags of <c>{colour:text}</c>, which are not keywords.</summary>

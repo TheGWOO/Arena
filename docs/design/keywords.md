@@ -22,10 +22,10 @@ explaining them. Pillars served: the game plays at once, and placement is power,
 
 | Family | Colour | Keywords | Why that colour |
 |--------|--------|----------|-----------------|
-| Figure | gold `ffc94a` | dos, collision, explosion, Mult du tour | They make the Mult, which is gold on the board. |
-| Move | blue `9cc6f2` | poussée, attraction, tourner, téléport, échange | Something changes cell, like walking. |
-| Board | warm white `f4ecdf` | rocher, rune, zone, vue, mèche, objet | Neutral. It stands out from the body text, which is lilac grey. |
-| Threat | red `ff6a5a` | garde, fureur | It works against you. |
+| Figure | gold `ffc94a` | dos, collision, explosion, Mult du tour, proie, chute | They make the Mult, which is gold on the board. |
+| Move | blue `9cc6f2` | poussée, attraction, tourner, téléport, échange, entravé | Something changes cell, like walking. |
+| Board | warm white `f4ecdf` | rocher, rune, zone, vue, mèche, objet, différé, trou, caisse | Neutral. It stands out from the body text, which is lilac grey. |
+| Threat | red `ff6a5a` | garde, fureur, charge, vole, lourd, carapace | It works against you. |
 
 The colour says the family; **the pictogram says the word**, so a keyword also reads in grey and for colour-blind
 players (red, ember and gold blur together for deuteranopes).
@@ -88,6 +88,8 @@ resource cache (`TakeOverPath`).
 - `KeywordTextTests` covers the shipped texts, which name only known keywords; the reading of `{id}` and
   `{id|words}`; that an unknown keyword or a stray brace is a problem; and colour tags.
 - The look is checked by captures (`NOTES\mots\`): relic and spell in the shop, spell in the bar, guard, barrel.
+- The smoke check (`check.ps1`) fails on a keyword of the core's vocabulary with no word, pictogram or definition
+  (`Keywords.Lacking`, through `Art.Missing`).
 
 **The comparison (2026-12-21)**, three throwaway variants on the same tooltips:
 
@@ -110,6 +112,8 @@ way:
 2. Definitions anchored beside the tooltip: at most 3, the keyword as a title, no nesting. An offer's tooltip
    stands beside its plate.
 3. A closed vocabulary checked by the core. The texts name keywords and never repeat their definitions.
+4. Phase 4's ten (vitrine): proie and chute are figures (gold: they add Mult), entravé moves (blue: it stops the
+   steps), différé, trou and caisse are on the board, charge, vole, lourd and carapace work against you (red).
 
 ## Open questions
 
