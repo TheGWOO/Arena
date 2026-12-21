@@ -5,9 +5,7 @@
 Writes, under game/art/:
   fonts/arena-pixel.ttf   the 5x7 pixel font (capitals, French accents); one font pixel = 100 units, 1000 per em,
                           so sizes 10, 20, 30... draw it on whole pixels
-  sprites/<kind>.png      the figurines' rest frames, 12x16 padded to 16x16 (bosses 16x22, the final boss 22x28),
-                          looking right (tools/art/figurines.py), the rock and the crate
-  sprites/anim/<kind>.png each figurine's three frames side by side: rest, breath, act
+  sprites/<kind>.png      rest frames of the 32x32 figures facing right, from sprites/anim/<kind>.png
   icons/<kind>.png        the 16x16 generic icons (gem, drop, wall), white, tinted in the game
   emblems/spells/<id>.png the 18x18 emblems of the spells, flat colour pictograms (tools/art/emblems.py)
   emblems/relics/<id>.png the 18x18 emblems of the relics (tools/art/emblems.py)
@@ -16,14 +14,14 @@ Writes, under game/art/:
   signs/<id>.png          the archetypes' 9x9 signs and the lock, white, tinted in the game (tools/art/signs.py)
   ui/<name>.png           the theme's small pieces (game/ui/theme.tres)
 
-The grids here and in figurines.py and emblems.py are the source of these files; edit them and run the script again.
-Every pixel of the figurines, cells and emblems is a colour of the palette (tools/art/palette.py).
+The figurines' master sheets, the portraits, the rock and the crate are drawn as PNGs.
+Edit the emblems and the icons in their source grids.
 """
 
 from pathlib import Path
 
 import pixels
-from palette import PALETTE, outline
+from palette import PALETTE
 
 ROOT = Path(__file__).resolve().parents[2] / "game" / "art"
 
@@ -141,37 +139,13 @@ def build_font(path):
     fb.save(str(path))
 
 
-# ---- The figurines (tools/art/figurines.py), the rock and the crate ----
-
-ROCK = [  # one cell of the board, 19x19, drawn under the figurines: a block of stone, its top lit, a crack
-    "...................", "...................", "...................", "....kkkkkkkkkkk....", "...kgggggggggggk...",
-    "...kgggggggggggk...", "...kgggggggggggk...", "...kddddNddddddk...", "...kdddddNdddddk...", "...kdddddNdddddk...",
-    "...kddddddNddddk...", "...kddddddNddddk...", "...kdddddddNdddk...", "...kdddddddddddk...", "...kdddddddddddk...",
-    "...kkkkkkkkkkkkk...", "...................", "...................", "...................",
-]
-
-CRATE = [  # a crate (docs/design/board.md): a cell like the rock, planks of wood held by iron corners
-    "...................", "...................", "...................", "....kkkkkkkkkkk....", "...kOOOOOOOOOOOk...",
-    "...kOOOOOOOOOOOk...", "...kOOOOOOOOOOOk...", "...kgooooooooogk...", "...koooooooooook...", "...khhhhhhhhhhhk...",
-    "...koooooooooook...", "...koooooooooook...", "...khhhhhhhhhhhk...", "...koooooooooook...", "...kgooooooooogk...",
-    "...kkkkkkkkkkkkk...", "...................", "...................", "...................",
-]
-
-
-def cell(rows):
-    return [[pixels.CLEAR if ch == "." else pixels.hex_rgba(PALETTE[ch]) for ch in row] for row in outline(rows)]
-
+# ---- The figurines (tools/art/figurines.py) ----
 
 def build_sprites(folder):
-    """Each figurine's rest frame (sprites/<kind>.png) and its three frames side by side (sprites/anim/<kind>.png:
-    rest, breath, act), the rock and the crate."""
     import figurines
 
-    pixels.write_png(folder / "rock.png", cell(ROCK))
-    pixels.write_png(folder / "crate.png", cell(CRATE))
-    for kind, rows in figurines.FIGURINES.items():
-        pixels.write_png(folder / f"{kind}.png", figurines.render(rows))
-        pixels.write_png(folder / "anim" / f"{kind}.png", figurines.strip(kind))
+    for kind, strip in figurines.strips():
+        pixels.write_png(folder / f"{kind}.png", figurines.rest(strip))
 
 
 # ---- The icons, drawn in a unit square (-1..1) and sampled on 16x16 pixels ----

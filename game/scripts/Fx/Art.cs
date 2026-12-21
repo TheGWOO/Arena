@@ -64,6 +64,28 @@ static class Art
 
 	static Texture2D Emblem(string kind, string id) => HasEmblem(kind, id) ? Held(EmblemPath(kind, id)) : Icon("gem");
 
+	/// <summary>A wrongly sized strip leaks its neighbouring frame into the figure on the board.</summary>
+	static IEnumerable<string> MissingCast(Arena.Core.Content.GameContent content)
+	{
+		var heroes = content.Heroes.Select(h => h.Id == "bretteur" ? "hero" : h.Id).ToArray();
+		var animated = content.Enemies.Keys.Concat(heroes).Append("dummy").ToArray();
+		foreach (var kind in animated.Concat(["rock", "crate"]))
+		{
+			if (!HasSprite(kind) || Sprite(kind).GetSize() != new Vector2(32, 32))
+				yield return $"sprite {kind}";
+		}
+		foreach (var kind in animated)
+		{
+			if (Poses(kind)?.GetSize() != new Vector2(96, 32))
+				yield return $"poses {kind}";
+		}
+		foreach (var kind in heroes)
+		{
+			if (!ResourceLoader.Exists($"res://art/portraits/{kind}.png"))
+				yield return $"portrait {kind}";
+		}
+	}
+
 	/// <summary>
 	/// Prints each spell, relic, shop thing, enemy and keyword of the content that has no art of its own (it would show the gem
 	/// or the dummy) and returns how many. The smoke check fails on any.
@@ -74,8 +96,7 @@ static class Art
 		var missing = content.Spells.Keys.Where(id => !HasEmblem("spells", id)).Select(id => $"spell {id}")
 			.Concat(content.Relics.Keys.Where(id => !HasEmblem("relics", id)).Select(id => $"relic {id}"))
 			.Concat(things.Where(id => !HasEmblem("things", id)).Select(id => $"thing {id}"))
-			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
-			.Concat(content.Heroes.Skip(1).Where(h => !HasSprite(h.Id)).Select(h => $"hero {h.Id}"))
+			.Concat(MissingCast(content))
 			.Concat(content.Heroes.Where(h => h.Trait is { } t && !HasEmblem("relics", t.Id)).Select(h => $"trait {h.Id}"))
 			.Concat(Arena.Game.View.Keywords.Lacking(content.Rules).Select(id => $"keyword {id}"))
 			.ToList();
