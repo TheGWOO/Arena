@@ -195,6 +195,18 @@
     {
       "id": "affutage", "name": "Affûtage", "rarity": "uncommon", "text": "Chaque sort lancé : +1 Base au corps à corps, pour toute la run.", "zones": ["rafale"],
       "effects": [ { "kind": "base", "amount": 0, "tags": ["melee"], "grow": { "on": "cast", "by": 1 } } ]
+    },
+    {
+      "id": "eternite", "name": "Éternité", "rarity": "legendary", "text": "Le {mult|Mult du tour} ne retombe plus.",
+      "effects": [ { "kind": "mult_carry", "amount": 100 } ]
+    },
+    {
+      "id": "colosse", "name": "Poigne", "rarity": "legendary", "text": "+2 PA.",
+      "effects": [ { "kind": "stat", "stat": "ap", "amount": 2 } ]
+    },
+    {
+      "id": "hydre", "name": "Hydre", "rarity": "legendary", "text": "Chaque ennemi tué : +2 PA et +2 {mult|Mult du tour}.",
+      "effects": [ { "kind": "on", "event": "killed", "do": "gain_ap", "amount": 2 }, { "kind": "on", "event": "killed", "do": "add_mult", "amount": 2 } ]
     }
   ]
 }

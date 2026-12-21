@@ -280,8 +280,8 @@ every hard door and boss offered three. Rare was the commonest relic reward.
   A playtest started at a later stage counts the bosses before it.
 - **Upgrades and pacts** carry no tier: the forge stays sober.
 - **The bar's spells** are common. Rare spells: Hallali, Tourbillon. Legendary relics: Couronne (its nine zones open it
-  last), and three without a zone, for any build from the first run: Éternité (the turn's Mult never falls), Colosse
-  (+2 AP), Hydre (each kill: +2 AP and +2 Mult).
+  last), and three without a zone, for any build from the first run: Éternité (the turn's Mult never falls), Poigne
+  (+2 AP; id `colosse`, named apart from the first boss), Hydre (each kill: +2 AP and +2 Mult).
 
 **Measured** (`ClimbSim` and `RaritySim`, 9 archetypes × 8 seeds a hero; won, turns to the final boss's end p50/p90):
 
