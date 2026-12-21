@@ -32,6 +32,7 @@ sealed partial class Overlay
 		}
 		var run = s.Run;
 		var key = $"{run.Status}{run.FightIndex}{s.Pending}";
+		Headings(run, key != builtFor);
 		if (key == builtFor)
 		{
 			Arrive();
@@ -53,8 +54,8 @@ sealed partial class Overlay
 		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
 		if (s.DoorsOpen)
 			Doors(run);
-		else if (s.Pending is { } p)
-			Replaced(run, p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index]);
+		else if (s.PendingOffer is { } pending)
+			Replaced(run, pending);
 		else if (run.Status == RunStatus.Shop)
 			Shop(run);
 		else
@@ -147,6 +148,16 @@ sealed partial class Overlay
 		s.Flow.Pick(card, to);
 	}
 
+	/// <summary>Only the incoming plate flies into the build. Outgoing pieces leave with the other choices.</summary>
+	public void Accept(Vector2 to)
+	{
+		if (shown.GetChildren().OfType<Fx.Plate>().FirstOrDefault() is { } incoming)
+		{
+			Ghosts([incoming]);
+			s.Flow.Pick(incoming, to);
+		}
+	}
+
 	/// <summary>The bar slot a spell on offer would fill, or -1: none on offer, or the bar is full.</summary>
 	int NewSpellSlot(Run run)
 	{
@@ -171,7 +182,7 @@ sealed partial class Overlay
 		for (var i = 0; i < run.Offers.Count; i++)
 		{
 			var index = i;
-			Card().Setup(i, run.Offers[i], rangeBonus: run.Loadout.RangeBonus);
+			Card().Setup(i, run.Offers[i], rangeBonus: run.Loadout.RangeBonus, pushBonus: run.Loadout.PushBonus);
 			lastCard.Pressed += () => s.Choose(index);
 		}
 	}
@@ -183,7 +194,7 @@ sealed partial class Overlay
 			if (run.Cards[i] is not { } offer)
 				continue;
 			var index = i;
-			Card(ShopHeight).Setup(i, offer, run.CanBuy(i), run.Loadout.RangeBonus);
+			Card(ShopHeight).Setup(i, offer, run.CanBuy(i), run.Loadout.RangeBonus, run.Loadout.PushBonus);
 			lastCard.Pressed += () => s.Choose(index);
 		}
 		if (run.Pack is { } pack)
@@ -215,11 +226,10 @@ sealed partial class Overlay
 			shown.Visible = false;
 			return;
 		}
-		if (s.Pending is { } p)
+		if (s.PendingOffer is { } offer)
 		{
-			var offer = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
 			if (offer.Spell is { } spell)
-				Plate<SpellPlate>(at).Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, run.Loadout.RangeBonus);
+				Plate<SpellPlate>(at).Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, run.Loadout.RangeBonus, run.Loadout.PushBonus);
 			else
 				Plate<RelicPlate>(at).Setup(offer.Relic!);
 			shown.SetMeta("tip", "placing");
@@ -247,7 +257,7 @@ sealed partial class Overlay
 			for (var i = 0; i < run.Relics.Count; i++)
 			{
 				var index = i;
-				Card().Setup(i, run.Relics[i]);
+				Card().Setup(i, run.Relics[i], s.Hud.GrownStacks(run.Relics[i].Id));
 				lastCard.Pressed += () => s.Replace(index);
 			}
 			return;
@@ -255,7 +265,7 @@ sealed partial class Overlay
 		for (var i = 0; i < run.Bar.Count; i++)
 		{
 			var index = i;
-			Card().Setup(i, run.Bar[i], run.Loadout.RangeBonus);
+			Card().Setup(i, run.Bar[i], run.Loadout.RangeBonus, run.Loadout.PushBonus);
 			lastCard.Pressed += () => s.Replace(index);
 		}
 	}
@@ -311,6 +321,132 @@ sealed partial class Overlay
 		var shop = run.Status == RunStatus.Shop && s.Pending is null;
 		Row(top, split, shop ? 140 : 150, 14, c => c.Index);
 		Row(under, under.Count, shop ? 280 : 290, 14, c => under.IndexOf(c));
+		if (shop)
+			foreach (var card in under)
+			{
+				var pack = card.GetMeta("tip").AsString() == "pack";
+				var caption = Header(shelves, card.Position.X - 5, 159, 92);
+				caption.Text = pack ? "PAQUET" : "PACTE";
+				caption.Modulate = pack ? Ui.Blue : Ui.Ember;
+			}
+	}
+
+	Label heading = null!, detail = null!, sideTitle = null!, sideNote = null!, serviceNote = null!;
+	Label nextFight = null!, boss = null!;
+	Button confirm = null!;
+	int? lastReplacement;
+	bool lastSkip;
+
+	static Label Header(Control parent, float x, float y, float width)
+	{
+		var label = new Label
+		{
+			Position = new Vector2(x, y), Size = new Vector2(width, 14),
+			ThemeTypeVariation = "Pixel", HorizontalAlignment = HorizontalAlignment.Center,
+			VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore,
+		};
+		parent.AddChild(label);
+		return label;
+	}
+
+	void PrepareHeadings()
+	{
+		// x 0–166 is reserved for the stage, purse and inventory. The lamp hangs above the centre.
+		heading = Header(reward, 170, 16, 300);
+		detail = Header(reward, 170, 66, 300);
+		sideTitle = Header(reward, 472, 82, 160);
+		sideNote = Header(reward, 472, 98, 160);
+		serviceNote = Header(reward, 472, 194, 160);
+		nextFight = Header(reward, 472, 244, 160);
+		nextFight.Modulate = Ui.Gold;
+		boss = Header(reward, 472, 260, 160);
+		confirm = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 30) };
+		confirm.Pressed += () =>
+		{
+			if (s.Replacement is { } slot)
+				s.Replace(slot);
+		};
+		buttons.AddChild(confirm);
+	}
+
+	void Headings(Run run, bool rebuild)
+	{
+		if (!rebuild && lastReplacement == s.Replacement && lastSkip == s.ConfirmSkip)
+			return;
+		lastReplacement = s.Replacement;
+		lastSkip = s.ConfirmSkip;
+		heading.Modulate = Ui.Gold;
+		sideTitle.Modulate = Ui.Teal;
+		detail.Modulate = sideNote.Modulate = Ui.Text;
+		detail.Text = sideTitle.Text = sideNote.Text = serviceNote.Text = nextFight.Text = boss.Text = "";
+		confirm.Visible = false;
+		if (s.DoorsOpen)
+		{
+			heading.Text = "CHOISIS TON COMBAT";
+			detail.Text = "LES PV EN ROUGE SONT CEUX DES ENNEMIS";
+			return;
+		}
+		if (s.Pending is { } p && s.PendingOffer is { } offer)
+		{
+			heading.Text = offer.IsRelic ? "QUELLE RELIQUE CÉDER ?" : "QUEL SORT CÉDER ?";
+			sideTitle.Text = p.Shop ? $"ACHAT · {offer.Price} OR" : "TU REÇOIS";
+			sideNote.Text = offer.Name;
+			foreach (var card in offers.GetChildren().OfType<OfferCard>())
+				card.MarkLoss(card.Index == s.Replacement);
+			if (s.Replacement is { } slot)
+			{
+				var name = offer.IsRelic ? run.Relics[slot].Name : run.Bar[slot].Name;
+				heading.Text = $"CÉDER {name} POUR {offer.Name} ?";
+				if (heading.GetMinimumSize().X > 300)
+					heading.Text = $"CÉDER {name} ?";
+				heading.Modulate = Ui.Ember;
+				confirm.Text = $"CÉDER · TOUCHE {slot + 1}";
+				confirm.Visible = true;
+			}
+			return;
+		}
+		if (run.Status == RunStatus.Shop)
+		{
+			heading.Text = run.Phase switch
+			{
+				Phase.Spells => "BOUTIQUE · SORTS",
+				Phase.Forge => "FORGE · AMÉLIORATIONS",
+				_ => "BOUTIQUE · RELIQUES",
+			};
+			sideTitle.Text = "SERVICES";
+			sideNote.Text = $"SOLDE · {run.Gold} OR";
+			serviceNote.Text = run.ShopRules.RerollStep > 0 ? $"+{run.ShopRules.RerollStep} OR PAR RELANCE" : "";
+			(nextFight.Text, boss.Text) = ShopForecast(run);
+			if (run.Cards.All(c => c is null))
+				detail.Text = run.CanReroll ? "ÉTAL VIDE · R POUR RELANCER" : "ÉTAL VIDE";
+			return;
+		}
+		if (run.Status == RunStatus.Pack)
+		{
+			heading.Text = "PAQUET · GARDE UNE CARTE";
+			sideTitle.Text = "DÉJÀ PAYÉ";
+			sideNote.Text = run.OpenedPack?.Name ?? "";
+		}
+		else
+			heading.Text = "RÉCOMPENSE · UN CHOIX GRATUIT";
+		detail.Text = run.Offers.All(o => o.IsRelic) ? "CHOISIS UNE RELIQUE"
+			: run.Offers.All(o => o.Upgrade is not null) ? "AMÉLIORE UN SORT"
+			: run.Offers.All(o => o.IsSpell) ? "CHOISIS UN SORT"
+			: "CHOISIS UNE CARTE";
+		if (s.ConfirmSkip)
+		{
+			detail.Modulate = Ui.Ember;
+			detail.Text = run.Status == RunStatus.Pack ? "RENONCER SANS REMBOURSEMENT ?" : "RENONCER AU GAIN ?";
+		}
+	}
+
+	/// <summary>Room for the next doors before committing gold. The stage total excludes pact modifiers.</summary>
+	static (string Next, string Boss) ShopForecast(Run run)
+	{
+		if (run.Step + 1 == run.StepCount)
+			return ("À SUIVRE", $"ÉTAGE {run.Stage + 2}");
+		var next = $"À SUIVRE · COMBAT {run.Step + 2}/{run.StepCount}";
+		return (next, run.StageBossHp > 0 ? $"BOSS DE FIN D’ÉTAGE\n{Ui.Number(run.StageBossHp)} PV AVEC ALLIÉS" : "");
 	}
 
 	/// <summary>Between two shelves of a row, each of one kind.</summary>

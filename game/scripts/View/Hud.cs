@@ -1,5 +1,6 @@
 using Arena.Core.Content;
 using Arena.Core.Fights;
+using Arena.Core.Runs;
 using Arena.Game.Fx;
 using Godot;
 
@@ -47,6 +48,8 @@ sealed partial class Hud : Control
 	VBoxContainer queue = null!;
 	GridContainer relics = null!;
 	Button end = null!, undo = null!, run = null!;
+	Panel score = null!;
+	(long Mult, long Total) displayed;
 
 
 	/// <summary>The fight's own pieces, which leave between two fights: the enemies' HP bar, the queue, the turn's count.</summary>
@@ -106,6 +109,11 @@ sealed partial class Hud : Control
 		var goldBox = GetNode<Control>("TurnPanel/GoldBox");
 		goldBox.Draw += () => Arena.Game.Fx.Token.Draw(goldBox, Arena.Game.Fx.Token.Shape.Disc, new Rect2(0, 6, 9, 9), Ui.Gold, shadow: 0.7f);
 
+		// The relics can fill two columns. The turn stays beside them, outside the board.
+		score = new Panel { Position = new Vector2(72, 68), Size = new Vector2(96, 80), Visible = false };
+		score.SetMeta("tip", "total");
+		score.Draw += DrawScore;
+		AddChild(score);
 		end.Pressed += () => s.OnEndButton();
 		undo.Pressed += () => s.Undo();
 		run.Pressed += () => s.ToggleRunPanel();
@@ -315,13 +323,38 @@ sealed partial class Hud : Control
 		Purse(delta);
 
 		var playing = f.Status == FightStatus.Playing;
+		// During playback the core is already at the result. Never reveal it before the last hit lands.
+		score.Visible = !s.Between && playing && !s.Flow.Between;
+		if (s.Planning && displayed != (f.TurnMult, f.TurnTotal))
+		{
+			displayed = (f.TurnMult, f.TurnTotal);
+			score.QueueRedraw();
+		}
 		// Between two fights the end slot goes on (Espace), or gives up a replacement (Échap); at the doors, a door does.
 		end.Disabled = s.Busy || s.DoorsOpen;
-		end.Text = s.RewardOpen ? s.Pending is null ? ">> ESPACE" : "X ÉCHAP" : playing ? "FIN" : ">>";
-		end.AddThemeFontSizeOverride("font_size", s.RewardOpen ? 10 : 20);
-		var ready = (!playing || s.Planning && NothingLeft(f)) && s.Pending is null && !s.DoorsOpen;
+		end.Text = s.DoorsOpen ? "CHOISIS UNE PORTE"
+			: s.Pending is not null ? "ANNULER\nÉCHAP"
+			: s.RewardOpen && s.Run.Status == RunStatus.Shop ? "FIN DES ACHATS\nESPACE"
+			: s.ConfirmSkip ? "OUI, RENONCER\nESPACE"
+			: s.RewardOpen ? "RENONCER\nESPACE"
+			: playing ? "FIN DU TOUR\nESPACE" : "CONTINUER\nESPACE";
+		end.AddThemeFontSizeOverride("font_size", 10);
+		var ready = !s.DoorsOpen && s.Pending is null
+			&& (s.RewardOpen ? s.Run.Status == RunStatus.Shop : !playing || s.Planning && NothingLeft(f));
 		end.ThemeTypeVariation = ready ? "GoldButton" : "";
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
+	}
+
+	void DrawScore()
+	{
+		var (mult, total) = displayed;
+		Ui.Write(score, "MULT DU TOUR", 48, 10, 10, Ui.Text);
+		var value = $"×{Ui.Number(mult)}";
+		Ui.Write(score, value, 48, 27, value.Length > 7 ? 10 : 20, Ui.Gold);
+		Ui.Write(score, "BASE × MULT", 48, 44, 10, Ui.Teal);
+		Ui.R(score, 7, 52, 82, 1, Ui.Line2);
+		Ui.Write(score, total == 0 ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 48, 60, 10, Ui.Dim);
+		Ui.Write(score, total == 0 ? $"+{s.Content.Rules.FigureMult} MULT" : Ui.Number(total), 48, 71, 10, total == 0 ? Ui.Gold : Ui.Text);
 	}
 
 	/// <summary>

@@ -7,7 +7,7 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// One choice between two fights (scenes/ui/offer_card.tscn): the visual's plate of 82×122 (or shorter) for it (a spell's sheet, a
-/// relic's medallion, the pact, the pack, a door's arch), with its key and its price under it. Names and full texts
+/// relic's medallion, the pact, the pack, a door's arch), with its key and its price under it. Full texts
 /// are in the tooltip. Pressed, it is taken.
 /// </summary>
 sealed partial class OfferCard : Button
@@ -72,13 +72,13 @@ sealed partial class OfferCard : Button
 	}
 
 	/// <summary>An offer: free after a fight or in a pack, or for <see cref="Offer.Price"/> gold in the shop.</summary>
-	public void Setup(int index, Offer offer, bool affordable = true, int rangeBonus = 0)
+	public void Setup(int index, Offer offer, bool affordable = true, int rangeBonus = 0, int pushBonus = 0)
 	{
 		SetMeta("tip", $"offer{index}");
 		Key(index, offer.Price, affordable);
 		if (offer.Spell is { } spell)
 		{
-			Lay<SpellPlate>(offer.Upgrade is null ? "spell" : "upgrade", offer.Rarity).Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus);
+			Lay<SpellPlate>(offer.Upgrade is null ? "spell" : "upgrade", offer.Rarity).Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, rangeBonus, pushBonus);
 			return;
 		}
 		Lay<RelicPlate>("relic", offer.Relic!.Rarity).Setup(offer.Relic!);
@@ -101,19 +101,19 @@ sealed partial class OfferCard : Button
 	}
 
 	/// <summary>A spell of the bar, offered to be replaced by the pending pick.</summary>
-	public void Setup(int index, SpellDef spell, int rangeBonus = 0)
+	public void Setup(int index, SpellDef spell, int rangeBonus = 0, int pushBonus = 0)
 	{
 		SetMeta("tip", $"spell{index}");
 		Key(index, 0, true);
-		Lay<SpellPlate>("spell", spell.Rarity).Setup(spell, null, rangeBonus);
+		Lay<SpellPlate>("spell", spell.Rarity).Setup(spell, null, rangeBonus, pushBonus);
 	}
 
 	/// <summary>A relic held, offered to be replaced by the pending pick.</summary>
-	public void Setup(int index, RelicDef relic)
+	public void Setup(int index, RelicDef relic, int stacks = 0)
 	{
 		SetMeta("tip", $"relic{index}");
 		Key(index, 0, true);
-		Lay<RelicPlate>("relic", relic.Rarity).Setup(relic);
+		Lay<RelicPlate>("relic", relic.Rarity).Setup(relic, stacks);
 	}
 
 	/// <summary>
@@ -140,6 +140,13 @@ sealed partial class OfferCard : Button
 	}
 
 	/// <summary>Its key under the plate, at the left, and its price (a coin and a number) at the right.</summary>
+	/// <summary>Marks the specific piece the confirmation would remove, even after the pointer moves away.</summary>
+	public void MarkLoss(bool selected)
+	{
+		key.Text = selected ? $"{Index + 1}  CÉDER" : (Index + 1).ToString();
+		key.Modulate = selected ? Ui.Red : Colors.White;
+	}
+
 	void Key(int index, int amount, bool enabled)
 	{
 		Index = index;

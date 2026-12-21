@@ -80,7 +80,7 @@ static partial class Keywords
 	public static string Define(string id, Rules r) => id switch
 	{
 		"dos" => $"frapper une cible par son dos doré : +{r.FigureMult} Mult.",
-		"mult" => "chaque {dos}, {collision} ou {explosion} : +1 Mult à tous les coups suivants du tour.",
+		"mult" => $"Base × Mult. De dos, collision ou explosion : +{r.FigureMult} dès ce coup et pour le reste du tour.",
 		"tourner" => "la cible pivote : son {dos} te fait face.",
 		"fureur" => $"après le tour {r.Par}, chaque tour : ennemis +1 pas, +{r.FuryDamage} % de dégâts.",
 		"poussee" => "éloigne la cible de toi ; un obstacle l'arrête : {collision}.",
@@ -112,29 +112,6 @@ static partial class Keywords
 	/// <summary>The keywords a text names, in order, each once.</summary>
 	public static IReadOnlyList<string> In(string text) =>
 		KeywordText.Marks(text).Select(m => m.Id).Where(KeywordText.IsKeyword).Distinct().ToList();
-
-	/// <summary>The keywords a spell's sheet shows by code (its plate) rather than in words, the rarest first: dos last.</summary>
-	public static IReadOnlyList<string> Of(SpellDef s)
-	{
-		var keys = new List<string>();
-		keys.AddRange(s.Effect switch
-		{
-			SpellEffect.Push => ["poussee", "collision"],
-			SpellEffect.Pull => ["attraction", "collision"],
-			SpellEffect.Teleport => ["teleport"],
-			SpellEffect.Swap => ["echange"],
-			SpellEffect.PlaceRock => ["rocher"],
-			SpellEffect.PlaceBomb => ["explosion", "meche"],
-			_ => [],
-		});
-		if (s.Turns)
-			keys.Add("tourner");
-		if (s.IsArea)
-			keys.Add("zone");
-		if (s.Base > 0)
-			keys.Add("dos");
-		return keys;
-	}
 
 	// ---- The pictograms: art's kw_* grids in Fx.Glyphs ----
 

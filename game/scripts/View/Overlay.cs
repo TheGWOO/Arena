@@ -21,8 +21,7 @@ sealed partial class Overlay : Control
 	TextureRect edge = null!;
 	PanelContainer toast = null!, runPanel = null!, tooltip = null!;
 	Label toastTitle = null!, toastHint = null!, tipTitle = null!;
-	RichTextLabel tipBody = null!, tipNote = null!;
-	SpellPlate plate = null!;
+	RichTextLabel tipBody = null!;
 	Control dim = null!;
 	VBoxContainer runBody = null!;
 	FightScreen s = null!;
@@ -74,6 +73,7 @@ sealed partial class Overlay : Control
 		rest.Pressed += () => s.Rest();
 		reroll = GetNode<Button>("%RerollButton");
 		reroll.Pressed += () => s.Reroll();
+		PrepareHeadings();
 		shelves = GetNode<Control>("%Shelves");
 		// The rarity's moment: its light under the cards, over the shelves; its sparks over the cards.
 		Rarity.Offers = offers;
@@ -81,12 +81,6 @@ sealed partial class Overlay : Control
 		reward.MoveChild(Rarity, offers.GetIndex());
 		reward.AddChild(Rarity.Front);
 		reward.MoveChild(Rarity.Front, offers.GetIndex() + 1);
-		// A spell's sheet: its plate under the name and the glance line, then one line where no code says it.
-		var column = tipBody.GetParent();
-		plate = new SpellPlate { Visible = false };
-		column.AddChild(plate);
-		tipNote = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.Off, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-		column.AddChild(tipNote);
 		ghosts = new Control { MouseFilter = MouseFilterEnum.Ignore };
 		AddChild(ghosts);
 		MoveChild(ghosts, tooltip.GetIndex());

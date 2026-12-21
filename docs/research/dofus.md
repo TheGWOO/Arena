@@ -1,5 +1,21 @@
 # Reference study: Dofus
 
+## Wording and placement
+
+**Research, 2026-12-21.** The community database [OpenDofusDB, Attirance](https://openddb.dev/spells/12735-attirance)
+separates the action « Attire de 7 cases » from cost (2 PA), range (2–8 at rank 1) and casting limits.
+This is evidence for wording, not a capture of the live client. Compare the cost and two numbered clauses
+on [Bash, figure 1](https://aeau.github.io/assets/papers/2023/andersson2023-cog03.pdf#page=3) in Slay the Spire
+with [Balatro's illustrated jokers and their hover](https://www.mobygames.com/game/217980/balatro/screenshots/windows/1159561/).
+[LocalThunk's interview](https://gameinformer.com/interview/2024/03/21/balatro-was-almost-called-joker-poker-and-other-details-from-its-creator)
+describes the constraint of about four lines or twenty words.
+
+**Application to Arena, hypothesis.** Compare A, « Grappin · 2 PA · Portée 2–4 · Attire de 3 cases max. »,
+with B, an emblem and name alone. Both open the same full reading including line, sight and one cast per
+turn. A lets the player compare three uncomplicated actions without hovering. B preserves space for a
+relic's illustration when a short sentence would omit a condition. Neither needs the definition of a
+collision before a target has hit anything.
+
 > Status: **research** (2026-12-20). A study of Ankama's tactical MMORPG (Dofus 2.x, and Dofus 3 on Unity since
 > December 2024) for Arena's design work, above all the « finite fights » proposal in [ideas.md](../ideas.md).
 > **Facts** carry a source; anything marked *(unverified)* rests on general knowledge or on a source that could not be

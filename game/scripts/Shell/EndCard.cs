@@ -65,10 +65,10 @@ public partial class EndCard : Control
 			column.AddChild(opened);
 		var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		actions.AddThemeConstantOverride("separation", 8);
-		again = Look.Slab(CanClimbOn ? "inf" : "play", "ESPACE", () => Press(CanClimbOn ? ClimbOn : Again), gold: true);
-		again.CustomMinimumSize = new Vector2(150, Look.SlabHeight);
+		again = Look.Slab(CanClimbOn ? "inf" : "play", CanClimbOn ? "CONTINUER" : "REJOUER", () => Press(CanClimbOn ? ClimbOn : Again), gold: true, key: "ESPACE");
+		again.CustomMinimumSize = new Vector2(212, Look.SlabHeight);
 		actions.AddChild(again);
-		actions.AddChild(Look.Slab("home", "ÉCHAP", () => Press(ToMenu), back: true));
+		actions.AddChild(Look.Slab("home", "MENU", () => Press(ToMenu), back: true, key: "ÉCHAP"));
 		column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
 		column.AddChild(actions);
 		area.AddChild(column);

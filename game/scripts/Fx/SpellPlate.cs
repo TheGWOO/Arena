@@ -5,33 +5,26 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// A spell's plate, the same everywhere (the bar's hover, a loot card, the shop, the replace prompt), in the order of
-/// docs/design/graphic-grammar.md, "Reading at a glance". At a glance, no words: the slate face (a spell), its emblem in
-/// a niche, the AP cost as gold gems top left, the Base big in its teal box. Then: uses (∞, or pips); the range as
-/// numbers, or the self glyph; arms or corners when cast in line or diagonal; an arc when it needs no line of sight;
-/// the damage pattern at the right if it has an area; the effects and figures as keyword pictograms. Its frame is its
-/// archetypes' enamel. An upgrade is another drawing: a gold bookmark, the held spell's emblem, and only what changes,
-/// before › after. The shop's plates are shorter.
+/// A named spell with its AP cost, numeric range, Base and action. The tooltip carries the full casting
+/// conditions. An upgrade shows the held spell and what changes. The shop's plates are shorter.
 /// </summary>
 [GlobalClass]
 public sealed partial class SpellPlate : Plate
 {
 	SpellDef? spell, before;
-	int rangeBonus;
 
 	/// <summary>
 	/// Shows <paramref name="s"/>. <paramref name="was"/>: the spell before an upgrade, whose changes show in gold.
-	/// <paramref name="bonus"/>: the build's range bonus, shown in gold when the spell can take it.
+	/// <paramref name="bonus"/>: the build's range bonus, applied once, as is the push bonus.
 	/// </summary>
-	public void Setup(SpellDef s, SpellDef? was = null, int bonus = 0)
+	public void Setup(SpellDef s, SpellDef? was = null, int bonus = 0, int push = 0)
 	{
-		spell = s;
-		before = was;
-		rangeBonus = s.RangeBoostable ? bonus : 0;
+		spell = CardText.Effective(s, bonus, push);
+		before = was is null ? null : CardText.Effective(was, bonus, push);
 		Changed();
 	}
 
-	static readonly Color Cell = new("1c2033"), Reach = new("3a4466"), Glow = new("414c73");
+	static readonly Color Reach = new("3a4466"), Glow = new("414c73");
 
 	public override void _Draw()
 	{
@@ -58,34 +51,16 @@ public sealed partial class SpellPlate : Plate
 		var zoom = tight ? 2 : 3;
 		var at = new Vector2(MathF.Round(niche.GetCenter().X - 18 * zoom / 2f), niche.Position.Y + (tight ? 2 : 1));
 		Emblem(this, Art.SpellEmblem(s.Id), at, zoom);
-		// the reach, under the niche
-		var row = tight ? 49 : 68;
-
-		// the uses, top right: ∞, or pips
-		if (s.Unlimited)
-			Glyphs.Draw(this, "inf", w - 13, 6, Text);
-		else if (s.Uses > 1)
-			Pips(w - 6, 6, s.Uses, Text, 3);
-
-		// Dofus-like: the range in numbers, the aiming exceptions as glyphs, then the damage pattern if any, at the right;
-		// the range smaller only when all of it would not fit
-		var room = s.IsArea ? w - 6 - AreaSize : w - 4;
-		var size = ReachRow(s, 4, row, 20, false) <= room ? 20 : 10;
-		ReachRow(s, 4, row, size, true);
-		if (s.IsArea)
-			AreaPattern(s, w - 4 - AreaSize, row + 1, 3, 4);
-
-		// the payoff, bottom row: the Base, the one big number of the face, in its teal box
-		var x = 4f;
+		var first = niche.End.Y + (tight ? 7 : 9);
+		Caption(s.Name, first, Text, title: true);
+		Caption($"Portée {CardText.Range(s)}", first + 12, new Color("accef8"));
+		var (action, extra) = Summary(s);
+		var second = first + (tight ? 24 : 27);
 		if (s.Base > 0)
-			x += BaseBox(s.Base.ToString(), x, h - 26, Teal) + 3;
-		// effects and figures as keyword pictograms (mots'), twice the size when the row has room; centred on the Base
-		var row2 = h - 4;
-		var scale = Effects(s, x, row2, 2, false) + FiguresWidth(s, 2) + 4 <= w - 4 ? 2 : 1;
-		Effects(s, x, row2, scale, true);
-		var fx = w - 4 - FiguresWidth(s, scale);
-		foreach (var name in Figures(s))
-			fx += Keywords.Chip(this, name, fx, Top(row2, scale), scale: scale) + 2;
+			Caption($"{s.Base} Base", second, Teal, title: true);
+		else
+			Caption(action, second, Text);
+		Caption(s.Base > 0 ? action : extra, second + 11, Text);
 
 		// archetypes: the plate's own frame is the enamel (the owner's pick), half and half for two
 		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
@@ -142,12 +117,17 @@ public sealed partial class SpellPlate : Plate
 		var gs = Glyphs.Size("upgrade");
 		Glyphs.Draw(this, "upgrade", MathF.Round(w / 2 - gs.X / 2), 4, Gold);
 
-		var niche = new Rect2(4, 13, w - 8, 38);
+		var zoom = Short ? 1 : 2;
+		var niche = new Rect2(4, 13, w - 8, Short ? 26 : 38);
 		Niche(niche, Gold);
-		Emblem(this, Art.SpellEmblem(s.Id), new Vector2(MathF.Round(niche.GetCenter().X - 18), niche.Position.Y + 1), 2);
+		Emblem(this, Art.SpellEmblem(s.Id), niche.GetCenter() - Vector2.One * 9 * zoom, zoom);
 
-		// what changes, centred in what the emblem leaves
-		var y = MathF.Round(niche.End.Y + (h - niche.End.Y - 22) / 2) - 1;
+		Caption(s.Name, niche.End.Y + 8, Text, title: true);
+		var stat = b.Base != s.Base ? "Base" : b.Cost != s.Cost ? "Coût en PA"
+			: b.RangeMax != s.RangeMax ? "Portée" : b.Uses != s.Uses ? "Lancers / tour"
+			: s.Effect == SpellEffect.Drain ? "Soin" : "Déplacement";
+		Caption(stat, niche.End.Y + 21, Gold);
+		var y = h - 29;
 		var width = Change(s, b, 0, y, false);
 		Change(s, b, MathF.Round((w - width) / 2), y, true);
 	}
@@ -228,254 +208,58 @@ public sealed partial class SpellPlate : Plate
 		}
 	}
 
-	/// <summary>How the spell is aimed, only when not free: arms (in line) or corners (diagonal), 17×17.</summary>
-	void Aim(SpellDef s, float x, float y)
+	/// <summary>Short labels for comparing offers. Keep the action whole in the tooltip.</summary>
+	(string Action, string Extra) Summary(SpellDef s)
 	{
-		if (s.Pattern == Pattern.Line)
+		var n = s.Amount;
+		var area = s.Area switch
 		{
-			R(x + 7, y, 3, 5, Text);
-			R(x + 7, y + 12, 3, 5, Text);
-			R(x, y + 7, 5, 3, Text);
-			R(x + 12, y + 7, 5, 3, Text);
-			return;
-		}
-		foreach (var (cx, cy) in new[] { (0, 0), (14, 0), (0, 14), (14, 14) })
-			R(x + cx, y + cy, 3, 3, Text);
-		foreach (var (cx, cy) in new[] { (4, 4), (11, 4), (4, 11), (11, 11) })
-			R(x + cx, y + cy, 2, 2, Text);
+			Area.Cell => "Une cible",
+			Area.Cross => "En croix",
+			Area.Line => "En ligne",
+			Area.Circle => s.OnSelf ? "Autour de toi" : "En cercle",
+			_ => Missed($"area {s.Area}", ""),
+		};
+		var status = s.Status switch
+		{
+			SpellStatus.Prey => "Marque la proie",
+			SpellStatus.Slowed => "Immobilise",
+			SpellStatus.None => "",
+			_ => Missed($"spell status {s.Status}", ""),
+		};
+		return s.Effect switch
+		{
+			SpellEffect.Push when s.Turns => ($"Pousse {n} + tourne", ""),
+			SpellEffect.Push => ($"Repousse de {n}", ""),
+			SpellEffect.Pull when s.Status == SpellStatus.Prey => ($"Attire {n} + proie", ""),
+			SpellEffect.Pull => ("Attire la cible", n == 1 ? "1 case max." : $"{n} cases max."),
+			SpellEffect.Teleport => ("Téléportation", "Case libre"),
+			SpellEffect.Swap => ("Échange", "de places"),
+			SpellEffect.PlaceBomb => ("Pose une bombe", "à mèche"),
+			SpellEffect.PlaceRock => ("Pose un rocher", ""),
+			SpellEffect.Detonate => ("Fait exploser", "tes bombes"),
+			SpellEffect.Burst => ("Explosion", s.Aim == Core.Content.Aim.Rock ? "sur un rocher" : "sur case vide"),
+			SpellEffect.Drain => ($"+{n} PV / ennemi", ""),
+			SpellEffect.Rage => ($"-{n} PV", $"+{s.Mult} Mult"),
+			SpellEffect.Bleed => ($"-{n} PV", $"+{Rules.BleedAp} PA"),
+			SpellEffect.Rewind => ("Retour au", "point de départ"),
+			SpellEffect.None when s.Delay => ("Tour suivant", ""),
+			SpellEffect.None when s.Turns => ("Retourne", "la cible"),
+			SpellEffect.None when status != "" => (status, ""),
+			SpellEffect.None when s.Aim == Core.Content.Aim.Prey => ("Sur la proie", ""),
+			SpellEffect.None => (area, ""),
+			_ => Missed($"spell effect {s.Effect}", ("", "")),
+		};
 	}
 
-	/// <summary>
-	/// The damage pattern alone (the owner's call, Dofus-like): the cells one cast hits, gold dither, on a 5×5 grid.
-	/// Cross on the target; circle around the hero (marked) when cast on self; a line of 3 away from the hero.
-	/// </summary>
-	void AreaPattern(SpellDef s, float x0, float y0, int cell, int pitch)
-	{
-		var rows = AreaRows(s);
-		for (var y = 0; y < 5; y++)
-		{
-			for (var x = 0; x < 5; x++)
-			{
-				var ch = rows[y][x];
-				var px = x0 + x * pitch;
-				var py = y0 + y * pitch;
-				R(px, py, cell, cell, ch == '0' ? Cell : Reach);
-				if (ch == '1')
-				{
-					for (var i = 0; i < cell; i++)
-					{
-						for (var j = 0; j < cell; j++)
-						{
-							if ((i + j) % 2 == 0)
-								R(px + i, py + j, 1, 1, Gold);
-						}
-					}
-				}
-				if (ch == 'h')
-					R(px + 2, py + 2, 3, 3, Text);
-			}
-		}
-	}
-
-	/// <summary>The damage pattern's width: 5 cells of 3 pixels, a pixel apart.</summary>
-	const int AreaSize = 19;
-
-	/// <summary>
-	/// The reach from (x, y): the range, then how it is aimed when not free (arms, corners), no line of sight needed,
-	/// only the prey. Returns where it ends; draws only when <paramref name="draw"/>.
-	/// </summary>
-	float ReachRow(SpellDef s, float x, float y, int size, bool draw)
-	{
-		x = Range(s, x, y, size, draw);
-		if (s.Pattern is Pattern.Line or Pattern.Diagonal)
-		{
-			if (draw)
-				Aim(s, x + 3, y);
-			x += 20;
-		}
-		if (s.RangeMax > 1 && !s.LineOfSight)
-		{
-			// the arc at the range's size: at scale 1 beside a big number it read as a speck
-			var scale = size == 20 ? 2 : 1;
-			if (draw)
-				Glyphs.Draw(this, "lob", x + 3, size == 20 ? y : y + 5, Text, scale);
-			x += 3 + Glyphs.Size("lob", scale).X;
-		}
-		// what it must aim at, when that is a rule of its own: only the prey
-		if (AimGlyph(s) is { } aim)
-			x += 3 + (draw ? Keywords.Chip(this, aim, x + 3, y + 4) : Keywords.GlyphSize(aim).X);
-		return x;
-	}
-
-	/// <summary>The range: "2-5", contact "1", or the self glyph; in gold with the build's bonus.</summary>
-	float Range(SpellDef s, float x, float y, int size, bool draw)
-	{
-		if (s.OnSelf)
-		{
-			var scale = size == 20 ? 2 : 1;
-			if (draw)
-				Glyphs.Draw(this, "self", x, y + (size == 20 ? 0 : 3), Gold, scale);
-			return x + Glyphs.Size("self", scale).X + 1;
-		}
-		string Span(int lo, int hi) => lo == hi ? $"{hi}" : $"{lo}-{hi}";
-		var now = s.RangeMax <= 1 ? "1" : Span(s.RangeMin, s.RangeMax + rangeBonus);
-		var top = size == 20 ? y - 3 : y + 2;
-		return x + Write(now, x, top, rangeBonus > 0 ? Gold : Text, size, draw);
-	}
-
-	static readonly string[] LineRows = ["00100", "00100", "00100", "00h00", "00000"];
-
-	static string[] AreaRows(SpellDef s) => s.Area switch
-	{
-		Area.Cross => ["00000", "00100", "01110", "00100", "00000"],
-		Area.Circle when s.OnSelf => ["00000", "01110", "01h10", "01110", "00000"],
-		Area.Circle => ["00000", "01110", "01110", "01110", "00000"],
-		Area.Line => LineRows,
-		var a => Missed($"area {a}", LineRows),
-	};
-
-	static IEnumerable<string> Figures(SpellDef s) => s.Figures.Select(f => f switch
-	{
-		Core.Fights.Figure.Dos => "dos",
-		Core.Fights.Figure.Collision => "collision",
-		Core.Fights.Figure.Explosion => "explosion",
-		Core.Fights.Figure.Fall => "chute",
-		var other => Missed($"figure {other}", "explosion"),
-	});
-
-	/// <summary>Lays out <paramref name="s"/>'s plate without drawing it (<see cref="Plate.Survey"/>).</summary>
+	/// <summary>Check the vocabulary even for a spell never drawn in a smoke run.</summary>
 	public void Measure(SpellDef s)
 	{
-		Effects(s, 0, 60, 1, false);
-		_ = AimGlyph(s);
-		_ = FiguresWidth(s, 1);
-		if (s.IsArea)
-			_ = AreaRows(s);
+		_ = Summary(s);
+		if (!Enum.IsDefined(s.Aim))
+			Missed($"aim {s.Aim}", "");
+		foreach (var figure in s.Figures)
+			if (!Enum.IsDefined(figure))
+				Missed($"figure {figure}", "");
 	}
-
-	/// <summary>The keyword of what the spell must aim at, when it is not the plain unit, cell or free cell.</summary>
-	static string? AimGlyph(SpellDef s) => s.Aim switch
-	{
-		Core.Content.Aim.Unit or Core.Content.Aim.Cell or Core.Content.Aim.Empty => null,
-		// a burst's rock is in its effect already (rocher › explosion)
-		Core.Content.Aim.Rock => null,
-		Core.Content.Aim.Prey => "proie",
-		var a => Missed<string?>($"aim {a}", null),
-	};
-
-	float FiguresWidth(SpellDef s, int scale) => Figures(s).Sum(f => Keywords.GlyphSize(f, scale).X + 2);
-
-	/// <summary>The top of a pictogram centred on the bottom row.</summary>
-	static float Top(float h, int scale) => MathF.Round(h - 11 - 3.5f * scale);
-
-	/// <summary>
-	/// Effects as keyword pictogram and number: push, pull, turn, teleport, swap, bomb, rock; Saignée's trade. Returns
-	/// where they end; draws only when <paramref name="draw"/>.
-	/// </summary>
-	float Effects(SpellDef s, float x, float h, int scale, bool draw)
-	{
-		var top = Top(h, scale);
-		float Kw(string id, float at) => draw ? Keywords.Chip(this, id, at, top, scale: scale) : Keywords.GlyphSize(id, scale).X;
-		float Number(int n, float at) => at + Write($"{n}", at, h - 16, Text, draw: draw);
-		switch (s.Effect)
-		{
-			case SpellEffect.Push:
-				x = Number(s.Amount, x + Kw("poussee", x) + 1) + 3;
-				break;
-			case SpellEffect.Pull:
-				x = Number(s.Amount, x + Kw("attraction", x) + 1) + 3;
-				break;
-			case SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.PlaceBomb or SpellEffect.PlaceRock:
-				var id = s.Effect switch
-				{
-					SpellEffect.Teleport => "teleport",
-					SpellEffect.Swap => "echange",
-					SpellEffect.PlaceBomb => "meche",
-					_ => "rocher",
-				};
-				x += Kw(id, x) + 3;
-				break;
-			case SpellEffect.Detonate:
-				// your bombs, all at once: the fuse › the explosion
-				x += Kw("meche", x) + 1;
-				x += Write("›", x, h - 16, Dim, draw: draw);
-				x += Kw("explosion", x) + 3;
-				break;
-			case SpellEffect.Burst:
-				// the aimed rock bursts
-				x += Kw("rocher", x) + 1;
-				x += Write("›", x, h - 16, Dim, draw: draw);
-				x += Kw("explosion", x) + 3;
-				break;
-			case SpellEffect.Drain:
-				// heals per enemy struck
-				x += Write($"+{s.Amount}", x, h - 16, Heal, draw: draw);
-				if (draw)
-					Glyphs.Draw(this, "heart", x + 1, h - 14, Heal);
-				x += 9;
-				break;
-			case SpellEffect.Rage:
-				// pay HP, the turn's Mult rises
-				x += Write($"-{s.Amount}", x, h - 16, Red, draw: draw);
-				if (draw)
-					Glyphs.Draw(this, "heart", x + 1, h - 14, Red);
-				x += 9;
-				x += Write("›", x, h - 16, Dim, draw: draw);
-				x += Write($"+{s.Mult}", x, h - 16, Gold, draw: draw) + 1;
-				x += Kw("mult", x) + 3;
-				break;
-			case SpellEffect.Bleed:
-				x += Write($"-{s.Amount}", x, h - 16, Red, draw: draw);
-				if (draw)
-					Glyphs.Draw(this, "heart", x + 1, h - 14, Red);
-				x += 9;
-				x += Write($"›+{Rules.BleedAp}", x, h - 16, Text, draw: draw);
-				if (draw)
-					Glyphs.Draw(this, "gem", x + 1, h - 15, Gold);
-				x += 9;
-				break;
-			case SpellEffect.Rewind:
-				// back to where the turn began
-				if (draw)
-					Glyphs.Draw(this, "back", x, top + 1, Text);
-				x += Glyphs.Size("back").X + 3;
-				break;
-			case SpellEffect.None:
-				break;
-			default:
-				Missed($"spell effect {s.Effect}", 0);
-				break;
-		}
-		// what it leaves: the prey's mark, the shackle; then the bell of a delayed strike
-		switch (s.Status)
-		{
-			case SpellStatus.None:
-				break;
-			case SpellStatus.Prey:
-				x += Kw("proie", x) + 3;
-				break;
-			case SpellStatus.Slowed:
-				x += Kw("entrave", x) + 3;
-				break;
-			default:
-				Missed($"spell status {s.Status}", 0);
-				break;
-		}
-		if (s.Delay)
-			x += Kw("differe", x) + 3;
-		if (s.Turns)
-			x += Kw("tourner", x) + 3;
-		return x;
-	}
-
-	void Pips(float right, float y, int n, Color c, int size)
-	{
-		for (var i = 0; i < n; i++)
-		{
-			var px = right - (n - i) * (size + 1) + 1;
-			R(px, y + 1, size, size, new Color(0, 0, 0, 0.6f));
-			R(px, y, size, size, c);
-		}
-	}
-
 }

@@ -67,13 +67,21 @@ public sealed partial class ServicePlate : Control
 		// lay out from the centre: [token amount]  [coin price]  [key]
 		var font = Ui.Pixel;
 		float Width(string s) => font.GetStringSize(s, HorizontalAlignment.Left, -1, 10).X;
-		var lead = kind == Kind.Rest ? 18 + 2 + Width($"+{amount}") + 9 : 18;
+		if (kind == Kind.Rest && amount == 0)
+		{
+			Ui.Write(this, "SANTÉ PLEINE", w / 2, y, 10, Ui.Dim);
+			return;
+		}
+		var name = kind == Kind.Reroll ? "RELANCER" : "SOIGNER";
+		var lead = Width(name) + 6 + (kind == Kind.Rest ? 18 + 2 + Width($"+{amount}") + 9 : 18);
 		var total = lead + 8 + 9 + 2 + Width(price.ToString()) + (key != "" ? 8 + 11 : 0);
 		var x = MathF.Round((w - total) / 2);
 
 		// the service's emblem (art's: a campfire, a die), whole, over its shadow
 		Plate.Emblem(this, Art.ThingEmblem(kind == Kind.Rest ? "rest" : "reroll"), new Vector2(x, y - 9), 1, shade);
-		x += 18 + 2;
+		x += 22;
+		Ui.Write(this, name, x, y, 10, Ui.Text * shade, align: HorizontalAlignment.Left);
+		x += Width(name) + 4;
 		if (kind == Kind.Rest)
 		{
 			Ui.Write(this, $"+{amount}", x, y, 10, Ui.Red * shade, align: HorizontalAlignment.Left);

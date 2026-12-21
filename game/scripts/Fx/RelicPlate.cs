@@ -5,9 +5,9 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// A relic's plate, the twin of <see cref="SpellPlate"/> (82×122): the round medallion (gold rim if rare), its effect
-/// as a code, trigger › result in glyphs and value chips, and the plate's frame in enamel. Also the shop's pact (a banner on
-/// its rod, a red medallion, cost › gain) and pack (stacked plates, "1/3"). No words: the sentence stays in the hover. The shop's
+/// A relic's plate, the twin of <see cref="SpellPlate"/> (82×122): the round medallion (gold rim if rare), name and effect
+/// in plain language, with a shorthand for long effects and the plate's frame in enamel. Also the shop's pact (a banner on
+/// its rod, a red medallion, cost › gain) and pack (stacked plates, "1/3"). The full sentence stays in the hover. The shop's
 /// plates are shorter, their code lines closer.
 /// </summary>
 [GlobalClass]
@@ -59,9 +59,11 @@ public sealed partial class RelicPlate : Plate
 				var tier = TierOf(r.Rarity);
 				var rare = tier >= Tactile.Tier.Rare;
 				Body(Medal, r.Zones, rare: rare, face: rare ? RareFace : RelicFace, fillet: tier == Tactile.Tier.Uncommon ? Steel : null);
-				Medallion(rare ? Gold : tier == Tactile.Tier.Uncommon ? Silver : Ring, Face, rare);
+				Medallion(rare ? Gold : tier == Tactile.Tier.Uncommon ? Silver : Ring, MedalFace, rare);
 				Emblem(Art.RelicEmblem(r));
-				Code(Lines(r, Rules, stacks));
+				Caption(r.Name, Disc.Centre.Y + Disc.Radius + 7, rare ? Gold : Text, title: true);
+				if (!Sentence(r))
+					Code(Lines(r, Rules, stacks));
 				Tactile.Corners(this, new Rect2(0, Shoulder, w, h - Shoulder), tier);
 				Tactile.Seal(this, w / 2, h, tier);
 				break;
@@ -92,7 +94,7 @@ public sealed partial class RelicPlate : Plate
 
 	const float Notch = 9, StackStep = 3, RodH = 4;
 
-	static readonly Color Face = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"), Silver = new("6fb4d0"), Steel = new("9cdcf0"),
+	static readonly Color MedalFace = new("4a2f33"), RareFace = new("47302a"), RareGlow = new("5e4636"), Ring = new("733e39"), Silver = new("6fb4d0"), Steel = new("9cdcf0"),
 		PactRim = new("a22633");
 
 	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
@@ -194,7 +196,9 @@ public sealed partial class RelicPlate : Plate
 	/// The medallion's centre, radius and the emblem's zoom: big on a tall plate (the emblem ×3, breaking out of the
 	/// medallion a little), as before on the shop's short one.
 	/// </summary>
-	(Vector2 Centre, int Radius, int Zoom) Disc => Short ? (new(41, 27), 21, 2) : (new(41, 33), 28, 3);
+	(Vector2 Centre, int Radius, int Zoom) Disc => Short
+		? shown == Shown.Relic ? (new(41, 23), 19, 2) : (new(41, 27), 21, 2)
+		: (new(41, 33), 28, 3);
 
 	/// <summary>An emblem in colour, 18×18 at the medallion's zoom, centred on it, over its shadow.</summary>
 	void Emblem(Texture2D tex)
@@ -254,6 +258,46 @@ public sealed partial class RelicPlate : Plate
 			var relic = k.Kind == PackKind.Relic || k.Kind != PackKind.Spell && i % 2 == 1;
 			KindToken(this, relic ? Kind.Relic : Kind.Spell, new Rect2(x, y0 - lift, cw, ch), rare: k.Rare && relic, shadow: 0.6f);
 		}
+	}
+
+	/// <summary>Show a whole thought. Long conditions and accumulated bonuses keep their shorthand and full hover.</summary>
+	bool Sentence(RelicDef r)
+	{
+		if (stacks > 0)
+			return false;
+		var words = KeywordText.Plain(CardText.Relic(r)).TrimEnd('.').Replace(" : ", " · ")
+			.Replace(", pour toute la run", " (cumul)").Split(' ');
+		var font = ThemeDB.FallbackFont;
+		var top = Disc.Centre.Y + Disc.Radius + 14;
+		var room = Height - top - (TierOf(r.Rarity) == Tactile.Tier.Legendary ? 14 : 7);
+		for (var size = 10; size >= 8; size--)
+		{
+			var lines = new List<string>();
+			var line = "";
+			foreach (var word in words)
+			{
+				var next = line == "" ? word : $"{line} {word}";
+				if (line != "" && font.GetStringSize(next, fontSize: size).X > PlateSize.X - 10)
+				{
+					lines.Add(line);
+					line = word;
+				}
+				else
+					line = next;
+			}
+			lines.Add(line);
+			var pitch = size + 1;
+			if (lines.Count * pitch > room || lines.Any(l => font.GetStringSize(l, fontSize: size).X > PlateSize.X - 10))
+				continue;
+			var y = MathF.Round(top + (room - lines.Count * pitch) / 2 + font.GetAscent(size));
+			foreach (var text in lines)
+			{
+				DrawString(font, new Vector2(5, y), text, HorizontalAlignment.Center, PlateSize.X - 10, size, Text);
+				y += pitch;
+			}
+			return true;
+		}
+		return false;
 	}
 
 	// ---- the effects as lines of pieces ----
@@ -486,7 +530,7 @@ public sealed partial class RelicPlate : Plate
 		// the lines centred in what the medallion leaves, so the plate's lower half is not a hole; twice the size when
 		// they all fit, so the payoff reads from afar (the face's one big number)
 		var (c, radius, _) = Disc;
-		var top = c.Y + radius + 4;
+		var top = c.Y + radius + (shown == Shown.Relic ? 16 : 4);
 		// each row twice the size when it fits the width; all at 1 when they would not fit the height
 		var scales = rows.Select(row =>
 		{
@@ -499,6 +543,12 @@ public sealed partial class RelicPlate : Plate
 		if (Enumerable.Range(0, rows.Count).Sum(RowH) - 4 > Height - 6 - top)
 			scales = scales.Select(_ => 1).ToList();
 		var total = Enumerable.Range(0, rows.Count).Sum(RowH) - 4;
+		// A complicated effect belongs in the complete reading on hover. Never clip a condition.
+		if (shown == Shown.Relic && total > Height - (relic is not null && TierOf(relic.Rarity) == Tactile.Tier.Legendary ? 14 : 5) - top)
+		{
+			Caption("Voir l’effet", top + 11, Dim);
+			return;
+		}
 		var y = MathF.Round(Math.Max(top, top + (Height - 6 - top - total) / 2));
 		for (var i = 0; i < rows.Count; i++)
 		{

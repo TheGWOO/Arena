@@ -21,55 +21,50 @@ static class Look
 	/// <summary>No focus sound while a screen gives its first focus.</summary>
 	static bool quiet;
 
-	/// <summary>A slab: a glyph and, if any, its key; gold for the way forward. Sounds on focus and press.</summary>
-	public static Button Slab(string glyph, string key, Action pressed, bool gold = false, bool back = false)
+	/// <summary>A slab: a named action and an optional shortcut; gold for the way forward. Sounds on focus and press.</summary>
+	public static Button Slab(string glyph, string action, Action pressed, bool gold = false, bool back = false, string key = "")
 	{
 		var slab = new Button
 		{
 			ThemeTypeVariation = gold ? "MenuGold" : "MenuButtonSlab",
 			Icon = Glyphs.Texture(glyph),
-			Text = key,
-			CustomMinimumSize = new Vector2(key == "" ? 40 : 0, SlabHeight),
-			IconAlignment = key == "" ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+			Text = action,
+			CustomMinimumSize = new Vector2(gold ? 166 : key == "" ? 106 : 126, SlabHeight),
+			IconAlignment = HorizontalAlignment.Left,
 			FocusMode = Control.FocusModeEnum.All,
 		};
+		// Containers own their children's positions, including while the first focus precedes layout.
+		slab.AddThemeFontSizeOverride("font_size", gold ? 20 : 10);
+		if (key != "")
+		{
+			var hint = new Label
+			{
+				Text = key, ThemeTypeVariation = "Pixel", MouseFilter = Control.MouseFilterEnum.Ignore,
+				VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right,
+			};
+			hint.AddThemeColorOverride("font_color", gold ? Ui.Ink : Ui.Dim);
+			hint.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+			slab.AddChild(hint);
+			hint.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+			hint.OffsetRight = -8;
+			slab.Alignment = HorizontalAlignment.Left;
+			if (key == "ESPACE")
+			{
+				// Space activates whichever button has focus.
+				hint.Visible = false;
+				slab.FocusEntered += () => hint.Visible = true;
+				slab.FocusExited += () => hint.Visible = false;
+			}
+		}
 		slab.MouseEntered += () => slab.GrabFocus();
 		slab.FocusEntered += Hover;
-		// It answers the hand as the plates do: up a pixel when focused, down one while pressed.
-		slab.FocusEntered += () => Nudge(slab, -1, LiftMs);
-		slab.FocusExited += () => Nudge(slab, 0, LiftMs);
-		slab.ButtonDown += () =>
-		{
-			Nudge(slab, 1, PressMs);
-			Audio?.Cue("slab_down", PressMs);
-		};
-		slab.ButtonUp += () => Nudge(slab, slab.HasFocus() ? -1 : 0, PressMs);
+		slab.ButtonDown += () => Audio?.Cue("slab_down", 40);
 		slab.Pressed += () =>
 		{
 			Audio?.Cue(back ? "back" : "click");
 			pressed();
 		};
 		return slab;
-	}
-
-	/// <summary>A slab's lift on focus and its sink on a press, in ms (as the cards' plates).</summary>
-	public const int LiftMs = 70, PressMs = 40;
-
-	/// <summary>
-	/// Moves a slab <paramref name="dy"/> canvas pixels from its rest (kept on the slab while it is away from it), so
-	/// quick focus changes never drift; a slab still being dealt is left alone.
-	/// </summary>
-	static void Nudge(Button slab, float dy, int ms)
-	{
-		if (!slab.IsInsideTree() || slab.Scale != Vector2.One)
-			return;
-		if (!slab.HasMeta("rest"))
-			slab.SetMeta("rest", slab.Position);
-		var rest = slab.GetMeta("rest").AsVector2();
-		var t = slab.CreateTween();
-		t.TweenProperty(slab, "position", rest + new Vector2(0, dy), ms / 1000.0).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-		if (dy == 0)
-			t.TweenCallback(Callable.From(() => slab.RemoveMeta("rest")));
 	}
 
 	public static void Hover()
@@ -102,7 +97,7 @@ static class Look
 		column.AddThemeConstantOverride("separation", 6);
 		foreach (var slab in slabs)
 		{
-			slab.CustomMinimumSize = new Vector2(120, SlabHeight);
+			slab.CustomMinimumSize = new Vector2(206, SlabHeight);
 			column.AddChild(slab);
 		}
 		panel.AddChild(column);
