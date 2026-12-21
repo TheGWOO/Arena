@@ -121,3 +121,7 @@ hero's landing.
 of the simulated blast area as one outline. Leave tile centres clear and preserve excluded
 cells, including all three centres in the Bourrade chain. Check a hovered bomb, an exploding
 enemy and the transition from a chain preview to a swap.
+
+**Team decision (2026-12-21), after reviewing the packaged Bourrade chain.** Protect push
+destinations and placements when placing Base, Mult and the figure name. Keep the trajectory
+and its landing visible together. Continue to allow labels over otherwise empty danger cells.

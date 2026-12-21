@@ -124,7 +124,7 @@ sealed partial class HudFx : Node2D
 		var mult = $"×{Ui.Badge(p.FirstMult)}";
 		var w = Width(baseText) + Width(mult) + 12;
 		var figure = S.PreviewFigure;
-		// Prefer the gap above the target. Leave units, rocks and the landing visible.
+		// Prefer the gap above the target. Keep units, rocks and all landing markers visible.
 		var x = centre.X;
 		var y = centre.Y - 31;
 		var above = cell with { Y = cell.Y - 1 };
@@ -154,7 +154,8 @@ sealed partial class HudFx : Node2D
 		}
 
 		bool Clear(Arena.Core.Grid.Cell c) => S.Fight.InBounds(c) && S.Fight.UnitAt(c) is null && c != S.Fight.Hero
-			&& c != p.HeroTo && !S.ShownRocks.Contains(c);
+			&& c != p.HeroTo && !S.ShownRocks.Contains(c)
+			&& !p.Pushes.Any(q => q.To == c) && !p.Placed.Any(q => q.Cell == c);
 	}
 
 	/// <summary>
