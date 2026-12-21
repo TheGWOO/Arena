@@ -601,8 +601,8 @@ sealed partial class Overlay : Control
 		Line("Les ennemis avancent puis frappent. {red:Rouge} : ce que coûte une case si tu finis ton tour dessus.");
 		Gap();
 		Title("Mots-clés", "Pixel", Ui.Gold);
-		Grid(new[] { Keywords.Chain, Keywords.Dos, Keywords.Turn, Keywords.Collision, Keywords.Explosion, Keywords.Fuse, Keywords.Sight, Keywords.Guard, Keywords.Fury }
-			.Select(k => (k, Keywords.Define(k, f.Rules))).ToArray());
+		Grid(new[] { "mult", "dos", "tourner", "collision", "explosion", "meche", "vue", "garde", "fureur" }
+			.Select(k => (Keywords.Word(k), Keywords.Define(k, f.Rules))).ToArray());
 		into = right;
 		Title("Sorts", "Pixel", Ui.Teal);
 		Grid(s.Bar.Select((sp, i) => ($"{i + 1} {sp.Name} · {sp.Cost} PA", $"{Ui.Reach(sp)} · {SpellLine(sp)}")).ToArray());
@@ -682,50 +682,4 @@ sealed partial class Overlay : Control
 		ScrollActive = false,
 		MouseFilter = MouseFilterEnum.Ignore,
 	};
-
-	/// <summary>A spell's line: its Base when it strikes, then its own text from the content.</summary>
-	public static string SpellLine(SpellDef sp) => sp.Base > 0 ? $"{{teal:Base {sp.Base}}} · {sp.Text}" : sp.Text;
-
-	// ---- One tooltip, beside the pointer ----
-
-	void Tooltip()
-	{
-		var info = s.RunOpen || s.Busy ? null : s.HoverInfo();
-		if (info is not { Count: > 0 } || s.Mouse is not { } mouse)
-		{
-			tooltip.Visible = false;
-			tipKey = null;
-			return;
-		}
-		var key = string.Join("\n", info);
-		if (key != tipKey)
-		{
-			tipKey = key;
-			// The title is a plain label: its tags go, the first one's colour stays.
-			var (title, colour) = Ui.Plain(info[0]);
-			tipTitle.Text = title;
-			tipTitle.Modulate = colour ?? Colors.White;
-			var spell = s.HoverSpell;
-			plate.Visible = spell is not null;
-			if (spell is { } sp)
-				plate.Setup(sp.Spell, sp.Was, sp.RangeBonus);
-			// With a plate, the body is the glance line and what follows goes under the plate.
-			var body = spell is null ? info.Skip(1) : info.Skip(1).Take(1);
-			var note = spell is null ? [] : info.Skip(2).ToList();
-			tipBody.Text = Ui.Rich(string.Join("\n", body));
-			tipBody.Visible = body.Any();
-			tipNote.Text = Ui.Rich(string.Join("\n", note));
-			tipNote.Visible = note.Count > 0;
-			tooltip.ResetSize();
-		}
-		tooltip.Visible = true;
-		var size = tooltip.GetCombinedMinimumSize();
-		var x = mouse.X + 10;
-		var y = mouse.Y + 10;
-		if (x + size.X > Ui.W - 4)
-			x = mouse.X - size.X - 6;
-		if (y + size.Y > Ui.H - 4)
-			y = mouse.Y - size.Y - 6;
-		tooltip.Position = new Vector2(MathF.Round(x), MathF.Round(y));
-	}
 }
