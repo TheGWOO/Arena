@@ -18,6 +18,9 @@ sealed partial class OfferCard : Button
 	/// <summary>The plate in the hand: it lifts, turns toward the pointer, sinks when pressed (Fx/Tactile).</summary>
 	public Tactile Hand { get; } = new();
 
+	/// <summary>The content's rules, handed to its plate (<see cref="Plate.Rules"/>). Set it before <c>Setup</c>.</summary>
+	public Rules Rules { get; set; } = null!;
+
 	/// <summary>
 	/// Its plate's height: the visual's 122, or shorter where the screen is full (the shop's two rows). Set it before
 	/// <c>Setup</c>; the key row stays under the plate.
@@ -124,7 +127,7 @@ sealed partial class OfferCard : Button
 	/// <summary>The card's plate, in the hand at its top; the pointer goes through it to the card.</summary>
 	T Lay<T>(string kind, bool rare = false) where T : Plate, new()
 	{
-		var plate = new T { Height = height };
+		var plate = new T { Height = height, Rules = Rules };
 		Hand.Kind = kind;
 		Hand.Rarity = rare ? Tactile.Tier.Rare : Tactile.Tier.Common;
 		return Hand.Hold(plate);

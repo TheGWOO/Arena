@@ -14,10 +14,12 @@ namespace Arena.Game.Fx;
 public partial class PlatePreview : Node2D
 {
 	float height = Plate.PlateSize.Y;
+	Rules rules = null!;
 
 	public override async void _Ready()
 	{
 		var content = GameContent.Load(new GodotContent());
+		rules = content.Rules;
 		RenderingServer.SetDefaultClearColor(new Color("141017"));
 		var args = OS.GetCmdlineUserArgs();
 		if (args.Contains("--short"))
@@ -91,12 +93,12 @@ public partial class PlatePreview : Node2D
 				AddChild(hand);
 				if (col < 4)
 				{
-					hand.Hold(new SpellPlate()).Setup(spell);
+					hand.Hold(new SpellPlate { Rules = rules }).Setup(spell);
 					hand.Pointer = pointers[col];
 				}
 				else
 				{
-					hand.Hold(new RelicPlate()).Setup(rare);
+					hand.Hold(new RelicPlate { Rules = rules }).Setup(rare);
 					hand.Rarity = Fx.Tactile.Tier.Rare;
 					hand.Pointer = pointers[col == 4 ? 0 : col == 5 ? 1 : 3];
 				}
@@ -110,13 +112,14 @@ public partial class PlatePreview : Node2D
 	{
 		plate.Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132);
 		plate.Height = height;
+		plate.Rules = rules;
 		AddChild(plate);
 		return plate;
 	}
 
 	void Add(SpellDef s, SpellDef? was, int bonus, int i)
 	{
-		var plate = new SpellPlate { Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132), Height = height };
+		var plate = new SpellPlate { Position = new Vector2(10 + i % 7 * 90, 12 + i / 7 * 132), Height = height, Rules = rules };
 		AddChild(plate);
 		plate.Setup(s, was, bonus);
 	}

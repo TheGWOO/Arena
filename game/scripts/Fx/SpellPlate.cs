@@ -261,7 +261,7 @@ public sealed partial class SpellPlate : Plate
 				if (draw)
 					Glyphs.Draw(this, "heart", x + 1, h - 14, Red);
 				x += 9;
-				x += Write("›+2", x, h - 16, Text, draw: draw);
+				x += Write($"›+{Rules.BleedAp}", x, h - 16, Text, draw: draw);
 				if (draw)
 					Glyphs.Draw(this, "gem", x + 1, h - 15, Gold);
 				x += 9;

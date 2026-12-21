@@ -1,3 +1,4 @@
+using Arena.Core.Content;
 using Arena.Game.View;
 using Godot;
 
@@ -13,6 +14,9 @@ public abstract partial class Plate : Control
 {
 	/// <summary>A tall plate's size; the shop's are shorter (<see cref="Height"/>).</summary>
 	public static readonly Vector2 PlateSize = new(82, 122);
+
+	/// <summary>The content's rules, for the numbers a plate shows (a bleed's AP, the far distance); set at creation.</summary>
+	public Rules Rules { get; set; } = null!;
 
 	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
 	public bool Shadow { get; set; } = true;

@@ -44,8 +44,6 @@ sealed partial class SoundEngine
 	/// <summary>Until when (music time) a phrase of the victory or a record has the lead: the theme's tune rests.</summary>
 	double phraseUntil = -1;
 
-	double victoryAt = -9;
-
 	/// <summary>How long after the last victory cue its phrase starts and the music opens, in milliseconds.</summary>
 	public int OpensInMs { get; private set; }
 
@@ -55,7 +53,7 @@ sealed partial class SoundEngine
 	int step;
 	double next = -1;
 	(double F, double End)? lastLead;
-	double breathAt = -9, breathDepth, stampAt = -9, stampDepth, tapeStopAt = -1, liftAt = -9, liftDepth, curtainAt = -9;
+	double breathAt = -9, breathDepth, stampAt = -9, stampDepth, tapeStopAt = -1, liftAt = -9, liftDepth;
 
 
 	public SoundEngine(int rate = 44100, int seed = 0)
@@ -148,14 +146,13 @@ sealed partial class SoundEngine
 		var breath = breathDepth * Envelope(t - breathAt, 0.015, 0.35);
 		var stamp = stampDepth * Envelope(t - stampAt, 0.01, 0.4);
 		var lift = liftDepth * Envelope(t - liftAt, 0.25, 3.2);
-		var curtain = Envelope(t - curtainAt, 0.2, 0.9);
-		var f = cutoff.Step(target.Cutoff, dt, 0.25) * (1 - 0.75 * breath) * (1 - 0.8 * curtain);
+		var f = cutoff.Step(target.Cutoff, dt, 0.25) * (1 - 0.75 * breath);
 		f += (12000 - f) * lift;
 		var dr = drive.Step(target.Drive, dt, 0.3);
 		var cr = crush.Step(target.Crush, dt, 0.4);
 		var w = wow.Step(target.Wow, dt, 0.6);
 		var rm = room.Step(target.Room, dt, 0.5);
-		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - stamp) * (1 - 0.4 * curtain) * (1 + 0.1 * lift) * Math.Max(0.6, side)
+		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - stamp) * (1 + 0.1 * lift) * Math.Max(0.6, side)
 			* level.Step(MusicOn && t >= hushUntil ? 1 : 0, dt, 0.8) * musicVol.Step(Curve(MusicVolume), dt, 0.05);
 		var fxVol = effectsVol.Step(Curve(EffectsVolume), dt, 0.05);
 		var sinceSilence = t - silencedAt;
@@ -458,9 +455,6 @@ sealed partial class SoundEngine
 				// Older callers (a menu button, a HUD element): a button's hover, with its dwell and throttle.
 				Hover(Thing.Button);
 				break;
-			case "hit":
-				Hit(n > 0 ? n - 1 : big ? 2 : 0, false, who);
-				break;
 			case "slide":
 				Noise(sfx, ft: "lowpass", f: 1200 * Rnd(0.9, 1.1), f2: 500, a: 0.02, d: Math.Max(0.06, n / 1000.0), v: 0.25);
 				// The base's grit on the stone, a grain every 30-50 ms along the slide (the picture's dust).
@@ -476,9 +470,6 @@ sealed partial class SoundEngine
 				break;
 			case "note":
 				Note(n, big ? 0.6 : 0.2, false);
-				break;
-			case "mult":
-				Mult(n);
 				break;
 			case "explode":
 				Noise(sfx, ft: "lowpass", f: 2500, f2: 120, d: 0.8, v: 0.9);
@@ -496,12 +487,6 @@ sealed partial class SoundEngine
 				Knock("bomb", 0.06, 0, 0.4);
 				Glock(LadderF(9), 0.07, 0.01, 0.4);
 				Glock(LadderF(11), 0.07, 0.08, 0.5);
-				break;
-			case "stamp":
-				StampAt(Math.Clamp(n, 1, 4), false);
-				break;
-			case "record":
-				StampAt(Math.Clamp(n, 1, 4), true);
 				break;
 			case "hurt":
 				Knock("hero", 0.3, hard: 1);
@@ -689,7 +674,6 @@ sealed partial class SoundEngine
 	{
 		switch (name)
 		{
-			case "piece_up":
 			case "deal":
 				// A card (a door, a shop card) flicked onto the table: a papery swish and a light tap, a little higher
 				// each rank, and the next tone of the chord on the music box, so a row of cards plays a soft arpeggio.
@@ -710,7 +694,6 @@ sealed partial class SoundEngine
 				if (n > 0)
 					Glint(n, 0.7, 0.27);
 				break;
-			case "piece_down":
 			case "leave":
 				// What was not taken slides away, once for all.
 				Noise(sfx, ft: "lowpass", f: 2400, f2: 600, a: 0.01, d: 0.14, v: 0.07);
@@ -722,25 +705,6 @@ sealed partial class SoundEngine
 				break;
 			case "panel_out":
 				Noise(sfx, f: 2000, f2: 600, q: 0.9, a: 0.02, d: 0.1, v: 0.055);
-				break;
-			case "tiles_out":
-			case "cover":
-				// Leaving a tableau: the tiles turn dark in a wave over 280 ms, a stone clack per row climbing with the
-				// wave, over a rising swish; the music sags and darkens under it like a tape slowing. n: rows (6).
-				// Right after a victory the board turns under the gains' arpeggio: softer, and the music keeps blooming.
-				var afterWin = Now - victoryAt < 2;
-				TileWave(n > 0 ? n : 7, 0.07, 0.035, true, afterWin ? 0.5 : 1);
-				Noise(sfx, ft: "lowpass", f: 500, f2: 3000, a: 0.22, d: 0.1, v: afterWin ? 0.05 : 0.1);
-				if (!afterWin)
-					curtainAt = Now + 0.06;
-				break;
-			case "tiles_in":
-			case "reveal":
-				// The next tableau opens: the tiles turn back in a wave from the door to the hero over 320 ms, the clacks
-				// falling, the strum rolling with the wave; the music comes back up to speed under it.
-				TileWave(n > 0 ? n : 7, 0.08, 0.04, false);
-				Whirl(0.22, 0.8, 0.05);
-				Strum(5, 0.08, 0.2, 0.06);
 				break;
 			case "select":
 				// A spell taken in hand: a short lift, its pitch by slot so the bar reads left to right.
@@ -781,11 +745,6 @@ sealed partial class SoundEngine
 				Knock("brute", 0.25, 0, 0.3);
 				Mallet(LadderF(4), 0.09, 0.02);
 				break;
-			case "start":
-				// From the menu into a run: a figurine set down and a strum; the band comes in on the next bar.
-				Knock("hero", 0.18, 0, 0.8);
-				Strum(5, 0.03, 0.18, 0.04);
-				break;
 			case "pause_in":
 				// The game held: a felt tap and the music goes behind a wall.
 				Knock("dummy", 0.12);
@@ -794,11 +753,6 @@ sealed partial class SoundEngine
 			case "pause_out":
 				Knock("dummy", 0.12);
 				Tone(sfx, type: "triangle", f: 220, f2: 300, d: 0.08, v: 0.05);
-				break;
-			case "flip":
-				// A card turned over (a reroll): a quick double flick, lower than a deal.
-				Noise(sfx, f: 1400 * Rnd(0.9, 1.1), f2: 2600, q: 1.4, a: 0.004, d: 0.035, v: 0.06);
-				Noise(sfx, 0.045, f: 2600, f2: 1500, q: 1.4, a: 0.003, d: 0.03, v: 0.045);
 				break;
 			case "figure_drop":
 				// A figurine drops onto its base as a tableau opens (60 ms apart): its own knock, settling with a smaller
@@ -880,23 +834,6 @@ sealed partial class SoundEngine
 		}
 	}
 
-	/// <summary>A wave of tiles turning: a dry stone clack per row across <paramref name="span"/> seconds, rising or falling.</summary>
-	void TileWave(int rows, double first, double step, bool rising, double v = 1)
-	{
-		// One clack per row as its tiles land (the kit's CoverRowLandMs / RevealRowLandMs), smeared by a second,
-		// softer clack up to 30 ms later: the row's tiles do not land quite together.
-		for (var r = 0; r < rows; r++)
-		{
-			var at = first + r * step;
-			var k = rising ? r : rows - 1 - r;
-			var f = 1400 * Math.Pow(2, k / 10.0) * Rnd(0.95, 1.05);
-			Tone(sfx, at, f: f, a: 0.001, d: 0.035, v: 0.05 * v);
-			Tone(sfx, at, f: f * 1.58, a: 0.001, d: 0.02, v: 0.025 * v);
-			Noise(sfx, at, f: 2600, q: 2, a: 0.001, d: 0.01, v: 0.06 * v);
-			Noise(sfx, at + Rnd(0.012, 0.03), f: 2300, q: 2, a: 0.001, d: 0.008, v: 0.035 * v);
-		}
-	}
-
 	/// <summary>The spiral backdrop turning: a few overlapping swishes that climb (or fall), like air drawn round.</summary>
 	void Whirl(double rise, double calm, double v)
 	{
@@ -934,7 +871,6 @@ sealed partial class SoundEngine
 	/// </summary>
 	void Victory()
 	{
-		victoryAt = Now;
 		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.25);
 		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.12);
 		var start = Phrase([1, 1, 4], 0.085, true);

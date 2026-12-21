@@ -59,13 +59,13 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   starts part A with the band. The pause keeps the theme's place.
 - **To the antechamber and back:** `away` as the arena slides out (a long low scrape of the table, then the lamp
   lighting with a soft whump; its crackle starts), `arrive` as the next one slides in (from the start of Kit.Arrive: the
-  scrape falling, a settle at ArriveLandMs, 310 ms, the smoke's whirl; from the menu too, as a run starts). They replace `cover` / `reveal`, kept for older callers.
+  scrape falling, a settle at ArriveLandMs, 310 ms, the smoke's whirl; from the menu too, as a run starts).
 - **Splash:** a figurine set on the table, then the theme's first three notes on soft bells over a rolled Dm9, about
   1.2 s, the music silent; the theme fades in behind.
 - **Volumes:** master, music, effects, 0 to 1 as sliders read them, heard on a square curve (half is about −12 dB),
   gliding in 50 ms. `test` plays a hit's knock and note for the effects' slider; the music is its own test.
 - **Interface:** `hover`, `click`, `back`, `toggle` (n = 1 on), `slider` (n = 0 to 10, its pitch follows the value),
-  `start` (a run begins), `pause_in` / `pause_out`. Wooden keys and soft mallets on the chord: the table's own sounds.
+  `pause_in` / `pause_out`. Wooden keys and soft mallets on the chord: the table's own sounds.
   A menu slab (team decision, 2026-12-21) is a key: `slab_down` as it sinks (40 ms) carries the knock; `click` or
   `back` on the release is the mallet's note over a light knock of the key coming up. Escape, with no slab, knocks whole.
 
@@ -88,19 +88,15 @@ effects and a choice of layers. Every parameter glides to its target (no cuts); 
   chord, while the tune steps aside and the music opens a little. Then `gain` per token (a soft coin, one step up
   the chord on the music box) and `gold` when they land.
 - **Record:** the stamp, then a shorter flute phrase the same way, and the music's lift.
-- **Tableau change** (on the visual kit's timings): `cover` / `reveal` (n = rows) play a stone clack as each row of
-  tiles lands, smeared by a softer one (its tiles land up to 30 ms apart), rising then falling. The cover darkens
-  the music, except right after a victory, where it turns softly under the gains. The reveal adds a whirl for the
-  spiral backdrop's vortex and a rolled strum. Then `figure_drop` per figurine; the hero comes last, after a short
+- **Tableau change:** `away` / `arrive` (above), then `figure_drop` per figurine; the hero comes last, after a short
   silence (n = 1), with the band's downbeat. The victory's backdrop spin has its own whirl (`spin`, as the fight is won, 120 ms before `victory`).
 - **Variation:** every effect varies a little in pitch and level, so repeats never sound mechanical.
 - **Interface:** a soft tick when the pointer reaches a card, a relic or a button.
 - **Cues** (the game's flow calls each as its moment starts; a sped-up moment only starts them sooner): `deal` (a card,
   a door, a shop card, by rank: a swish and the next chord tone on the music box, so a row plays an arpeggio),
-  `take` (n = its rarity: a rare one glints as it lands; it stands for `Lift` and `Drop` in the flow's pick), `leave`, `panel_in`, `panel_out`, `cover` / `reveal` (the curtain between tableaux), `flip` (a reroll),
+  `take` (n = its rarity: a rare one glints as it lands), `leave`, `panel_in`, `panel_out`,
   `figure_drop`, `select` (pitch by
-  slot) / `deselect`, `door`, `shop` (a door bell). The visual kit's names `piece_up`, `piece_down`, `tiles_out`,
-  `tiles_in` play `deal`, `leave`, `cover`, `reveal`. `warn` (n = 1 if lethal): the turn ends on a cell in danger, louder if the danger reaches the hero's HP; never on
+  slot) / `deselect`, `door`, `shop` (a door bell). `warn` (n = 1 if lethal): the turn ends on a cell in danger, louder if the danger reaches the hero's HP; never on
   hover (the board shows danger; a sound per cell would be the next « ding »).
 
 ### Touch (team decision, 2026-12-21, phase 2)
@@ -112,15 +108,12 @@ Every gesture on the table's things answers, in their material, without ever cha
 |------|------|------|
 | `Hover(thing, slot, rare, who)` | The pointer reaches a thing | Card: a papery flick; relic: a small clink; pack: a rustle; door: a knuckle on wood; token: two chips; figurine: its own knock, very soft; button: a small wooden key. `slot` steps the pitch along a row |
 | `Unhover()` | The pointer leaves every thing | A hover not yet heard stays silent |
-| `Lift(thing, slot, rare, who)` | A thing is picked up | Unstuck from the felt and a rising swish (or a clink), a music-box tine by slot |
-| `Press(thing, rare)` | The button goes down on a thing (the plate sinks, 40 ms) | A low, short click; the taking is the flow's `take` |
-| `Drop(thing, slot, rare, placed, who)` | A thing is set down | A flat slap or a clack; `placed` adds a lute note of the chord, back in place is softer |
+| `Press(thing)` | The button goes down on a thing (the plate sinks, 40 ms) | A low, short click; the taking is the flow's `take` |
 | `Rare(rare)` | A rare thing shows itself (dealt, revealed) | The glint, at once, its tines spread along the plate's light sweep (420 ms), a breath of sparkle; 2 adds tines and a bell |
 | `Aim(who, lethal)` | A spell's aim lands on a figurine | Its knock and a muted mallet; lethal adds a low lute note |
-| `Cue("pop" / "swish" / "thud" / "tick", n)` | Feel's small feedback | A pop by size (0–2), a swish by its flight (ms), a thud by weight (1–3), a counter's tick climbing the chord |
-| `Cue("take", rare)` | A choice taken (the flow's pick, 260 ms) | It stands for `Lift` and `Drop` there; a rare one glints as it lands |
+| `Cue("take", rare)` | A choice taken (the flow's pick, 260 ms) | A lift, a swish, a clack in its slot; a rare one glints as it lands |
 
-Feel's board cues: `figure_hover` (Hover of a figurine; better called as `Hover(Thing.Figurine, who)`), `aim_lock` (the
+Feel's board cues: `aim_lock` (the
 brackets close on an empty cell: a dry metal click), `cell_press` (a stone's soft give, under the step's tap),
 `slowmo` (a peak hit's slow motion: the music's breath held low, a falling sub), `whoosh` (a ranged spell's trail, n
 its flight in ms, the air rising into the hit), `undo` (the hero forming again in 140 ms: a reversed shimmer, two

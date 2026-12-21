@@ -56,7 +56,7 @@ public sealed partial class RelicPlate : Plate
 				Body(Medal, r.Zones, rare: r.Rare);
 				Medallion(r.Rare ? Gold : Rim2, Face, r.Rare);
 				Emblem(Art.RelicEmblem(r));
-				Code(Lines(r));
+				Code(Lines(r, Rules));
 				if (r.Rare)
 					Tactile.Studs(this, new Rect2(0, 0, w, h), 3);
 				break;
@@ -222,14 +222,14 @@ public sealed partial class RelicPlate : Plate
 
 	// ---- the effects as lines of pieces ----
 
-	static List<List<Piece>> Lines(RelicDef r)
+	static List<List<Piece>> Lines(RelicDef r, Rules rules)
 	{
 		var lines = new List<List<Piece>>();
 		List<Piece>? last = null;
 		string? lastTrigger = null;
 		foreach (var e in r.Effects)
 		{
-			var (trigger, result) = Code(e);
+			var (trigger, result) = Code(e, rules);
 			var key = string.Join(",", trigger);
 			if (last != null && key == lastTrigger && trigger.Count > 0)
 			{
@@ -246,7 +246,7 @@ public sealed partial class RelicPlate : Plate
 		return lines;
 	}
 
-	static (List<Piece> Trigger, List<Piece> Result) Code(RelicEffect e)
+	static (List<Piece> Trigger, List<Piece> Result) Code(RelicEffect e, Rules rules)
 	{
 		var trigger = new List<Piece>();
 		foreach (var tag in e.Tags)
@@ -261,7 +261,7 @@ public sealed partial class RelicPlate : Plate
 				_ => new Note(tag),
 			});
 			if (tag == "far")
-				trigger.Add(new Note("4+"));
+				trigger.Add(new Note($"{rules.FarDistance}+"));
 		}
 		var result = new List<Piece>();
 		switch (e.Kind)

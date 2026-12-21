@@ -14,9 +14,9 @@ Invoke-Step 'Godot import' { & $godot --headless --path $GameDir --import 2>&1 |
 Invoke-Step 'Godot boot' {
 	# --quit-after is a safety net so a broken scene can never hang the check; --smoke validates the content and quits.
 	$output = & $godot --headless --path $GameDir --quit-after 600 '--' --smoke 2>&1 | Out-String
-	if ($LASTEXITCODE -ne 0 -or $output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems') {
+	if ($LASTEXITCODE -ne 0 -or $output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing') {
 		Write-Host $output
-		throw 'The game did not boot cleanly: no Arena.Core banner, or content problems.'
+		throw 'The game did not boot cleanly: no Arena.Core banner, content problems or missing art.'
 	}
 }
 

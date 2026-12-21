@@ -26,8 +26,6 @@ sealed partial class Audio : Node
 	/// <summary>What the sound follows: heat, danger, the enemy beat, the boss, the run's screen.</summary>
 	public SoundContext Context => engine.Context;
 
-	public bool MusicOn => engine.MusicOn;
-
 	/// <summary>Silences effects while a resolution is skipped.</summary>
 	public bool Quiet
 	{
@@ -100,8 +98,6 @@ sealed partial class Audio : Node
 		output.PushBuffer(frames);
 	}
 
-	public void ToggleMusic() => engine.MusicOn = !engine.MusicOn;
-
 	/// <inheritdoc cref="SoundEngine.Play"/>
 	public void Play(string name, int n = 0, bool big = false, string? who = null, string? other = null) =>
 		engine.Play(name, n, big, who, other);
@@ -126,19 +122,6 @@ sealed partial class Audio : Node
 	/// <inheritdoc cref="SoundEngine.Unhover"/>
 	public void Unhover() => engine.Unhover();
 
-	/// <inheritdoc cref="SoundEngine.Lift"/>
-	public void Lift(Thing thing, int slot = 0, int rare = 0, string? who = null) => engine.Lift(thing, slot, rare, who);
-
-	/// <inheritdoc cref="SoundEngine.Drop"/>
-	public void Drop(Thing thing, int slot = 0, int rare = 0, bool placed = true, string? who = null) =>
-		engine.Drop(thing, slot, rare, placed, who);
-
-	/// <inheritdoc cref="SoundEngine.Rare"/>
-	public void Rare(int rare) => engine.Rare(rare);
-
-	/// <inheritdoc cref="SoundEngine.Press"/>
-	public void Press(Thing thing, int rare = 0) => engine.Press(thing, rare);
-
 	/// <summary>
 	/// A plate in the hand (cartes' contract, Fx/Tactile): hovered, pressed, revealed. Leaving and releasing are
 	/// silent, as is a rare plate's idle twinkle; taking it is the flow's <c>take</c>. Leaving does not cancel a hover
@@ -160,7 +143,7 @@ sealed partial class Audio : Node
 				engine.Hover(thing, hand.Slot, rare);
 				break;
 			case Tactile.Touch.Press:
-				engine.Press(thing, rare);
+				engine.Press(thing);
 				break;
 			case Tactile.Touch.Reveal:
 				engine.Rare(rare);
