@@ -13,9 +13,13 @@ sealed partial class Stage : Node2D
 	static readonly Color Gold = new("ffbc50"), Mint = new("6ef8c6"), Coral = new("ff7060"), Ice = new("ffefb0");
 	readonly ColorRect[] blocks = new ColorRect[Ui.N * Ui.N];
 	readonly ShaderMaterial jade = new();
+	readonly float[] heights = new float[Ui.N * Ui.N];
+	static readonly StringName Neighbours = "neighbours";
 	// Include the largest lateral shear plus a pixel of coverage at the smallest scale.
-	const float Pad = 5;
-	const float WallRoom = 16; // even the front wall plus the peak of a ripple
+	const float Pad = 6;
+	const float Joint = 1.24f;
+	const float Thickness = 9f; // projected from the same height on all seven rows
+	const float Bed = -2 * Thickness; // a gap never shades a neighbouring wall, even during compression
 	static readonly StringName Hatch = "hatch", Motion = "motion", Rim = "rim", Flow = "flow";
 
 	public override void _Ready()
@@ -31,44 +35,42 @@ sealed partial class Stage : Node2D
 			Size = new Vector2(AmberGrid.At(Ui.N, Ui.N).X - near.X + 60, near.Y - first.Y + 60),
 		};
 		AddChild(shade);
-		shade.SetInstanceShaderParameter(Motion, new Vector3(0, 0, -1));
+		shade.SetInstanceShaderParameter(Motion, new Vector4(0, 0, 0, -1));
 		shade.SetInstanceShaderParameter("shape", new Vector4(AmberGrid.At(Ui.N, 0).X - first.X,
 			AmberGrid.At(Ui.N, Ui.N).X - near.X, near.X - first.X, near.Y - first.Y));
-		// A continuous contact shadow closes the gaps even when the ink behind the floor flares.
-		AddChild(new Polygon2D
-		{
-			Polygon = [AmberGrid.At(0, 0) + new Vector2(3, 3), AmberGrid.At(Ui.N, 0) + new Vector2(-3, 3),
-				AmberGrid.At(Ui.N, Ui.N) + new Vector2(-3, -1), AmberGrid.At(0, Ui.N) + new Vector2(3, -1)],
-			Color = new Color("090e1b"), Antialiased = true, ShowBehindParent = true,
-		});
+		// The continuous shadow is also the bed below missing stones.
 		for (int y = 0; y < Ui.N; y++)
 		{
-			for (int x = 0; x < Ui.N; x++)
+			// Draw the far corners first. The camera sees the inside of a raised stone.
+			for (int i = 0; i < Ui.N; i++)
 			{
+				int x = i % 2 == 0 ? i / 2 : Ui.N - 1 - i / 2;
 				var (a, b, d, e) = Surface(x, y);
 				var block = new ColorRect
 				{
 					Material = jade, ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore,
-					Size = new Vector2(Math.Max(b.X, e.X) - a.X + 2 * Pad, d.Y - a.Y + 2 * Pad + WallRoom),
+					Size = new Vector2(Math.Max(b.X, e.X) - a.X + 2 * Pad, d.Y - a.Y + 2 * Pad + Thickness),
 				};
 				AddChild(block);
 				blocks[y * Ui.N + x] = block;
 				block.SetInstanceShaderParameter("shape", new Vector4(b.X - a.X, e.X - d.X, d.X - a.X, d.Y - a.Y));
-				block.SetInstanceShaderParameter("stone", new Vector4(a.X, a.Y, Depth(y), Ui.Hash(x, y, 13)));
+				block.SetInstanceShaderParameter("stone", new Vector4(a.X, a.Y, Thickness, Ui.Hash(x, y, 13)));
 			}
 		}
 		jade.SetShaderParameter("margin", Pad);
+		jade.SetShaderParameter("joint", Joint);
+		jade.SetShaderParameter("centre", AmberGrid.At(Ui.N / 2f, 0).X);
 	}
 
-	static float Depth(int row) => row == Ui.N - 1 ? 7.25f : 1.65f + .09f * row;
-
-	// Leave room for the wall below each face without changing the picking plane.
+	// Small, uniform joints. The next row occludes the front of each solid.
 	static (Vector2 A, Vector2 B, Vector2 D, Vector2 E) Surface(int x, int y)
 	{
-		var bottom = y == Ui.N - 1 ? 4 : Depth(y) + .33f;
-		return (AmberGrid.At(x, y) + new Vector2(.41f, .39f), AmberGrid.At(x + 1, y) + new Vector2(-.41f, .39f),
-			AmberGrid.At(x, y + 1) + new Vector2(.41f, -bottom), AmberGrid.At(x + 1, y + 1) - new Vector2(.41f, bottom));
+		var inset = new Vector2(.48f, Joint / 2);
+		return (AmberGrid.At(x, y) + inset, AmberGrid.At(x + 1, y) + inset * new Vector2(-1, 1),
+			AmberGrid.At(x, y + 1) + inset * new Vector2(1, -1), AmberGrid.At(x + 1, y + 1) - inset);
 	}
+
+	float Height(int x, int y) => x < 0 || y < 0 || x >= Ui.N || y >= Ui.N ? Bed : heights[y * Ui.N + x];
 
 	public override void _Process(double delta)
 	{
@@ -82,6 +84,9 @@ sealed partial class Stage : Node2D
 
 	public override void _Draw()
 	{
+		for (int y = 0; y < Ui.N; y++) for (int x = 0; x < Ui.N; x++)
+			heights[y * Ui.N + x] = S.ShownHoles.Contains(new Cell(x, y)) ? Bed : S.FloorHeight(x, y);
+
 		var aiming = S.Selected != null || S.HoverSlot is not null && S.HoverTargets.Count > 0;
 		var targets = S.Selected == null ? S.HoverTargets : S.Targets;
 		int? inspected = !aiming && S.ShowDanger && S.HoveredUnit is { } id && S.Fight.UnitById(id) is { IsObject: false } foe
@@ -154,15 +159,16 @@ sealed partial class Stage : Node2D
 	void DrawTile(Cell c, bool aiming, bool target, int? inspected)
 	{
 		int x = c.X, y = c.Y;
-		float h = S.FloorHeight(x, y);
+		var block = blocks[y * Ui.N + x];
+		float h = Height(x, y);
+		block.Visible = h != Bed;
+		if (h == Bed) return;
 		var (a, b, d, e) = Surface(x, y);
 		var delta = new Vector2(0, h);
-		var block = blocks[y * Ui.N + x];
-		var hole = S.ShownHoles.Contains(c);
 		block.Position = a - delta - Vector2.One * Pad;
-		block.SetInstanceShaderParameter(Motion, new Vector3(h, S.Prism ? 1 : 0, hole ? 1 : 0));
-		if (hole)
-			return;
+		block.SetInstanceShaderParameter(Motion, new Vector4(h, S.Prism ? 1 : 0, Height(x - 1, y - 1) - h, 0));
+		block.SetInstanceShaderParameter(Neighbours, new Vector4(
+			Height(x - 1, y) - h, Height(x + 1, y) - h, Height(x, y - 1) - h, Height(x, y + 1) - h));
 
 		var m = Ui.CellCentre(x, y) - delta;
 		float hot = Mathf.Clamp(h / 7, 0, 1);

@@ -125,3 +125,24 @@ enemy and the transition from a chain preview to a swap.
 **Team decision (2026-12-21), after reviewing the packaged Bourrade chain.** Protect push
 destinations and placements when placing Base, Mult and the figure name. Keep the trajectory
 and its landing visible together. Continue to allow labels over otherwise empty danger cells.
+
+## Jade slab depth
+
+**Team decision (2026-12-22), following the owner's review of Épure 2.** Treat each slab
+as one solid piece. This supersedes the variable wall depth of the earlier relief passes.
+The centre column in the Javelot wave appears to stretch because the top rises while the
+foot of the wall stays planted. Beside a gap the stone keeps the same narrow stripe it
+shows beside a solid neighbour. Adjacent holes still have a lit bottom edge per cell.
+
+- Keep slab thickness stable in projection at a given row. Lift and lower the top, bevel,
+  corners and lower edge together. Let neighbouring slabs occlude the wall. Reveal its
+  full depth at a drop, including the front edge, with the same corner cuts and shading.
+- Use one directional light across the floor. Local contact shadows follow relative
+  heights. A missing neighbour casts no shadow. Adjacent holes read as a single opening.
+  Keep the spectral glint brief and confined to exposed seams.
+- Preserve the jade faces, quiet centres, Épure 2 hatching, move dots, targeting,
+  footprints, character contact, timing and picking. Limit the change to floor rendering.
+- Compare the packaged opener on seed 4440 with Épure 2 at 1280×720. Inspect Javelot
+  at compression, crest and recovery. Check interior gaps at 1600×900 (2.5×) and the
+  last boss before and after the floor breaks at 1920×1080. Inspect the nearest corners,
+  the row behind the void, marker clearance and the absence of light leaking through joints.
