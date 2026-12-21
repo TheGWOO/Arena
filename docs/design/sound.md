@@ -161,7 +161,8 @@ sound reads its length from `n`, so it follows the flow's numbers.
   legendary the bells' leap. The legendary comes from bosses only, about once a run (butin): it is the event.
 - **Hover:** a rare one, a tine at a third of a reveal's level; a legendary, three; plainer tiers stay plain.
   **Rest:** silent at every tier (the plates' idle glints and the legendary's turning rays are the picture's alone).
-  **Take** (`Cue("take", tier)`): it glints as it lands, 1, 3 or 5 tines; a legendary adds a bell and a strum.
+  **Take** (`Cue("take", tier)`): it glints as it lands (260 ms, on the catch's flash), 1, 3 or 5 tines; from rare up its trail of light is a thin
+  rising air in flight; a legendary adds a bell and a strum.
 
 **Who owns each timing:** the flow (écran, `View/Flow.cs`) owns *when*: it holds a high tier's charge and plays
 `rare_slowmo` (n = its ms) as it starts, calls the plate's Reveal as it lands, and plays `hurry` when a click hurries a
