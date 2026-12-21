@@ -14,7 +14,7 @@ namespace Arena.Game;
 /// <see cref="Settings"/>. F11 toggles full screen, M the music.
 /// <para>
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
-/// validates all content and quits (non-zero on any problem; used by <c>tools/check.ps1</c>); <c>--tableau N</c>
+/// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>); <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
 /// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack</c>
@@ -65,7 +65,9 @@ public partial class Main : Node
 		if (args.Contains("--smoke"))
 		{
 			GD.Print($"content: {content.Problems.Count} problems");
-			GetTree().Quit(content.Problems.Count == 0 ? 0 : 1);
+			var missing = Art.Missing(content);
+			GD.Print($"art: {missing} missing");
+			GetTree().Quit(content.Problems.Count == 0 && missing == 0 ? 0 : 1);
 			return;
 		}
 		if (content.Problems.Count > 0)
