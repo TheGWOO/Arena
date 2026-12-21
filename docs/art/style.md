@@ -77,6 +77,15 @@ round head over the plate, gold when rare; pact a banner on its rod, its foot in
 
 ![Spell, upgrade, relic, rare relic, pact](style/kinds.png)
 
+## Signs
+
+*Team decision (2026-12-21).* Each archetype has a 9×9 sign (`tools/art/signs.py`, `game/art/signs/<id>.png`), white,
+tinted in the game: ink on a light enamel, warm white on a dark one. Shown on its enamel where the colour alone is not
+enough: what a run just opened, a closed hero. Choc an anvil, Ombre a crescent, Rafale gusts, Artificier a flame,
+Géomancien a leaf, Tireur an arrow, Sang a drop, Traque a paw, Horloger a clock; closed, a padlock.
+
+![The signs on their enamel, then alone](style/signs.png)
+
 ## Keyword pictograms
 
 One-colour glyphs in `game/scripts/Fx/Glyphs.cs`, 7 pixels high like the font's capitals, tinted by their family.
