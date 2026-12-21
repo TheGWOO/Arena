@@ -131,7 +131,7 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
 | Fall | the figure shrinks and drops into the void, a puff; its HP flies to the total | descending whoosh, a far thud |
 | Crate breaks | planks burst outward, the cell becomes floor | wood crack, splinters |
 | Collapse | the side drops away, dust | low rumble, stones falling |
-| Titan mark | 1–3 gold pips above the figurine; the figurine ~8 % bigger per mark | — |
+| Titan mark | an iron base and a red chevron per stage (1–3, then « 3+ »); same figurine size (vitrine's team decision: gold is the player's colour, sizes stay whole pixels) | — |
 | Taureau | a bull-headed brute, head low, horns forward | Clay, 1.2; hooves on the charge |
 | Corbeau | a black bird, wings half open, hovering (no shadow contact) | Straw, 0.7; wing flaps |
 | Golem | a squat stone body, moss, glowing eyes | Stone, 1.4 |
