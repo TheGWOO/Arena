@@ -11,8 +11,11 @@ namespace Arena.Game.Fx;
 /// plates are shorter (<see cref="Height"/> 100), their code lines closer.
 /// </summary>
 [GlobalClass]
-public sealed partial class RelicPlate : Control
+public sealed partial class RelicPlate : Control, IHeld
 {
+	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
+	public bool Shadow { get; set; } = true;
+
 	enum Shown { None, Relic, Pact, Pack }
 
 	Shown shown;
@@ -74,7 +77,8 @@ public sealed partial class RelicPlate : Control
 	public override void _Draw()
 	{
 		var (w, h) = (SpellPlate.PlateSize.X, height);
-		R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
+		if (Shadow)
+			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
 		R(1, 1, w - 2, h - 2, Panel2);
 		R(1, 1, w - 2, 1, new Color(1, 1, 1, 0.08f));
@@ -85,6 +89,8 @@ public sealed partial class RelicPlate : Control
 				DrawTextureRect(Ui.RelicIcon(r), new Rect2(25, 13, 32, 32), false, Text);
 				Code(Lines(r));
 				Archetypes.Enamel(this, r.Zones, new Rect2(0, 0, w, h));
+				if (r.Rare)
+					Tactile.Studs(this, new Rect2(0, 0, w, h));
 				break;
 			case Shown.Pact when pact is { } p:
 				Medallion(Red, RedFill);
@@ -95,6 +101,8 @@ public sealed partial class RelicPlate : Control
 				Pack(k);
 				if (k.Zone != "")
 					Archetypes.Enamel(this, [k.Zone], new Rect2(0, 0, w, h));
+				if (k.Rare)
+					Tactile.Studs(this, new Rect2(0, 0, w, h));
 				break;
 		}
 	}

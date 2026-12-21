@@ -20,7 +20,9 @@ public partial class PlatePreview : Node2D
 		if (args.Contains("--short"))
 			height = 100;
 		var i = 0;
-		if (args.Contains("--relics"))
+		if (args.Contains("--tactile"))
+			Tactile(content, args);
+		else if (args.Contains("--relics"))
 		{
 			// 14 a page: --relics N shows page N (relics, then pacts, then packs)
 			var page = int.TryParse(args[Array.IndexOf(args, "--relics") + 1], out var n) ? n : 0;
@@ -44,13 +46,47 @@ public partial class PlatePreview : Node2D
 			Add(jav with { RangeMax = jav.RangeMax + 1, Base = jav.Base + 4 }, jav, 0, i++);
 			Add(jav, null, 2, i++);
 		}
+		var wait = Array.IndexOf(args, "--wait") is var wi and >= 0 ? double.Parse(args[wi + 1], System.Globalization.CultureInfo.InvariantCulture) : 0.3;
 		var at = Array.IndexOf(args, "--shot");
 		if (at < 0 || at + 1 >= args.Length)
 			return;
-		await ToSignal(GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+		await ToSignal(GetTree().CreateTimer(wait), SceneTreeTimer.SignalName.Timeout);
 		await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		GetViewport().GetTexture().GetImage().SavePng(args[at + 1]);
 		GetTree().Quit();
+	}
+
+	/// <summary>
+	/// The hand's prototype: a row leaning by light only, the same row turning a degree or two under it; in
+	/// each, a plate at rest, then hovered with the pointer at a corner, the centre, the other corner; a rare relic the
+	/// same. <c>--reveal</c> sweeps the light across them all; <c>--wait S</c> shoots after S seconds.
+	/// </summary>
+	void Tactile(GameContent content, string[] args)
+	{
+		var spell = content.Spells["javelot"];
+		var rare = content.Relics.Values.First(r => r.Rare);
+		Vector2?[] pointers = [null, new(0.1f, 0.1f), new(0.5f, 0.5f), new(0.95f, 0.9f)];
+		for (var row = 0; row < 2; row++)
+		{
+			for (var col = 0; col < 7; col++)
+			{
+				var hand = new Tactile { Position = new Vector2(12 + col * 89, 18 + row * 176), Flat = row == 0 };
+				AddChild(hand);
+				if (col < 4)
+				{
+					hand.Hold(new SpellPlate()).Setup(spell);
+					hand.Pointer = pointers[col];
+				}
+				else
+				{
+					hand.Hold(new RelicPlate()).Setup(rare);
+					hand.Rarity = Fx.Tactile.Tier.Rare;
+					hand.Pointer = pointers[col == 4 ? 0 : col == 5 ? 1 : 3];
+				}
+				if (args.Contains("--reveal"))
+					hand.Reveal();
+			}
+		}
 	}
 
 	T Place<T>(T plate, int i) where T : Control

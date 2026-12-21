@@ -14,8 +14,11 @@ namespace Arena.Game.Fx;
 /// the shop's plates are shorter (<see cref="Height"/> 100), with the area beside the range instead of under it.
 /// </summary>
 [GlobalClass]
-public sealed partial class SpellPlate : Control
+public sealed partial class SpellPlate : Control, IHeld
 {
+	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
+	public bool Shadow { get; set; } = true;
+
 	public static readonly Vector2 PlateSize = new(82, 122);
 
 	SpellDef? spell, before;
@@ -71,7 +74,8 @@ public sealed partial class SpellPlate : Control
 		var tight = IsShort(h);
 		var row = tight ? 48 : 51;
 		// the slab: shadow, lip, face, rim, lit top edge
-		R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
+		if (Shadow)
+			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		R(0, 0, w, h, Rim);
 		R(1, 1, w - 2, h - 2, Panel2);
 		R(1, 1, w - 2, 1, new Color(1, 1, 1, 0.08f));
