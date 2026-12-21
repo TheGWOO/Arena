@@ -188,23 +188,32 @@ its picture is rendered at the canvas's resolution and drawn by `shaders/plate.g
 pixel grid broke pips and digits; a 2° turn sampled as fat pixels stays crisp. Only under the hand, never at rest; the
 board, figurines and HUD stay pixel-safe.
 
-**Rarity** is a shape first, read in grey: **four gold studs** on the frame. At rest it already
-draws the eye: a gold fillet inside the frame, a warmer face, a gold medallion with a warm glow. Then the foil: gold
-hairlines engraved over the face (only near the band: at rest they read as a dark hatch), the band's heart pale gold, glints where it passes; at rest, one
-glint every ~3 s; a light sweep when the card lands (`OfferCard.Reveal`, called by the flow). Common plates keep a faint
-sheen on their lit pixels. No drag: a click takes the card, the flight is the flow's `Pick`.
+**Rarity** (phase 6, *team decision (2026-12-21)*, after a short reference study (Balatro's editions, Slay the Spire,
+Hearthstone's golden cards and pack opening, Marvel Snap's stacked variants, Diablo, Path of Exile, Borderlands) and
+a bench compared in colour, in grey and as thumbnails (`plates.tscn --rarity`)). Four tiers, each adding one thing
+to the one below. The plate stays flat pixel art; the rarity's light is laid over it by `shaders/plate.gdshader`,
+**smooth at the screen's resolution** (bands, glow) while its glints and its seal stay on the pixel grid: the mix
+read cleaner and juicier than the same light on the texel grid (`--crisp`, kept on the bench).
 
-**Tiers** (team decision, 2026-12-21):
+![Common to legendary, at rest and under the hand](../art/rarity/tiers.png) ![The same in grey](../art/rarity/tiers-grey.png)
 
-| Tier | Where | Carried by |
-|------|-------|------------|
-| Common | everything else | the enamel frame, the faint sheen |
-| Rare | relics and packs marked rare in the core | gold studs, gold foil, a glint at rest, the landing sweep, the sound's `Rare` |
+| Tier | Read in grey: the seal | Colour | At rest | Under the hand | Landing (`Tactile.Reveal`) |
+|------|------------------------|--------|---------|----------------|-----------------------------|
+| Common | none | the enamel | nothing | lift and lean only | none |
+| Uncommon | 1 gem | silver fillet, silver ring | nothing | a silver sheen follows the pointer | a sweep, 350 ms |
+| Rare | 2 gems | gold fillet, gold ring, warmer face | gold foil bands drift slowly; a glint every ~3 s; a gold glow breathes around it (`shaders/aura.gdshader`) | the foil follows the lean, engraved hairlines and glints where the band passes; the glow swells | a gold sweep, the glow swells, glints: 520 ms |
+| Legendary | 3 gems | prism: the face's dark ground turned to slowly shifting hues, bright bands over it | the prism moves; glints spark all over; a glow through the hues | the prism follows the lean | a white flash at 120 ms (`Tactile.LegendaryPeakMs`), rays turning behind it, a ring running out: 900 ms, a click hurries it ×4 (`Tactile.Hurry`) |
+
+**The seal** is the shape: a small ink plaque astride the plate's foot, hanging 5 px under it (it breaks the
+silhouette), holding as many diamonds as the tier, in its metal (`Tactile.Seal`). Counted, it reads in grey; the
+metal and the light read in colour and as a thumbnail. The emblem and the numbers keep their colours on every tier: the
+light falls on the plate's dark ground, never on what it says. Metals rather than the loot games' green, blue and
+purple: blue is the hero's and the MP's, gold the AP's and the Mult's already, and silver › gold › prism needs no
+learning. Cost: one fragment shader a plate, and the glow (16 taps × 5 rings) only on rare and legendary plates.
 
 Kinds keep their own forms, which are not tiers: an upgrade has its gold chevron and its changes in gold, a pact its red
-medallion, a pack its stacked plates. Spells get no tier in this phase: a tier only means something once the content
-(phase 4) makes some spells rarer. The plate already wears `Tactile.Tier.Rare` for any kind, so a core field is all it
-would take.
+medallion, a pack its stacked plates. Every plate (spell, relic, pack) wears its tier the same way (`Plate.Rarity`, or
+the content's).
 
 ### Tokens
 
@@ -304,7 +313,7 @@ transitions between two fights in all.
 | `SlideOut` / `SlideIn` | the fight's HUD pieces: the HP bar up, the queue right, 24 px and fading; in again at the end of `Arrive` | 120 / 150 | - | - |
 | `Drop` | at Arrive, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
 | `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
-| (hover) | a plate's own: `Fx.Tactile` (the cards'), no tween; a rare plate's light sweeps it as its `Deal` lands (`OfferCard.Reveal`) | - | - | - |
+| (hover) | a plate's own: `Fx.Tactile` (the cards'), no tween; a plate above common lands with its tier's light as its `Deal` ends (`OfferCard.Reveal`; see Rarity) | - | - | - |
 | (slab) | a menu slab rises a pixel when focused, sinks one while pressed (`Shell.Look`; team decision, 2026-12-21) | 70 / 40 | - | `hover`, `click` |
 | `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
 | `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
@@ -340,7 +349,7 @@ Wildfrost, Dofus, Into the Breach), pixel's sheet of silhouettes, and captures c
 ### The kinds
 
 **The silhouette says the kind** (reads in grey, squinting, at the game's size: pixel's sheet), **the face its family**,
-the frame stays the archetype's enamel, and **rare** is the four gold studs. No corner badge.
+the frame stays the archetype's enamel, and the **tier** is the seal at its foot (1 to 3 gems). No corner badge.
 
 | Kind | Silhouette | Face (Endesga) | Mark |
 |------|-----------|----------------|------|
