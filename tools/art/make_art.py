@@ -1,4 +1,4 @@
-"""Builds the prototype's art assets from the pixel grids of the mock-up (docs/art/mockup.html).
+"""Builds the game's art assets from their pixel grids.
 
     python tools/art/make_art.py        (needs: pip install fonttools)
 
@@ -7,18 +7,18 @@ Writes, under game/art/:
                           so sizes 10, 20, 30... draw it on whole pixels
   sprites/<kind>.png      the 12x16 figurines (padded to 16x16; the boss 16x22, padded to 20x22), looking right
                           (tools/art/figurines.py), and the rock
-  icons/<kind>.png        the 16x16 generic icons (gem, drop, up...), white, tinted in the game
+  icons/<kind>.png        the 16x16 generic icons (gem, drop, wall), white, tinted in the game
   emblems/spells/<id>.png the 18x18 emblems of the spells, in colour (tools/art/emblems.py)
   emblems/relics/<id>.png the 18x18 emblems of the relics, in colour (tools/art/emblems.py)
   emblems/things/<id>.png the 18x18 emblems of the shop's things: pack_spell, pack_relic, reroll, rest
+  ui/<name>.png           the theme's small pieces (game/ui/theme.tres)
 
-The grids below are the source of these files; edit them here and run the script again.
+The grids here and in figurines.py and emblems.py are the source of these files; edit them and run the script again.
 """
 
-import math
-import struct
-import zlib
 from pathlib import Path
+
+import pixels
 
 ROOT = Path(__file__).resolve().parents[2] / "game" / "art"
 
@@ -61,6 +61,7 @@ COMPOSED = {
 }
 
 PX = 100
+BUILT = 3880625586  # the font's fixed timestamp (seconds since 1904), so a rebuild writes the same bytes
 
 
 def glyph_rects(rows, mark=None, below=False):
@@ -129,24 +130,13 @@ def build_font(path):
     fb.setupNameTable({"familyName": "Arena Pixel", "styleName": "Regular"})
     fb.setupOS2(sTypoAscender=1000, sTypoDescender=-300, sTypoLineGap=0, usWinAscent=1000, usWinDescent=300, sCapHeight=700, sxHeight=700)
     fb.setupPost()
+    fb.font["head"].created = fb.font["head"].modified = BUILT
+    fb.font.recalcTimestamp = False
     path.parent.mkdir(parents=True, exist_ok=True)
     fb.save(str(path))
 
 
 # ---- The figurines (tools/art/figurines.py) and the rock ----
-
-def write_png(path, width, height, pixels):
-    """pixels: rows of (r, g, b, a) tuples."""
-    raw = b"".join(b"\x00" + b"".join(struct.pack("BBBB", *p) for p in row) for row in pixels)
-
-    def chunk(tag, data):
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
-    png += chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(png)
-
 
 ROCK = [  # one cell of the board, 19x19; drawn under the figurines
     "...................", "...................", "...................", ".....LLLLLLLL......", "...LLLLLLLLLLLLL...",
@@ -159,15 +149,14 @@ ROCK_COLOURS = {"L": "918a96", "M": "6e6874", "D": "55505c", "K": "0e0a14"}
 
 def build_sprites(folder):
     import figurines
-    import pixels
 
-    rock = [[(0, 0, 0, 0) if ch == "." else tuple(int(ROCK_COLOURS[ch][i:i + 2], 16) for i in (0, 2, 4)) + (255,) for ch in row] for row in ROCK]
-    write_png(folder / "rock.png", 19, 19, rock)
+    rock = [[pixels.CLEAR if ch == "." else pixels.hex_rgba(ROCK_COLOURS[ch]) for ch in row] for row in ROCK]
+    pixels.write_png(folder / "rock.png", rock)
     for kind, rows in figurines.FIGURINES.items():
         pixels.write_png(folder / f"{kind}.png", figurines.render(rows))
 
 
-# ---- The emblems, drawn in a unit square (-1..1) and sampled on 16x16 pixels ----
+# ---- The icons, drawn in a unit square (-1..1) and sampled on 16x16 pixels ----
 
 def poly(*pts):
     return ("poly", pts)
@@ -175,10 +164,6 @@ def poly(*pts):
 
 def box(x, y, w, h):
     return poly((x, y), (x + w, y), (x + w, y + h), (x, y + h))
-
-
-def arc_line(points, width):
-    return ("line", points, width)
 
 
 def wall():
@@ -194,12 +179,9 @@ def wall():
     return shapes
 
 
-EMBLEMS = {
-    "sword": [poly((0, -1), (0.16, -0.72), (0.16, 0.36), (-0.16, 0.36), (-0.16, -0.72)), box(-0.56, 0.34, 1.12, 0.17),
-              box(-0.09, 0.5, 0.18, 0.34), box(-0.15, 0.82, 0.3, 0.18)],
+ICONS = {
     "wall": wall(),
     "drop": [poly((0, -0.95), (0.55, 0.1), (0.55, 0.4), (0.3, 0.75), (0, 0.85), (-0.3, 0.75), (-0.55, 0.4), (-0.55, 0.1))],
-    "up": [poly((0, -0.95), (0.8, -0.1), (0.3, -0.1), (0.3, 0.9), (-0.3, 0.9), (-0.3, -0.1), (-0.8, -0.1))],
     "gem": [poly((-0.7, -0.3), (-0.35, -0.75), (0.35, -0.75), (0.7, -0.3), (0, 0.85))],
 }
 
@@ -216,36 +198,18 @@ def inside(pts, x, y):
     return hit
 
 
-def near_line(pts, width, x, y):
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-        dx, dy = bx - ax, by - ay
-        t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy or 1)))
-        if math.hypot(ax + t * dx - x, ay + t * dy - y) <= width / 2:
-            return True
-    return False
-
-
-def hit(shape, x, y):
-    if shape[0] == "poly":
-        return inside(shape[1], x, y)
-    if shape[0] == "circle":
-        (cx, cy), r = shape[1], shape[2]
-        return math.hypot(x - cx, y - cy) <= r
-    return near_line(shape[1], shape[2], x, y)
-
-
 def build_icons(folder, size=16):
-    for kind, shapes in EMBLEMS.items():
-        pixels = []
+    for kind, polys in ICONS.items():
+        img = []
         for py in range(size):
             row = []
             for px in range(size):
                 x = (px + 0.5) / size * 2 - 1
                 y = (py + 0.5) / size * 2 - 1
-                on = any(hit(s, x, y) for s in shapes)
-                row.append((255, 255, 255, 255) if on else (0, 0, 0, 0))
-            pixels.append(row)
-        write_png(folder / f"{kind}.png", size, size, pixels)
+                on = any(inside(p[1], x, y) for p in polys)
+                row.append((255, 255, 255, 255) if on else pixels.CLEAR)
+            img.append(row)
+        pixels.write_png(folder / f"{kind}.png", img)
 
 
 # The theme's small pieces (game/ui/theme.tres): a slider's grabber, a check box's two states. 1 = rim, 2 = fill,
@@ -264,19 +228,12 @@ UI = {
 
 def build_ui(folder):
     for name, (rows, colours) in UI.items():
-        pixels = []
-        for row in rows:
-            line = []
-            for ch in row:
-                c = colours.get(ch)
-                line.append((int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), 255) if c else (0, 0, 0, 0))
-            pixels.append(line)
-        write_png(folder / f"{name}.png", len(rows[0]), len(rows), pixels)
+        img = [[pixels.hex_rgba(colours[ch]) if ch in colours else pixels.CLEAR for ch in row] for row in rows]
+        pixels.write_png(folder / f"{name}.png", img)
 
 
 def build_emblems(folder):
     import emblems
-    import pixels
 
     for kind, table in (("spells", emblems.SPELLS), ("relics", emblems.RELICS), ("things", emblems.THINGS)):
         for name, rows in table.items():

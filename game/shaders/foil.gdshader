@@ -1,5 +1,5 @@
 // A foil glint sweeping across a word (a Label): a pale band, slanted, brightening the lit letters only.
-// Fx.Kit.Victory sets `width` and tweens `sweep` from -0.3 to 1.3.
+// Fx.Kit.Foil and Fx.Wordmark set `width` and tween `sweep` from -0.3 to 1.3.
 shader_type canvas_item;
 
 uniform float width = 120.0;

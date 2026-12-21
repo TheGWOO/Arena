@@ -23,7 +23,7 @@ public static class Kit
 	/// <summary>
 	/// The victory, ~1.3 s, on the sound's timeline (0 = the fight is won). The word lands at <c>VictoryLandMs</c>, the
 	/// sound's cue "victory" with it; the build bobs and the foil sweeps when the music opens; the gains pop and fly; the
-	/// board turns over under them. A click hurries it all.
+	/// board breathes out under them. A click hurries it all.
 	/// </summary>
 	public const int VictoryLandMs = 120, VictoryHopMs = 150, VictoryBobMs = 500, BobStaggerMs = 30, VictoryFoilMs = 620,
 		VictoryGainsMs = 820, BreathMs = 360, BreathRingMs = 45, BreathJitterMs = 70;
@@ -341,7 +341,7 @@ public static class Kit
 	/// last when <paramref name="heroLast"/>, waits for the last foe to land and a beat of silence (<c>DropBeatMs</c>):
 	/// the sound's strong beat, "ready".
 	/// </summary>
-	public static int DropDelayMs(int i, int n, bool heroLast) =>
+	static int DropDelayMs(int i, int n, bool heroLast) =>
 		heroLast && n > 1 && i == n - 1 ? DropStaggerMs * (n - 2) + DropMs + DropBeatMs : DropStaggerMs * i;
 
 	/// <summary>When figurine <paramref name="i"/> lands, for its cue.</summary>

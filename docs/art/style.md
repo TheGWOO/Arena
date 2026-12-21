@@ -58,7 +58,7 @@ grey (the colour only names the family).
 
 The menus' glyphs (play, gear, power, home, flag, note, speaker) stay one colour: the button tints them with its
 state (dim, white on focus, gold when pressed, ink on gold). The solid ones get a shade, their lower right in the
-colour ×0.55 ('2' dots in `Glyphs.cs`), the light from the top left like the emblems. Line glyphs (door, back, screen,
+colour ×0.55 ('2' dots in `Glyphs.cs`), the light from the top left like the emblems. Line glyphs (back, screen,
 shake, full) stay flat: a shade would break their one-pixel strokes.
 
 ## Final contact sheet

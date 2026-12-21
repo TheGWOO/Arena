@@ -8,41 +8,17 @@ namespace Arena.Game.Fx;
 /// A relic's plate, the twin of <see cref="SpellPlate"/> (82×122): the round medallion (gold rim if rare), its effect
 /// as a code, trigger › result in glyphs and value chips, and the plate's frame in enamel. Also the shop's pact (a red
 /// medallion, cost › gain) and pack (stacked plates, "1/3"). No words: the sentence stays in the hover. The shop's
-/// plates are shorter (<see cref="Height"/> 100), their code lines closer.
+/// plates are shorter, their code lines closer.
 /// </summary>
 [GlobalClass]
-public sealed partial class RelicPlate : Control, IHeld
+public sealed partial class RelicPlate : Plate
 {
-	/// <summary>Draws its own shadow; off when held, the hand draws one.</summary>
-	public bool Shadow { get; set; } = true;
-
 	enum Shown { None, Relic, Pact, Pack }
 
 	Shown shown;
 	RelicDef? relic;
 	PactDef? pact;
 	PackDef? pack;
-	float height = SpellPlate.PlateSize.Y;
-
-	/// <summary>The plate's height: 122, or less in the shop.</summary>
-	public float Height
-	{
-		get => height;
-		set
-		{
-			height = value;
-			CustomMinimumSize = Footprint;
-			QueueRedraw();
-		}
-	}
-
-	Vector2 Footprint => new(SpellPlate.PlateSize.X, height);
-
-	public override void _Ready()
-	{
-		CustomMinimumSize = Footprint;
-		MouseFilter = MouseFilterEnum.Ignore;
-	}
 
 	public void Setup(RelicDef r) => Show(Shown.Relic, () => relic = r);
 
@@ -56,27 +32,23 @@ public sealed partial class RelicPlate : Control, IHeld
 	{
 		shown = what;
 		set();
-		CustomMinimumSize = Footprint;
-		QueueRedraw();
+		Changed();
 	}
 
-	static readonly Color Ink = new("1a1420"), Box = new("1d1922"), Panel2 = new("29232f"), Rim = new("3b3343"),
-		Rim2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), Gold = new("ffb81c"), Teal = new("3ec7c0"),
-		TealFill = new("173634"), MultFill = new("3a2c0e"), Blue = new("79aee8"), Red = new("ff4a3d"),
-		RedFill = new("3a1416"), Heal = new("6fcf6f");
+	static readonly Color MultFill = new("3a2c0e"), Blue = new("79aee8"), RedFill = new("3a1416"), Heal = new("6fcf6f");
 
-	// ---- a code: tokens laid on a line ----
+	// ---- a code: pieces laid on a line ----
 
-	abstract record Token;
-	sealed record G(string Name, Color C) : Token;
-	sealed record Icon(string Name) : Token;
-	sealed record Chip(string Kind, int Amount) : Token;
-	sealed record Per(string What) : Token;
-	sealed record Note(string Text) : Token;
+	abstract record Piece;
+	sealed record G(string Name, Color C) : Piece;
+	sealed record Icon(string Name) : Piece;
+	sealed record Chip(string Kind, int Amount) : Piece;
+	sealed record Per(string What) : Piece;
+	sealed record Note(string Text) : Piece;
 
 	public override void _Draw()
 	{
-		var (w, h) = (SpellPlate.PlateSize.X, height);
+		var (w, h) = (PlateSize.X, Height);
 		switch (shown)
 		{
 			case Shown.Relic when relic is { } r:
@@ -122,8 +94,6 @@ public sealed partial class RelicPlate : Control, IHeld
 	static Vector2[] Banner(float w, float h, float i) =>
 		[new(i, i), new(w - i, i), new(w - i, h - i), new(w / 2, h - Notch - i), new(i, h - i)];
 
-	static Vector2[] Sheet(float w, float h, float i) => [new(i, i), new(w - i, i), new(w - i, h - i), new(i, h - i)];
-
 	/// <summary>The front sheet of a stack, down and left; the two behind peek out up and right.</summary>
 	static Vector2[] Stack(float w, float h, float i)
 	{
@@ -138,7 +108,7 @@ public sealed partial class RelicPlate : Control, IHeld
 	/// </summary>
 	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null, bool rare = false)
 	{
-		var (w, h) = (SpellPlate.PlateSize.X, height);
+		var (w, h) = (PlateSize.X, Height);
 		if (shape == Stack)
 		{
 			for (var k = 2; k >= 1; k--)
@@ -180,16 +150,13 @@ public sealed partial class RelicPlate : Control, IHeld
 	/// The medallion's centre, radius and the emblem's zoom: big on a tall plate (the emblem ×3, breaking out of the
 	/// medallion a little), as before on the shop's short one.
 	/// </summary>
-	(Vector2 Centre, int Radius, int Zoom) Disc => SpellPlate.IsShort(height) ? (new(41, 28), 22, 2) : (new(41, 36), 29, 3);
+	(Vector2 Centre, int Radius, int Zoom) Disc => Short ? (new(41, 28), 22, 2) : (new(41, 36), 29, 3);
 
 	/// <summary>An emblem in colour, 18×18 at the medallion's zoom, centred on it, over its shadow.</summary>
 	void Emblem(Texture2D tex)
 	{
 		var (c, _, z) = Disc;
-		var at = c - new Vector2(9, 9) * z;
-		var size = new Vector2(18, 18) * z;
-		DrawTextureRect(tex, new Rect2(at + new Vector2(0, z), size), false, new Color(0, 0, 0, 0.5f));
-		DrawTextureRect(tex, new Rect2(at, size), false);
+		Emblem(this, tex, c - new Vector2(9, 9) * z, z);
 	}
 
 	/// <summary>The medallion: a rim, its face, and a glow behind the emblem (dithered rings), warm on a rare.</summary>
@@ -220,14 +187,12 @@ public sealed partial class RelicPlate : Control, IHeld
 	/// </summary>
 	void Pack(PackDef k)
 	{
-		var tight = SpellPlate.IsShort(height);
+		var tight = Short;
 		const float centre = 38;
 		var zoom = tight ? 2 : 3;
 		var size = 18 * zoom;
 		var at = new Vector2(centre - size / 2f, tight ? 10 : 12);
-		var emblem = Ui.PackEmblem(k);
-		DrawTextureRect(emblem, new Rect2(at + new Vector2(0, zoom), size, size), false, new Color(0, 0, 0, 0.5f));
-		DrawTextureRect(emblem, new Rect2(at, size, size), false);
+		Emblem(this, Ui.PackEmblem(k), at, zoom);
 
 		var n = Math.Max(1, k.Size);
 		var label = $"1/{n}";
@@ -239,7 +204,7 @@ public sealed partial class RelicPlate : Control, IHeld
 		var mid = (n - 1) / 2f;
 		var step = n > 1 ? MathF.Min(13, 56f / (n - 1)) : 0;
 		var x0 = MathF.Round(centre - (cw + step * (n - 1)) / 2);
-		var y0 = height - ch - 8;
+		var y0 = Height - ch - 8;
 		// the outer cards first, the raised middle one on top
 		foreach (var i in Enumerable.Range(0, n).OrderByDescending(i => MathF.Abs(i - mid)))
 		{
@@ -249,18 +214,18 @@ public sealed partial class RelicPlate : Control, IHeld
 			var card = relic
 				? new Rect2(x - 1, y0 + 1 - lift, cw + 2, cw + 2)
 				: new Rect2(x, y0 - lift, cw, ch);
-			Fx.Token.Draw(this, relic ? Fx.Token.Shape.Disc : Fx.Token.Shape.Slab, card, face, shadow: 0.6f);
+			Token.Draw(this, relic ? Token.Shape.Disc : Token.Shape.Slab, card, face, shadow: 0.6f);
 		}
 	}
 
 	static readonly Color Sealed = new("8d7f9c");
 
-	// ---- the effects as lines of tokens ----
+	// ---- the effects as lines of pieces ----
 
-	static List<List<Token>> Lines(RelicDef r)
+	static List<List<Piece>> Lines(RelicDef r)
 	{
-		var lines = new List<List<Token>>();
-		List<Token>? last = null;
+		var lines = new List<List<Piece>>();
+		List<Piece>? last = null;
 		string? lastTrigger = null;
 		foreach (var e in r.Effects)
 		{
@@ -281,9 +246,9 @@ public sealed partial class RelicPlate : Control, IHeld
 		return lines;
 	}
 
-	static (List<Token> Trigger, List<Token> Result) Code(RelicEffect e)
+	static (List<Piece> Trigger, List<Piece> Result) Code(RelicEffect e)
 	{
-		var trigger = new List<Token>();
+		var trigger = new List<Piece>();
 		foreach (var tag in e.Tags)
 		{
 			trigger.Add(tag switch
@@ -298,7 +263,7 @@ public sealed partial class RelicPlate : Control, IHeld
 			if (tag == "far")
 				trigger.Add(new Note("4+"));
 		}
-		var result = new List<Token>();
+		var result = new List<Piece>();
 		switch (e.Kind)
 		{
 			case EffectKind.Base:
@@ -325,12 +290,12 @@ public sealed partial class RelicPlate : Control, IHeld
 				result.Add(new Chip("base", e.Amount));
 				break;
 			case EffectKind.Runes:
-				trigger.Add(new G("s_geomancien", Dim));
+				trigger.Add(new G("runes", Dim));
 				result.Add(new Chip("base", e.Amount));
 				break;
 			case EffectKind.PushTurns:
-				trigger.Add(new G("arrow", Dim));
-				result.Add(new G("turn", Gold));
+				trigger.Add(new G("poussee", Dim));
+				result.Add(new G("tourner", Gold));
 				break;
 			case EffectKind.On:
 				trigger.AddRange(e.Event switch
@@ -341,7 +306,7 @@ public sealed partial class RelicPlate : Control, IHeld
 					TriggerEvent.Collided => [new G("collision", Dim)],
 					TriggerEvent.Exploded => [new G("explosion", Dim)],
 					TriggerEvent.Cast => [new G("cast", Dim)],
-					_ => [new G("s_geomancien", Dim)],
+					_ => [new G("runes", Dim)],
 				});
 				result.Add(e.Do switch
 				{
@@ -363,9 +328,9 @@ public sealed partial class RelicPlate : Control, IHeld
 		return (trigger, result);
 	}
 
-	static List<Token> PactLine(PactDef p)
+	static List<Piece> PactLine(PactDef p)
 	{
-		var line = new List<Token>();
+		var line = new List<Piece>();
 		if (p.Hp > 0)
 			line.Add(new Chip("hp", -p.Hp));
 		if (p.MaxHp > 0)
@@ -385,12 +350,12 @@ public sealed partial class RelicPlate : Control, IHeld
 	// ---- laying the code out ----
 
 	/// <summary>Each line centred under the medallion; a line too wide breaks after its "›".</summary>
-	void Code(List<List<Token>> lines)
+	void Code(List<List<Piece>> lines)
 	{
-		var rows = new List<List<Token>>();
+		var rows = new List<List<Piece>>();
 		foreach (var line in lines)
 		{
-			if (Lay(line, 0, 0, false) <= SpellPlate.PlateSize.X - 14)
+			if (Lay(line, 0, 0, false) <= PlateSize.X - 14)
 			{
 				rows.Add(line);
 				continue;
@@ -404,26 +369,26 @@ public sealed partial class RelicPlate : Control, IHeld
 			rows.Add(line[..(cut + 1)]);
 			rows.Add(line[(cut + 1)..]);
 		}
-		var tight = SpellPlate.IsShort(height);
+		var tight = Short;
 		// the lines centred in what the medallion leaves, so the plate's lower half is not a hole
 		var (c, radius, _) = Disc;
 		var top = c.Y + radius + 4;
 		var total = rows.Sum(row => (row.Any(t => t is Chip { Kind: "times" }) ? 24 : 19) - (tight ? 3 : 0)) - 4;
-		var y = MathF.Round(Math.Max(top, top + (height - 6 - top - total) / 2));
+		var y = MathF.Round(Math.Max(top, top + (Height - 6 - top - total) / 2));
 		foreach (var row in rows)
 		{
 			var width = Lay(row, 0, 0, false);
 			var tall = row.Any(t => t is Chip { Kind: "times" });
-			Lay(row, MathF.Round((SpellPlate.PlateSize.X - width) / 2), y + (tall ? 0 : 3), true);
+			Lay(row, MathF.Round((PlateSize.X - width) / 2), y + (tall ? 0 : 3), true);
 			y += (tall ? 24 : 19) - (tight ? 3 : 0);
 		}
 	}
 
-	/// <summary>Lays tokens from (x, y) and returns the width; draws only when <paramref name="draw"/>.</summary>
-	float Lay(List<Token> tokens, float x, float y, bool draw)
+	/// <summary>Lays pieces from (x, y) and returns the width; draws only when <paramref name="draw"/>.</summary>
+	float Lay(List<Piece> pieces, float x, float y, bool draw)
 	{
 		var start = x;
-		foreach (var t in tokens)
+		foreach (var t in pieces)
 		{
 			x += t switch
 			{
@@ -435,15 +400,14 @@ public sealed partial class RelicPlate : Control, IHeld
 				_ => 0,
 			} + 2;
 		}
-		return x - start - (tokens.Count > 0 ? 2 : 0);
+		return x - start - (pieces.Count > 0 ? 2 : 0);
 	}
 
 	float Glyph(string name, Color c, float x, float y, bool draw)
 	{
 		// the board's figures and moves are keywords: mots' pictograms, in their family's colour
-		var keyword = name switch { "arrow" => "poussee", "turn" => "tourner", _ => name };
-		if (Core.Content.KeywordText.IsKeyword(keyword))
-			return draw ? Keywords.Chip(this, keyword, x, y) : Keywords.GlyphSize(keyword).X;
+		if (Core.Content.KeywordText.IsKeyword(name))
+			return draw ? Keywords.Chip(this, name, x, y) : Keywords.GlyphSize(name).X;
 		if (name == "relic")
 		{
 			if (draw)
@@ -522,19 +486,4 @@ public sealed partial class RelicPlate : Control, IHeld
 		}
 		return w;
 	}
-
-	float Write(string text, float x, float y, Color c, int size, bool draw = true, bool shadow = true)
-	{
-		var font = Ui.Pixel;
-		var tw = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-		if (!draw)
-			return tw;
-		var at = new Vector2(MathF.Round(x), MathF.Round(y + size * 0.8f));
-		if (shadow)
-			DrawString(font, at + new Vector2(1, 1), text, HorizontalAlignment.Left, -1, size, new Color(0, 0, 0, 0.8f));
-		DrawString(font, at, text, HorizontalAlignment.Left, -1, size, c);
-		return tw;
-	}
-
-	void R(float x, float y, float w, float h, Color c) => DrawRect(new Rect2(x, y, w, h), c);
 }

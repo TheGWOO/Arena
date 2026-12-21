@@ -28,12 +28,12 @@ sealed partial class OfferCard : Button
 		set
 		{
 			height = value;
-			CustomMinimumSize = new Vector2(SpellPlate.PlateSize.X, value + 14);
+			CustomMinimumSize = new Vector2(Plate.PlateSize.X, value + 14);
 			Size = CustomMinimumSize;
 		}
 	}
 
-	float height = SpellPlate.PlateSize.Y;
+	float height = Plate.PlateSize.Y;
 
 	/// <summary>Its place among what is on screen, as the screen's choices count it (key 1 is 0).</summary>
 	public int Index { get; private set; }
@@ -122,13 +122,9 @@ sealed partial class OfferCard : Button
 	}
 
 	/// <summary>The card's plate, in the hand at its top; the pointer goes through it to the card.</summary>
-	T Lay<T>(string kind, bool rare = false) where T : Control, new()
+	T Lay<T>(string kind, bool rare = false) where T : Plate, new()
 	{
-		var plate = new T { MouseFilter = MouseFilterEnum.Ignore };
-		if (plate is SpellPlate spell)
-			spell.Height = height;
-		else if (plate is RelicPlate relic)
-			relic.Height = height;
+		var plate = new T { Height = height };
 		Hand.Kind = kind;
 		Hand.Rarity = rare ? Tactile.Tier.Rare : Tactile.Tier.Common;
 		return Hand.Hold(plate);
@@ -144,7 +140,7 @@ sealed partial class OfferCard : Button
 		priceValue.Text = amount.ToString();
 		priceValue.Modulate = enabled ? Ui.Gold : Ui.Red;
 		price.ResetSize();
-		price.Position = new Vector2(SpellPlate.PlateSize.X - price.GetCombinedMinimumSize().X - 2, height + 2);
+		price.Position = new Vector2(Plate.PlateSize.X - price.GetCombinedMinimumSize().X - 2, height + 2);
 		key.Position = key.Position with { Y = height + 2 };
 		Disabled = !enabled;
 		// out of reach, the plate stays solid and still makes one want it, only in the shade; its price says why, in red
