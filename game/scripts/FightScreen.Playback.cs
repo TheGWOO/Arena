@@ -30,7 +30,7 @@ public sealed partial class FightScreen
 
 	const float PeakSlowRate = 0.4f;
 
-	static Vector2 Pos(UnitView u) => new(Ui.BX + (u.X + 0.5f) * Ui.C + u.Ox, Ui.BY + (u.Y + 0.5f) * Ui.C + u.Oy);
+	static Vector2 Pos(UnitView u) => Stage.Foot(u) - new Vector2(0, 10);
 
 	async Task PlayCast(IReadOnlyList<FightEvent> events)
 	{
@@ -57,6 +57,7 @@ public sealed partial class FightScreen
 			switch (e)
 			{
 				case SpellCast cast:
+					SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target);
 					var d = cast.Direction.Offset();
 					if (d.X != 0)
 						hero.LookLeft = d.X < 0;
@@ -343,7 +344,7 @@ public sealed partial class FightScreen
 			// Mid-run, the kit's victory plays the cue on its word; the run's last win keeps its stamp.
 			if (run.Status == RunStatus.Won)
 				audio.Cue("run_won");
-			Fx.EmberAt(Ui.LBX + Ui.N * Ui.CS / 2f, Ui.LBY + Ui.N * Ui.CS / 2f, 40, 40, Clock.Now);
+			Fx.EmberAt(Ui.CellCentre(3, 3).X, Ui.CellCentre(3, 3).Y, 40, 40, Clock.Now);
 		}
 		else if (Fight.Status == FightStatus.Lost)
 		{
@@ -494,8 +495,7 @@ public sealed partial class FightScreen
 		var d = (impact.Against - impact.Cell).X != 0 || (impact.Against - impact.Cell).Y != 0
 			? new Vector2(impact.Against.X - impact.Cell.X, impact.Against.Y - impact.Cell.Y)
 			: Vector2.Zero;
-		var ix = Ui.BX + (impact.Cell.X + 0.5f + d.X * 0.5f) * Ui.C;
-		var iy = Ui.BY + (impact.Cell.Y + 0.6f + d.Y * 0.5f) * Ui.C;
+		var (ix, iy) = Ui.CellCentre(impact.Cell.X + d.X * 0.5f, impact.Cell.Y + d.Y * 0.5f);
 		Clock.HitStop(120);
 		Fx.Shake(0.4f);
 		audio.Play("impact", who: u.Kind, other: impact.OtherId is { } hit && units.TryGetValue(hit, out var against) ? against.Kind : "wall");
@@ -535,8 +535,7 @@ public sealed partial class FightScreen
 			await Slide(v, fell.Cell, 60, lift: true);
 		v.Fell = true;
 		audio.Play("fall", who: v.Kind);
-		var x = Ui.BX + (fell.Cell.X + 0.5f) * Ui.C;
-		var y = Ui.BY + (fell.Cell.Y + 0.35f) * Ui.C;
+		var (x, y) = Ui.CellCentre(fell.Cell.X, fell.Cell.Y - 0.15f);
 		Fx.Dust(x, y, 10, new Color("8a7f99"), Clock.Now);
 		Clock.Animate(t => (v.Oy, v.Dis) = (FallDepth * t * t, 1.25f * t), 0, 1, FallMs, Clock.Linear);
 		await Clock.Wait(FallMs * 0.6);
@@ -549,8 +548,7 @@ public sealed partial class FightScreen
 	async Task Change(CellChanged changed)
 	{
 		var c = changed.Cell;
-		var x = Ui.BX + (c.X + 0.5f) * Ui.C;
-		var y = Ui.BY + (c.Y + 0.5f) * Ui.C;
+		var (x, y) = Ui.CellCentre(c.X, c.Y);
 		var crate = shownCrates.Remove(c);
 		var rock = shownRocks.Remove(c);
 		if (changed.Now == Terrain.Hole)
@@ -633,8 +631,7 @@ public sealed partial class FightScreen
 	async Task Burst(RockBurst burst)
 	{
 		var c = burst.Cell;
-		var x = Ui.BX + (c.X + 0.5f) * Ui.C;
-		var y = Ui.BY + (c.Y + 0.5f) * Ui.C;
+		var (x, y) = Ui.CellCentre(c.X, c.Y);
 		shownRocks.Remove(c);
 		audio.Play("burst");
 		Fx.Chips(x, y, 14, new Color("918a96"), Clock.Now);
@@ -675,7 +672,7 @@ public sealed partial class FightScreen
 		shownDelayed.Add(placed.Cells);
 		audio.Play("toll_set");
 		foreach (var c in placed.Cells)
-			Fx.Dust(Ui.BX + (c.X + 0.5f) * Ui.C, Ui.BY + (c.Y + 0.5f) * Ui.C, 3, Ui.Gold, Clock.Now);
+			Fx.Dust(Ui.CellCentre(c.X, c.Y).X, Ui.CellCentre(c.X, c.Y).Y, 3, Ui.Gold, Clock.Now);
 		await Clock.Wait(140);
 	}
 
@@ -687,7 +684,7 @@ public sealed partial class FightScreen
 			shownDelayed.RemoveAt(at);
 		audio.Play("toll");
 		foreach (var c in landed.Cells)
-			Fx.Ring(Ui.BX + (c.X + 0.5f) * Ui.C, Ui.BY + (c.Y + 0.5f) * Ui.C, Ui.Gold, Clock.Now);
+			Fx.Ring(Ui.CellCentre(c.X, c.Y).X, Ui.CellCentre(c.X, c.Y).Y, Ui.Gold, Clock.Now);
 		Fx.Shake(0.25f);
 		await Clock.Wait(220);
 	}
@@ -710,7 +707,7 @@ public sealed partial class FightScreen
 		foreach (var c in cracked.Cells)
 		{
 			shownCracks.Add(c);
-			Fx.Dust(Ui.BX + (c.X + 0.5f) * Ui.C, Ui.BY + (c.Y + 0.6f) * Ui.C, 4, new Color("6e6478"), Clock.Now);
+			Fx.Dust(Ui.CellCentre(c.X, c.Y).X, Ui.CellCentre(c.X, c.Y).Y, 4, new Color("6e6478"), Clock.Now);
 		}
 		Fx.Shake(0.15f);
 		await Clock.Wait(160);
@@ -718,8 +715,7 @@ public sealed partial class FightScreen
 
 	async Task Explode(Cell cell)
 	{
-		var x = Ui.BX + (cell.X + 0.5f) * Ui.C;
-		var y = Ui.BY + (cell.Y + 0.5f) * Ui.C;
+		var (x, y) = Ui.CellCentre(cell.X, cell.Y);
 		Fx.Ring(x, y, new Color("ffd24a"), Clock.Now);
 		Fx.Dust(x, y, 22, new Color("ffb04a"), Clock.Now);
 		Fx.Chips(x, y, 10, Ui.Ember, Clock.Now);
@@ -758,6 +754,7 @@ public sealed partial class FightScreen
 		var d = new Vector2(Math.Sign(target.X - u.X), Math.Sign(target.Y - u.Y));
 		if (d.X != 0)
 			u.LookLeft = d.X < 0;
+		SendRipple(new Cell((int)u.X, (int)u.Y), target, true);
 		u.LungeUntil = Clock.Now + LungeMs;
 		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 6 * t, d.Y * 6 * t), 0, 1, 70);
 		await Clock.Wait(75);

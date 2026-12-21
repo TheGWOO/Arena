@@ -4,13 +4,7 @@ using Godot;
 
 namespace Arena.Game.Shell;
 
-/// <summary>
-/// The main menu, the antechamber before the first fight (graphic-grammar.md, "The shell's screens"): the warm smoke
-/// and the lamp (Main's backdrop), the wordmark, the heroes on their pedestal, one row of slabs: settings, play (Espace,
-/// focused), quit. The heroes are the hero's choice (docs/design/pool.md §7): the chosen one lit, its name gold, the
-/// others in the shade; a click on one chooses it, so another hero is one click away. At launch it opens as the splash: the wordmark's letters drop in, the glint, the slabs stand up
-/// (about <see cref="IntroMs"/>); any key or click lands on the end.
-/// </summary>
+/// <summary>Character prints on the same ink as the fight. Play stays focused throughout the skippable intro.</summary>
 public partial class Menu : Control
 {
 	public event Action? Play;
@@ -46,19 +40,13 @@ public partial class Menu : Control
 		MouseFilter = MouseFilterEnum.Ignore;
 		area = Look.SafeArea();
 		AddChild(area);
-		area.AddChild(new Lamp { Position = new Vector2(Display.Base.X / 2 - 7, 0) });
 		mark = new Wordmark();
 		area.AddChild(mark);
 		mark.Size = mark.GetCombinedMinimumSize();
-		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), 46);
+		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), 27);
 
-		// The heroes on their pedestal, in the lamp's pool.
-		var shelf = 72 * Math.Max(1, Heroes.Count) + 8;
-		area.AddChild(new Shelf { Position = new Vector2(Display.Base.X / 2 - shelf / 2, 214), Size = new Vector2(shelf, Shelf.Height) });
-		if (Heroes.Count == 0)
-			Figure(null, Display.Base.X / 2f);
 		for (var i = 0; i < Heroes.Count; i++)
-			Figure(Heroes[i], Display.Base.X / 2f + (i - (Heroes.Count - 1) / 2f) * 72);
+			Figure(Heroes[i], Display.Base.X / 2f + (i - (Heroes.Count - 1) / 2f) * 146);
 
 		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		row.AddThemeConstantOverride("separation", 8);
@@ -71,55 +59,81 @@ public partial class Menu : Control
 		row.AddChild(quit);
 		area.AddChild(row);
 		row.Size = row.GetCombinedMinimumSize();
-		row.Position = new Vector2(Mathf.Round((Display.Base.X - row.Size.X) / 2), 252);
+		row.Position = new Vector2(Mathf.Round((Display.Base.X - row.Size.X) / 2), 282);
 		Light();
 		Look.Focus(play);
 		if (Intro)
 			RunIntro(settings, play, quit);
 	}
 
-	/// <summary>A hero standing on the pedestal, centred on <paramref name="cx"/>, its name under the shelf; a click chooses it.</summary>
-	void Figure(Arena.Core.Content.HeroDef? hero, float cx)
+	void Figure(Arena.Core.Content.HeroDef hero, float cx)
 	{
-		var sprite = Art.Sprite(hero is null ? "hero" : Art.HeroSprite(hero.Id));
+		var id = Art.HeroSprite(hero.Id);
+		var file = $"res://art/portraits/{id}.png";
+		bool locked = Locked.Contains(hero);
 		var figure = new TextureRect
 		{
-			Texture = sprite,
-			Scale = new Vector2(3, 3),
-			MouseFilter = hero is null ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop,
+			Texture = ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : Art.Sprite(id),
+			Position = new Vector2(cx - 64, 106),
+			Size = new Vector2(128, 112),
+			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			MouseFilter = locked ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop,
 			MouseDefaultCursorShape = CursorShape.PointingHand,
-			Position = new Vector2(Mathf.Round(cx - sprite.GetWidth() * 1.5f), 214 - sprite.GetHeight() * 3),
 		};
 		area.AddChild(figure);
-		if (hero is null)
-			return;
-		if (Locked.Contains(hero))
+		var name = new Label
 		{
-			figure.MouseFilter = MouseFilterEnum.Ignore;
-			figure.Modulate = new Color("181425");
-			var size = new Vector2(18, 18);
+			Text = locked ? "Bats le premier boss" : hero.Name,
+			Position = new Vector2(cx - 64, 218),
+			Size = new Vector2(128, 26),
+			HorizontalAlignment = HorizontalAlignment.Center,
+			VerticalAlignment = VerticalAlignment.Center,
+			MouseFilter = MouseFilterEnum.Ignore,
+			ThemeTypeVariation = "Pixel",
+		};
+		area.AddChild(name);
+		name.AddThemeFontSizeOverride("font_size", locked ? 10 : 14);
+		area.Draw += () =>
+		{
+			bool lit = !locked && Hero == hero;
+			var rect = new Rect2(cx - 65, 105, 130, 140);
+			area.DrawRect(rect.Grow(3), Ui.Ink);
+			area.DrawRect(rect.Grow(1), lit ? Ui.Gold : Ui.Line);
+			area.DrawRect(rect, Ui.Panel);
+			var centre = new Vector2(cx, 162);
+			area.DrawCircle(centre, 51, lit ? new Color("bf3825") : Ui.Panel2);
+			area.DrawArc(centre, 55, -2.95f, -.19f, 44, lit ? Ui.Ember : Ui.Line, 1);
+			area.DrawRect(new Rect2(cx - 65, 218, 130, 27), Ui.Ink);
+			if (lit)
+			{
+				Vector2 tip = new(cx, 257);
+				area.DrawColoredPolygon([tip, tip + new Vector2(5, -5), tip + new Vector2(0, -10), tip + new Vector2(-5, -5)], Ui.Gold);
+			}
+		};
+		if (locked)
+		{
+			figure.Modulate = new Color("23152b");
 			area.AddChild(new TextureRect
 			{
 				Texture = Art.Sign("lock"),
-				Modulate = Ui.Dim,
-				Size = size,
-				StretchMode = TextureRect.StretchModeEnum.Scale,
-				TextureFilter = TextureFilterEnum.Nearest,
+				Modulate = Ui.Text,
+				Size = new Vector2(18, 18),
+				Position = new Vector2(cx - 9, 153),
 				MouseFilter = MouseFilterEnum.Ignore,
-				Position = new Vector2(Mathf.Round(cx - size.X / 2), Mathf.Round(214 - sprite.GetHeight() * 1.5f - size.Y / 2)),
 			});
 			return;
 		}
-		var name = new Label { Text = hero.Name.ToUpperInvariant(), ThemeTypeVariation = "Pixel", HorizontalAlignment = HorizontalAlignment.Center };
-		area.AddChild(name);
-		name.Size = new Vector2(72, 12);
-		name.Position = new Vector2(Mathf.Round(cx - 36), 214 + Shelf.Height + 1);
+		name.MouseFilter = MouseFilterEnum.Stop;
+		name.MouseDefaultCursorShape = CursorShape.PointingHand;
+		figure.MouseExited += Light;
 		figure.MouseEntered += () =>
 		{
-			if (hero != Hero)
-				Look.Hover();
+			if (hero == Hero) return;
+			figure.Modulate = Colors.White;
+			Look.Hover();
 		};
-		figure.GuiInput += e =>
+		void SelectHero(InputEvent e)
 		{
 			if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } || hero == Hero)
 				return;
@@ -127,17 +141,20 @@ public partial class Menu : Control
 			Hero = hero;
 			Light();
 			HeroChosen?.Invoke(hero);
-		};
+		}
+		figure.GuiInput += SelectHero;
+		name.GuiInput += SelectHero;
 		figures.Add((hero, figure, name));
 	}
 
 	/// <summary>The chosen hero lit, its name gold; the others in the shade.</summary>
 	void Light()
 	{
+		area.QueueRedraw();
 		foreach (var (hero, figure, name) in figures)
 		{
 			var chosen = hero == (Hero ?? figures[0].Hero);
-			figure.Modulate = chosen ? Colors.White : new Color(0.45f, 0.42f, 0.5f);
+			figure.Modulate = chosen ? Colors.White : new Color(0.69f, 0.59f, 0.63f);
 			name.AddThemeColorOverride("font_color", chosen ? Ui.Gold : Ui.Dim);
 		}
 	}

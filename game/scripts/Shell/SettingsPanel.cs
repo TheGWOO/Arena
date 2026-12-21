@@ -36,6 +36,7 @@ public partial class SettingsPanel : Control
 		var rows = new VBoxContainer();
 		rows.AddThemeConstantOverride("separation", 8);
 		panel.AddChild(rows);
+		rows.AddChild(Look.Heading("Réglages"));
 		HSlider? first = null;
 		foreach (var (key, glyph, caption) in Levels)
 		{

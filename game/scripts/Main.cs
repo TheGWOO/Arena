@@ -87,6 +87,7 @@ public partial class Main : Node
 		if (args.Contains("--smoke"))
 		{
 			GD.Print($"content: {content.Problems.Count} problems");
+			AmberGrid.Check();
 			var missing = Art.Missing(content);
 			GD.Print($"art: {missing} missing");
 			GetTree().Quit(content.Problems.Count == 0 && missing == 0 ? 0 : 1);

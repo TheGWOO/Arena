@@ -4,23 +4,24 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// The screen's geometry, palette and fonts. The canvas is 640×360, scaled by whole numbers to the window; the pixel
-/// stage behind it is 320×180, shown ×2. Panels, buttons and labels take their look from <c>ui/theme.tres</c>; this
+/// stage behind it is 640×360 as well. Panels, buttons and labels take their look from <c>ui/theme.tres</c>; this
 /// holds what code draws itself (the board's labels, pop-ups, particles).
 /// </summary>
 static class Ui
 {
 	/// <summary>Canvas size; canvas pixels per stage pixel; cells per side; stage pixels per cell.</summary>
-	public const int W = 640, H = 360, PX = 2, N = 7, CS = 19;
+	public const int W = 640, H = 360, PX = 1, N = 7, CS = 42;
 
 	/// <summary>The board's top-left on the stage (LBX, LBY) and on the canvas (BX, BY); C is a cell on the canvas.</summary>
-	public const int LBX = 90, LBY = 13, BX = LBX * PX, BY = LBY * PX, C = CS * PX;
+	public const int LBX = 208, LBY = 44, BX = LBX * PX, BY = LBY * PX, C = CS * PX;
 
-	public static readonly Color Gold = new("ffb81c"), Red = new("ff4a3d"), Teal = new("3ec7c0"), Blue = new("79aee8"),
-		Ember = new("ff8a2a"), Ink = new("141017"), Panel = new("201b25"), Panel2 = new("29232f"), Line = new("3b3343"),
-		Line2 = new("5a4e64"), Text = new("f4ecdf"), Dim = new("a197a8"), White = new(1, 1, 1), Shadow = new(0, 0, 0, 0.55f),
+	public static readonly Color Gold = new("ffbb40"), Red = new("ff594c"), Teal = new("65e9bb"), Blue = new("79aee8"),
+		Ember = new("ff8a2a"), Ink = new("170f21"), Panel = new("261328"), Panel2 = new("36192f"), Line = new("61334a"),
+		Line2 = new("96505a"), Text = new("fff0cd"), Dim = new("c6a8ac"), White = new(1, 1, 1), Shadow = new(0, 0, 0, 0.55f),
 		Violet = new("a77bff");
 
 	static Font? pixel;
+	public static readonly Font Display = new SystemFont { FontNames = ["Segoe UI", "Arial"], FontWeight = 800 };
 
 	/// <summary>The pixel font (game/art/fonts): sizes 10, 20, 30... land on whole pixels.</summary>
 	public static Font Pixel => pixel ??= GD.Load<Font>("res://art/fonts/arena-pixel.ttf");
@@ -71,7 +72,7 @@ static class Ui
 	}
 
 	/// <summary>A cell's centre on the canvas.</summary>
-	public static Vector2 CellCentre(float x, float y) => new(BX + (x + 0.5f) * C, BY + (y + 0.5f) * C);
+	public static Vector2 CellCentre(float x, float y) => AmberGrid.At(x + 0.5f, y + 0.5f);
 
 	/// <summary>
 	/// Draws a line of the pixel font centred on (x, y), with a one-pixel outline when asked: for labels that move with
@@ -79,15 +80,15 @@ static class Ui
 	/// </summary>
 	public static void Write(CanvasItem g, string s, float x, float y, int size, Color col, Color? outline = null, HorizontalAlignment align = HorizontalAlignment.Center)
 	{
-		var font = Pixel;
-		var w = font.GetStringSize(s, HorizontalAlignment.Left, -1, size).X - size / 10f;
+		var font = Display;
+		var w = font.GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
 		var x0 = align switch
 		{
 			HorizontalAlignment.Center => x - w / 2,
 			HorizontalAlignment.Right => x - w,
 			_ => x,
 		};
-		var pos = new Vector2(MathF.Round(x0), MathF.Round(y + size * 0.35f));
+		var pos = new Vector2(MathF.Round(x0), MathF.Round(y + (font.GetAscent(size) - font.GetDescent(size)) * 0.5f));
 		if (outline is { } o)
 		{
 			var d = Math.Max(1, size / 10);
@@ -165,7 +166,7 @@ static class Ui
 
 	static readonly Dictionary<string, string> Tags = new()
 	{
-		["gold"] = "ffc94a", ["red"] = "ff6a5a", ["teal"] = "5fe0d8", ["blue"] = "9cc6f2", ["dim"] = "a197a8",
+		["gold"] = "ffc94a", ["red"] = "ff6a5a", ["teal"] = "5fe0d8", ["blue"] = "9cc6f2", ["dim"] = "c6a8ac",
 	};
 
 	/// <summary>

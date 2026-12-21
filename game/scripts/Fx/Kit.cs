@@ -158,7 +158,7 @@ public static class Kit
 		SlideInMs = 150, WarmMs = 400, LampDelayMs = 120, LampMs = 300;
 
 	/// <summary>How far the world slides: past the screen's edge, in the stage's pixels and in the canvas's.</summary>
-	public const float StageShift = 240, CanvasShift = StageShift * 2;
+	public const float StageShift = 580, CanvasShift = StageShift;
 
 	/// <summary>
 	/// The fight's world (each item with its own shift: <see cref="StageShift"/> inside the stage's viewport,

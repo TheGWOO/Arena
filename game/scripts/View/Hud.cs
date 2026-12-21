@@ -55,7 +55,7 @@ sealed partial class Hud : Control
 	public Control QueuePanel => GetNode<Control>("QueuePanel");
 	public IReadOnlyList<Control> TurnParts => [turns];
 
-	internal static readonly Font Display = new SystemFont { FontNames = ["Segoe UI", "Arial"], FontWeight = 800 };
+	internal static Font Display => Ui.Display;
 
 	internal static readonly Color Ink = new("210f20"), Paper = new("ffebb6"), Amber = new("ffb336"),
 		Mint = new("6ee2b6"), Hot = new("ff584b"), Line = new("593043"), Quiet = new("c49d94");

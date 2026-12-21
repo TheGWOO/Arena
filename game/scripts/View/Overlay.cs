@@ -175,7 +175,7 @@ sealed partial class Overlay : Control
 	{
 		panel.ResetSize();
 		panel.Size = panel.GetCombinedMinimumSize();
-		var board = new Vector2(Ui.BX + Ui.N * Ui.C / 2f, Ui.BY + Ui.N * Ui.C / 2f);
+		var board = Ui.CellCentre(3, 3);
 		panel.Position = (board - panel.Size / 2).Round();
 	}
 

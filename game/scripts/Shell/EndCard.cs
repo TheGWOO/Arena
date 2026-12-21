@@ -71,8 +71,10 @@ public partial class EndCard : Control
 		actions.AddChild(Look.Slab("home", "MENU", () => Press(ToMenu), back: true, key: "ÉCHAP"));
 		column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
 		column.AddChild(actions);
-		area.AddChild(column);
-		Look.Middle(column);
+		var panel = new PanelContainer { ThemeTypeVariation = "MenuPanel" };
+		panel.AddChild(column);
+		area.AddChild(panel);
+		Look.Middle(panel);
 		Look.Focus(again);
 		var tween = CreateTween();
 		Kit.Stamp(tween, word);

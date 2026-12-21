@@ -1,45 +1,31 @@
-// Smoke swirling around the arena, domain-warped and ordered-dithered to four tones, one tone a 4-canvas-pixel cell
-// (`cells`: 160x90 on the 640x360 canvas; Fx.Smoke sets it to cover a wider or taller window).
-// Slow and cool at rest; faster and redder as the chain heats up. t advances with the heat.
-// The flow's moments stir it through Fx.Backdrop: an extra turn, a spiral twist, a glow at the eye (0 at rest).
 shader_type canvas_item;
-
-uniform float t = 0.0;
-uniform float heat = 0.0;
-uniform float turn = 0.0;
-uniform float twist = 0.0;
-uniform float glow = 0.0;
-uniform float warm = 0.0;
-uniform float lamp = 0.0;
-uniform float pan = 0.0;
-uniform vec2 cells = vec2(160.0, 90.0);
-
-const float BAYER[16] = float[](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
-const vec3 REST[4] = vec3[](vec3(16., 13., 19.), vec3(26., 21., 30.), vec3(38., 30., 41.), vec3(53., 41., 54.));
-const vec3 WARM[4] = vec3[](vec3(18., 13., 11.), vec3(31., 22., 16.), vec3(47., 32., 20.), vec3(66., 45., 24.));
-const vec3 HOT[4] = vec3[](vec3(28., 13., 14.), vec3(44., 19., 19.), vec3(64., 29., 25.), vec3(88., 41., 30.));
-
+uniform float t=0.;
+uniform float heat=0.;
+uniform float turn=0.;
+uniform float twist=0.;
+uniform float glow=0.;
+uniform float warm=0.;
+uniform float lamp=0.;
+uniform float pan=0.;
+uniform vec2 cells=vec2(160.,90.);
 void fragment() {
-	vec2 cell = floor(UV * cells);
-	vec2 eye = floor(cells * 0.5);
-	float x = (cell.x - eye.x) / 48.0;
-	float y = (cell.y - eye.y) / 48.0;
-	float r = sqrt(x * x + y * y);
-	float a = atan(y, x) + t * 0.5 + (1.9 - r) * 0.8 + twist * r - turn;
-	// The pan drifts the smoke itself, not the vortex's eye, so it never wanders off the screen.
-	x = cos(a) * r + pan / 96.0;
-	y = sin(a) * r;
-	for (int k = 0; k < 2; k++) {
-		float nx = x + 0.42 * sin(1.9 * y + t + float(k) * 1.3);
-		y += 0.42 * cos(1.7 * x - t * 0.8 + float(k));
-		x = nx;
-	}
-	float v = 0.75 * (0.5 + 0.5 * sin(3.1 * x + 2.3 * y)) + 0.25 * (0.5 + 0.5 * sin(5.3 * r - t * 2.0));
-	v += glow * max(0.0, 1.0 - r * 0.6);
-	float pool = max(0.0, 1.0 - length(vec2((cell.x - eye.x) / 1.6, cell.y - (eye.y - 28.0))) / 34.0);
-	v = mix(v, v * 0.55 + pool * 0.9 - 0.12, lamp);
-	int bi = (int(cell.y) % 4) * 4 + (int(cell.x) % 4);
-	int idx = int(clamp(floor(v * 3.3 + (BAYER[bi] + 0.5) / 16.0 - 0.55), 0.0, 3.0));
-	float h = min(1.0, heat * 0.9);
-	COLOR = vec4(round(mix(mix(REST[idx], HOT[idx], h), WARM[idx], warm)) / 255.0, 1.0);
+	vec2 p=(floor(UV*cells*4.)+.5)/(cells*4.)-.5;
+	float time=t*1.35+turn*.35;
+	vec2 q=vec2(p.x*4.+pan*.003,p.y*2.35);
+	q.y+=.16*sin(q.x*3.2+time)+.09*sin(q.x*4.3-time);
+	q.x+=.22*sin(q.y*4.+.55*sin(q.x*3.+time)-time*.72);
+	float f=q.x*3.4+q.y*6.2+1.6*sin(q.x*2.+q.y*3.5+time*.6)+.76*cos(q.x*3.-q.y*3.6-time)+.4*twist;
+	float wave=f+.6*sin(2.*f-time)+.24*sin(q.x*6.+q.y*9.+time);
+	float v=.5+.5*sin(wave);
+	float rim=pow(max(0.,1.-abs(sin(.5*f+.14*cos(q.x*6.-time)))),3.);
+	float mask=smoothstep(.02,.48,length(p*vec2(1.12,.85)));
+	float light=(v*.46+rim*.43+.12*sin(q.y*4.+time))*(.56+.56*mask)+.19+.13*heat+.21*glow;
+	light=mix(light,light*.55+.08*lamp,warm);
+	light=mix(light, floor(light*16.)/16., .42);
+	vec3 ink=mix(vec3(.135,.035,.115),vec3(.58,.095,.16),smoothstep(.0,.52,light));
+	ink=mix(ink,vec3(.95,.25,.115),smoothstep(.4,.88,light));
+	ink=mix(ink,vec3(1.,.72,.24),smoothstep(.73,1.22,light));
+	ink*=1.-warm*.25;
+	float grain=fract(52.982*.001+52.982*fract(dot(floor(UV*cells*4.),vec2(.06711056,.00583715))));
+	COLOR=vec4(ink+vec3((grain-.5)*.021),1.);
 }

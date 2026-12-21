@@ -19,8 +19,8 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	readonly HashSet<Control> dealing = [];
 	bool hurried;
 
-	/// <summary>What the antechamber moves: the arena's world, the fight's own HUD pieces, the lamp.</summary>
-	public sealed record Room(Node2D World, Func<float> Shift, Control Goal, Control Queue, IReadOnlyList<Control> Turn, Control Lamp);
+	/// <summary>What the antechamber moves: the arena's world, the fight's own HUD pieces.</summary>
+	public sealed record Room(Node2D World, Func<float> Shift, Control Goal, Control Queue, IReadOnlyList<Control> Turn);
 
 	/// <summary>Set once the screen is built.</summary>
 	public Room Pieces { get; set; } = null!;
@@ -234,7 +234,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 	/// <summary>The end of a fight is stamped: Victoire, Défaite.</summary>
 	public void Stamp(Control toast) => Kit.Stamp(Start(toast), toast);
 
-	/// <summary>The arena slides out to the left; the fight's goal and queue leave, its turn fades, the lamp comes down.</summary>
+	/// <summary>The arena slides out to the left; the fight's goal and queue leave, its turn fades.</summary>
 	public void Away()
 	{
 		if (Between || Covering)
@@ -248,7 +248,6 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		Kit.SlideOut(t, p.Queue, new Vector2(24, 0));
 		foreach (var part in p.Turn)
 			t.TweenProperty(part, "modulate:a", 0f, Kit.SlideOutMs / 1000.0);
-		Kit.SlideIn(t, p.Lamp, new Vector2(0, -24), Kit.LampDelayMs);
 	}
 
 	/// <summary>From one fight to the next: <paramref name="swap"/> builds the next fight, which then arrives.</summary>
@@ -262,7 +261,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 
 	/// <summary>
 	/// The arena slides in from the right: after a door, a retry, a new run, and when the game opens. From the
-	/// antechamber the lamp goes up and the fight's pieces come back as it lands.
+	/// antechamber the fight's pieces come back as it lands.
 	/// </summary>
 	public void Arrive()
 	{
@@ -274,7 +273,6 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		Kit.Arrive(t, backdrop, (p.World, p.Shift()));
 		if (Between)
 		{
-			Kit.SlideOut(t, p.Lamp, new Vector2(0, -24));
 			var back = Kit.ArriveMs - Kit.SlideInMs;
 			Kit.SlideIn(t, p.Goal, new Vector2(0, -24), back);
 			Kit.SlideIn(t, p.Queue, new Vector2(24, 0), back);

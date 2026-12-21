@@ -133,3 +133,9 @@ their own and describe the small connection needed at integration.
   a separate Windows build. Only the session holding `main` may later merge there on the owner's instruction.
 - Commit messages: one imperative subject line (e.g. "Add the turn's Mult"), plus the attribution trailer.
 - Run `pwsh tools/check.ps1` before committing code. Remove a short-lived branch once merged.
+
+## Ambre branch (owner mandate, 2026-12-21)
+
+The owner delegates the full visual overhaul through an isolated playable and its review, including
+iteration on UX, UI, art, feedback and coherence. Follow [Ambre](docs/design/ambre.md) on this branch.
+Keep the core and the integrated run intact. Do not publish, replace another build or change main.

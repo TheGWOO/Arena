@@ -12,14 +12,23 @@ static class Look
 {
 	public const int SlabHeight = 32;
 
-	/// <summary>Panels and columns centre on the safe area above the bottom bar (its top 304 rows).</summary>
-	public const float Mid = 152;
+	/// <summary>Centre overlays on the safe canvas.</summary>
+	public const float Mid = 180;
 
 	/// <summary>The shell's one sound, set by Main at launch.</summary>
 	public static Audio? Audio { get; set; }
 
 	/// <summary>No focus sound while a screen gives its first focus.</summary>
 	static bool quiet;
+
+	public static Label Heading(string text)
+	{
+		var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center };
+		label.AddThemeFontOverride("font", Ui.Display);
+		label.AddThemeFontSizeOverride("font_size", 18);
+		label.AddThemeColorOverride("font_color", Ui.Text);
+		return label;
+	}
 
 	/// <summary>A slab: a named action and an optional shortcut; gold for the way forward. Sounds on focus and press.</summary>
 	public static Button Slab(string glyph, string action, Action pressed, bool gold = false, bool back = false, string key = "")
@@ -34,7 +43,7 @@ static class Look
 			FocusMode = Control.FocusModeEnum.All,
 		};
 		// Containers own their children's positions, including while the first focus precedes layout.
-		slab.AddThemeFontSizeOverride("font_size", gold ? 20 : 10);
+		slab.AddThemeFontSizeOverride("font_size", gold ? 16 : 11);
 		if (key != "")
 		{
 			var hint = new Label
@@ -94,6 +103,7 @@ static class Look
 	{
 		var panel = new PanelContainer { ThemeTypeVariation = "MenuPanel" };
 		var column = new VBoxContainer();
+		column.AddChild(Heading("Pause"));
 		column.AddThemeConstantOverride("separation", 6);
 		foreach (var slab in slabs)
 		{

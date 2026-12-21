@@ -46,7 +46,7 @@ public sealed partial class FightScreen
 			var away = Modal || Flow.Between || Flow.Covering;
 			if (away && (unit is not null || ui is not null && !BuildTip(ui)))
 				(unit, ui) = (null, null);
-			var c = new Cell((int)Math.Floor((at.X - Ui.BX) / Ui.C), (int)Math.Floor((at.Y - Ui.BY) / Ui.C));
+			var c = AmberGrid.Hit(at - WorldShift - ShakeNow);
 			if (hovered is null && !away && Fight.InBounds(c))
 			{
 				cell = c;

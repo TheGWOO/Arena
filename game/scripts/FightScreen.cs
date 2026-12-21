@@ -13,7 +13,7 @@ namespace Arena.Game;
 /// The run's screen (scenes/fight.tscn): it forwards the player's input to the core's <see cref="Run"/> and its
 /// current <see cref="Fight"/>, and plays back the events the core returns, beat by beat. It holds no rule. The stage,
 /// the interface and the overlay are its child scenes; they read its state.
-/// Click a blue cell to walk. Click a spell (or press 1–6) then a gold cell to cast. Right click drops the
+/// Click a mint dot to walk. Click a spell (or press 1–6) then a gold cell to cast. Right click drops the
 /// spell. Space ends the turn, Z undoes a step, R restarts the fight, Tab opens the run panel. During playback
 /// one valid action can be queued. Between fights, numbers select cards, R rerolls the shop and Space continues.
 /// One screen plays one run: the shell makes a new one for each run and frees it after (<see cref="Ended"/>).
@@ -132,10 +132,10 @@ public sealed partial class FightScreen : Node2D
 		// Nothing dealt, nothing shown: a turn without damage ends without a big 0.
 		if (MeterOn < 0.5f || TotalFly >= 1 || Meter.Shown <= 0)
 			return null;
-		var x = Ui.BX + Ui.C * 3.5f;
-		var y = Meter.Shown >= 10_000 ? 11f : Ui.BY + Ui.C * 2.1f;
+		var x = Ui.CellCentre(3, 3).X;
+		var y = Meter.Shown >= 10_000 ? 21f : Ui.CellCentre(3, 1.6f).Y;
 		var k = TotalFly;
-		return new Vector2(x, y + (8 - y) * k * k);
+		return new Vector2(Mathf.Lerp(x, 380, k), y + (21 - y) * k * k);
 	}
 
 	/// <summary>Whether a total past 9 999 sits on the HP bar, hiding the bar's own number.</summary>
@@ -319,10 +319,7 @@ public sealed partial class FightScreen : Node2D
 		var backdrop = new Backdrop { Smoke = swirl };
 		AddChild(backdrop);
 		Flow = new Flow(audio, backdrop) { Rarity = overlay.Rarity };
-		// The antechamber's lamp hangs at the top centre, out of sight until the arena goes away.
-		var lamp = new Lamp { Position = new Vector2(Ui.W / 2 - 7, 0), Modulate = Colors.Transparent };
-		hud.AddChild(lamp);
-		Flow.Pieces = new Flow.Room(World, () => Kit.CanvasShift - Seen.Position.X, hud.GoalPiece, hud.QueuePanel, hud.TurnParts, lamp);
+		Flow.Pieces = new Flow.Room(World, () => Kit.CanvasShift - Seen.Position.X, hud.GoalPiece, hud.QueuePanel, hud.TurnParts);
 		NewRun(startAt, startDoor);
 		Flow.Arrive();
 	}
@@ -373,7 +370,7 @@ public sealed partial class FightScreen : Node2D
 		if (breathAt >= 0 && Clock.Real - breathAt > Kit.BreathEndMs)
 			breathAt = -1;
 		foreach (var v in AllViews())
-			v.Ride = TileBreath((int)MathF.Round(v.X), (int)MathF.Round(v.Y)).Lift;
+			v.Ride = FloorHeight((int)MathF.Round(v.X), (int)MathF.Round(v.Y));
 
 		ShakeNow = (Fx.ShakeOffset(Clock.Real) * ShakeScale / Ui.PX).Round() * Ui.PX;
 		stageView.Position = ShakeNow;

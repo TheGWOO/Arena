@@ -39,13 +39,6 @@ public sealed partial class Backdrop : Node
 
 	float turn;
 
-	public override void _Ready()
-	{
-		// The shell has smoke too. Only the run looks out on the stands and visits the counter.
-		if (GetParent() is FightScreen screen)
-			screen.GetNode<Smoke>("Smoke").AddChild(new Scenery { Screen = screen });
-	}
-
 	public override void _Process(double delta)
 	{
 		turn += Spin * (float)delta;
