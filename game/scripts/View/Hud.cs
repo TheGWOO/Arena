@@ -157,8 +157,8 @@ sealed partial class Hud : Control
 		box.Draw += () => Arena.Game.Fx.Archetypes.Enamel(box, relic.Zones, new Rect2(Vector2.Zero, box.Size));
 		box.AddChild(new TextureRect
 		{
-			Texture = Ui.RelicIcon(relic),
-			Modulate = Ui.Text,
+			// Art's emblem carries its own colour: no tint.
+			Texture = Ui.RelicEmblem(relic),
 			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
 			MouseFilter = MouseFilterEnum.Ignore,
 		});

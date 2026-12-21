@@ -58,6 +58,16 @@ public class ContentTests
 	}
 
 	[Fact]
+	public void An_unknown_keyword_in_a_text_is_a_load_error()
+	{
+		var problems = ProblemsWith(GameContent.SpellsFile, """
+			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "Frappe de {derriere}." } ] }
+			""");
+
+		Assert.NotEmpty(problems);
+	}
+
+	[Fact]
 	public void An_unknown_quirk_is_an_error_not_a_no_op()
 	{
 		var problems = ProblemsWith(GameContent.EnemiesFile, """

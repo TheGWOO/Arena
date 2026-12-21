@@ -31,6 +31,9 @@ sealed class UnitView(int id, string kind, bool hero)
 	public float Wob { get; set; }
 	public float Dis { get; set; }
 	public double FlashUntil { get; set; } = -1;
+
+	/// <summary>When its HP plate was last struck (the fight's ms), for the plate's jump.</summary>
+	public double PlateAt { get; set; } = double.NegativeInfinity;
 	public bool Dead { get; set; }
 	public Direction Face { get; set; } = Direction.Down;
 	public bool LookLeft { get; set; }

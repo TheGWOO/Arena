@@ -227,6 +227,8 @@ public sealed class GameContent
 			Problems = problems,
 		};
 		CheckReferences(content, enemies, problems);
+		// A keyword the texts name must be one the vocabulary knows, as an effect must be.
+		problems.AddRange(KeywordText.Check(content));
 		return content;
 	}
 

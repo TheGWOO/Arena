@@ -127,7 +127,10 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 | Tireur | air, a pale horizon | pale sage `#cfe8c0` | a crosshair |
 | Sang | wine, flesh | wine `#a3365a` | a drop |
 
-**Kind is shape, not colour:** spell = square plate; relic = round medallion (gold rim if rare); upgrade = plate and a
+**Kind is shape, not colour** (silhouettes: team decision, 2026-12-21, the phase 1 idea): spell = a sheet, its
+emblem in a square box; relic = a medal, the plate's corners cut, a round medallion (gold rim if rare); pack = a stack,
+two sheets peeking behind; pact = a banner, its foot cut in a V, a red rim and medallion; upgrade = a sheet and a gold
+chevron; door = an arch. Emblems are art's, in colour, 36×36 over a shadow; never tinted with a meaning colour.
 gold chevron; pact = red medallion; pack = stacked plates.
 
 **Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes (`Run.Echo`),
@@ -159,6 +162,46 @@ Trigger › result, in glyphs and value chips: `dos › [+2]` for Dague, `kill �
 Chips: +Base teal, +Mult gold, +AP gold gem, +MP blue boot; **×Mult**, the rare multiplier where runs take off, is
 bigger and solid gold. "Per" reads `/` + what it counts: `/range` for Tir tendu, `/10 ♥` for Sang chaud. The full sentence stays in the hover. Each relic
 also needs its own emblem (art, to come).
+
+### Held in the hand
+
+*Team decision (2026-12-21), after a short study (Balatro, Slay the Spire, Inscryption, Wildfrost) and a prototype
+compared in captures (`scripts/Fx/plates.tscn`, `--tactile`).* A plate on the shelf answers the hand (`Fx/Tactile`):
+its picture is rendered at the canvas's resolution and drawn by `shaders/plate.gdshader`.
+
+| Hand | What moves | Time |
+|------|------------|------|
+| Hover | lifts 3 px (a spring, a pixel of overshoot), its hard shadow stays on the shelf; turns toward the pointer up to 2°, follows it by 1 px; the rim on the pointer's side lights, the far rim shades; a light band follows the pointer | lift 70 ms, lean 120 ms, from the next frame |
+| Press | sinks to 1 px, the lean flattens | ~40 ms |
+| Leave | back to rest | 70 / 120 ms |
+
+**The turn bends the art direction's pixel-safe rule** (tilts as a skew, never a rotation), checked: a skew on the
+pixel grid broke pips and digits; a 2° turn sampled as fat pixels stays crisp. Only under the hand, never at rest; the
+board, figurines and HUD stay pixel-safe.
+
+**Rarity** is a shape first, read in grey: **four gold studs** on the frame. Then the foil: gold hairlines engraved
+over the face (faint at rest, lit near the band), the band's heart pale gold, glints where it passes; at rest, one
+glint every ~3 s; a light sweep when the card lands (`OfferCard.Reveal`, called by the flow). Common plates keep a faint
+sheen on their lit pixels. No drag: a click takes the card, the flight is the flow's `Pick`.
+
+**Tiers** (team decision, 2026-12-21):
+
+| Tier | Where | Carried by |
+|------|-------|------------|
+| Common | everything else | the enamel frame, the faint sheen |
+| Rare | relics and packs marked rare in the core | gold studs, gold foil, a glint at rest, the landing sweep, the sound's `Rare` |
+
+Kinds keep their own forms, which are not tiers: an upgrade has its gold chevron and its changes in gold, a pact its red
+medallion, a pack its stacked plates. Spells get no tier in this phase: a tier only means something once the content
+(phase 4) makes some spells rarer. The plate already wears `Tactile.Tier.Rare` for any kind, so a core field is all it
+would take.
+
+### Tokens
+
+*Team decision (2026-12-21).* A token is a small physical piece, not a flat icon (`Fx/Token`): a **disc**, a **gem** or a
+**slab** (notched corners), baked pixel-true per size and colour. Its rim is lit top-left and shaded bottom-right, it
+has an inner bevel and a glint, and its hard shadow lengthens with its lift. A **sunk** token is a socket, the place
+where a spent one was. Sizes on the HUD: 7-9 px; on the board: up to 22 px. Seen in `plates.tscn --tokens`.
 
 ### Between fights: the antechamber
 
@@ -246,7 +289,7 @@ transitions between two fights in all.
 | `SlideOut` / `SlideIn` | the fight's HUD pieces: the HP bar up, the queue right, 24 px and fading; in again at the end of `Arrive` | 120 / 150 | - | - |
 | `Drop` | at Arrive, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
 | `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
-| `Hover` | a plate rises 3 px | 80 | - | - |
+| (hover) | a plate's own: `Fx.Tactile` (the cards'), no tween; a rare plate's light sweeps it as its `Deal` lands (`OfferCard.Reveal`) | - | - | - |
 | `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
 | `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
 | `Bob` / `Hop` | the build's pieces bob from 500 ms; the hero hops at 150 ms | 260 / 220 | 30 | - |
@@ -259,7 +302,9 @@ A record's visual lift starts 0.4 s after its stamp, with the music's.
 ### Escalation
 
 The tiers are the design's ([significance](significance.md)): **Quiet** shows nothing, and the juice rises with the
-tier, never with the number of hits.
+tier, never with the number of hits, nor with the damage's size. *Team decision (2026-12-21):* `FightScreen.HitLands`
+reads `Fight.TierOf(hit)`, as the sound does; a kill is its own accent (90 ms, 0.25 shake). The Peak's slow-down runs
+the fight's timeline at 0.4 for 300 ms of real time after its hit-stop (`Clock.Slow`); a click's hurry ignores it.
 
 | Tier | Number | Hit-stop | Shake | Light |
 |------|--------|----------|-------|-------|

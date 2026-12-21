@@ -57,7 +57,9 @@ sealed partial class Stage : Node2D
 				var odd = (x + y) % 2 == 1;
 				// A victory's breath lifts and lights each tile on its beat.
 				var (lift, light) = S.TileBreath(x, y);
-				var ty = by + y * cs - lift;
+				var (sink, glow) = Pressed(x, y);
+				var ty = by + y * cs - lift + sink;
+				light *= glow;
 				R(bx + x * cs, ty, cs - 1, cs - 1, Lit(odd ? new Color("38333f") : new Color("332e3a"), light));
 				R(bx + x * cs, ty, cs - 1, 1, Lit(odd ? new Color("46404f") : new Color("413b4a"), light));
 				if (Ui.Hash(x, y, 7) < 0.35f)
@@ -67,6 +69,32 @@ sealed partial class Stage : Node2D
 	}
 
 	static Color Lit(Color c, float light) => light == 1 ? c : Ui.Shade(c, light);
+
+	/// <summary>A tile clicked to be played sinks a pixel and lights up, then comes back (<see cref="FightScreen.PressMs"/>).</summary>
+	(int Sink, float Glow) Pressed(int x, int y)
+	{
+		var press = S.Press;
+		if (!press.Ok || press.Cell.X != x || press.Cell.Y != y)
+			return (0, 1);
+		var k = (S.Clock.Real - press.At) / FightScreen.PressMs;
+		return k is < 0 or >= 1 ? (0, 1) : (k < 0.6 ? 1 : 0, 1 + 0.25f * (float)(1 - k));
+	}
+
+	/// <summary>A cell that could not be played: a grey cross that fades (<see cref="FightScreen.NopeMs"/>).</summary>
+	void Refused()
+	{
+		var press = S.Press;
+		var k = (S.Clock.Real - press.At) / FightScreen.NopeMs;
+		if (press.Ok || k is < 0 or >= 1)
+			return;
+		var c = Centre(press.Cell);
+		var col = Ui.A(Ui.Dim, (float)(1 - k));
+		for (var i = -3; i <= 3; i++)
+		{
+			R(c.X + i, c.Y + i, 1, 1, col);
+			R(c.X + i, c.Y - i, 1, 1, col);
+		}
+	}
 
 	// ---- The reading layer: marching dither for reach and danger, solid outlines for the cast ----
 
@@ -178,15 +206,18 @@ sealed partial class Stage : Node2D
 			// Aiming: dim brackets where the spell reaches in sight, gold ones on what it can hit, bold on units.
 			var targets = S.Selected is not null ? S.Targets : S.HoverTargets;
 			var targetSet = targets.ToHashSet();
+			// Taken in hand, the reach opens: the brackets grow from a dot to their arms (SelectMs).
+			var open = S.Selected is null ? 1 : (float)Math.Clamp((S.Clock.Real - S.SelectAt) / FightScreen.SelectMs, 0, 1);
+			int Arm(int full) => Math.Max(1, (int)MathF.Round(full * Clock.Out(open)));
 			foreach (var (cell, sight) in S.RangeView)
 			{
 				if (sight && !targetSet.Contains(cell))
-					Brackets(cell, Ui.A(Ui.Line2, 0.8f), 2);
+					Brackets(cell, Ui.A(Ui.Line2, 0.8f), Arm(2));
 			}
 			foreach (var cell in targets)
 			{
 				var unit = S.Fight.UnitAt(cell) is not null;
-				Brackets(cell, Ui.A(Ui.Gold, unit ? 1 : 0.5f), unit ? 4 : 2);
+				Brackets(cell, Ui.A(Ui.Gold, unit ? 1 : 0.5f), Arm(unit ? 4 : 2));
 			}
 		}
 
@@ -224,8 +255,31 @@ sealed partial class Stage : Node2D
 				Star((Centre(impact.Cell) + Centre(impact.Against)) / 2);
 		}
 
-		if (planning && S.Hovered is { } h && S.Fight.InBounds(h))
+		if (planning && S.Hovered is { } h && S.Fight.InBounds(h) && S.Aimed is null)
 			Frame(h, Ui.A(Ui.Text, 0.35f));
+		if (planning && S.Aimed is { } aimed)
+			Closing(aimed);
+		Refused();
+	}
+
+	/// <summary>The aimed cell: gold brackets close on it from a few pixels out (<see cref="FightScreen.AimMs"/>).</summary>
+	void Closing(Cell cell)
+	{
+		var k = (float)Math.Clamp((S.Clock.Real - S.AimAt) / FightScreen.AimMs, 0, 1);
+		var spread = MathF.Round(3 * (1 - Clock.Out(k)));
+		var x0 = Ui.LBX + cell.X * Ui.CS - spread;
+		var y0 = Ui.LBY + cell.Y * Ui.CS - spread;
+		var e = Ui.CS - 2 + 2 * spread;
+		const int arm = 4;
+		var col = Ui.Gold;
+		R(x0, y0, arm, 1, col);
+		R(x0, y0, 1, arm, col);
+		R(x0 + e - arm, y0, arm, 1, col);
+		R(x0 + e - 1, y0, 1, arm, col);
+		R(x0, y0 + e - 1, arm, 1, col);
+		R(x0, y0 + e - arm, 1, arm, col);
+		R(x0 + e - arm, y0 + e - 1, arm, 1, col);
+		R(x0 + e - 1, y0 + e - arm, 1, arm, col);
 	}
 
 	/// <summary>
@@ -400,16 +454,21 @@ sealed partial class Stage : Node2D
 		foreach (var u in S.AllViews().Where(v => !v.Gone && v.Dis < 0.5f).OrderBy(v => v.Y))
 		{
 			var foot = Foot(u);
-			Base(u, foot.X, foot.Y, S.HoveredUnit == u.Id && !u.Dead);
+			Base(u, foot.X, foot.Y, S.HoveredUnit == u.Id && !u.Dead, S.AimedUnit == u.Id && !u.Dead);
 		}
 	}
 
-	void Base(UnitView u, float cx, float cy, bool hov)
+	void Base(UnitView u, float cx, float cy, bool hov, bool aimed)
 	{
+		// A base is a token (the cards' Fx.Token): a disc in the unit's colour, white when hovered, gold when aimed at.
 		var rim = u.IsHero ? new Color("c9a45c") : u.Inert ? new Color("7a5c3b") : new Color("8a2b33");
-		Ellipse(cx, cy + 1, 7, 2, new Color("0b0710"));
-		Ellipse(cx, cy, 7, 2, hov ? new Color("f3eadb") : rim);
-		Ellipse(cx, cy, 6, 1, new Color("29232f"));
+		var face = aimed ? Ui.Gold : hov ? new Color("f3eadb") : rim;
+		var at = new Rect2(cx - 7, cy - 2, 15, 6);
+		if (alpha >= 1)
+			Arena.Game.Fx.Token.Draw(this, Arena.Game.Fx.Token.Shape.Disc, at, face, shadow: 0.8f);
+		else
+			DrawTexture(Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Disc, new Vector2I(15, 6), face), at.Position, Ui.A(Colors.White, alpha));
+		Ellipse(cx, cy, 5, 1, Ui.A(new Color("29232f"), 0.85f));
 	}
 
 	void Ellipse(float cx, float cy, int rx, int ry, Color col)

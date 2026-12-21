@@ -5,7 +5,7 @@ namespace Arena.Game.Sound;
 /// played through one chain of moods, and the toy foley and glockenspiel of the board. It renders stereo blocks; the
 /// game feeds them to Godot, the sound tool writes them to WAV files.
 /// </summary>
-sealed class SoundEngine
+sealed partial class SoundEngine
 {
 	static readonly int[] Dorian = [0, 2, 3, 5, 7, 9, 10];
 	const double D2 = 73.42, D3 = 146.83, D4 = 293.66;
@@ -133,6 +133,7 @@ sealed class SoundEngine
 		var n = left.Length;
 		var t = Now;
 		var dt = (double)n / Rate;
+		TouchDue();
 		sfx.Render(sfxL.AsSpan(0, n), sfxR.AsSpan(0, n));
 		tones.Render(tonesL.AsSpan(0, n), tonesR.AsSpan(0, n));
 		var energy = 0.0;
@@ -454,7 +455,8 @@ sealed class SoundEngine
 				Tone(sfx, type: "triangle", f: 660 * Rnd(0.98, 1.02), f2: 990, d: 0.06, v: 0.1);
 				break;
 			case "hover":
-				Tone(sfx, type: "triangle", f: 1900 * Rnd(0.97, 1.03), d: 0.016, v: 0.035);
+				// Older callers (a menu button, a HUD element): a button's hover, with its dwell and throttle.
+				Hover(Thing.Button);
 				break;
 			case "hit":
 				Hit(n > 0 ? n - 1 : big ? 2 : 0, false, who);
@@ -592,6 +594,7 @@ sealed class SoundEngine
 		if (Quiet)
 			return;
 		var w = Math.Clamp(tier, 0, 3) + 1;
+		Foreground(0.45);
 		Noise(sfx, f: 900 * Rnd(0.9, 1.1), f2: 2600, q: 2, a: 0.004, d: 0.05, v: 0.18 + 0.05 * w);
 		Knock(who, 0.2 + 0.07 * w, hard: w >= 3 || lethal ? 1 : 0.3);
 		Tone(sfx, type: "triangle", f: w >= 3 ? 150 : 200, f2: w >= 3 ? 70 : 90, d: 0.12, v: 0.2 + 0.07 * w);
@@ -633,6 +636,7 @@ sealed class SoundEngine
 	{
 		if (Quiet)
 			return;
+		Foreground(0.7);
 		StampAt(Math.Clamp(tier, 0, 3) + 1, record);
 	}
 
@@ -699,6 +703,9 @@ sealed class SoundEngine
 				Knock("hero", 0.16, 0.26, 0.8);
 				Lute(tones, LadderF(0), tones.Now + 0.27, 0.2, false);
 				Lute(tones, LadderF(2), tones.Now + 0.295, 0.15, false);
+				// n: its rarity (1 rare, 2 above): it glints as it lands.
+				if (n > 0)
+					Glint(n, 0.7, 0.27);
 				break;
 			case "piece_down":
 			case "leave":
@@ -860,6 +867,9 @@ sealed class SoundEngine
 					Tone(sfx, 0.25, f: 58, f2: 42, a: 0.006, d: 0.16, v: 0.4);
 					Tone(sfx, 0.42, f: 54, f2: 40, a: 0.006, d: 0.14, v: 0.28);
 				}
+				break;
+			default:
+				TouchCue(name, n);
 				break;
 		}
 	}

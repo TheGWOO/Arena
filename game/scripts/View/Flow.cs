@@ -81,6 +81,9 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 			var n = i;
 			t.TweenCallback(Callable.From(() => audio.Cue("deal", n))).SetDelay(Kit.DealDelay(i));
 			Kit.Deal(t, card, i, cards.Count, rest);
+			// Landed: a rare plate's light sweeps it (the cards' Reveal).
+			if (card is OfferCard offer)
+				t.TweenCallback(Callable.From(offer.Reveal)).SetDelay(Kit.DealDelay(i) + Kit.DealMs / 1000.0);
 			dealing.Add(card);
 			t.Finished += () => dealing.Remove(card);
 		}
@@ -96,14 +99,6 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		var t = Start(ghost);
 		Kit.Pick(t, ghost, to);
 		t.Finished += ghost.QueueFree;
-	}
-
-	/// <summary>The pointer enters or leaves a card; a card still being dealt is left alone.</summary>
-	public void Hover(Control card, bool on)
-	{
-		if (dealing.Contains(card) || !card.IsInsideTree())
-			return;
-		Kit.Hover(Start(card), card, on);
 	}
 
 	/// <summary>
