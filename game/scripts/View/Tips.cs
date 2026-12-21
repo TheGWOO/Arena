@@ -43,7 +43,10 @@ sealed partial class Overlay
 			var spell = s.HoverSpell;
 			plate.Visible = spell is not null;
 			if (spell is { } sp)
+			{
+				plate.Rules = s.Content.Rules;
 				plate.Setup(sp.Spell, sp.Was, sp.RangeBonus);
+			}
 			// With a plate, the body is the glance line and what follows goes under the plate.
 			var body = spell is null ? info.Skip(1) : info.Skip(1).Take(1);
 			var note = spell is null ? [] : info.Skip(2).ToList();

@@ -208,9 +208,9 @@ sealed partial class Overlay
 		shown.Visible = shown.GetChildCount() > 0;
 	}
 
-	T Plate<T>(Vector2 at) where T : Control, new()
+	T Plate<T>(Vector2 at) where T : Fx.Plate, new()
 	{
-		var plate = new T { MouseFilter = MouseFilterEnum.Ignore, Position = at };
+		var plate = new T { MouseFilter = MouseFilterEnum.Ignore, Position = at, Rules = s.Content.Rules };
 		shown.AddChild(plate);
 		return plate;
 	}
@@ -244,6 +244,7 @@ sealed partial class Overlay
 	OfferCard Card(float height = 0)
 	{
 		var card = lastCard = OfferScene.Instantiate<OfferCard>();
+		card.Rules = s.Content.Rules;
 		offers.AddChild(card);
 		if (height > 0)
 			card.Height = height;
