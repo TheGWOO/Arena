@@ -161,7 +161,7 @@ sealed partial class Overlay
 		for (var i = 0; i < run.Doors.Count; i++)
 		{
 			var index = i;
-			Card().Setup(i, run.Doors[i], s.Content);
+			Card().Setup(i, run.Doors[i], s.Content, run.LegendaryPromised(run.Doors[i]));
 			lastCard.Pressed += () => s.ChooseDoor(index);
 		}
 	}

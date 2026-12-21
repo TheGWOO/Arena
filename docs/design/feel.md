@@ -81,7 +81,9 @@ Seen with `--tiers 1,2,3` (the cards dealt wear those tiers by key) and the scri
 
 Small, the tier stays the plate's: a held relic's medallion in the HUD wears its rim (silver, then gold) and, astride
 its foot, the small seal (`Tactile.SmallSeal`, as the bar's spells); a tooltip's title and the run panel's relic names are in the tier's colour
-(the legendary's turns).
+(the legendary's turns). A boss whose loot promises a legendary (`Run.LegendaryPromised`) wears a prism gem on its
+skull in the climb, top left, and its door its prism seal: a boss's door is often the only one, skipped, so the climb
+is where the promise is seen.
 
 ## The board's pieces as tokens
 
