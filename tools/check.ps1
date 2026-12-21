@@ -22,7 +22,7 @@ Invoke-Step 'Godot boot' {
 
 Invoke-Step 'Tooltips' {
 	# Every tooltip on each screen against its placement rule (docs/design/flow.md, "Tooltips"): the fight, the fight
-	# with ten relics (the most a run may hold, two abreast), the opener's loot, shop, doors and pack, and the forge.
+	# with ten relics (the most a run may hold, two abreast), the opener's loot, shop, doors and pack, the forge and the relics' shop.
 	$small = @('--seed', '7', '--kit', 'couronne,bombe')
 	$cases = [ordered]@{
 		fight = $small
@@ -31,7 +31,8 @@ Invoke-Step 'Tooltips' {
 		shop  = $small + @('--screen', 'shop')
 		doors = $small + @('--screen', 'doors')
 		pack  = $small + @('--screen', 'pack')
-		forge = @('--seed', '3', '--kit', 'couronne,bombe', '--screen', 'forge')
+		forge  = $small + @('--screen', 'forge')
+		relics = $small + @('--screen', 'relics')
 	}
 	foreach ($case in $cases.GetEnumerator()) {
 		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' @($case.Value) --play 'wait:0.5;tips' 2>&1 | Out-String

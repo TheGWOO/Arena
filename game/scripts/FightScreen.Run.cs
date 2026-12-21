@@ -21,9 +21,9 @@ public sealed partial class FightScreen
 	/// <summary>The bosses this run has beaten, the endless climb's included: what it adds to the save.</summary>
 	internal int BossesBeaten => run.BossesBeaten;
 
-	void NewRun(int at)
+	void NewRun(int at, int door = 0)
 	{
-		run = Run.Start(content, seed, at, ChosenHero, Open);
+		run = Run.Start(content, seed, at, ChosenHero, Open, door);
 		stageCued = -1;
 		foreach (var id in kit)
 		{
