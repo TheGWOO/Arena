@@ -23,8 +23,11 @@ static class Rarity
 /// </summary>
 sealed partial class SoundEngine
 {
-	/// <summary>The plate's light sweep (Tactile.RevealMs, 420 ms), a little shorter: the tines run along it.</summary>
-	const double RevealSpan = 0.38;
+	/// <summary>The rare plate's gold sweep (Tactile.RevealMs, 520 ms), a little shorter: the tines run along it.</summary>
+	const double RevealSpan = 0.46;
+
+	/// <summary>The legendary plate's white flash, after its arrival starts (Tactile.LegendaryPeakMs): the moment's accent.</summary>
+	const double LegendaryPeak = 0.12;
 
 	/// <summary>Until when the top tier's moment plays; another top arrival meanwhile sounds as an epic one.</summary>
 	double momentUntil = -9;
@@ -46,8 +49,9 @@ sealed partial class SoundEngine
 		switch (Math.Min(level, Rarity.Legendary))
 		{
 			case Rarity.Uncommon:
+				// The silver sweep (350 ms): one tine, a breath of air along it.
 				MusicBoxTone(LadderF(9) * 2, 0.032);
-				Noise(sfx, ft: "highpass", f: 7000, a: 0.002, d: 0.08, v: 0.008);
+				Noise(sfx, ft: "highpass", f: 7000, a: 0.1, d: 0.2, v: 0.008);
 				break;
 			case Rarity.Rare:
 				Glint(Rarity.Rare, 1.6, 0, RevealSpan);
@@ -96,26 +100,29 @@ sealed partial class SoundEngine
 	}
 
 	/// <summary>
-	/// The top tier's moment (about 1.4 s), in the theme's harmony: with the light, a deep felt thump, a chord of bells
+	/// The top tier's moment (about 1.4 s, the plate's arrival 900 ms), in the theme's harmony: a breath of air rising
+	/// to the flash (120 ms in); with it, a deep felt thump, a chord of bells
 	/// and a bright lute strum over a warm swell, while the music bows; then, on the music's next pulse, three bells
 	/// climb the chord (the theme's own leap, as the splash's signature) and the last one shimmers in a roll of tines,
 	/// while the music opens around it and its tune steps aside. A click (<c>hurry</c>) fades it out in 80 ms.
 	/// </summary>
 	void Moment()
 	{
-		var first = Grid(0.14);
+		const double p = LegendaryPeak;
+		var first = Grid(p + 0.14);
 		var end = first + 2 * Eighth + 0.9;
 		momentUntil = Now + end;
 		shineCutAt = -9;
 		Foreground(end);
-		// With the light.
-		Tone(sfx, type: "triangle", f: 72, f2: 42, d: 0.5, v: 0.3);
-		Noise(sfx, ft: "lowpass", f: 500, d: 0.18, v: 0.1);
-		Noise(shine, ft: "highpass", f: 5000, f2: 9000, a: 0.004, d: 0.8, v: 0.045);
+		// The breath in, as the plate gathers its light; then the accent, with the flash.
+		Noise(shine, ft: "highpass", f: 2500, f2: 8000, a: p - 0.01, d: 0.02, v: 0.03);
+		Tone(shine, p, type: "triangle", f: 72, f2: 42, d: 0.5, v: 0.3);
+		Noise(shine, p, ft: "lowpass", f: 500, d: 0.18, v: 0.1);
+		Noise(shine, p, ft: "highpass", f: 5000, f2: 9000, a: 0.004, d: 0.8, v: 0.045);
 		for (var k = 0; k < 4; k++)
-			Glock(LadderF(10 + k), 0.035, 0.008 * k, 0.9, shine);
-		Strum(6, 0.02, 0.12, 0.022, into: shine);
-		Swell(0.02, end - 0.5);
+			Glock(LadderF(10 + k), 0.035, p + 0.008 * k, 0.9, shine);
+		Strum(6, p + 0.02, 0.12, 0.022, into: shine);
+		Swell(p + 0.02, end - p - 0.5);
 		// On the pulse: the leap up the chord, the last bell held in a roll.
 		var notes = Climb(ChordAt(tape.Time + first), 3);
 		for (var i = 0; i < notes.Count; i++)
@@ -129,7 +136,7 @@ sealed partial class SoundEngine
 		for (var r = 1; r <= 7; r++)
 			MusicBoxTone(r % 2 == 0 ? held : held * 1.5, 0.016 * (1 - r / 8.0), first + 2 * Eighth + 0.085 * r, shine);
 		// The music bows to the light, then opens with the leap; its tune rests meanwhile.
-		stampAt = Now;
+		stampAt = Now + p;
 		stampDepth = 0.22;
 		liftAt = Now + first;
 		liftDepth = 0.4;

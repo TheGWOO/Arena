@@ -141,18 +141,19 @@ The owner (2026-12-21): a player must tell the rarities apart, and the pleasure 
 sound is a ladder, one rung per level, each richer than the last, every note on the chord the music is playing.
 `Rare(level)` strikes as the plate's light does (`Tactile.Touch.Reveal`), so the flash and the sound land together.
 Levels (`Sound/Rarity.cs`): 0 common, 1 uncommon, 2 rare, 3 epic, 4 legendary; a plate's tier maps by its name
-(`Audio.Level`), so the tiers may grow or be renamed without the sound changing.
+(`Audio.Level`), so the tiers may grow or be renamed without the sound changing. The plates have four
+(`Tactile.Tier`: common, uncommon, rare, legendary); the epic rung is a second legendary's, and a tier's to come.
 
 | Level | Arrival | Dry peak, over the deal's −28 dB |
 |-------|---------|------|
 | Common | Nothing: its deal (swish and a music-box tone) is enough | −28 |
-| Uncommon | One high tine and a breath of air | −28, a tine above |
-| Rare | Three tines climbing the chord along the light's sweep (380 ms), a sparkle | −26, a 0.8 s tail |
+| Uncommon | One high tine and a breath of air along the silver sweep (350 ms) | −28, a tine above |
+| Rare | Three tines climbing the chord along the gold sweep (520 ms), a sparkle | −26, a 0.8 s tail |
 | Epic | A felt thump and two bells with the light, five tines along it, a bell to close, a lute fifth; the music bows a little | −22, a 2 s tail |
-| Legendary | **The moment**, about 1.4 s: a deep thump, a chord of bells and a bright lute strum over a warm swell as the light strikes, the music bowing; then on its next pulse three bells leap up the chord (the splash's signature shape), the last held in a roll of tines, while the music opens and its tune rests | −15 (a hit is −7, a stamp −5) |
+| Legendary | **The moment**, about 1.4 s (the plate's arrival, 900 ms): a breath of air rising to the white flash (120 ms in, `Tactile.LegendaryPeakMs`); with it a deep thump, a chord of bells and a bright lute strum over a warm swell, the music bowing; then on its next pulse three bells leap up the chord (the splash's signature shape), the last held in a roll of tines, while the music opens and its tune rests | −15 (a hit is −7, a stamp −5) |
 
-- **A click cuts it:** `Cue("hurry")` fades the moment's bus (bells, lute, swell, roll) in 80 ms and gives the tune
-  back; only the thump and the room's tail remain (−8 dB in 0.1 s, gone in 0.7 s).
+- **A click cuts it:** `Cue("hurry")` fades the moment's whole bus (air, thump, bells, lute, swell, roll) in 80 ms
+  and gives the tune back; only the room's tail remains (−8 dB in 0.1 s, gone in 0.7 s).
 - **Never twice:** a second legendary while the moment plays sounds as an epic one; repeats within 120 ms soften.
 - **Distinct from the victory**, which comes a second before the loot: the victory is the flute's phrase, the
   legendary the bells' leap.
@@ -161,9 +162,10 @@ Levels (`Sound/Rarity.cs`): 0 common, 1 uncommon, 2 rare, 3 epic, 4 legendary; a
   the picture's alone: nothing loops unless the player caused it). **Take** (`Cue("take", level)`): it glints as
   it lands, 1, 3 or 5 tines; epic adds a bell, legendary a strum.
 
-**Who owns each timing:** the flow (écran, `View/Flow.cs`) owns *when*: it deals, calls the plate's Reveal on
-landing, and sends `hurry` on a click; the light (éclat, `Fx/`) owns the flash's shape and length; the sound owns
-nothing of time: it strikes on the Reveal, with no delay of its own, and only its leap waits for the music's pulse
+**Who owns each timing:** the flow (écran, `View/Flow.cs`) owns *when*: it deals, calls the plate's Reveal, and
+hurries it on a click; the light (éclat, `Fx/`) owns the arrival's shape and length, and the flash's instant
+(`LegendaryPeakMs`, mirrored in `Rarity.cs`); the sound starts on the Reveal, puts its accent on that flash, and
+only its leap waits for the music's pulse
 (at most an eighth, 263 ms), as the victory's phrase does. A slow-down, if the flow ever adds one to the moment, is
 the flow's, and the sound dresses it with `slowmo`.
 
