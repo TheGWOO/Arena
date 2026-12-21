@@ -978,7 +978,7 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>The tips that stay alive under a menu: the build, and the menu's own cards.</summary>
 	static bool BuildTip(string tip) =>
 		tip.StartsWith("spell") || tip.StartsWith("relic") || tip.StartsWith("offer") || tip.StartsWith("door")
-		|| tip is "hp" or "ap" or "mp" or "gold" or "pack" or "pact";
+		|| tip is "hp" or "ap" or "mp" or "gold" or "pack" or "pact" or "opened" or "placing";
 
 	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
 	public override void _Input(InputEvent e)
@@ -1684,6 +1684,10 @@ public sealed partial class FightScreen : Node2D
 				return [$"PV {run.Hp}/{run.MaxHp}", $"+{content.Rules.HealAfterFight} après une victoire."];
 			case { } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer:
 				return OfferInfo(offer);
+			case "opened" when run.OpenedPack is { } opened:
+				return [opened.Name];
+			case "placing" when Pending is { } placing && (placing.Shop ? run.Cards[placing.Index] : run.Offers[placing.Index]) is { } placed:
+				return [placed.Name];
 			case "pack" when run.Pack is { } pack:
 				return [pack.Name, pack.Zone != "" ? $"Choisis 1 parmi {pack.Size}, {Ui.ZoneName(pack.Zone)}." : $"Choisis 1 parmi {pack.Size}."];
 			case "pact" when run.Pact is { } pact:

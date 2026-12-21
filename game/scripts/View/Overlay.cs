@@ -16,6 +16,7 @@ sealed partial class Overlay : Control
 
 	Control reward = null!;
 	Label rewardTitle = null!;
+	Control shown = null!;
 	Control offers = null!, stats = null!, buttons = null!;
 	Button rest = null!, reroll = null!;
 	string builtFor = "";
@@ -61,6 +62,10 @@ sealed partial class Overlay : Control
 		tipBody = GetNode<RichTextLabel>("%TipBody");
 		reward = GetNode<Control>("%Reward");
 		rewardTitle = GetNode<Label>("%RewardTitle");
+		rewardTitle.Visible = false;
+		// What a pack or a replacement is about: the opened pack's plate, the plate being placed; its name on hover.
+		shown = new Control { CustomMinimumSize = new Vector2(160, SpellPlate.PlateSize.Y), MouseFilter = MouseFilterEnum.Pass };
+		rewardTitle.AddSibling(shown);
 		offers = GetNode<Control>("%Offers");
 		stats = GetNode<HBoxContainer>("%Stats");
 		buttons = GetNode<VBoxContainer>("%Services");
@@ -245,7 +250,7 @@ sealed partial class Overlay : Control
 		Stats(run);
 		buttons.Visible = !s.PathOpen;
 		// Only a pack and a replacement say what they are, in the right column; the shop's services stand there.
-		rewardTitle.Visible = !s.PathOpen && (s.Pending is not null || run.Status == RunStatus.Pack);
+		Shown(run);
 		stats.Visible = false;
 		rest.Visible = reroll.Visible = run.Status == RunStatus.Shop && s.Pending is null;
 		if (s.PathOpen)
@@ -332,7 +337,6 @@ sealed partial class Overlay : Control
 
 	void Doors(Run run)
 	{
-		rewardTitle.Text = $"Combat {run.FightIndex + 1}/{run.FightCount}";
 		for (var i = 0; i < run.Doors.Count; i++)
 		{
 			var index = i;
@@ -343,7 +347,6 @@ sealed partial class Overlay : Control
 
 	void Loot(Run run)
 	{
-		rewardTitle.Text = run.Status == RunStatus.Pack ? run.OpenedPack?.Name ?? "Paquet" : "Butin";
 		for (var i = 0; i < run.Offers.Count; i++)
 		{
 			var index = i;
@@ -354,7 +357,6 @@ sealed partial class Overlay : Control
 
 	void Shop(Run run)
 	{
-		rewardTitle.Text = "Boutique";
 		for (var i = 0; i < run.Cards.Count; i++)
 		{
 			if (run.Cards[i] is not { } offer)
@@ -422,10 +424,44 @@ sealed partial class Overlay : Control
 		return chip;
 	}
 
+	/// <summary>The right column's plate: the pack opened, or what a full bar is to make room for; none otherwise.</summary>
+	void Shown(Run run)
+	{
+		Clear(shown);
+		shown.RemoveMeta("tip");
+		var at = new Vector2(MathF.Round((160 - SpellPlate.PlateSize.X) / 2), 0);
+		if (s.PathOpen)
+		{
+			shown.Visible = false;
+			return;
+		}
+		if (s.Pending is { } p)
+		{
+			var offer = p.Shop ? run.Cards[p.Index]! : run.Offers[p.Index];
+			if (offer.Spell is { } spell)
+				Plate<SpellPlate>(at).Setup(offer.Upgrade is { } upgrade ? Run.Upgraded(spell, upgrade) : spell, offer.Upgrade is null ? null : spell, run.Loadout.RangeBonus);
+			else
+				Plate<RelicPlate>(at).Setup(offer.Relic!);
+			shown.SetMeta("tip", "placing");
+		}
+		else if (run.Status == RunStatus.Pack && run.OpenedPack is { } pack)
+		{
+			Plate<RelicPlate>(at).SetupPack(pack);
+			shown.SetMeta("tip", "opened");
+		}
+		shown.Visible = shown.GetChildCount() > 0;
+	}
+
+	T Plate<T>(Vector2 at) where T : Control, new()
+	{
+		var plate = new T { MouseFilter = MouseFilterEnum.Ignore, Position = at };
+		shown.AddChild(plate);
+		return plate;
+	}
+
 	/// <summary>The bar is full: what the pending pick replaces.</summary>
 	void Replaced(Run run, Offer offer)
 	{
-		rewardTitle.Text = $"{offer.Name} remplace…";
 		if (offer.IsRelic)
 		{
 			for (var i = 0; i < run.Relics.Count; i++)
@@ -515,7 +551,7 @@ sealed partial class Overlay : Control
 			Row(top, top.Count, 218, 14, c => top.IndexOf(c));
 			return;
 		}
-		Row(top, split, 146, 14, c => c.Index);
+		Row(top, split, 150, 14, c => c.Index);
 		Row(under, under.Count, 290, 14, c => under.IndexOf(c));
 	}
 

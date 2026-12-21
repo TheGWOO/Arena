@@ -185,6 +185,8 @@ sealed partial class Hud : Control
 		fury.Colour = f.Fury > 0 ? Ui.Red : new Color("5a2a2e");
 		gold.Text = (s.Run.Gold - s.GoldInFlight).ToString();
 
+		Purse(delta);
+
 		var playing = f.Status == FightStatus.Playing;
 		// Between two fights the end slot goes on (Espace), or gives up a replacement (Échap); at the doors, a door does.
 		end.Disabled = s.Busy || s.PathOpen;
@@ -193,6 +195,21 @@ sealed partial class Hud : Control
 		var ready = (!playing || s.Planning && NothingLeft(f)) && s.Pending is null && !s.PathOpen;
 		end.ThemeTypeVariation = ready ? "GoldButton" : "";
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
+	}
+
+	/// <summary>
+	/// Between two fights the turn's count is gone: the left panel draws in to what it still holds, the gold and the
+	/// run panel's button, at its left; it opens again as the next fight arrives.
+	/// </summary>
+	void Purse(double delta)
+	{
+		var panel = GetNode<Control>("TurnPanel");
+		var wide = s.Flow.Between ? 60f : 160f;
+		var w = Mathf.Round(Mathf.MoveToward(panel.Size.X, wide, 900 * (float)delta));
+		panel.Size = panel.Size with { X = w };
+		var box = gold.GetParent<Control>();
+		box.Position = box.Position with { X = w - 54 };
+		run.Position = run.Position with { X = w - 22 };
 	}
 
 	/// <summary>Whether the turn has nothing left to do: no spell can be cast and no step can be taken.</summary>

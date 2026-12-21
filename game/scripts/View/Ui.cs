@@ -34,7 +34,8 @@ static class Ui
 	/// <summary>The pixel font (game/art/fonts): sizes 10, 20, 30... land on whole pixels.</summary>
 	public static Font Pixel => pixel ??= GD.Load<Font>("res://art/fonts/arena-pixel.ttf");
 
-	public static Texture2D Sprite(string kind) => GD.Load<Texture2D>($"res://art/sprites/{kind}.png");
+	/// <summary>A sprite, held for the game's life: a texture only drawn, never kept, would be freed under the drawing.</summary>
+	public static Texture2D Sprite(string kind) => Held($"res://art/sprites/{kind}.png");
 
 	public static bool HasSprite(string kind) => ResourceLoader.Exists($"res://art/sprites/{kind}.png");
 
