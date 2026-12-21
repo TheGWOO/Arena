@@ -36,13 +36,13 @@ on top of the tableau's notch.
 
 | | Stage 1 | Stage 2 | Stage 3 (final) | Endless, each stage after |
 |---|---|---|---|---|
-| Enemy HP | ×1 | ×2.5 | ×6 | ×3 |
-| Enemy damage | ×1 | ×1.5 | ×2.25 | ×1.25 |
-| A tableau's total HP: opener / door / hard / boss | ~70 / 110 / 150 / 180 | ~175 / 275 / 375 / 450 | ~420 / 660 / 900 / 1,080 | ×3 |
+| Enemy HP | ×1.1 | ×4.5 | ×16 | ×1.75 |
+| Enemy damage | ×2 | ×2.5 | ×3.75 | ×1.2 |
 | Hero's max HP (start 60, +30 per heart) | 60 | 90 | 120 | +30 per boss |
 
-Foundations' ×5 per stage is cut to ×2.5: with three fights a stage, the build grows less between two notches than
-in P1's seven (the draft below: ×3 then ×9 won 6 runs of 35). Damage grows slower than HP (×1.5 against ×3): *kill before you are worn down*.
+Team decision (2026-12-21), measured with the growing relics (Tuning below). HP grows faster than the foundations'
+×1 / ×2.5 / ×6: the build's relics and the growing ones outpace the ladder, and the stages keep a fight at 3–6 turns
+only with that much HP. Damage alone does not harden the run: a coherent build kills before it is hit.
 
 ### Rewards
 
@@ -64,11 +64,11 @@ in P1's seven (the draft below: ×3 then ×9 won 6 runs of 35). Damage grows slo
 ```json
 {
   "stages": [
-    { "hp_percent": 100, "damage_percent": 100, "steps": [["s1a"], ["s1b", "s1c"], ["boss1"]] },
-    { "hp_percent": 250, "damage_percent": 150, "steps": [["s2a"], ["s2b", "s2c"], ["boss2"]] },
-    { "hp_percent": 600, "damage_percent": 225, "steps": [["s3a"], ["s3b", "s3c"], ["boss3"]] }
+    { "hp_percent": 110, "damage_percent": 200, "steps": [["s1a"], ["s1n", "s1h"], ["boss1"]] },
+    { "hp_percent": 450, "damage_percent": 250, "steps": [["s2a"], ["s2n", "s2h"], ["boss2"]] },
+    { "hp_percent": 1600, "damage_percent": 375, "steps": [["s3a"], ["s3n", "s3h"], ["boss3"]] }
   ],
-  "endless": { "hp_percent": 300, "damage_percent": 125 },
+  "endless": { "hp_percent": 175, "damage_percent": 120 },
   "heart": 30
 }
 ```
@@ -137,7 +137,29 @@ kills most won runs in its 1st or 2nd stage: the builds stop growing.
   110/200 300/250 800/375: it clears stage 1 in 3–6 turns a fight, loses 10–80 HP a fight in stage 2, and dies at
   s3h or boss3 (bretteur) or boss2 or s3h (rodeur); with the harder factors, at s3a (bretteur) or in stage 2 (rodeur).
 - The deaths gather at s3a (5–7 of 8–12), not at the final boss; rafale falls to 0–1 of 4.
-- The factors are set once the growing relics are in `relics.json` (the bots get stronger with them).
+
+### The set factors (2026-12-21, the 7 growing relics, Pétard, plateau's 404bd27; 9 archetypes × 6 seeds a hero)
+
+With the growing relics, damage stops counting: at 110/200 300/250 800/375 the bretteur wins 52 of 54 under any
+damage up to ×5.25 (boss3 falls in 2 turns). Enemy HP is the lever:
+
+| Stages HP/damage % | Won bretteur / rodeur | Turns p50 | boss3 turns p50 / p90 |
+|--------------------|-----------------------|-----------|-----------------------|
+| 110/200 400/250 1200/375 | 48 / 39 of 54 | 33 / 30 | 2/4, 2/5 |
+| **110/200 450/250 1600/375** | **43 / 34 (71 %)** | **34 / 30** | **3/6, 3/6** |
+| 125/200 450/275 2000/400 | 35 / 33 | 36 / 33 | 3/6, 3/7; boss1 to 9 turns |
+
+| Endless HP/damage % a stage | Median death stage, bretteur / rodeur |
+|-----------------------------|---------------------------------------|
+| 200/125 | 5 / 4 |
+| **175/120** | **7 / 5** |
+| 150/115 | 7 / 8.5 |
+| 130/110 | 11 / 11 (the cap) |
+
+- Deaths: rodeur at s2h (8 of 27), both at s3h and boss3. Below half: traque (3 and 1 of 6), geomancien and horloger
+  with the rodeur.
+- The endless deaths fall at stages 4, 7, 10: stage 1's tableaux, replayed at stage 3's scale, are a wall (boss1
+  6/10/16 turns).
 
 ### The draft (2026-12-21, `ClimbSim.ArcDraft`, today's tableaux)
 
