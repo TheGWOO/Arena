@@ -40,14 +40,7 @@ static class Ui
 	public static bool HasSprite(string kind) => ResourceLoader.Exists($"res://art/sprites/{kind}.png");
 
 	/// <summary>The figurine of an enemy or object of the content, by its id.</summary>
-	public static string SpriteOf(string id) => id switch
-	{
-		"lanceur" => "lancer",
-		"garde" => "shield",
-		"tonneau" => "keg",
-		_ when HasSprite(id) => id,
-		_ => "dummy",
-	};
+	public static string SpriteOf(string id) => HasSprite(id) ? id : "dummy";
 
 	/// <summary>The colour of an archetype (docs/design/mechanics.md §8).</summary>
 	public static Color ZoneColour(string zone) => Arena.Game.Fx.Archetypes.Colour(zone);

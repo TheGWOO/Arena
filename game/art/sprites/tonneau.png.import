@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbghqxmc6tmgs"
-path="res://.godot/imported/lancer.png-8d255cb4b6e0b73df0d961ebd8b54fd7.ctex"
+uid="uid://d4hxpyepa6f55"
+path="res://.godot/imported/tonneau.png-c335047269fc199843ff54429695c630.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/lancer.png"
-dest_files=["res://.godot/imported/lancer.png-8d255cb4b6e0b73df0d961ebd8b54fd7.ctex"]
+source_file="res://art/sprites/tonneau.png"
+dest_files=["res://.godot/imported/tonneau.png-c335047269fc199843ff54429695c630.ctex"]
 
 [params]
 

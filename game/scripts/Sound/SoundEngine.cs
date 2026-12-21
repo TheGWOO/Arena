@@ -483,7 +483,7 @@ sealed partial class SoundEngine
 			case "explode":
 				Noise(sfx, ft: "lowpass", f: 2500, f2: 120, d: 0.8, v: 0.9);
 				Tone(sfx, type: "triangle", f: 70, f2: 30, d: 0.6, v: 0.8);
-				Knock("keg", 0.35, hard: 1);
+				Knock("tonneau", 0.35, hard: 1);
 				Breath(4);
 				break;
 			case "kill":
@@ -658,7 +658,7 @@ sealed partial class SoundEngine
 				Glock(St(D4, ladder[Math.Min(ladder.Count - 1, 3 + i)]), 0.055, 0.12 + i * 0.05, 0.4 + 0.12 * i);
 		}
 		if (w >= 4)
-			Knock("shield", 0.25, 0.02, 1);
+			Knock("garde", 0.25, 0.02, 1);
 		stampAt = Now;
 		stampDepth = 0.15 + 0.1 * w;
 		if (!record)
@@ -865,7 +865,7 @@ sealed partial class SoundEngine
 				// the threat is lethal, so it is louder, lower, and a heartbeat follows.
 				var lethal = n > 0;
 				var loud = lethal ? 1.6 : 1;
-				Knock("keg", 0.2 * loud);
+				Knock("tonneau", 0.2 * loud);
 				Lute(tones, St(D3, lethal ? -12 : 0), tones.Now + 0.02, 0.16 * loud, false);
 				Lute(tones, St(D3, lethal ? -11 : 1), tones.Now + 0.04, 0.13 * loud, false);
 				if (lethal)

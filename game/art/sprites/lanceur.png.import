@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mg2ogkx6y30w"
-path="res://.godot/imported/shield.png-ef1a3077415a95e8f9a52afeb80a496c.ctex"
+uid="uid://dc6vm4p6aop4c"
+path="res://.godot/imported/lanceur.png-c7eeb67e3e6a6ca389c12aba6d0ed0f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/shield.png"
-dest_files=["res://.godot/imported/shield.png-ef1a3077415a95e8f9a52afeb80a496c.ctex"]
+source_file="res://art/sprites/lanceur.png"
+dest_files=["res://.godot/imported/lanceur.png-c7eeb67e3e6a6ca389c12aba6d0ed0f1.ctex"]
 
 [params]
 

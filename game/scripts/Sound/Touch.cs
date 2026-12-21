@@ -136,8 +136,8 @@ sealed partial class SoundEngine
 				break;
 			case Thing.Token:
 				// A token: two chips touching.
-				Knock("lancer", 0.035 * up, 0, 0.1);
-				Knock("lancer", 0.02, 0.022 + 0.006 * v);
+				Knock("lanceur", 0.035 * up, 0, 0.1);
+				Knock("lanceur", 0.02, 0.022 + 0.006 * v);
 				break;
 			case Thing.Figurine:
 				// A figurine touched: its own material, very softly.
@@ -181,7 +181,7 @@ sealed partial class SoundEngine
 				Noise(sfx, 0.01, f: 1300 * up, f2: 3000 * up, q: 1.1, a: 0.03, d: 0.05, v: 0.06);
 				break;
 			case Thing.Relic or Thing.Token:
-				Knock(thing == Thing.Relic ? "bomb" : "lancer", 0.06, 0, 0.3);
+				Knock(thing == Thing.Relic ? "bomb" : "lanceur", 0.06, 0, 0.3);
 				Noise(sfx, 0.01, f: 1800 * up, f2: 3600 * up, q: 1.2, a: 0.025, d: 0.04, v: 0.04);
 				break;
 			default:
@@ -212,8 +212,8 @@ sealed partial class SoundEngine
 				Knock("dummy", 0.07 * v, 0.004);
 				break;
 			case Thing.Relic or Thing.Token:
-				Knock(thing == Thing.Relic ? "bomb" : "lancer", 0.1 * v, 0, 0.5);
-				Knock(thing == Thing.Relic ? "bomb" : "lancer", 0.04 * v, 0.045);
+				Knock(thing == Thing.Relic ? "bomb" : "lanceur", 0.1 * v, 0, 0.5);
+				Knock(thing == Thing.Relic ? "bomb" : "lanceur", 0.04 * v, 0.045);
 				break;
 			default:
 				Knock(who, 0.14 * v, 0, 0.6);

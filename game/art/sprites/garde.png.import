@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4mglhrl05pfy"
-path="res://.godot/imported/keg.png-f55676bc1e6d12f4a4e3bd60fdf98863.ctex"
+uid="uid://dje443xwb8ql0"
+path="res://.godot/imported/garde.png-ac7188445c973cf491fa3a5060318b95.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprites/keg.png"
-dest_files=["res://.godot/imported/keg.png-f55676bc1e6d12f4a4e3bd60fdf98863.ctex"]
+source_file="res://art/sprites/garde.png"
+dest_files=["res://.godot/imported/garde.png-ac7188445c973cf491fa3a5060318b95.ctex"]
 
 [params]
 
