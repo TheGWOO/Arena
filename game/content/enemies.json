@@ -10,7 +10,7 @@
     },
     {
       "id": "garde", "name": "Garde", "glyph": "G", "hp": 60, "attack": "melee", "steps": 1, "damage": 6,
-      "quirks": ["front_guard"], "text": "Ses sorts de face ne lui font rien."
+      "quirks": ["front_guard"], "text": "{garde|Garde}."
     },
     {
       "id": "chien", "name": "Chien", "glyph": "D", "hp": 28, "attack": "melee", "steps": 3, "damage": 5,
@@ -22,19 +22,19 @@
     },
     {
       "id": "poudrier", "name": "Poudrier", "glyph": "P", "hp": 32, "attack": "melee", "steps": 2, "damage": 5,
-      "quirks": ["explodes"], "text": "Explose à sa mort : gare à ses voisins."
+      "quirks": ["explodes"], "text": "{explosion|Explose} à sa mort : gare à ses voisins."
     },
     {
       "id": "colosse", "name": "Colosse", "glyph": "C", "hp": 280, "attack": "melee", "steps": 1, "damage": 12,
-      "quirks": ["front_guard"], "text": "Ses sorts de face ne lui font rien. Chocs et explosions passent."
+      "quirks": ["front_guard"], "text": "{garde|Garde}."
     },
     {
       "id": "tonneau", "name": "Tonneau", "glyph": "K", "hp": 1, "object": true, "quirks": ["explodes"],
-      "text": "Explose quand on le frappe ou le heurte."
+      "text": "{objet|Objet} : {explosion|explose} si on le frappe ou le heurte."
     },
     {
       "id": "bomb", "name": "Bombe", "glyph": "O", "hp": 1, "object": true, "quirks": ["explodes"], "fuse": 1,
-      "text": "Explose quand on la frappe ou la heurte, sinon à la fin du tour ennemi."
+      "text": "{objet|Objet} à {meche|mèche} : {explosion|explose} si on la frappe ou la heurte."
     }
   ]
 }

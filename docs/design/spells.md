@@ -43,6 +43,7 @@ What Dofus's sheet shows, and what P1's rules really have.
 3. Base (teal) and the effects as icons with their amount (push arrow 2, turn, pull 3, swap, bomb, rock).
 4. The figures it forms, as the figure icons the board already uses (dos, collision, explosion).
 5. Text only where no code exists, one line (the bomb's fuse, Saignée's trade).
+6. Beside it, the definitions of its keywords, at most 3, with no second hover ([keywords.md](keywords.md)).
 
 **On the board** (hold or hover the spell): range, targets and area, as today
 ([graphic-grammar.md](graphic-grammar.md)).
