@@ -15,7 +15,7 @@ explaining them. Pillars served: the game plays at once, and placement is power,
   the colour of what they count: `+2 Mult` gold, `15 Base` teal, `+1 PA` gold, `+1 PM` blue, `3 PV` red.
 - The tooltip of an offer, a pack or a pact stands **beside its plate**, not at the pointer, so the plate stays in
   sight under the hand.
-- Next to the tooltip, a second panel gives **the definitions of its keywords**, one line each, at most 3. It sits
+- Next to the tooltip, a second panel gives **the definitions of its keywords**, at most 3: the keyword as a title, its few words under it. It sits
   top-aligned, on the side away from the pointer. Nothing to hover, nothing to learn first.
 - Outside a sentence (a plate, a medallion), a keyword is a **chip**: its pictogram, sometimes followed by its word in
   the pixel font, with no box around it.
