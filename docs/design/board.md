@@ -1,6 +1,6 @@
 # The board
 
-> Status: implemented (cells, quirks, charge, crumble, scale); content and tableaux in progress. Every rule and number here is a **team decision (2026-12-21)** unless marked otherwise.
+> Status: implemented and tuned at the end of phase 4 (cells, quirks, charge, crumble, scale, the 12 tableaux). Every rule and number here is a **team decision (2026-12-21)** unless marked otherwise.
 
 ## Purpose
 
@@ -179,3 +179,5 @@ numbers: the climb.
 - Is the fall too strong at stage 2? If the bots clear holed tableaux in one turn, fewer holes next to enemies, or
   more heavy and flying enemies.
 - A spell that digs or fills a hole (the build).
+- s2h still kills the Rôdeur (8 of 27 in the climb's measure) while the Bretteur rarely dies there. Left as is: a hard
+  door that bites one hero is a risk the player chooses; revisit once the bot plays the prey well.
