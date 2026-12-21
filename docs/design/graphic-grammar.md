@@ -195,6 +195,27 @@ the Spire and Into the Breach (overlay, then a map: a click and a second screen)
 objects in the place), Luck be a Landlord (under 0.5 s). Kept: Balatro's fixed frame, Hades' doors in the place, and
 a change of light and arrangement rather than a new screen.
 
+### The shell's screens
+
+*Team decision (2026-12-21).* The shell (`game/scripts/Shell/`) builds them; their look is here, shown with the real
+theme in `scripts/Fx/shell.tscn` (`--screen menu|intro|pause|settings|end|won`). Icons and key chips, no words.
+
+| Screen | Composition |
+|--------|-------------|
+| Splash | None of its own: the menu's intro. The wordmark's letters drop in one by one, a gold glint sweeps them, the slabs stand up (`Deal`); about 0.9 s, any key jumps to the end. |
+| Menu | The antechamber before the first fight: warm smoke, the lamp, the wordmark at the top, the hero on a pedestal in the lamp's pool, one row of slabs: gear, `▶ ESPACE` in gold (focused), power. Espace: the first arena arrives from the right (`Arrive`), as after a door. |
+| Pause | A veil over the scene as it is; one panel, a column of slabs: `▶ ÉCHAP`, gear, home, power. |
+| Settings | The same veil and panel: a glyph a row (speaker master, note music, spark effects, shake), a gold slider each; screen effect and full screen as boxes; `↶ ÉCHAP`. |
+| End of a run | The veil (warm for a won run, the fight's for a lost one); the word stamped (`Stamp`), red DÉFAITE or gold VICTOIRE; the run in three figures (flag fights, explosion biggest hit, coin gold); `▶ ESPACE` again, `⌂ ÉCHAP` menu. |
+
+**The wordmark** (`Fx/Wordmark`): the code name ARENA in the pixel font ×6, a gold face lit on top, a brass
+extrusion, a shadow. *Provisional:* the final name is the owner's open decision; it is one constant.
+
+**The theme's pieces** (`game/ui/theme.tres`): `MenuButtonSlab` and `MenuGold` (size 20, a visible gold focus for the
+keyboard), `MenuPanel`, `Veil`, `HSlider` (inset track, gold fill, a gold grabber), `CheckBox` (a hollow rim or a gold
+square). Glyphs as textures for buttons: `Fx.Glyphs.Texture(name)`, among them play, gear, power, home, back, speaker,
+note, spark, shake, screen, full, flag.
+
 ### The flow
 
 | Step | What shows | Fx |

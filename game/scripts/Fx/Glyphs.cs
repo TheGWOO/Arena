@@ -33,6 +33,20 @@ public static class Glyphs
 		["heart"] = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"],
 		["gem"] = ["0001000", "0011100", "0111110", "1111111", "0111110", "0011100", "0001000"],
 		["boot"] = ["01100", "01100", "01100", "01111", "01111"],
+		// the shell: menus, pause, settings, the end of a run
+		["play"] = ["0100000", "0111000", "0111110", "0111111", "0111110", "0111000", "0100000"],
+		["gear"] = ["0010100", "0111110", "1110111", "0100010", "1110111", "0111110", "0010100"],
+		["door"] = ["0111110", "1100011", "1000001", "1000101", "1000001", "1000001", "1111111"],
+		["power"] = ["0001000", "0101010", "1001001", "1001001", "1000001", "0100010", "0011100"],
+		["home"] = ["0001000", "0011100", "0111110", "1111111", "0110110", "0110110", "0111110"],
+		["back"] = ["0010000", "0110000", "1111110", "0110001", "0010001", "0000001", "0011110"],
+		["speaker"] = ["0001001", "0011010", "1111000", "1111011", "1111000", "0011010", "0001001"],
+		["note"] = ["0001111", "0001001", "0001001", "0001001", "0111001", "1111111", "0110110"],
+		["spark"] = ["0001000", "0001000", "0011100", "1111111", "0011100", "0001000", "0001000"],
+		["shake"] = ["1000001", "1011101", "1010101", "1010101", "1010101", "1011101", "1000001"],
+		["screen"] = ["1111111", "1000001", "1010101", "1000001", "1010101", "1000001", "1111111"],
+		["full"] = ["1100011", "1000001", "0000000", "0000000", "0000000", "1000001", "1100011"],
+		["flag"] = ["1111100", "1111110", "1111100", "1000000", "1000000", "1000000", "1000000"],
 		// archetype seals (Archetypes)
 		["s_choc"] = ["11111", "10001", "10101", "10001", "11111"],
 		["s_ombre"] = ["01110", "11000", "10000", "11000", "01110"],
@@ -46,6 +60,26 @@ public static class Glyphs
 	public static bool Has(string name) => Bits.ContainsKey(name);
 
 	public static Vector2 Size(string name, int scale = 1) => new(Bits[name][0].Length * scale, Bits[name].Length * scale);
+
+	static readonly Dictionary<(string, Color, int), ImageTexture> Textures = [];
+
+	/// <summary>
+	/// A glyph as a texture (a button's icon, a theme's): white where it is lit, tinted <paramref name="c"/> (white by
+	/// default, to tint with the button's own colours), <paramref name="scale"/> canvas pixels a dot. Cached.
+	/// </summary>
+	public static ImageTexture Texture(string name, Color? c = null, int scale = 2)
+	{
+		var colour = c ?? Colors.White;
+		if (Textures.TryGetValue((name, colour, scale), out var cached))
+			return cached;
+		var rows = Bits[name];
+		var image = Image.CreateEmpty(rows[0].Length * scale, rows.Length * scale, false, Image.Format.Rgba8);
+		for (var j = 0; j < rows.Length; j++)
+			for (var i = 0; i < rows[j].Length; i++)
+				if (rows[j][i] == '1')
+					image.FillRect(new Rect2I(i * scale, j * scale, scale, scale), colour);
+		return Textures[(name, colour, scale)] = ImageTexture.CreateFromImage(image);
+	}
 
 	/// <summary>Draws a glyph with its top-left at (x, y).</summary>
 	public static void Draw(CanvasItem g, string name, float x, float y, Color c, int scale = 1)
