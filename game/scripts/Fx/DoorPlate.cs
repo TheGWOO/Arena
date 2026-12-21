@@ -27,18 +27,19 @@ public sealed partial class DoorPlate : Plate
 		Changed();
 	}
 
-	static readonly Color Box = new("1d1922"), Doorway = new("0f0c13"), Base = new("8a2b33");
+	static readonly Color Box = new("4f2230"), Doorway = new("190e21"), Base = new("7a2a3d");
 
 	public override void _Draw()
 	{
 		if (door is not { } d)
 			return;
-		var (w, h) = (PlateSize.X, Height);
+		var (w, h) = (Width, Height);
 		var rim = d.Boss ? Red : Rim2;
 		if (Shadow)
 			Arch(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		Arch(0, 0, w, h, rim);
-		Arch(1, 1, w - 2, h - 2, Panel2);
+		Arch(1, 1, w - 2, h - 2, Box);
+		Arch(6, 6, w - 12, h - 6, d.Boss ? Red : Rim2);
 		Arch(7, 7, w - 14, h - 7, Doorway);
 
 		// the reward as a pack shows its contents: its kind's token (Plate.KindToken), the kind's silhouette in small
@@ -75,18 +76,18 @@ public sealed partial class DoorPlate : Plate
 		};
 		Caption(gain, 51, d.Reward == Reward.Rare ? Gold : Text, title: true);
 
-		// the foes on their bases (tokens, as on the board), up to four a row; each figurine at its own size, its feet
-		// on its next-to-last row, standing on the base
-		const int pitch = 17;
+		// Keep full-size silhouettes on a roomy arch and a separate footprint for each foe in a crowd.
+		var pitch = MathF.Min(Wide ? 32 : 22, MathF.Floor((w - 14) / Math.Max(1, Math.Min(4, foes.Count))));
 		for (var i = 0; i < foes.Count; i++)
 		{
 			var row = i / 4;
 			var inRow = Math.Min(4, foes.Count - row * 4);
 			var cx = MathF.Round(w / 2 - inRow * pitch / 2f + (i % 4) * pitch + pitch / 2f);
-			var baseY = 77 + row * 21;
+			var baseY = (Wide ? 96 : 78) + row * (Wide ? 32 : 21);
 			Token.Draw(this, Token.Shape.Disc, new Rect2(cx - 7, baseY - 3, 15, 6), Base);
 			var t = foes[i];
-			var (fw, fh) = (t.GetWidth(), t.GetHeight());
+			var scale = MathF.Min(1, pitch / Math.Max(t.GetWidth(), t.GetHeight()));
+			var (fw, fh) = (MathF.Round(t.GetWidth() * scale), MathF.Round(t.GetHeight() * scale));
 			DrawTextureRect(t, new Rect2(cx - MathF.Floor(fw / 2f), baseY - (fh - 2), fw, fh), false);
 		}
 
@@ -99,8 +100,8 @@ public sealed partial class DoorPlate : Plate
 			var label = $"+{d.HpPercent - 100}%";
 			var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 10).X;
 			var x = (w - tw - 9) / 2;
-			Glyphs.Draw(this, "heart", x, h - 17, Red);
-			Write(label, x + 9, h - 17, Red);
+			Glyphs.Draw(this, "heart", x, h - 19, Red);
+			Write(label, x + 9, h - 19, Red);
 		}
 	}
 

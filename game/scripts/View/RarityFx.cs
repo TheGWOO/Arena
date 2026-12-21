@@ -131,7 +131,7 @@ sealed partial class RarityFx : Control
 
 	/// <summary>A card's centre at rest, in this layer's coordinates (the offers').</summary>
 	public static Vector2 Centre(Control card) =>
-		card.Position + new Vector2(Plate.PlateSize.X / 2, (card is OfferCard c ? c.Height : card.Size.Y) / 2);
+		card.Position + new Vector2(card.Size.X / 2, (card is OfferCard c ? c.Height : card.Size.Y) / 2);
 
 	/// <summary>The tier a card wears, 0 for what is not a card.</summary>
 	static int TierOf(Control card) => card is OfferCard c ? Clamp((int)c.Hand.Rarity) : 0;

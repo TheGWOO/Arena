@@ -6,8 +6,7 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// One choice between two fights (scenes/ui/offer_card.tscn): the visual's plate of 82×122 (or shorter) for it (a spell's sheet, a
-/// relic's medallion, the pact, the pack, a door's arch), with its key and its price under it. Full texts
+/// One choice between fights. A large or compact plate, with its key and its price under it. Full texts
 /// are in the tooltip. Pressed, it is taken.
 /// </summary>
 sealed partial class OfferCard : Button
@@ -22,21 +21,27 @@ sealed partial class OfferCard : Button
 	public Rules Rules { get; set; } = null!;
 
 	/// <summary>
-	/// Its plate's height: the visual's 122, or shorter where the screen is full (the shop's two rows). Set it before
-	/// <c>Setup</c>; the key row stays under the plate.
+	/// Set the footprint before setup. Keep the key and price row under the moving picture.
 	/// </summary>
+	public float Width
+	{
+		get => width;
+		set { width = value; Fit(); }
+	}
+
 	public float Height
 	{
 		get => height;
-		set
-		{
-			height = value;
-			CustomMinimumSize = new Vector2(Plate.PlateSize.X, value + 14);
-			Size = CustomMinimumSize;
-		}
+		set { height = value; Fit(); }
 	}
 
-	float height = Plate.PlateSize.Y;
+	float width = Plate.PlateSize.X, height = Plate.PlateSize.Y;
+
+	void Fit()
+	{
+		CustomMinimumSize = new Vector2(width, height + 14);
+		Size = CustomMinimumSize;
+	}
 
 	/// <summary>Its place among what is on screen, as the screen's choices count it (key 1 is 0).</summary>
 	public int Index { get; private set; }
@@ -133,7 +138,7 @@ sealed partial class OfferCard : Button
 	/// <summary>The card's plate, in the hand at its top; the pointer goes through it to the card.</summary>
 	T Lay<T>(string kind, Rarity rarity = Rarity.Common) where T : Plate, new()
 	{
-		var plate = new T { Height = height, Rules = Rules };
+		var plate = new T { Width = width, Height = height, Rules = Rules };
 		Hand.Kind = kind;
 		Hand.Rarity = Tactile.TierOf(rarity);
 		return Hand.Hold(plate);
@@ -156,8 +161,9 @@ sealed partial class OfferCard : Button
 		priceValue.Text = amount.ToString();
 		priceValue.Modulate = enabled ? Ui.Gold : Ui.Red;
 		price.ResetSize();
-		price.Position = new Vector2(Plate.PlateSize.X - price.GetCombinedMinimumSize().X - 2, height + 2);
-		key.Position = key.Position with { Y = height + 2 };
+		price.Position = new Vector2(width - price.GetCombinedMinimumSize().X - 2, height + 2);
+		key.Position = new Vector2(3, height + 2);
+		key.Modulate = Ui.Text;
 		Disabled = !enabled;
 		// out of reach, the plate stays solid and still makes one want it, only in the shade; its price says why, in red
 		Hand.Modulate = enabled ? Colors.White : new Color(0.8f, 0.8f, 0.8f);

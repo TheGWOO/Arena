@@ -5,8 +5,8 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// What every plate shares (a spell's sheet, a relic's medal, the pact, the pack, a door's arch): its footprint, 82
-/// wide and 122 high, shorter in the shop; its own shadow, dropped once a hand holds it (<see cref="Tactile"/>); the
+/// What every plate shares (a spell's sheet, a relic's medal, the pact, the pack, a door's arch): its footprint,
+/// wide for gifts and compact in the shop; its own shadow, dropped once a hand holds it (<see cref="Tactile"/>); the
 /// palette; and how it writes a line and lays an emblem. Each kind draws its own silhouette. Drawn by code on the
 /// 640×360 canvas; the pointer goes through it to its card.
 /// </summary>
@@ -22,6 +22,20 @@ public abstract partial class Plate : Control
 	public bool Shadow { get; set; } = true;
 
 	float height = PlateSize.Y;
+
+	public float Width { get; init; } = PlateSize.X;
+
+	protected bool Wide => Width >= 110 && Height >= 148;
+	protected static readonly Font Heading = new SystemFont { FontNames = ["Segoe UI", "Arial"], FontWeight = 800 };
+
+	/// <summary>Fit long names without cutting through an accent or dropping a word.</summary>
+	protected void Letter(string value, float x, float y, float width, int size, Color colour, bool centre = false)
+	{
+		while (size > 8 && Heading.GetStringSize(value, fontSize: size).X > width)
+			size--;
+		var at = new Vector2(x, MathF.Round(y + (Heading.GetAscent(size) - Heading.GetDescent(size)) / 2));
+		DrawString(Heading, at, value, centre ? HorizontalAlignment.Center : HorizontalAlignment.Left, width, size, colour);
+	}
 
 	Tactile.Tier? rarity;
 
@@ -55,7 +69,7 @@ public abstract partial class Plate : Control
 
 	public override void _Ready()
 	{
-		CustomMinimumSize = new Vector2(PlateSize.X, height);
+		CustomMinimumSize = new Vector2(Width, height);
 		MouseFilter = MouseFilterEnum.Ignore;
 	}
 
@@ -81,6 +95,9 @@ public abstract partial class Plate : Control
 		foreach (var s in content.Spells.Values)
 			spell.Measure(s);
 		spell.Free();
+		foreach (var relic in content.Relics.Values)
+			if (!ResourceLoader.Exists(RelicPlate.PrintPath(relic.Id)))
+				Missed($"relic print {relic.Id}", false);
 		foreach (var r in content.Relics.Values.Concat(content.Heroes.Select(h => h.Trait).OfType<RelicDef>()))
 			RelicPlate.Measure(r, content.Rules);
 	}
@@ -88,28 +105,33 @@ public abstract partial class Plate : Control
 	/// <summary>A line across the face. Keep the pixel title when it fits and use the tooltip font for prose.</summary>
 	protected void Caption(string value, float y, Color colour, bool title = false)
 	{
-		if (title && Write(value, 0, 0, colour, draw: false) <= PlateSize.X - 8)
+		if (Wide && title)
 		{
-			Ui.Write(this, value, PlateSize.X / 2, y, 10, colour);
+			Letter(value, 6, y, Width - 12, 15, colour, true);
+			return;
+		}
+		if (title && Write(value, 0, 0, colour, draw: false) <= Width - 8)
+		{
+			Ui.Write(this, value, Width / 2, y, 10, colour);
 			return;
 		}
 		var font = ThemeDB.FallbackFont;
 		var size = 10;
-		while (size > 8 && font.GetStringSize(value, fontSize: size).X > PlateSize.X - 8)
+		while (size > 8 && font.GetStringSize(value, fontSize: size).X > Width - 8)
 			size--;
 		var at = new Vector2(4, MathF.Round(y + (font.GetAscent(size) - font.GetDescent(size)) / 2));
-		DrawString(font, at, value, HorizontalAlignment.Center, PlateSize.X - 8, size, colour);
+		DrawString(font, at, value, HorizontalAlignment.Center, Width - 8, size, colour);
 	}
 
 	/// <summary>After a change of what it shows: its footprint again, and a redraw.</summary>
 	protected void Changed()
 	{
-		CustomMinimumSize = new Vector2(PlateSize.X, height);
+		CustomMinimumSize = new Vector2(Width, height);
 		QueueRedraw();
 	}
 
-	protected static readonly Color Ink = new("1a1420"), Panel2 = new("29232f"), Rim = new("3b3343"), Rim2 = new("5a4e64"),
-		Text = new("f4ecdf"), Dim = new("a197a8"), Gold = new("ffb81c"), Teal = new("3ec7c0"), TealFill = new("173634"),
+	protected static readonly Color Ink = new("120e1c"), Panel2 = new("241428"), Rim = new("904454"), Rim2 = new("c87859"),
+		Text = new("fff0ce"), Dim = new("d7b6ac"), Gold = new("ffbd3c"), Teal = new("88ebae"), TealFill = new("173634"),
 		Red = new("ff4a3d"), Heal = new("6fcf6f");
 
 	/// <summary>
@@ -160,8 +182,8 @@ public abstract partial class Plate : Control
 		_ => SpellFace,
 	};
 
-	protected static readonly Color SpellFace = new("262b44"), SpellNiche = new("3a4466"), RelicFace = new("3e2731"),
-		PactFace = new("181425"), SpellToken = new("c0cbdc"), RelicToken = new("b86f50");
+	protected static readonly Color SpellFace = new("110f20"), SpellNiche = new("3a4466"), RelicFace = new("281425"),
+		PactFace = new("271021"), SpellToken = new("c0cbdc"), RelicToken = new("b86f50");
 
 	/// <summary>
 	/// A kind's token, the same everywhere (a door's reward, a pack's sealed fan, what a pact gives, a tooltip's header):

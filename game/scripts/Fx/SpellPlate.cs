@@ -12,6 +12,9 @@ namespace Arena.Game.Fx;
 public sealed partial class SpellPlate : Plate
 {
 	SpellDef? spell, before;
+	Texture2D? print;
+
+	static string PathFor(string id) => $"res://art/prints/{id}.png";
 
 	/// <summary>
 	/// Shows <paramref name="s"/>. <paramref name="was"/>: the spell before an upgrade, whose changes show in gold.
@@ -19,68 +22,100 @@ public sealed partial class SpellPlate : Plate
 	/// </summary>
 	public void Setup(SpellDef s, SpellDef? was = null, int bonus = 0, int push = 0)
 	{
+		print = GD.Load<Texture2D>(PathFor(s.Id));
+		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		spell = CardText.Effective(s, bonus, push);
 		before = was is null ? null : CardText.Effective(was, bonus, push);
 		Changed();
 	}
 
-	static readonly Color Reach = new("3a4466"), Glow = new("414c73");
-
 	public override void _Draw()
 	{
-		if (spell is not { } s)
+		if (spell is not { } s || print is null)
 			return;
-		var w = PlateSize.X;
-		var h = Height;
-		var tight = Short;
-		// an upgrade: its own silhouette, pointed at the top
 		if (before is { } was)
 		{
-			Upgrade(s, was, w, h);
+			Upgrade(s, was, Width, Height);
 			return;
 		}
-		// the sheet, flat: a hard shadow, the rim, the spell's night face
-		if (Shadow)
-			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
-		R(0, 0, w, h, Rim);
-		R(1, 1, w - 2, h - 2, SpellFace);
 
-		// the emblem, big, in a niche across the plate (×3 on a tall plate, ×2 in the shop)
-		var niche = new Rect2(4, 4, w - 8, tight ? 42 : 58);
-		Niche(niche, Reach);
-		var zoom = tight ? 2 : 3;
-		var at = new Vector2(MathF.Round(niche.GetCenter().X - 18 * zoom / 2f), niche.Position.Y + (tight ? 2 : 1));
-		Emblem(this, Art.SpellEmblem(s.Id), at, zoom);
-		var first = niche.End.Y + (tight ? 7 : 9);
-		Caption(s.Name, first, Text, title: true);
-		Caption($"Portée {CardText.Range(s)}", first + 12, new Color("accef8"));
-		var (action, extra) = Summary(s);
-		var second = first + (tight ? 24 : 27);
-		if (s.Base > 0)
-			Caption($"{s.Base} Base", second, Teal, title: true);
-		else
-			Caption(action, second, Text);
-		Caption(s.Base > 0 ? action : extra, second + 11, Text);
-
-		// archetypes: the plate's own frame is the enamel (the owner's pick), half and half for two
-		Archetypes.Enamel(this, s.Zones, new Rect2(0, 0, w, h));
-		// its rarity: a fillet inside the frame, its seal astride the foot; the cost,
-		// top left where every card game puts it: a gold gem and its number, over the niche's corner
 		var tier = TierOf(s.Rarity);
-		Tactile.Fillet(this, new Rect2(2, 2, w - 4, h - 4), tier);
-		Tactile.Corners(this, new Rect2(0, 0, w, h), tier);
-		Tactile.Seal(this, w / 2, h, tier);
-		Cost(s.Cost);
+		var metal = tier == Tactile.Tier.Common ? Rim2 : Tactile.TierColour(tier);
+		var cut = Wide ? 6 : 4;
+		if (Shadow)
+			Plaque(0, 3, Width, Height, cut, new Color(0, 0, 0, 0.45f));
+		Plaque(0, 0, Width, Height, cut, metal);
+		var edge = tier == Tactile.Tier.Common ? 1 : 2;
+		Plaque(edge, edge, Width - edge * 2, Height - edge * 2, cut - 1, SpellFace);
+		if (tier >= Tactile.Tier.Rare)
+		{
+			Plaque(3, 3, Width - 6, Height - 6, 4, metal);
+			Plaque(4, 4, Width - 8, Height - 8, 3, SpellFace);
+		}
+
+		var foot = Height - (Wide ? 62 : 54);
+		var top = Wide ? 27 : 5;
+		DrawTextureRect(print, new Rect2(5, top, Width - 10, foot - top - 1), false);
+		R(7, foot, Width - 14, 1, Rim);
+		// Archetype enamel stays on the separator so the perimeter can read as rarity.
+		for (var i = 0; i < s.Zones.Count; i++)
+			R(7 + i * 10, foot, 9, 1, Archetypes.Colour(s.Zones[i]));
+
+		var (action, extra) = Summary(s);
+		if (Wide)
+		{
+			Plaque(8, 8, 30, 15, 3, Gold);
+			Letter($"{s.Cost} PA", 8, 15, 30, 10, Ink, true);
+			Letter(s.Name, 43, 15, Width - 50, 15, Text);
+			var room = Width - 50;
+			if (s.Base > 0)
+			{
+				var digits = s.Base.ToString();
+				var number = Heading.GetStringSize(digits, fontSize: 20).X;
+				Letter(digits, 9, foot + 14, number + 1, 20, Teal);
+				Letter("Base", 13 + number, foot + 16, room - number - 4, 12, Text);
+			}
+			else
+				Letter(action, 9, foot + 15, room, 13, Teal);
+			Letter(s.Base > 0 ? action : extra, 9, foot + 31, room, 11, Text);
+			Letter($"Portée {CardText.Range(s)}", 9, foot + 46, room, 11, Dim);
+			Diagram(s, Width - 36, foot + 15);
+		}
+		else
+		{
+			Plaque(4, 4, 24, 13, 3, Gold);
+			Letter($"{s.Cost} PA", 4, 10, 24, 9, Ink, true);
+			Letter(s.Name, 5, foot + 7, Width - 10, 11, Text, true);
+			Letter(s.Base > 0 ? $"{s.Base} Base" : action, 5, foot + 19, Width - 10, 11, Teal, true);
+			Letter(s.Base > 0 ? action : extra, 5, foot + 30, Width - 10, 10, Text, true);
+			Letter($"Portée {CardText.Range(s)}", 5, foot + 41, Width - 10, 10, Dim, true);
+		}
+		Tactile.Seal(this, Width / 2, Height, tier);
 	}
 
-	/// <summary>The cost, top left over the niche's corner: a gold gem with its number.</summary>
-	void Cost(int n)
+	void Plaque(float x, float y, float w, float h, float cut, Color c)
 	{
-		// one gold gem, the HUD's AP, big enough to hold its number
-		Token.Draw(this, Token.Shape.Gem, new Rect2(1, 1, 21, 21), Gold, shadow: 0.6f);
-		var label = n.ToString();
-		var tw = Write(label, 0, 0, Ink, draw: false);
-		Write(label, MathF.Round(11.5f - tw / 2), 7, Ink, shadow: false);
+		DrawColoredPolygon([new(x + cut, y), new(x + w - cut, y), new(x + w, y + cut), new(x + w, y + h - cut),
+			new(x + w - cut, y + h), new(x + cut, y + h), new(x, y + h - cut), new(x, y + cut)], c);
+	}
+
+	void Diagram(SpellDef s, float x, float y)
+	{
+		for (var row = 0; row < 3; row++)
+		{
+			for (var col = 0; col < 3; col++)
+			{
+				var centre = row == 1 && col == 1;
+				var active = s.Area switch
+				{
+					Area.Circle => !centre || !s.OnSelf,
+					Area.Cross => row == 1 || col == 1,
+					Area.Line => row == 1,
+					_ => centre,
+				};
+				Plaque(x + col * 10, y + row * 10, 9, 9, 1, active ? Gold : new Color("42374f"));
+			}
+		}
 	}
 
 	/// <summary>The Base in its box (20 px, teal fill), top-left at (x, y), the rim in <paramref name="rim"/>; returns its width.</summary>
@@ -117,16 +152,14 @@ public sealed partial class SpellPlate : Plate
 		var gs = Glyphs.Size("upgrade");
 		Glyphs.Draw(this, "upgrade", MathF.Round(w / 2 - gs.X / 2), 4, Gold);
 
-		var zoom = Short ? 1 : 2;
-		var niche = new Rect2(4, 13, w - 8, Short ? 26 : 38);
-		Niche(niche, Gold);
-		Emblem(this, Art.SpellEmblem(s.Id), niche.GetCenter() - Vector2.One * 9 * zoom, zoom);
-
-		Caption(s.Name, niche.End.Y + 8, Text, title: true);
+		var niche = new Rect2(5, 14, w - 10, h - 74);
+		DrawTextureRect(print, niche, false);
+		R(6, niche.End.Y, w - 12, 1, Rim);
+		Caption(s.Name, niche.End.Y + 9, Text, title: true);
 		var stat = b.Base != s.Base ? "Base" : b.Cost != s.Cost ? "Coût en PA"
 			: b.RangeMax != s.RangeMax ? "Portée" : b.Uses != s.Uses ? "Lancers / tour"
 			: s.Effect == SpellEffect.Drain ? "Soin" : "Déplacement";
-		Caption(stat, niche.End.Y + 21, Gold);
+		Caption(stat, niche.End.Y + 24, Gold);
 		var y = h - 29;
 		var width = Change(s, b, 0, y, false);
 		Change(s, b, MathF.Round((w - width) / 2), y, true);
@@ -185,29 +218,6 @@ public sealed partial class SpellPlate : Plate
 		_ => "arrow",
 	};
 
-	/// <summary>
-	/// The emblem's niche, flat: a dark hollow in its rim, one flat disc of glow behind the emblem (no falloff), so the
-	/// picture stands on a field of its own.
-	/// </summary>
-	void Niche(Rect2 r, Color rim)
-	{
-		var (x, y, w, h) = (r.Position.X, r.Position.Y, r.Size.X, r.Size.Y);
-		R(x, y, w, h, rim);
-		R(x + 1, y + 1, w - 2, h - 2, Reach);
-		var cx = x + w / 2f;
-		var cy = y + h / 2f + 1;
-		for (var py = 1; py < h - 1; py++)
-		{
-			for (var px = 1; px < w - 1; px++)
-			{
-				var dx = (x + px + 0.5f - cx) / (w * 0.5f);
-				var dy = (y + py + 0.5f - cy) / (h * 0.5f);
-				if (dx * dx + dy * dy < 0.5f)
-					R(x + px, y + py, 1, 1, Glow);
-			}
-		}
-	}
-
 	/// <summary>Short labels for comparing offers. Keep the action whole in the tooltip.</summary>
 	(string Action, string Extra) Summary(SpellDef s)
 	{
@@ -256,6 +266,8 @@ public sealed partial class SpellPlate : Plate
 	public void Measure(SpellDef s)
 	{
 		_ = Summary(s);
+		if (!ResourceLoader.Exists(PathFor(s.Id)))
+			Missed($"print {s.Id}", false);
 		if (!Enum.IsDefined(s.Aim))
 			Missed($"aim {s.Aim}", "");
 		foreach (var figure in s.Figures)

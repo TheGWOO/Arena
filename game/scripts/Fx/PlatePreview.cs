@@ -6,7 +6,7 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// A sheet of every plate at the game's own scale, all at once, which no screen of the game shows:
-/// <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits. By default every spell, an
+/// <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits. <c>--wide N</c> for page N of four prints (add <c>--relics</c> for medals). By default every spell, an
 /// upgrade and a range bonus; <c>--relics N</c> page N of the relics, pacts and packs; <c>--kinds</c> one of each kind; <c>--doors</c>;
 /// <c>--services</c>; <c>--tokens</c>; <c>--tactile</c> the hand; <c>--rarity</c> the tiers (rarity's bench). <c>--short</c> draws the shop's shorter plates.
 /// Not part of the game.
@@ -25,7 +25,26 @@ public partial class PlatePreview : Node2D
 		if (args.Contains("--short"))
 			height = 100;
 		var i = 0;
-		if (args.Contains("--tokens"))
+		if (Array.IndexOf(args, "--wide") is var wide && wide >= 0)
+		{
+			var page = int.TryParse(args.ElementAtOrDefault(wide + 1), out var number) ? number : 0;
+			if (args.Contains("--relics"))
+			{
+				foreach (var relic in content.Relics.Values.Skip(page * 4).Take(4))
+				{
+					var medal = new Tactile { Position = new Vector2(22 + i++ * 154, 90), Rarity = Fx.Tactile.TierOf(relic.Rarity) };
+					AddChild(medal);
+					medal.Hold(new RelicPlate { Width = 136, Height = 178, Rules = rules }).Setup(relic);
+				}
+			}
+			else foreach (var spell in content.Spells.Values.Skip(page * 4).Take(4))
+			{
+				var hand = new Tactile { Position = new Vector2(22 + i++ * 154, 90), Rarity = Fx.Tactile.TierOf(spell.Rarity) };
+				AddChild(hand);
+				hand.Hold(new SpellPlate { Width = 136, Height = 178, Rules = rules }).Setup(spell);
+			}
+		}
+		else if (args.Contains("--tokens"))
 			AddChild(new TokenSheet());
 		else if (args.Contains("--tactile"))
 			Tactile(content, args);

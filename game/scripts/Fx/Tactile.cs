@@ -3,8 +3,8 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// A plate held in the hand: a spell's, a relic's, a pack's, a pact's, a door's. Its picture is rendered at the canvas's
-/// own resolution (a SubViewport) and drawn on the pixel grid by <c>shaders/plate.gdshader</c>, so every motion stays
+/// A plate held in the hand: a spell's, a relic's, a pack's, a pact's, a door's. Its picture is rendered at double canvas
+/// density (a SubViewport) and drawn on the pixel grid by <c>shaders/plate.gdshader</c>, so every motion stays
 /// pixel-safe. Hovered, it lifts and its hard shadow lengthens, it leans toward the pointer (a pixel or two of
 /// perspective) and the light follows the pointer; pressed, it sinks. A rare plate wears gold foil. Its owner (a card,
 /// a preview) says when it is hovered or pressed; the motion is the plate's, by smoothing, so it reacts on the next
@@ -57,7 +57,9 @@ public sealed partial class Tactile : Control
 	public const int TwinkleEveryMs = 3200, TwinkleMs = 360;
 
 	/// <summary>Room around the plate in its picture, for the lean.</summary>
-	const int Margin = 10;
+	const int Margin = 10, Density = 2;
+
+	Vector2 PictureSize => (Vector2)view.Size / Density;
 
 	static Shader? shader, auraShader;
 
@@ -115,6 +117,9 @@ public sealed partial class Tactile : Control
 		aura.Texture = view.GetTexture();
 		aura.StretchMode = TextureRect.StretchModeEnum.Scale;
 		aura.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+		view.Size2DOverrideStretch = true;
+		view.OversamplingOverride = Density;
+		shadow.ExpandMode = picture.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
 		AddChild(view);
 		AddChild(aura);
 		shadow.Texture = view.GetTexture();
@@ -317,8 +322,11 @@ public sealed partial class Tactile : Control
 		var size = plate.GetCombinedMinimumSize();
 		CustomMinimumSize = size;
 		var want = new Vector2I((int)size.X + Margin * 2, (int)size.Y + Margin * 2);
-		if (view.Size != want)
-			view.Size = want;
+		if (view.Size != want * Density)
+		{
+			view.Size2DOverride = want;
+			view.Size = want * Density;
+		}
 	}
 
 	public override void _ExitTree()
@@ -396,11 +404,11 @@ public sealed partial class Tactile : Control
 		var up = MathF.Round(Math.Max(0, lift)) + Float();
 		// the hard shadow, the plate's own silhouette on the shelf: it stays, the plate rises
 		shadow.Position = new Vector2(-Margin, -Margin + 3);
-		shadow.Size = view.Size;
+		shadow.Size = PictureSize;
 		shadow.SelfModulate = new Color(0, 0, 0, 0.5f - up * 0.04f);
 		// the shader's light: the lean, the band, the foil
 		material.SetShaderParameter("tilt", lean);
-		material.SetShaderParameter("plate", new Vector4(Margin, Margin, size.X, size.Y));
+		material.SetShaderParameter("plate", new Vector4(Margin, Margin, size.X, size.Y) * Density);
 		material.SetShaderParameter("hover", hover);
 		var p = Pointer ?? (GetLocalMousePosition() / Size.Max(Vector2.One));
 		material.SetShaderParameter("sheen", hovered || Pointer is not null ? Math.Clamp(p.X * 0.75f + p.Y * 0.25f, -0.2f, 1.2f) : 0.5f);
@@ -411,7 +419,7 @@ public sealed partial class Tactile : Control
 		material.SetShaderParameter("twinkle", twinkle >= 0 ? (float)twinkle : 0f);
 		material.SetShaderParameter("spark", spark);
 		Aura(up);
-		picture.Size = view.Size;
+		picture.Size = PictureSize;
 		picture.Material = material;
 		picture.PivotOffset = picture.Size / 2;
 		// it turns toward the pointer a degree or two, and follows it by a pixel
@@ -455,7 +463,7 @@ public sealed partial class Tactile : Control
 		if (!aura.Visible)
 			return;
 		var pad = Rarity == Tier.Legendary ? 20 : 16;
-		var vs = new Vector2(view.Size.X, view.Size.Y);
+		var vs = PictureSize;
 		aura.Position = new Vector2(-Margin - pad + MathF.Round(lean.X * 0.6f), -Margin - pad - up);
 		aura.Size = vs + new Vector2(pad, pad) * 2;
 		auraMaterial.SetShaderParameter("view", vs);
