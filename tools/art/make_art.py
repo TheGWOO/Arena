@@ -149,9 +149,9 @@ ROCK = [  # one cell of the board, 19x19, drawn under the figurines: a block of 
 ]
 
 CRATE = [  # a crate (docs/design/board.md): a cell like the rock, planks of wood held by iron corners
-    "...................", "...................", "...................", "....kkkkkkkkkkk....", "...klllllllllllk...",
-    "...klllllllllllk...", "...klllllllllllk...", "...kgOOOOOOOOOgk...", "...kOOOOOOOOOOOk...", "...koooooooooook...",
-    "...kOOOOOOOOOOOk...", "...kOOOOOOOOOOOk...", "...koooooooooook...", "...kOOOOOOOOOOOk...", "...kgOOOOOOOOOgk...",
+    "...................", "...................", "...................", "....kkkkkkkkkkk....", "...kOOOOOOOOOOOk...",
+    "...kOOOOOOOOOOOk...", "...kOOOOOOOOOOOk...", "...kgooooooooogk...", "...koooooooooook...", "...khhhhhhhhhhhk...",
+    "...koooooooooook...", "...koooooooooook...", "...khhhhhhhhhhhk...", "...koooooooooook...", "...kgooooooooogk...",
     "...kkkkkkkkkkkkk...", "...................", "...................", "...................",
 ]
 

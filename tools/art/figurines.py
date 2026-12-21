@@ -273,18 +273,18 @@ FIGURINES = {
         ............
         ............
         ............
-        ....kkkk....
-        ...kggggk...
-        ...kggCgk...
+        ............
+        ..kkkkkkkk..
+        .kAAggggAAk.
+        kggggggggggk
+        kggCggggCggk
+        kggggggggggk
+        kgkggggggkgk
+        kgkggggggkgk
+        kAkggggggkAk
         .kkkggggkkk.
-        kAAgggggggAk
-        kggkgggggkgk
-        kggkgggggkgk
-        kggkgggggkgk
-        .kk.kggggk..
-        ...kggkggk..
-        ...kggkggk..
-        ...kggkggk..
+        ..kggkkggk..
+        ..kggkkggk..
         ............
     """),
     # the first boss: a crowned giant with a tower shield, 16x22
@@ -400,11 +400,11 @@ PAD = 2  # transparent columns on each side of a figurine, room for its wobble a
 # none: they neither breathe nor lean.
 LEGS = {
     "hero": 13, "rodeur": 12, "brute": 12, "lanceur": 12, "garde": 12, "chien": 12, "arbaletrier": 12, "poudrier": 12,
-    "taureau": 12, "corbeau": 12, "golem": 12, "colosse": 17, "scarabee": 17, "behemoth": 22,
+    "taureau": 12, "corbeau": 12, "golem": 13, "colosse": 17, "scarabee": 17, "behemoth": 22,
 }
 
 # The torso row the breath takes out, where the row just above the legs is not the right one.
-WAIST = {"taureau": 10, "corbeau": 9, "golem": 10, "scarabee": 15, "behemoth": 20}
+WAIST = {"taureau": 10, "corbeau": 9, "golem": 8, "scarabee": 15, "behemoth": 20}
 
 
 def breath(kind, rows):
