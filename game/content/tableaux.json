@@ -97,7 +97,7 @@
       ]
     },
     {
-      "id": "s3a", "hp_percent": 50, "reward": "spell",
+      "id": "s3a", "hp_percent": 35, "reward": "spell",
       "layout": [
         ".V.....",
         ".......",
@@ -133,7 +133,7 @@
       ]
     },
     {
-      "id": "boss3", "hp_percent": 32, "boss": true, "par": 6, "crumble": true,
+      "id": "boss3", "hp_percent": 28, "boss": true, "par": 6, "crumble": true,
       "layout": [
         ".......",
         "..T....",
