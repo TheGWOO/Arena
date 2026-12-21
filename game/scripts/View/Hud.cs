@@ -110,7 +110,7 @@ sealed partial class Hud : Control
 			child.QueueFree();
 		for (var i = 0; i < held.Count; i++)
 			relics.AddChild(RelicIcon(held[i], i));
-		portrait.Texture = Art.Sprite("hero");
+		portrait.Texture = Art.Sprite(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
 	}
 
 	/// <summary>The purse's centre on the canvas: where a victory's gains fly.</summary>
