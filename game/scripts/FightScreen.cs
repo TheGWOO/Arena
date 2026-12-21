@@ -510,6 +510,9 @@ public sealed partial class FightScreen : Node2D
 		if (Selected is { } now)
 		{
 			Sleep();
+			SelectAt = Clock.Real;
+			if (before is null)
+				hero.FlashUntil = Clock.Now + 40;
 			audio.Cue("select", now);
 		}
 		else if (before is not null)
@@ -895,9 +898,18 @@ public sealed partial class FightScreen : Node2D
 			}
 		}
 		var uiChanged = HoverUi != ui;
-		if (uiChanged && ui is not null)
+		// A plate under the hand rings its own touch (the cards' Tactile); the rest of the interface its hover.
+		if (uiChanged && ui is not null && Tactile.Current is null)
 			audio.Play("hover");
 		HoverUi = ui;
+		if (unit != HoveredUnit && unit is { } entered && Planning && IsFigure(entered))
+		{
+			// A figurine under the pointer answers: a one-pixel hop, then it stays up.
+			HoverHopAt = Clock.Real;
+			audio.Hover(Thing.Figurine, who: KindOf(entered));
+		}
+		else if (unit is null && HoveredUnit is not null && ui is null)
+			audio.Unhover();
 		HoveredUnit = unit;
 		if (Hovered != cell || uiChanged)
 		{
@@ -905,8 +917,58 @@ public sealed partial class FightScreen : Node2D
 			if (!Busy)
 				Refresh();
 		}
+		var aimed = Planning && Selected is not null && cell is { } a && Targets.Contains(a) ? cell : null;
+		if (aimed != Aimed)
+		{
+			Aimed = aimed;
+			AimedUnit = aimed is { } on ? (on == Fight.Hero ? HeroId : Fight.UnitAt(on)?.Id) : null;
+			if (aimed is not null)
+			{
+				AimAt = Clock.Real;
+				if (AimedUnit is { } target && IsFigure(target))
+					audio.Aim(KindOf(target));
+				else
+					audio.Cue("aim_lock", 0);
+			}
+		}
 		var pointer = Planning && cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
 		Input.SetDefaultCursorShape(pointer ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+	}
+
+	// ---- The board answers the pointer (docs/design/feel.md) ----
+
+	/// <summary>When the hovered figurine was entered (real ms): its hop.</summary>
+	internal double HoverHopAt { get; private set; } = double.NegativeInfinity;
+
+	/// <summary>The cell a spell in hand is aimed at (a valid target under the pointer), the unit on it, and since when (real ms).</summary>
+	internal Cell? Aimed { get; private set; }
+
+	internal int? AimedUnit { get; private set; }
+
+	internal double AimAt { get; private set; } = double.NegativeInfinity;
+
+	/// <summary>When a spell was last taken in hand (real ms): the reach's brackets open from it.</summary>
+	internal double SelectAt { get; private set; } = double.NegativeInfinity;
+
+	/// <summary>The last cell clicked, when (real ms), and whether it could be played (it sinks) or not (a grey cross).</summary>
+	internal (Cell Cell, double At, bool Ok) Press { get; private set; } = (new Cell(-1, -1), double.NegativeInfinity, true);
+
+	/// <summary>How long a pressed cell, a hovered figurine's hop and the aim's brackets take, in real ms.</summary>
+	internal const double PressMs = 120, HoverHopMs = 120, AimMs = 90, SelectMs = 90, NopeMs = 160;
+
+	bool IsFigure(int id) => id == HeroId || Fight.UnitById(id) is { IsObject: false };
+
+	/// <summary>A figurine's kind (its sprite's name), which the sound reads as its material.</summary>
+	string? KindOf(int id) => id == HeroId ? hero.Kind : units.TryGetValue(id, out var v) ? v.Kind : null;
+
+	/// <summary>A cell that cannot be played: a grey cross on it, and the hero shakes its head.</summary>
+	void Refuse(Cell cell)
+	{
+		audio.Play("nope");
+		Press = (cell, Clock.Real, false);
+		if (Busy)
+			return;
+		Clock.Animate(t => hero.Ox = MathF.Round(MathF.Sin(t * MathF.Tau * 2)) * Ui.PX, 0, 1, 140, Clock.Linear);
 	}
 
 	/// <summary>
@@ -1028,6 +1090,12 @@ public sealed partial class FightScreen : Node2D
 		GetViewport().SetInputAsHandled();
 	}
 
+	void Pressed(Cell cell, bool cast)
+	{
+		Press = (cell, Clock.Real, true);
+		audio.Cue("cell_press", cast ? 1 : 0);
+	}
+
 	async Task ClickBoard()
 	{
 		if (Busy || RewardOpen || PathOpen || Flow.Covering)
@@ -1040,13 +1108,19 @@ public sealed partial class FightScreen : Node2D
 		if (Hovered is not { } cell)
 			return;
 		if (Selected is { } s && Targets.Contains(cell))
+		{
+			Pressed(cell, cast: true);
 			await Cast(s, cell);
+		}
 		else if (Reach.ContainsKey(cell))
+		{
+			Pressed(cell, cast: false);
 			await Move(cell);
+		}
 		else if (Selected is not null)
 			Select(null);
 		else if (cell != Fight.Hero)
-			audio.Play("nope");
+			Refuse(cell);
 	}
 
 	/// <summary>
@@ -1120,7 +1194,15 @@ public sealed partial class FightScreen : Node2D
 
 	// ---- Playback ----
 
-	static int TierOf(long d) => d < 10 ? 1 : d < 100 ? 2 : d < 1000 ? 3 : 4;
+	/// <summary>The escalation's table, by the core's hit tier (Quiet, Low, High, Peak): hit-stop and shake.</summary>
+	static readonly int[] HitStopMs = [40, 70, 120, 180];
+
+	static readonly float[] HitShake = [0, 0.1f, 0.3f, 0.6f];
+
+	/// <summary>A peak hit's slow-down, after its hit-stop: real ms, and the timeline's rate meanwhile.</summary>
+	const int PeakSlowMs = 300;
+
+	const float PeakSlowRate = 0.4f;
 
 	static Vector2 Pos(UnitView u) => new(Ui.BX + (u.X + 0.5f) * Ui.C + u.Ox, Ui.BY + (u.Y + 0.5f) * Ui.C + u.Oy);
 
@@ -1325,17 +1407,25 @@ public sealed partial class FightScreen : Node2D
 	void HitLands(Hit hit, bool inCast)
 	{
 		var u = units[hit.UnitId];
-		var tier = Math.Max(TierOf(hit.Damage), hit.HpLeft <= 0 ? 4 : 1);
+		// The juice climbs with the core's tier (the Mult the hit used), never with the damage's size
+		// (docs/design/graphic-grammar.md, "Escalation"); a kill is its own accent (Kill).
+		var tier = Fight.TierOf(hit);
 		u.FlashUntil = Clock.Now + 70;
 		Clock.Animate(t => u.Sq = t, 1, 0, 180);
 		Clock.Animate(t => u.Wob = t, 1, 0, 480);
 		var from = u.Hpd;
 		Clock.Animate(t => u.Hpd = from + (Math.Max(0, hit.HpLeft) - from) * t, 0, 1, 260);
-		Clock.HitStop(tier switch { 1 => 40, 2 => 70, 3 => 110, _ => 160 });
-		Fx.Shake(tier switch { 1 => 0.05f, 2 => 0.15f, 3 => 0.3f, _ => 0.5f } * (inCast ? 1 : 0.7f));
-		if (tier == 4)
-			Fx.Flash(Ui.White, 140, Clock.Real);
-		audio.Hit((int)Fight.TierOf(hit), hit.HpLeft <= 0, u.Kind);
+		u.PlateAt = Clock.Now;
+		Clock.HitStop(HitStopMs[(int)tier]);
+		Fx.Shake(HitShake[(int)tier] * (inCast ? 1 : 0.7f));
+		if (tier == Tier.Peak)
+		{
+			Fx.Flash(Ui.White, 180, Clock.Real);
+			var after = (int)Clock.FrozenFor;
+			Clock.Slow(PeakSlowMs, PeakSlowRate);
+			audio.Cue("slowmo", 0, after);
+		}
+		audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
 
 		var p = Pos(u);
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
@@ -1347,8 +1437,9 @@ public sealed partial class FightScreen : Node2D
 			};
 		if (label is not null)
 			Fx.PopAt(p.X, p.Y - 30, label, hit.Blocked ? Ui.Dim : Ui.Gold, Clock.Now, size: 10, rise: 8);
-		var size = hit.Damage >= 1000 ? 10 : new[] { 10, 10, 20, 20, 30 }[tier];
-		Fx.PopAt(p.X, p.Y - 12, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, size: size, rise: 11);
+		var size = tier >= Tier.High && hit.Damage < 1000 ? 30 : 20;
+		Fx.PopAt(p.X, p.Y - 12, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, size: size, rise: 11,
+			back: tier == Tier.Peak ? Ui.Gold : null);
 		if (!inCast)
 			return;
 		if (stampMult > 0)
@@ -1504,6 +1595,7 @@ public sealed partial class FightScreen : Node2D
 		audio.Play("hurt");
 		var p = Pos(hero);
 		Fx.PopAt(p.X, p.Y - 12, $"-{hurt.Amount}", Ui.Red, Clock.Now, size: 20, rise: 11);
+		hero.PlateAt = Clock.Now;
 	}
 
 	async Task Strike(EnemyStruck strike)
@@ -1598,6 +1690,7 @@ public sealed partial class FightScreen : Node2D
 		Clock.Animate(t => HeroHpShown = from + (paid.HpLeft - from) * t, 0, 1, 260);
 		var p = Pos(hero);
 		Fx.PopAt(p.X, p.Y - 12, $"-{paid.Amount}", Ui.Red, Clock.Now, size: 10, rise: 9);
+		hero.PlateAt = Clock.Now;
 		Fx.Chips(p.X, p.Y, 6, Ui.Red, Clock.Now);
 		audio.Play("hurt");
 	}
@@ -1614,6 +1707,8 @@ public sealed partial class FightScreen : Node2D
 		await Clock.Wait(ms);
 		v.Put(to);
 		v.Oy = 0;
+		var p = Pos(v);
+		Fx.Dust(p.X, p.Y + Ui.C * 0.4f, 3, new Color("918a96"), Clock.Now);
 	}
 
 	async Task Slide(UnitView v, Cell to, double msPerCell, bool lift = false)

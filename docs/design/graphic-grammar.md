@@ -286,7 +286,7 @@ transitions between two fights in all.
 | `SlideOut` / `SlideIn` | the fight's HUD pieces: the HP bar up, the queue right, 24 px and fading; in again at the end of `Arrive` | 120 / 150 | - | - |
 | `Drop` | at Arrive, figurines drop onto their bases; the hero after the last foe lands and an 80 ms beat (`DropDelayMs`) | 180 | 60 | `figure_drop` at `DropLandMs` |
 | `Gain` | victory's tokens pop, then fly to the gold, from 820 ms | 260 | 50 | `gain`, `gold` on the last |
-| `Hover` | a plate rises 3 px | 80 | - | - |
+| (hover) | a plate's own: `Fx.Tactile` (the cards'), no tween; a rare plate's light sweeps it as its `Deal` lands (`OfferCard.Reveal`) | - | - | - |
 | `Victory` | the word falls and lands at 120 ms (cue `victory`), foil at 620, lies down after the gains | 250 | - | `victory` at `VictoryLandMs` |
 | `Breath` | each tile lifts 2-5 px and settles, rings from the kill, own beat (the board's drawing asks per frame) | 360 | 45 a ring | - |
 | `Bob` / `Hop` | the build's pieces bob from 500 ms; the hero hops at 150 ms | 260 / 220 | 30 | - |
@@ -299,7 +299,9 @@ A record's visual lift starts 0.4 s after its stamp, with the music's.
 ### Escalation
 
 The tiers are the design's ([significance](significance.md)): **Quiet** shows nothing, and the juice rises with the
-tier, never with the number of hits.
+tier, never with the number of hits, nor with the damage's size. *Team decision (2026-12-21):* `FightScreen.HitLands`
+reads `Fight.TierOf(hit)`, as the sound does; a kill is its own accent (90 ms, 0.25 shake). The Peak's slow-down runs
+the fight's timeline at 0.4 for 300 ms of real time after its hit-stop (`Clock.Slow`); a click's hurry ignores it.
 
 | Tier | Number | Hit-stop | Shake | Light |
 |------|--------|----------|-------|-------|

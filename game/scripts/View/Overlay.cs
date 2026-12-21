@@ -491,8 +491,6 @@ sealed partial class Overlay : Control
 		offers.AddChild(card);
 		if (height > 0)
 			card.Height = height;
-		card.MouseEntered += () => s.Flow.Hover(card, true);
-		card.MouseExited += () => s.Flow.Hover(card, false);
 		return card;
 	}
 
