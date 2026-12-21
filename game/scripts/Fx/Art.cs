@@ -24,6 +24,9 @@ static class Art
 
 	public static Texture2D Icon(string kind) => Held($"res://art/icons/{kind}.png");
 
+	/// <summary>An archetype's sign, or <c>lock</c> (game/art/signs, 9×9, white: tinted where drawn).</summary>
+	public static Texture2D Sign(string id) => Held($"res://art/signs/{id}.png");
+
 	/// <summary>
 	/// Textures loaded once and kept: a plate draws its icons by code, and a texture nothing else holds would be freed
 	/// after the draw call, leaving a white square where it was drawn.

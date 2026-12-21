@@ -24,13 +24,14 @@ namespace Arena.Game;
 /// state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly after start) and
 /// quits; <c>--window 1920x1200</c> sets the window's size (<c>full</c>: full screen), to check another ratio;
 /// <c>--open menu|settings|pause|end|won</c> opens a screen of the shell instead (<c>menu</c> with its splash; the end
-/// card with made-up figures).
+/// card with made-up figures, <c>won</c> with what the last boss of <c>--unlock</c> opened); <c>--unlock N|all</c> opens what N bosses beaten
+/// open (dev launches default to all and never save the player's progress).
 /// </para>
 /// </summary>
 public partial class Main : Node
 {
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
-	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open"];
+	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock"];
 
 	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
@@ -44,6 +45,17 @@ public partial class Main : Node
 	HeroDef hero = null!;
 
 	const string RunFile = "user://run.cfg";
+
+	/// <summary>
+	/// The bosses beaten across all runs, the save's one number (docs/design/pool.md §9.2): what is open. A dev launch
+	/// sets its own and keeps nothing.
+	/// </summary>
+	int bosses;
+
+	bool keepProgress = true;
+
+	/// <summary>The current run's bosses already added to <see cref="bosses"/>: an endless climb ends more than once.</summary>
+	int counted;
 
 	Audio audio = null!;
 	Smoke smoke = null!;
@@ -66,13 +78,19 @@ public partial class Main : Node
 		AddChild(new Display());
 		Settings.Load();
 		content = GameContent.Load(new GodotContent());
+		var args = OS.GetCmdlineUserArgs();
+		bosses = Bosses();
+		if (args.Any(DevOptions.Contains))
+		{
+			keepProgress = false;
+			bosses = Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
+		}
 		hero = LastHero();
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
 
 		// Until the shell is built (below), nothing turns: the smoke check and invalid content stop before it.
 		SetProcess(false);
-		var args = OS.GetCmdlineUserArgs();
 		if (args.Contains("--smoke"))
 		{
 			GD.Print($"content: {content.Problems.Count} problems");
@@ -149,7 +167,8 @@ public partial class Main : Node
 
 	void ShowMenu(bool intro)
 	{
-		menu = new Menu { Intro = intro, Heroes = content.Heroes, Hero = hero };
+		var open = Unlocks.Heroes(content, bosses);
+		menu = new Menu { Intro = intro, Heroes = content.Heroes, Locked = content.Heroes.Except(open).ToHashSet(), Hero = hero };
 		menu.HeroChosen += ChooseHero;
 		menu.Play += () => StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
 		menu.OpenSettings += ShowSettings;
@@ -166,6 +185,8 @@ public partial class Main : Node
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
 		screen.Setup(content, tableau, seed, kit, audio);
 		screen.ChosenHero = hero;
+		screen.Open = Unlocks.Archetypes(content, bosses);
+		counted = 0;
 		screen.Ended += Ended;
 		screen.PauseAsked += Pause;
 		screen.ShakeScale = Settings.Shake;
@@ -213,12 +234,38 @@ public partial class Main : Node
 		file.Save(RunFile);
 	}
 
-	/// <summary>The hero chosen last time, or the first hero.</summary>
+	/// <summary>The hero chosen last time if it is open, or the first open hero.</summary>
 	HeroDef LastHero()
 	{
 		var file = new ConfigFile();
 		var id = file.Load(RunFile) == Error.Ok ? (string)file.GetValue("run", "hero", "") : "";
-		return content.Heroes.FirstOrDefault(h => h.Id == id) ?? content.Heroes[0];
+		var open = Unlocks.Heroes(content, bosses);
+		return open.FirstOrDefault(h => h.Id == id) ?? open.FirstOrDefault() ?? content.Heroes[0];
+	}
+
+	/// <summary>The bosses beaten so far, from the save.</summary>
+	static int Bosses()
+	{
+		var file = new ConfigFile();
+		return file.Load(RunFile) == Error.Ok ? (int)file.GetValue("run", "bosses", 0) : 0;
+	}
+
+	/// <summary>
+	/// Adds the run's newly beaten bosses to the save; returns the count before, so the end card shows what they opened.
+	/// </summary>
+	int Count()
+	{
+		var before = bosses;
+		var beaten = run?.BossesBeaten ?? 0;
+		if (!keepProgress || beaten <= counted)
+			return before;
+		bosses += beaten - counted;
+		counted = beaten;
+		var file = new ConfigFile();
+		file.Load(RunFile);
+		file.SetValue("run", "bosses", bosses);
+		file.Save(RunFile);
+		return before;
 	}
 
 	void Ended(FightScreen.RunOutcome outcome)
@@ -229,7 +276,18 @@ public partial class Main : Node
 		// The run's last picture stays still under the card, and its keys go to the card.
 		if (run is not null)
 			run.ProcessMode = ProcessModeEnum.Disabled;
-		end = new EndCard { Outcome = outcome, CanClimbOn = run?.CanClimbOn == true, EndlessStage = run?.EndlessStage ?? 0 };
+		var before = Count();
+		// --open won shows what the last of the bosses given (--unlock) opened.
+		if (Arg(OS.GetCmdlineUserArgs(), "--open") == "won")
+			before = Math.Max(0, (bosses = Math.Max(bosses, 1)) - 1);
+		end = new EndCard
+		{
+			Outcome = outcome,
+			CanClimbOn = run?.CanClimbOn == true,
+			EndlessStage = run?.EndlessStage ?? 0,
+			Opened = Unlocks.Opened(content, before, bosses),
+			HeroesOpened = Unlocks.Heroes(content, bosses).Except(Unlocks.Heroes(content, before)).ToList(),
+		};
 		end.ClimbOn += () =>
 		{
 			CloseEnd();

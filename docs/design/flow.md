@@ -43,6 +43,19 @@ skip the menus and play in a 1280×720 window.
   2560×1440, 3840×2160) give exactly 640×360; 16:10 gives 640×400; 21:9 853×360; 1366×768 683×384; 1600×900
   640×360 at ×2.5.
 
+### Progress between runs
+
+The save keeps one number in `user://run.cfg`, with the last hero: **the bosses beaten across all runs** (`run/bosses`).
+It opens archetypes and heroes (`Unlocks`, [pool.md §9.2](pool.md)). Team decision, 2026-12-21:
+
+- **Menu:** a closed hero stands on the pedestal as a dark figure under a lock, with no name and no click. The hero
+  chosen last falls back to the first open one.
+- **End card:** what the run's bosses opened lands under the figures as a second stamp: each archetype's sign on a
+  disc of its enamel, each new hero's figure. No words.
+- A run counts each boss once, the endless climb's included, even when the end card shows more than once.
+- Dev launches open everything and save nothing; `--unlock N|all` sets the count for one launch. `--open menu
+  --unlock 0` shows the first menu, and `--open won --unlock N` shows what the Nth boss opens.
+
 ### Tooltips
 
 One rule for every tooltip (`View/TipPlace`, team decision, 2026-12-21):
