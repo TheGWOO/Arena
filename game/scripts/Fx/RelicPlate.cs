@@ -77,62 +77,129 @@ public sealed partial class RelicPlate : Control, IHeld
 	public override void _Draw()
 	{
 		var (w, h) = (SpellPlate.PlateSize.X, height);
-		if (Shadow)
-			R(0, 3, w, h, new Color(0, 0, 0, 0.45f));
-		R(0, 0, w, h, Rim);
-		R(1, 1, w - 2, h - 2, Panel2);
-		R(1, 1, w - 2, 1, new Color(1, 1, 1, 0.08f));
 		switch (shown)
 		{
 			case Shown.Relic when relic is { } r:
-				Medallion(r.Rare ? Gold : Rim2, Box);
-				DrawTextureRect(Ui.RelicIcon(r), new Rect2(25, 13, 32, 32), false, Text);
+				// a medal: the plate's corners cut, the medallion and its emblem in colour
+				Body(Medal, r.Zones);
+				Medallion(r.Rare ? Gold : Rim2, Face);
+				Emblem(Ui.RelicEmblem(r), new Vector2(23, 10));
 				Code(Lines(r));
-				Archetypes.Enamel(this, r.Zones, new Rect2(0, 0, w, h));
 				if (r.Rare)
-					Tactile.Studs(this, new Rect2(0, 0, w, h));
+					Tactile.Studs(this, new Rect2(0, 0, w, h), 3);
 				break;
 			case Shown.Pact when pact is { } p:
+				// a contract: a banner, its foot cut in a V
+				Body(Banner, [], new Color("6b2a2e"));
 				Medallion(Red, RedFill);
-				DrawTextureRect(Ui.Icon("drop"), new Rect2(29, 17, 24, 24), false, Red);
+				DrawTextureRect(Ui.Icon("drop"), new Rect2(29, 16, 24, 24), false, Red);
 				Code([PactLine(p)]);
 				break;
 			case Shown.Pack when pack is { } k:
+				// a stack: two sheets behind the front one
+				Body(Stack, k.Zone == "" ? [] : [k.Zone]);
 				Pack(k);
-				if (k.Zone != "")
-					Archetypes.Enamel(this, [k.Zone], new Rect2(0, 0, w, h));
 				if (k.Rare)
-					Tactile.Studs(this, new Rect2(0, 0, w, h));
+					Tactile.Studs(this, new Rect2(0, StackStep * 2, w - StackStep * 2, h - StackStep * 2));
 				break;
 		}
+	}
+
+	const float Cut = 9, Notch = 9, StackStep = 3;
+
+	static readonly Color Face = new("3b3343");
+
+	/// <summary>A silhouette, inset by <c>i</c> pixels.</summary>
+	delegate Vector2[] Outline(float w, float h, float i);
+
+	static Vector2[] Medal(float w, float h, float i)
+	{
+		var c = Cut - i * 0.4f;
+		return [new(i + c, i), new(w - i - c, i), new(w - i, i + c), new(w - i, h - i - c), new(w - i - c, h - i), new(i + c, h - i), new(i, h - i - c), new(i, i + c)];
+	}
+
+	static Vector2[] Banner(float w, float h, float i) =>
+		[new(i, i), new(w - i, i), new(w - i, h - i), new(w / 2, h - Notch - i), new(i, h - i)];
+
+	static Vector2[] Sheet(float w, float h, float i) => [new(i, i), new(w - i, i), new(w - i, h - i), new(i, h - i)];
+
+	/// <summary>The front sheet of a stack, down and left; the two behind peek out up and right.</summary>
+	static Vector2[] Stack(float w, float h, float i)
+	{
+		var d = StackStep * 2;
+		return [new(i, d + i), new(w - d - i, d + i), new(w - d - i, h - i), new(i, h - i)];
+	}
+
+	/// <summary>
+	/// The plate's body in its silhouette: the shadow (when not held), the rim, the enamel (one archetype all round,
+	/// two split left and right), the face, a lit top edge.
+	/// </summary>
+	void Body(Outline shape, IReadOnlyList<string> zones, Color? rim = null)
+	{
+		var (w, h) = (SpellPlate.PlateSize.X, height);
+		if (shape == Stack)
+		{
+			for (var k = 2; k >= 1; k--)
+			{
+				var by = new Vector2(StackStep * k, -StackStep * k);
+				Poly(Shift(Stack(w, h, 0), by), Rim);
+				Poly(Shift(Stack(w, h, 1), by), Ui.Shade(Panel2, 0.8f + 0.1f * (2 - k)));
+			}
+		}
+		if (Shadow)
+			Poly(Shift(shape(w, h, 0), new Vector2(0, 3)), new Color(0, 0, 0, 0.45f));
+		Poly(shape(w, h, 0), rim ?? Rim);
+		var inner = 1f;
+		if (zones.Count > 0)
+		{
+			var a = Archetypes.Colour(zones[0]);
+			var b = zones.Count > 1 ? Archetypes.Colour(zones[1]) : a;
+			Poly(shape(w, h, 0), b);
+			var half = new[] { new Vector2(-1, -1), new Vector2(MathF.Round(w / 2), -1), new Vector2(MathF.Round(w / 2), h + 1), new Vector2(-1, h + 1) };
+			foreach (var left in Geometry2D.IntersectPolygons(shape(w, h, 0), half))
+				Poly(left, a);
+			inner = 2;
+		}
+		Poly(shape(w, h, inner), Panel2);
+		var top = shape(w, h, inner);
+		R(top[0].X, top[0].Y, top[1].X - top[0].X, 1, new Color(1, 1, 1, 0.08f));
+	}
+
+	static Vector2[] Shift(Vector2[] pts, Vector2 by) => pts.Select(p => p + by).ToArray();
+
+	void Poly(Vector2[] pts, Color c) => DrawColoredPolygon(pts, c);
+
+	/// <summary>An emblem in colour, 36×36 at <paramref name="at"/>, over its shadow.</summary>
+	void Emblem(Texture2D tex, Vector2 at)
+	{
+		DrawTextureRect(tex, new Rect2(at + new Vector2(0, 2), 36, 36), false, new Color(0, 0, 0, 0.5f));
+		DrawTextureRect(tex, new Rect2(at, 36, 36), false);
 	}
 
 	void Medallion(Color rim, Color fill)
 	{
-		var c = new Vector2(41, 29);
-		DrawCircle(c, 20, rim);
-		DrawCircle(c, 19, fill);
+		var c = new Vector2(41, 28);
+		DrawCircle(c, 22, rim);
+		DrawCircle(c, 21, fill);
 	}
 
 	void Pack(PackDef k)
 	{
-		var rim = k.Rare ? Gold : Rim2;
-		for (var i = 2; i >= 0; i--)
+		// what it holds, as tokens on the front sheet: a square (spells), a round (relics), both (any)
+		var rim = k.Rare ? Gold : Text;
+		var y = 18f;
+		if (k.Kind == "spell")
+			Fx.Token.Draw(this, Fx.Token.Shape.Slab, new Rect2(26, y, 22, 22), rim);
+		else if (k.Kind == "relic")
+			Fx.Token.Draw(this, Fx.Token.Shape.Disc, new Rect2(26, y, 22, 22), rim);
+		else
 		{
-			var x = 23 + i * 4;
-			var y = 10 + i * -2 + 4;
-			R(x, y, 30, 36, rim);
-			R(x + 1, y + 1, 28, 34, Box);
+			Fx.Token.Draw(this, Fx.Token.Shape.Slab, new Rect2(18, y + 2, 18, 18), rim);
+			Fx.Token.Draw(this, Fx.Token.Shape.Disc, new Rect2(40, y + 2, 18, 18), rim);
 		}
-		// what it holds: a square (spells), a round (relics), both (any)
-		var mid = new Vector2(38, 32);
-		if (k.Kind != "relic")
-			R(mid.X - 8, mid.Y - 5, 8, 8, Text);
-		if (k.Kind != "spell")
-			DrawCircle(new Vector2(mid.X + 6, mid.Y - 1), 4, Text);
 		var label = $"1/{k.Size}";
 		var tw = Ui.Pixel.GetStringSize(label, HorizontalAlignment.Left, -1, 20).X;
-		Write(label, (SpellPlate.PlateSize.X - tw) / 2, SpellPlate.IsShort(height) ? 54 : 60, Text, 20);
+		Write(label, (SpellPlate.PlateSize.X - StackStep * 2 - tw) / 2, SpellPlate.IsShort(height) ? 54 : 60, Text, 20);
 	}
 
 	// ---- the effects as lines of tokens ----

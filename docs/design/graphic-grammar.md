@@ -127,7 +127,10 @@ The identities are the design's ([mechanics §5](mechanics.md)); no archetype ta
 | Tireur | air, a pale horizon | pale sage `#cfe8c0` | a crosshair |
 | Sang | wine, flesh | wine `#a3365a` | a drop |
 
-**Kind is shape, not colour:** spell = square plate; relic = round medallion (gold rim if rare); upgrade = plate and a
+**Kind is shape, not colour** (silhouettes: team decision, 2026-12-21, the phase 1 idea): spell = a sheet, its
+emblem in a square box; relic = a medal, the plate's corners cut, a round medallion (gold rim if rare); pack = a stack,
+two sheets peeking behind; pact = a banner, its foot cut in a V, a red rim and medallion; upgrade = a sheet and a gold
+chevron; door = an arch. Emblems are art's, in colour, 36×36 over a shadow; never tinted with a meaning colour.
 gold chevron; pact = red medallion; pack = stacked plates.
 
 **Synergy at a glance:** hovering an offer lights the build pieces that share one of its archetypes (`Run.Echo`),

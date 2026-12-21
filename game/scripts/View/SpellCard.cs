@@ -35,7 +35,9 @@ sealed partial class SpellCard : Button
 		SetMeta("tip", $"spell{slot}");
 		zones = spell.Zones;
 		QueueRedraw();
-		icon.Texture = Ui.Icon(emblem);
+		// the emblem in colour (art's); the one passed by name is the former white one, kept for the caller's sake
+		_ = emblem;
+		icon.Texture = Ui.SpellEmblem(spell.Id);
 		icon.Visible = cost.Visible = true;
 		key.Text = (slot + 1).ToString();
 		cost.Count = spell.Cost;
@@ -63,7 +65,7 @@ sealed partial class SpellCard : Button
 	/// <summary>Whether an offer under the pointer echoes this spell (null: none hovered); the others dim.</summary>
 	public bool? Echoed { get; set; }
 
-	bool raised;
+	bool raised, framed;
 
 	/// <summary>The spell's archetypes, its frame's enamel.</summary>
 	IReadOnlyList<string> zones = [];
@@ -89,7 +91,7 @@ sealed partial class SpellCard : Button
 	public override void _Draw()
 	{
 		Arena.Game.Fx.Archetypes.Enamel(this, zones, new Rect2(Vector2.Zero, Size));
-		if (pulseFrom >= 0 && Math.Sin(Time.GetTicksMsec() * 0.01) >= 0)
+		if (framed || pulseFrom >= 0 && Math.Sin(Time.GetTicksMsec() * 0.01) >= 0)
 			Frame(Ui.Gold, 1);
 	}
 
@@ -118,7 +120,13 @@ sealed partial class SpellCard : Button
 			Position = new Vector2(Slot * Spacing, selected ? -3 : 0);
 		}
 		key.Modulate = selected ? Ui.Gold : Colors.White;
-		icon.Modulate = selected ? Ui.Gold : usable ? Ui.Text : Ui.Line2;
+		// colour stays the emblem's: dimmed in grey when it cannot be cast, never tinted with a meaning colour
+		icon.Modulate = usable || selected ? Colors.White : new Color(0.45f, 0.45f, 0.45f);
+		if (selected != framed)
+		{
+			framed = selected;
+			QueueRedraw();
+		}
 		cost.Colour = usable ? (selected ? Ui.Gold : new Color("9c7a30")) : affordable ? Ui.Line2 : Ui.Red;
 		Modulate = new Color(1, 1, 1, (usable ? 1 : 0.6f) * (Echoed == false ? 0.4f : 1));
 	}

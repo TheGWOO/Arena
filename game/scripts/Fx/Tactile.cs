@@ -96,10 +96,11 @@ public sealed partial class Tactile : Control
 
 	/// <summary>
 	/// A rare plate's mark, read in grey too: four gold studs at the corners of <paramref name="r"/>, on its frame, each
-	/// with a lit pixel and a dark one.
+	/// with a lit pixel and a dark one; <paramref name="inset"/> moves them in, onto a plate's cut corners.
 	/// </summary>
-	public static void Studs(CanvasItem g, Rect2 r)
+	public static void Studs(CanvasItem g, Rect2 r, float inset = 0)
 	{
+		r = r.Grow(-inset);
 		var gold = new Color("ffb81c");
 		foreach (var (x, y) in new[] { (r.Position.X + 1, r.Position.Y + 1), (r.End.X - 6, r.Position.Y + 1), (r.Position.X + 1, r.End.Y - 6), (r.End.X - 6, r.End.Y - 6) })
 		{
