@@ -395,6 +395,138 @@ static class Scenes
 			s.Play(end + 0.28, "hit", 2);
 			s.Play(end + 1, "undo");
 		}),
+		new("22-run.wav", 50, s =>
+		{
+			// The whole new layer over a short run, as a player would touch it: the menu's buttons, a fight where the
+			// pointer wanders over figurines and the spell bar, aims, casts, the hits and the stamp in front; the
+			// victory; a choice where one card is rare; the shop, the doors, a pause; the next fight.
+			s.Set(0, c => c.Room = Room.Title);
+			s.Play(0.2, "splash");
+			for (var i = 0; i < 4; i++)
+			{
+				var slot = i;
+				s.At(3 + 0.3 * i, e => e.Hover(Thing.Button, slot));
+			}
+			s.At(4.3, e => e.Cue("slab_down", 40));
+			s.At(4.4, e => e.Cue("click"));
+			s.At(4.45, e => e.Cue("start"));
+			s.Set(4.5, c => c.Room = Room.Fight);
+			s.At(4.6, e => e.Cue("arrive"));
+			for (var i = 0; i < 3; i++)
+				s.At(5.1 + 0.06 * i, e => e.Cue("figure_drop", 0));
+			s.At(5.5, e => e.Cue("figure_drop", 1));
+
+			// Turn 1: the pointer looks around, arms a spell, aims, casts.
+			string[] board = ["hero", "brute", "lancer", "shield"];
+			for (var i = 0; i < board.Length; i++)
+			{
+				var who = board[i];
+				s.At(7 + 0.45 * i, e => e.Hover(Thing.Figurine, who: who));
+			}
+			for (var i = 0; i < 4; i++)
+			{
+				var slot = i;
+				s.At(9 + 0.2 * i, e => e.Hover(Thing.Card, slot));
+			}
+			s.At(9.9, e => e.Press(Thing.Card));
+			s.At(9.95, e => e.Cue("select", 2));
+			s.At(10.5, e => e.Cue("aim_lock", 0));
+			s.At(10.8, e => e.Aim("brute"));
+			s.At(11.1, e => e.Aim("shield"));
+			s.Play(11.4, "cell_press", 1);
+			var t = s.Cast(11.4, 5, [1, 3], turn: 1, who: "shield");
+			// The pointer keeps wandering during the cast: it must stay behind.
+			for (var k = 0; k < 6; k++)
+			{
+				var slot = k % 4;
+				s.At(12 + 0.35 * k, e => e.Hover(Thing.Card, slot));
+			}
+			s.Play(t + 0.5, "warn");
+
+			// Turn 2: a ranged spell, a peak hit, the kill, the victory.
+			s.At(t + 2, e => e.Hover(Thing.Card, 1));
+			s.At(t + 2.3, e => e.Press(Thing.Card));
+			s.At(t + 2.35, e => e.Cue("select", 1));
+			s.At(t + 2.8, e => e.Aim("brute"));
+			s.Play(t + 3.1, "cell_press", 1);
+			s.Play(t + 3.3, "whoosh", 80);
+			s.Play(t + 3.75, "slide", 210);
+			var end = s.Cast(t + 3.3, 7, [0, 1, 2, 3, 4], turn: 3, who: "brute", kill: true, raiseBy: 2);
+			s.Play(end, "spin");
+			s.Play(end + 0.12, "victory");
+			for (var i = 0; i < 4; i++)
+				s.Play(end + 0.82 + 0.05 * i, "gain", i);
+			s.Play(end + 1.28, "gold");
+			s.Play(end + 1.0, "away");
+			s.Set(end + 1.32, c => c.Room = Room.Choice);
+
+			// The choice: three cards dealt, the third rare; the pointer sweeps fast, then rests; the rare is taken.
+			var c0 = end + 1.6;
+			for (var i = 0; i < 3; i++)
+				s.Play(c0 + 0.05 * i, "deal", i);
+			s.At(c0 + 0.45, e => e.Rare(1));
+			for (var i = 0; i < 3; i++)
+			{
+				var slot = i;
+				s.At(c0 + 1.5 + 0.02 * i, e => e.Hover(Thing.Card, slot, slot == 2 ? 1 : 0));
+			}
+			s.At(c0 + 2.5, e => e.Hover(Thing.Card, 0));
+			s.At(c0 + 3.1, e => e.Hover(Thing.Card, 1));
+			s.At(c0 + 3.7, e => e.Hover(Thing.Card, 2, 1));
+			s.At(c0 + 4.4, e => e.Press(Thing.Card, 1));
+			s.At(c0 + 4.45, e => e.Cue("take", 1));
+			s.At(c0 + 4.6, e => e.Cue("leave"));
+
+			// The shop: relics and a pack hovered, a token, a coin; a pause; the doors.
+			var s0 = c0 + 6;
+			s.Set(s0, c => c.Room = Room.Shop);
+			s.Play(s0, "shop");
+			for (var i = 0; i < 4; i++)
+				s.Play(s0 + 0.3 + 0.05 * i, "deal", i);
+			s.At(s0 + 1.5, e => e.Hover(Thing.Relic, 0));
+			s.At(s0 + 2, e => e.Hover(Thing.Relic, 1, 1));
+			s.At(s0 + 2.6, e => e.Hover(Thing.Pack, 2));
+			s.At(s0 + 3.2, e => e.Hover(Thing.Token, 0));
+			s.At(s0 + 3.8, e => e.Press(Thing.Card));
+			s.Play(s0 + 3.85, "coin");
+			s.At(s0 + 3.9, e => e.Cue("take"));
+			s.Set(s0 + 5, c => c.Room = Room.Pause);
+			s.At(s0 + 5, e => e.Cue("pause_in"));
+			s.At(s0 + 5.8, e => e.Hover(Thing.Button, 0));
+			s.At(s0 + 6.3, e => e.Hover(Thing.Button, 1));
+			s.At(s0 + 7, e => e.Cue("pause_out"));
+			s.Set(s0 + 7, c => c.Room = Room.Shop);
+			s.Set(s0 + 8, c => c.Room = Room.Doors);
+			for (var i = 0; i < 2; i++)
+				s.Play(s0 + 8.2 + 0.05 * i, "deal", i);
+			s.At(s0 + 9.2, e => e.Hover(Thing.Door, 0));
+			s.At(s0 + 9.8, e => e.Hover(Thing.Door, 1));
+			s.At(s0 + 10.4, e => e.Press(Thing.Door));
+			s.Play(s0 + 10.45, "door");
+			s.Set(s0 + 10.8, c => c.Room = Room.Fight);
+			s.At(s0 + 10.8, e => e.Cue("arrive"));
+			s.At(s0 + 13, e => e.Hover(Thing.Figurine, who: "colosse"));
+			s.Cast(s0 + 14, 3, [1], turn: 0, who: "colosse");
+		}, SkipIntro: false),
+		new("23-menus-and-push.wav", 10, s =>
+		{
+			// The menus' slabs: hovered, pressed (down 40 ms, released 120 ms later) as a click, then as a back; Escape
+			// (no slab). Then pushes of one, two and four cells (70 ms a cell).
+			s.At(0, e => e.MusicOn = false);
+			for (var k = 0; k < 2; k++)
+			{
+				var t = 0.5 + 1.2 * k;
+				var back = k == 1;
+				var slot = k;
+				s.At(t, e => e.Hover(Thing.Button, slot));
+				s.At(t + 0.5, e => e.Cue("slab_down", 40));
+				s.At(t + 0.62, e => e.Cue(back ? "back" : "click"));
+			}
+			s.At(3.2, e => e.Cue("back"));
+			int[] cells = [1, 2, 4];
+			for (var k = 0; k < cells.Length; k++)
+				s.Play(4.5 + 1.5 * k, "slide", 70 * cells[k]);
+		}),
 		new("20-hover-under-cast.wav", 10, s =>
 		{
 			// The mix: the pointer wanders over the spell bar during a cast; the hits and the stamp stay in front.

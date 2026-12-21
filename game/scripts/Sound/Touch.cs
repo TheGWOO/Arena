@@ -25,6 +25,17 @@ sealed partial class SoundEngine
 	double hoverRunAt = -9;
 	int hoverRun, lastVariant = -1;
 
+	/// <summary>When a menu slab last went down: its release (click, back) is then only the key coming up.</summary>
+	double slabDownAt = -9;
+
+	/// <summary>Whether a slab went down for this release (once: the next Escape knocks whole).</summary>
+	bool SlabWasDown()
+	{
+		var down = Now - slabDownAt < 1.5;
+		slabDownAt = -9;
+		return down;
+	}
+
 	/// <summary>Until when touches stay under a hit or a stamp, and how far down.</summary>
 	double foregroundUntil = -9;
 
@@ -288,7 +299,13 @@ sealed partial class SoundEngine
 				MusicBoxTone(LadderF(3 + Math.Clamp(n, 0, 12)) * 2, 0.018);
 				break;
 
-			// ---- feel's cues, by its names (feel's moments, lot 1 and 2) ----
+			// ---- feel's cues, by its names (feel's moments, lot 1 and 2, and the menus' slabs) ----
+			case "slab_down":
+				// A menu slab pressed: it sinks 1 px in n ms (40): the wooden key's knock as it bottoms, on a felt pad.
+				slabDownAt = Now;
+				Knock("hero", 0.09, Math.Clamp(n, 0, 60) / 1000.0 * 0.5, 0.4);
+				Noise(sfx, ft: "lowpass", f: 800, a: 0.002, d: 0.025, v: 0.04);
+				break;
 			case "figure_hover":
 				// n: 0 the hero, 1 an enemy (no sprite named: a wooden knock). Hover(Thing.Figurine, who: kind) is better.
 				Hover(Thing.Figurine, who: n == 0 ? "hero" : null);
