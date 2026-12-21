@@ -27,7 +27,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 3
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -138,7 +138,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 2
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -159,7 +159,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 2
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -216,7 +216,7 @@ corner_radius_bottom_right = 1
 corner_radius_bottom_left = 1
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.4)
-shadow_size = 4
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -249,7 +249,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 3
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -270,7 +270,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 3
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -328,7 +328,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 3
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -349,7 +349,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 3
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 
@@ -441,7 +441,7 @@ corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 corner_detail = 1
 shadow_color = Color(0, 0, 0, 0.35)
-shadow_size = 4
+shadow_size = 1
 shadow_offset = Vector2(0, 2)
 anti_aliasing = false
 

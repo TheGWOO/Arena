@@ -3,19 +3,17 @@ using Godot;
 namespace Arena.Game.Fx;
 
 /// <summary>
-/// A token: a small physical piece (a disc, a gem, a slab) rather than a flat icon. Baked once per shape, size and
-/// colour into a pixel-true texture: a rim lit on its top-left and shaded on its bottom-right, an inner bevel, a glint;
-/// drawn with a hard shadow that lengthens with its lift. A sunk token is a socket: an empty place where one was (a
-/// spent AP). Used by the HUD and, through feel, the board (bases, HP plates, order tags). See graphic-grammar.md,
-/// "Tokens".
+/// A token: a small piece (a disc, a gem, a slab) in flat pixel art. Baked once per shape, size and colour into a
+/// pixel-true texture: one flat face and a 1 px outline a shade darker than the face (never black), no light, no bevel,
+/// no glint; drawn with a hard flat shadow under it that lengthens with its lift. A sunk token is a socket: an empty
+/// place where one was (a spent AP), a darker flat face with the same outline. Used by the HUD and, through feel, the
+/// board (bases, HP plates, order tags). See graphic-grammar.md, "Tokens".
 /// </summary>
 public static class Token
 {
 	public enum Shape { Disc, Gem, Slab }
 
 	static readonly Dictionary<(Shape, Vector2I, Color, bool), ImageTexture> baked = [];
-
-	static readonly Color Ink = new("1a1420"), Glint = new("fffaf0");
 
 	/// <summary>
 	/// Draws a token at <paramref name="at"/> (its size sets the texture's, whole pixels): its shadow, 1 + <paramref name="lift"/>
@@ -38,60 +36,22 @@ public static class Token
 		if (baked.TryGetValue(key, out var tex))
 			return tex;
 		var img = Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgba8);
-		var lit = face.Lerp(Glint, 0.45f);
-		var bevel = face.Lerp(Glint, 0.18f);
-		var lip = face.Darkened(0.5f);
-		var under = face.Darkened(0.2f);
+		var fill = sunk ? face.Darkened(0.6f) : face;
+		var rim = face.Darkened(sunk ? 0.75f : 0.45f);
 		for (var y = 0; y < size.Y; y++)
 		{
 			for (var x = 0; x < size.X; x++)
 			{
 				if (!Inside(shape, size, x, y))
 					continue;
-				Color c;
-				// the rim: lit where the outside is up or left, shaded where it is down or right
-				var up = !Inside(shape, size, x, y - 1) || !Inside(shape, size, x - 1, y);
-				var down = !Inside(shape, size, x, y + 1) || !Inside(shape, size, x + 1, y);
-				var up2 = !Inside(shape, size, x - 1, y - 1) || !Inside(shape, size, x, y - 2) || !Inside(shape, size, x - 2, y);
-				var down2 = !Inside(shape, size, x + 1, y + 1) || !Inside(shape, size, x, y + 2) || !Inside(shape, size, x + 2, y);
-				if (sunk)
-				{
-					// a socket: the light falls on its far side
-					c = up ? Ink.Darkened(0.3f) : down ? face.Darkened(0.35f) : Ink.Lerp(face, 0.12f);
-				}
-				else if (down)
-					c = lip;
-				else if (up)
-					c = lit;
-				else if (down2)
-					c = under;
-				else if (up2)
-					c = bevel;
-				else
-					c = face;
-				img.SetPixel(x, y, c);
+				var edge = !Inside(shape, size, x, y - 1) || !Inside(shape, size, x - 1, y)
+					|| !Inside(shape, size, x, y + 1) || !Inside(shape, size, x + 1, y);
+				img.SetPixel(x, y, edge ? rim : fill);
 			}
 		}
-		if (!sunk)
-			Sparkle(img, shape, size);
 		tex = ImageTexture.CreateFromImage(img);
 		baked[key] = tex;
 		return tex;
-	}
-
-	/// <summary>The glint: a pixel (two on a big token) on the bevel, up and left.</summary>
-	static void Sparkle(Image img, Shape shape, Vector2I size)
-	{
-		var (x, y) = shape switch
-		{
-			Shape.Gem => (size.X / 2 - 1, Math.Max(1, size.Y / 4)),
-			Shape.Slab => (2, 1),
-			_ => ((int)MathF.Round(size.X * 0.3f), (int)MathF.Round(size.Y * 0.28f)),
-		};
-		if (Inside(shape, size, x, y))
-			img.SetPixel(x, y, Glint);
-		if (size.X >= 10 && Inside(shape, size, x + 1, y) && shape != Shape.Gem)
-			img.SetPixel(x + 1, y, Glint);
 	}
 
 	static bool Inside(Shape shape, Vector2I size, int x, int y)
