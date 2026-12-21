@@ -49,6 +49,11 @@ public class BuildContentTests
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "effect": "drain", "amount": 4, "text": "t" }""", "base")]
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "aim": "rock", "base": 5, "text": "t" }""", "aim")]
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [0, 0], "effect": "detonate", "area": "circle", "text": "t" }""", "area")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "effect": "rewind", "text": "t" }""", "range")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "effect": "place_rock", "status": "prey", "text": "t" }""", "status")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "status": "asleep", "text": "t" }""", "status")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "effect": "push", "amount": 1, "base": 5, "delay": true, "text": "t" }""", "delay")]
+	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "aim": "prey", "area": "cross", "base": 5, "text": "t" }""", "aim")]
 	public void The_new_spell_words_are_checked(string spell, string field)
 	{
 		var shipped = File.ReadAllText(Path.Combine(DirectorySource.FindRepositoryContent().Directory, GameContent.SpellsFile));

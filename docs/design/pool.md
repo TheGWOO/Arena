@@ -26,8 +26,9 @@ your build holds.
 | **Traque** | Mark one enemy, the **prey**; everything hits it harder; its death pays and the mark moves on. | PO | dry grass, a hunter's ochre | a paw print, or a claw mark |
 | **Horloger** | Strike now for later (**delayed** hits), hold enemies in place (**slowed**), carry the turn's Mult and AP over. | PA | brass, sand, verdigris | an hourglass |
 
-**The prey** (*proie*): at most one enemy is the prey; marking another moves the mark. Core rule: a hit on the prey
-gets **+1 Mult** (that hit only; `rules.json`, to add). It never counts toward the turn's figures.
+**The prey** (*proie*): at most one enemy is the prey; marking another moves the mark. Core rule: a spell hit on the
+prey gets **+1 Mult** (that hit only; `rules.json`, `prey_mult`). It never counts toward the turn's figures;
+collisions, explosions and runes on it get nothing more.
 
 **Slowed** (*entravé*): the enemy takes no step in the next enemy phase (it still strikes if the hero is in reach),
 then the state clears.
