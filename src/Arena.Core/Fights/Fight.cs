@@ -632,13 +632,13 @@ public sealed class Fight
 				break;
 			case SpellEffect.PlaceRock:
 				rocks.Add(target);
-				action.Events.Add(new Placed(target, "rock"));
+				action.Events.Add(new Placed(target, Placement.Rock));
 				break;
 			case SpellEffect.PlaceBomb:
 				var bomb = content.Enemies[GameContent.BombId];
 				var unit = new Unit(++nextId, bomb, target, Direction.Down, 0, bomb.Hp);
 				units.Add(unit);
-				action.Events.Add(new Placed(target, "bomb", unit.Id));
+				action.Events.Add(new Placed(target, Placement.Bomb, unit.Id));
 				break;
 		}
 	}
@@ -661,7 +661,7 @@ public sealed class Fight
 			Hp -= spell.Amount;
 			action.Events.Add(new HeroPaid(spell.Amount, Hp));
 		}
-		Gain(action, "ap", Rules.BleedAp);
+		Gain(action, HeroStat.Ap, Rules.BleedAp);
 	}
 
 	/// <summary>
@@ -718,15 +718,15 @@ public sealed class Fight
 			switch (effect.Do)
 			{
 				case TriggerAction.GainAp:
-					Gain(action, "ap", effect.Amount);
+					Gain(action, HeroStat.Ap, effect.Amount);
 					break;
 				case TriggerAction.GainMp:
-					Gain(action, "mp", effect.Amount);
+					Gain(action, HeroStat.Mp, effect.Amount);
 					break;
 				case TriggerAction.PlaceRock when subject is not null && subject.Cell != Hero && !rocks.Contains(subject.Cell)
 					&& UnitAt(subject.Cell) is null:
 					rocks.Add(subject.Cell);
-					action.Events.Add(new Placed(subject.Cell, "rock"));
+					action.Events.Add(new Placed(subject.Cell, Placement.Rock));
 					break;
 				case TriggerAction.PushOn when subject is not null && units.Contains(subject):
 					Displace(action, subject, direction, Math.Max(1, effect.Amount), echo: true);
@@ -737,17 +737,17 @@ public sealed class Fight
 				case TriggerAction.Heal when !geometryOnly && Hp < MaxHp:
 					var healed = Math.Min(effect.Amount, MaxHp - Hp);
 					Hp += healed;
-					action.Events.Add(new Gained("hp", healed));
+					action.Events.Add(new Gained(HeroStat.Hp, healed));
 					break;
 			}
 		}
 	}
 
-	void Gain(Action action, string stat, int amount)
+	void Gain(Action action, HeroStat stat, int amount)
 	{
 		if (geometryOnly || amount <= 0)
 			return;
-		if (stat == "ap")
+		if (stat == HeroStat.Ap)
 			ActionPoints += amount;
 		else
 			MovementPoints += amount;
@@ -759,7 +759,7 @@ public sealed class Fight
 		if (!Effects(EffectKind.Runes).Any())
 			return;
 		foreach (var c in cells.Where(c => InBounds(c) && !rocks.Contains(c) && runes.Add(c)))
-			action.Events.Add(new Placed(c, "rune"));
+			action.Events.Add(new Placed(c, Placement.Rune));
 	}
 
 	/// <summary>A unit has just entered a cell (walking, pushed, pulled, swapped): a rune there strikes it.</summary>
