@@ -349,6 +349,25 @@ FIGURINES = {
         ....kkkkkk..kkkkkk....
         ......................
     """),
+    # the second hero, the Rôdeur: hood and short cape in leather, a short bow held forward
+    "rodeur": grid("""
+        ..k.........
+        .kWk.....kk.
+        kWWWwkk.kWWk
+        kWwwwWWkLkWk
+        .kwhSkSkL.Wk
+        kWwhSsskL.Wk
+        kWhBBBbkLkWk
+        kwhBBbBbSSwk
+        kwhBbbbklkwk
+        kkhwwwhkl.wk
+        .kBBbbcklkwk
+        .kBbkBckkwhk
+        .kBbkBck.kk.
+        kWwhkWwhk...
+        kkkkkkkkk...
+        ............
+    """),
 }
 
 PAD = 2  # transparent columns on each side of a figurine, room for its wobble

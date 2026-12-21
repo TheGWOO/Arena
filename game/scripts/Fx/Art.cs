@@ -13,6 +13,9 @@ static class Art
 	/// <summary>The figurine of an enemy or object of the content, by its id.</summary>
 	public static string SpriteOf(string id) => HasSprite(id) ? id : "dummy";
 
+	/// <summary>A hero's figurine: its own (the Rôdeur's), or the first hero's, drawn as "hero" (the Bretteur).</summary>
+	public static string HeroSprite(string id) => HasSprite(id) ? id : "hero";
+
 	public static Texture2D Icon(string kind) => Held($"res://art/icons/{kind}.png");
 
 	/// <summary>
@@ -63,6 +66,7 @@ static class Art
 			.Concat(content.Relics.Keys.Where(id => !HasEmblem("relics", id)).Select(id => $"relic {id}"))
 			.Concat(things.Where(id => !HasEmblem("things", id)).Select(id => $"thing {id}"))
 			.Concat(content.Enemies.Keys.Where(id => !HasSprite(id)).Select(id => $"enemy {id}"))
+			.Concat(content.Heroes.Skip(1).Where(h => !HasSprite(h.Id)).Select(h => $"hero {h.Id}"))
 			.Concat(Arena.Game.View.Keywords.Lacking(content.Rules).Select(id => $"keyword {id}"))
 			.ToList();
 		Plate.Survey(content);
