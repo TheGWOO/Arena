@@ -1,4 +1,3 @@
-using Arena.Game.Fx;
 using Godot;
 
 namespace Arena.Game.View;
@@ -58,25 +57,15 @@ sealed partial class HeroStats : Control
 			Count("PM", 111, Mp, MpNext, Hud.Mint);
 			return;
 		}
-		Ui.Glyph(this, "heart", 110, 17, new Color("982239"), 3);
-		Ui.Glyph(this, "heart", 110, 15, Hud.Hot, 3);
-		Ui.R(this, 113, 18, 3, 3, Hud.Paper);
-		Ui.Write(this, value.ToString(), 120, 50, value >= 100 ? 20 : 30, colour);
-		Ui.R(this, 100, 69, 40, 4, Hud.Line);
-		Ui.R(this, 100, 69, MathF.Round(40 * Math.Clamp(Hp / Math.Max(1, MaxHp), 0, 1)), 4, Hud.Hot);
+		Ui.Glyph(this, "heart", 115, 14, Hud.Hot);
+		Ui.Write(this, value.ToString(), 119, 36, value >= 100 ? 19 : 23, colour);
+		Hud.Caption(this, $"/ {MaxHpNext}", 119, 53, 10, Hud.Quiet);
+		Ui.R(this, 100, 66, 38, 2, Hud.Line);
+		Ui.R(this, 100, 66, MathF.Round(38 * Math.Clamp(Hp / Math.Max(1, MaxHp), 0, 1)), 2, Hud.Hot);
 
-		DrawSetTransform(new Vector2(0, -14));
-		Ui.R(this, 74, 105, 1, 39, Hud.Line);
-		// The two gestures sit over the smaller unit letters: an impact and a wing.
-		DrawColoredPolygon([new(42, 110), new(49, 108), new(48, 102), new(52, 107), new(60, 103),
-			new(56, 109), new(63, 110), new(55, 112), new(54, 116), new(50, 112), new(46, 115),
-			new(47, 111)], Hud.Amber);
-		Ui.R(this, 50, 109, 4, 2, Hud.Paper);
-		DrawColoredPolygon([new(112, 115), new(118, 107), new(134, 102), new(129, 107),
-			new(122, 109), new(130, 108), new(126, 111), new(120, 112), new(125, 113),
-			new(121, 115)], Hud.Mint);
-		ResourceRow(40, "PA", Ap, ApMax, ApBlink, ApNext, Hud.Amber, Token.Shape.Gem);
-		ResourceRow(110, "PM", Mp, MpMax, MpBlink, MpNext, Hud.Mint, Token.Shape.Disc);
+		Ui.R(this, 74, 95, 1, 32, Hud.Line);
+		ResourceRow(40, "PA", Ap, ApMax, ApBlink, ApNext, Hud.Amber, true);
+		ResourceRow(110, "PM", Mp, MpMax, MpBlink, MpNext, Hud.Mint, false);
 	}
 
 	void Count(string label, float x, int current, int next, Color tint)
@@ -85,22 +74,29 @@ sealed partial class HeroStats : Control
 		Ui.Write(this, next.ToString(), x, 28, 20, next == current ? tint : next < current ? Hud.Hot : Hud.Paper);
 	}
 
-	void ResourceRow(int x, string label, int left, int max, int blink, int next, Color tint, Token.Shape shape)
+	void ResourceRow(int x, string label, int left, int max, int blink, int next, Color tint, bool diamond)
 	{
 		var text = next < left ? Hud.Hot : next > left ? Hud.Paper : tint;
-		Ui.Write(this, next.ToString(), x - 10, 117, next < 10 ? 30 : 20, text);
-		Ui.Write(this, label, x + 12, 122, 10, tint);
+		Ui.Write(this, next.ToString(), x - 10, 104, next < 10 ? 21 : 18, text);
+		Hud.Caption(this, label, x + 10, 106, 10, tint);
 		var count = Math.Max(Math.Max(max, left), next);
-		var step = Math.Min(10, 60 / Math.Max(1, count));
-		var d = step - 1;
+		var step = Math.Min(8f, 59f / Math.Max(1, count));
+		var radius = step * 0.34f;
 		var pulse = Math.Sin(Time.GetTicksMsec() * 0.012) > 0;
 		for (var i = 0; i < count; i++)
 		{
 			var spend = i < left && i >= left - blink;
 			var face = i >= next ? i < left && pulse ? Hud.Hot : Hud.Line
 				: i >= left || spend && pulse ? Hud.Paper : tint;
-			var at = new Rect2(x - count * step / 2 + i * step, 136, d, d);
-			Token.Draw(this, shape, at, face, lift: spend ? 2 : 0, shadow: 0);
+			var at = new Vector2(x + (i - (count - 1) * .5f) * step, spend ? 120 : 122);
+			if (diamond)
+			{
+				DrawSetTransform(at, Mathf.Pi / 4);
+				DrawRect(new Rect2(-radius * .77f, -radius * .77f, radius * 1.54f, radius * 1.54f), face, true, -1, true);
+				DrawSetTransform(Vector2.Zero);
+			}
+			else
+				DrawCircle(at, radius, face, true, -1, true);
 		}
 	}
 }

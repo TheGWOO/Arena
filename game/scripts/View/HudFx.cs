@@ -81,8 +81,7 @@ sealed partial class HudFx : Node2D
 			var threat = S.ShowDanger && S.Strikers.Contains(u.Id);
 			var tx = x + (u.Kind == "lanceur" && u.LookLeft ? 17 : -17);
 			var ty = foot.Y - 22 - (threat ? MathF.Round(pulse) : 0);
-			Hud.Stamp(this, tx - 6, ty - 6, 12, 12, threat ? Hud.Hot : Hud.Ink, 3);
-			Ui.Write(this, u.Order.ToString(), tx, ty, 10, threat ? Hud.Ink : Hud.Paper);
+			ThreatInk.Badge(this, u.Order, tx, ty);
 			if (mark > 0)
 				Chevrons(tx - 3, ty - 6, mark);
 		}

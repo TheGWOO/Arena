@@ -50,7 +50,7 @@ sealed partial class Overlay
 		var right = Column(columns);
 		into = left;
 		Line("Vide la barre des ennemis. Dégâts = {teal:Base} × Mult du coup.");
-		Line("Les ennemis avancent puis frappent. Le {red:rouge} indique le danger en fin de tour.");
+		Line("Les ennemis avancent puis frappent. Leur couleur montre les cases menacées.");
 		Gap();
 		Title("Mots-clés", "Pixel", Ui.Gold);
 		KeywordGrid(f.Rules, "mult", "dos", "tourner", "collision", "explosion", "meche", "vue", "garde", "fureur");

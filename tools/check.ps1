@@ -32,6 +32,10 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		}
 	}
 
+	# At range, moving to the shared lane exposes both initiative sources without a duplicate tooltip.
+	Test-ArenaScript 'hovercell:3,5;wait:0.4' @(
+		'threat \(3,5\): loss 20, orders \[1 2\], tip False'
+	)
 	Test-ArenaScript 'cell:3,5;idle;key:4;hovercell:3,1;wait:0.3;cell:3,1;idle;keyname:Space;idle;wait:0.3' @(
 		'aim echange: landing \(3,1\) loss 8,'
 		'turn 2, .*HP 52, busy False, hero \(3,1\)'
@@ -75,6 +79,7 @@ Invoke-Step 'Tooltips' {
 	$cases = [ordered]@{
 		fight = $small
 		full  = @('--hero', 'rodeur', '--seed', '7', '--kit', 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne')
+		final = @('--hero', 'rodeur', '--seed', '4440', '--tableau', '9', '--kit', 'onde,echange,bombe,runes')
 		prints = @('--hero', 'bretteur', '--seed', '4440', '--screen', 'loot')
 		loot  = $small + @('--screen', 'loot')
 		shop  = $small + @('--screen', 'shop')
@@ -93,6 +98,7 @@ Invoke-Step 'Tooltips' {
 		$expected = switch ($case.Key) {
 			'fight' { 'Fighting' }
 			'full'  { 'Fighting' }
+			'final' { 'Fighting' }
 			'prints' { 'Reward' }
 			'loot'  { 'Reward' }
 			'doors' { 'Doors' }

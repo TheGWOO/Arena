@@ -78,9 +78,9 @@ static class Ui
 	/// Draws a line of the pixel font centred on (x, y), with a one-pixel outline when asked: for labels that move with
 	/// the board (HP plates, damage pop-ups), which are not worth a node each.
 	/// </summary>
-	public static void Write(CanvasItem g, string s, float x, float y, int size, Color col, Color? outline = null, HorizontalAlignment align = HorizontalAlignment.Center)
+	public static void Write(CanvasItem g, string s, float x, float y, int size, Color col, Color? outline = null, HorizontalAlignment align = HorizontalAlignment.Center, Font? typeface = null)
 	{
-		var font = Display;
+		var font = typeface ?? Display;
 		var w = font.GetStringSize(s, HorizontalAlignment.Left, -1, size).X;
 		var x0 = align switch
 		{

@@ -9,7 +9,7 @@ Keep the rules, short turns, immediate input, escalating chain, rarity and shop 
 - The board is a cooler, quieter part of this material. Draw a shallow frontal perspective in the 640×360
   stage. Project grid corners, feet, status marks, aim, trajectories and impact particles together. Invert
   the resting projection for picking so a press or a wave cannot move an input boundary.
-- Mint dots mean walk, coral slashes mean danger, gold corners mean a legal cast. Keep distant threats
+- Mint dots mean safe walks, rings mean risky walks, gold corners mean a legal cast. Keep distant threats
   even on a full floor. Raise contrast on the walkable ones. Separate facing, rear, guard, marks, delayed
   strikes, cracks, voids and blast previews. Preserve the visibility of the next action during playback.
 - Compress at the caster, rebound along the path and carry bodies with their tiles. A brief spectral edge
@@ -49,7 +49,7 @@ translation, shake, projection, picking and lift. Leave character art and timing
 - Compare the opener, aim, wave, impact and final boss at 1280×720, 1920×1080 and a fractional
   scale. Deliver the relief build separately. Preserve the first export and its captures.
 
-**Team decision (2026-12-21), after comparison.** Retain 3.65–4 logical units of wall on the
+**Team decision (2026-12-21), after comparison, superseded for wall heights by Clarté below.** Retain 3.65–4 logical units of wall on the
 inside rows and 5.85 on the front. The first relief pass lost the side in shadow and repeated
 a diagonal stripe on every face. Use the wider reflections and continuous veins of the parallel
 jade study. Separate the wall from the face with a polished chamfer. Set the feet one unit
@@ -70,3 +70,29 @@ periwinkle for the first four, with neutral danger for the environment. Keep the
 even when colour alone would be ambiguous. De-emphasise decoration around portraits and spells.
 Leave space around silhouettes, separate cost, uses and hotkey, keep the full hand and all threats
 available at rest. Check both heroes, overlapping ranges and the crumbling boss.
+
+**Team decision (2026-12-21).** The loss on the hovered tile replaces the generic end-turn
+tooltip. Keep the terrain, rune and unit descriptions. Explain the initiative colours in the
+run panel. Use a single shared tag on foes and rows, including foes out of range. Keep a slim
+action cost, the uncropped print and an independent footer for uses and shortcut. The reward
+and held relic share a print, with growth and rarity still legible in the hand.
+
+**Team decision (2026-12-21).** While inspecting a unit or terrain, stack the description
+and definitions over the portrait first, leaving the tactical grid and initiative visible.
+Changing rows in the queue should refresh the same preview as moving between units on the board.
+
+**Team decision (2026-12-21), after in-engine comparison.** Number tags everywhere read as
+damage (in particular, 1 beside 2 looked like 12). Keep the number with the unit and the
+initiative row. A marked field follows each actual attacker. Peach has one cut, rose two and
+lilac three. The perimeter lights only where the set of sources changes. A full mint pip is a
+safe walk, a ring is a risky walk with the loss of HP at its foot. When several hits stack,
+keep the total and one short underline in each source's ink. On hover the existing exact
+loss badge takes its place. While aiming retain field marks but give the spell and the true
+post-cast landing priority. No new waits. Preserve the playing surface at every scale.
+Shorten the internal walls to 1.65–2.19 canvas units to free up space for marks and let
+the veins flow across the joints, retaining 7.25 on the front and the full lift of the wave.
+Use a separate shadow behind the floor, amber in the deep seams of a broken tile and
+derivative-based edge coverage. Confirm the opener and crossing lines in a crowded fight.
+
+During playback leave a dash in place of the unavailable end-turn forecast. A green zero
+means a verified safe position.

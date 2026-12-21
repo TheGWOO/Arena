@@ -33,7 +33,7 @@ sealed partial class Climb : Control
 			QueueRedraw();
 	}
 
-	static float Width(string text) => Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
+	static float Width(string text) => Hud.Detail.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
 
 	public override void _Draw()
 	{
@@ -89,7 +89,7 @@ sealed partial class Climb : Control
 	}
 
 	void Write(string text, float x, float y, Color colour) =>
-		Ui.Write(this, text, x, y, 10, colour, align: HorizontalAlignment.Left);
+		Hud.Caption(this, text, x, y, 10, colour, align: HorizontalAlignment.Left);
 
 	void Path(float left, bool boss)
 	{

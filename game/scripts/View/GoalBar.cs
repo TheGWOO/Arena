@@ -41,7 +41,8 @@ sealed partial class GoalBar : Control
 	public override void _Draw()
 	{
 		var w = Size.X;
-		var h = Size.Y;
+		var h = 6f;
+		DrawSetTransform(new Vector2(0, (Size.Y - h) / 2));
 		Ui.R(this, 0, 0, w, h, new Color("3a1c20"));
 		var lit = MathF.Round(w * ratio);
 		var trail = MathF.Round(w * ghost);
@@ -50,11 +51,10 @@ sealed partial class GoalBar : Control
 		Ui.R(this, 0, 0, lit, h, Hud.Hot);
 		Ui.R(this, 0, 0, lit, 1, new Color("ff9766"));
 		// Thin slanted cuts across a continuous fill. Even the last point stays visible.
-		for (var i = 1; i < 10; i++)
+		for (var i = 1; i < 5; i++)
 		{
-			var x = MathF.Round(w * i / 10);
-			for (var y = 0; y < h; y++)
-				Ui.R(this, x + 1 - y / 3, y, 2, 1, Hud.Ink);
+			var x = MathF.Round(w * i / 5);
+			DrawLine(new Vector2(x + 1, 0), new Vector2(x - 1, h), Hud.Ink, 1, true);
 		}
 	}
 }

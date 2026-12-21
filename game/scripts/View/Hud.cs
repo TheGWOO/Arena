@@ -56,6 +56,11 @@ sealed partial class Hud : Control
 	public IReadOnlyList<Control> TurnParts => [turns];
 
 	internal static Font Display => Ui.Display;
+	internal static readonly Font Detail = new SystemFont { FontNames = ["Segoe UI", "Arial"], FontWeight = 600 };
+
+	internal static void Caption(CanvasItem g, string value, float x, float y, int size, Color ink,
+		HorizontalAlignment align = HorizontalAlignment.Center) =>
+		Ui.Write(g, value, x, y, size, ink, align: align, typeface: Detail);
 
 	internal static readonly Color Ink = new("210f20"), Paper = new("ffebb6"), Amber = new("ffb336"),
 		Mint = new("6ee2b6"), Hot = new("ff584b"), Line = new("593043"), Quiet = new("c49d94");
@@ -72,6 +77,7 @@ sealed partial class Hud : Control
 		queue = GetNode<VBoxContainer>("%Queue");
 		incoming = GetNode<Label>("%Incoming");
 		incomingIcon = GetNode<Bit>("%IncomingIcon");
+		incomingIcon.Zoom = 1;
 		pool = GetNode<GoalBar>("%Pool");
 		poolValue = GetNode<Label>("%PoolValue");
 		portrait = GetNode<TextureRect>("%Portrait");
@@ -208,30 +214,24 @@ sealed partial class Hud : Control
 		}
 	}
 
-	/// <summary>
-	/// A relic as a medallion token (Fx.Token): a disc in its archetype's enamel (two archetypes: half and half), a
-	/// socket in it, its emblem on top; its name and text are in its tooltip.
-	/// </summary>
+	/// <summary>Repeat the offer's print inside the archetype ring. Only the artwork hops.</summary>
 	Control RelicIcon(RelicDef relic, int index)
 	{
 		var box = new PanelContainer { CustomMinimumSize = new Vector2(28, 24) };
 		box.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
 		box.SetMeta("tip", $"relic{index}");
+		box.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+		var path = RelicPlate.PrintPath(relic.Id);
+		var printed = ResourceLoader.Exists(path);
+		var art = printed ? GD.Load<Texture2D>(path) : Art.RelicEmblem(relic);
 		box.Draw += () =>
 		{
 			// It just grew: the medallion hops a pixel, gold for a beat.
 			var hop = grewAt.TryGetValue(relic.Id, out var at) && s.Clock.Now - at < GrewMs;
-			Medallion(box, relic.Zones, hop, TierOf(relic));
+			Medallion(box, relic.Zones, hop, TierOf(relic), art, printed);
 			if (relic.Grows && GrownLabel(relic, Stacks(relic.Id)) is { } label)
 				Ui.Write(box, label, box.Size.X - 1, box.Size.Y - 4, 10, Ui.Gold, Ui.Ink, HorizontalAlignment.Right);
 		};
-		box.AddChild(new TextureRect
-		{
-			// Art's emblem carries its own colour: no tint.
-			Texture = Art.RelicEmblem(relic),
-			StretchMode = TextureRect.StretchModeEnum.KeepCentered,
-			MouseFilter = MouseFilterEnum.Ignore,
-		});
 		return box;
 	}
 
@@ -280,24 +280,21 @@ sealed partial class Hud : Control
 	/// A held relic's medallion; above common it wears its tier as its plate does, small: a rim (silver, then gold) and,
 	/// astride its foot, the plates' small seal (<see cref="Tactile.SmallSeal"/>: one to three gems, read in grey by their count).
 	/// </summary>
-	static void Medallion(Control box, IReadOnlyList<string> zones, bool hop = false, Tactile.Tier tier = Tactile.Tier.Common)
+	static void Medallion(Control box, IReadOnlyList<string> zones, bool hop, Tactile.Tier tier, Texture2D art, bool printed)
 	{
-		const int d = 22;
-		var at = new Rect2(MathF.Round((box.Size.X - d) / 2), MathF.Round((box.Size.Y - d) / 2) - (hop ? 1 : 0), d, d);
-		if (hop)
-			Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(1), tier >= Tactile.Tier.Rare ? Colors.White : Ui.Gold, shadow: 0);
-		else if (tier != Tactile.Tier.Common)
-			Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(1), tier == Tactile.Tier.Uncommon ? new Color("8b9bb4") : Ui.Gold, shadow: 0);
-		var a = zones.Count > 0 ? Arena.Game.Fx.Archetypes.Colour(zones[0]) : Ui.Line2;
-		var b = zones.Count > 1 ? Arena.Game.Fx.Archetypes.Colour(zones[1]) : a;
-		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at, a, shadow: 0.7f);
-		if (b != a)
-		{
-			var right = Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Disc, new Vector2I(d, d), b);
-			box.DrawTextureRectRegion(right, new Rect2(at.Position + new Vector2(d / 2, 0), new Vector2(d / 2, d)), new Rect2(d / 2, 0, d / 2, d));
-		}
-		Arena.Game.Fx.Token.Draw(box, Arena.Game.Fx.Token.Shape.Disc, at.Grow(-3), Ui.Panel, sunk: true);
-		Tactile.SmallSeal(box, at.GetCenter().X, at.End.Y - 3, tier);
+		var centre = (box.Size / 2).Round() + (hop ? Vector2.Up : Vector2.Zero);
+		if (hop || tier != Tactile.Tier.Common)
+			box.DrawCircle(centre, 11, hop || tier >= Tactile.Tier.Rare ? Ui.Gold : new Color("8b9bb4"), true, -1, true);
+		var ring = zones.Count > 0 ? Archetypes.Colour(zones[0]) : Ui.Line2;
+		box.DrawCircle(centre, 10, ring, true, -1, true);
+		if (zones.Count > 1)
+			box.DrawArc(centre, 9.5f, -Mathf.Pi / 2, Mathf.Pi / 2, 32, Archetypes.Colour(zones[1]), 1, true);
+		box.DrawCircle(centre, 9, Ink);
+		if (printed)
+			RelicPlate.DrawPrint(box, art, centre, 9);
+		else
+			box.DrawTextureRect(art, new Rect2(centre - new Vector2(8, 8), new Vector2(16, 16)), false);
+		Tactile.SmallSeal(box, centre.X, centre.Y + 9, tier);
 	}
 
 	public override void _Process(double delta)
@@ -337,13 +334,13 @@ sealed partial class Hud : Control
 		}
 	}
 
-	static void Number(Label label, string value, int width)
+	void Number(Label label, string value, int width)
 	{
 		if (label.Text == value && label.GetMeta("width", -1).AsInt32() == width)
 			return;
 		label.Text = value;
 		label.SetMeta("width", width);
-		var size = 18;
+		var size = label == gold ? 14 : 16;
 		while (size > 9 && Display.GetStringSize(value, fontSize: size).X > width)
 			size--;
 		label.AddThemeFontSizeOverride("font_size", size);
@@ -353,11 +350,11 @@ sealed partial class Hud : Control
 	{
 		var (mult, total) = displayed;
 		Stamp(score, 0, 0, 86, 71, Ink, 4);
-		Ui.Write(score, "MULT DU TOUR", 43, 10, 9, Paper);
+		Caption(score, "MULT DU TOUR", 43, 11, 9, Paper);
 		var value = $"×{Ui.Number(mult)}";
-		Ui.Write(score, value, 43, 27, value.Length > 6 ? 10 : 20, Amber);
+		Ui.Write(score, value, 43, 27, value.Length > 6 ? 10 : 18, Amber);
 		Ui.R(score, 8, 41, 70, 1, Line);
-		Ui.Write(score, total == 0 ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 43, 51, 9, Quiet);
+		Caption(score, total == 0 ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 43, 51, 9, Quiet);
 		Ui.Write(score, total == 0 ? $"+{s.Content.Rules.FigureMult} MULT" : Ui.Number(total), 43, 63, 10, total == 0 ? Amber : Paper);
 	}
 
@@ -393,7 +390,7 @@ sealed partial class Hud : Control
 		}
 		else
 		{
-			Place(box, 0, 1, 96, 84);
+			Place(box, 7, 8, 88, 77);
 			Place(stats, 0, 0, 150, 134);
 			Place(slots, 9, 140, 132, 86);
 			Place(end, 47, 260, 94, 41);
@@ -505,7 +502,14 @@ sealed partial class Hud : Control
 			rows[i].Show(v, health, foes[i].Damage, s.ShowDanger && foes[i].Threat, s.HoveredUnit == v.Id);
 		}
 
-		var hurt = s.ShowDanger ? s.IncomingDamage : 0;
+		incomingIcon.Visible = s.ShowDanger;
+		if (!s.ShowDanger)
+		{
+			Number(incoming, "—", 44);
+			incoming.Modulate = Quiet;
+			return;
+		}
+		var hurt = s.IncomingDamage;
 		Number(incoming, hurt > 0 ? $"-{Ui.Badge(hurt)}" : "0", 44);
 		incoming.Modulate = hurt > 0 ? Hot : Mint;
 		incomingIcon.Glyph = hurt > 0 ? "heart" : "shield";
@@ -525,9 +529,9 @@ sealed partial class Hud : Control
 				return;
 			}
 			Ui.R(side, 0, 0, 150, 360, Ink);
-			Ui.R(side, 0, 0, 149, 85, new Color("371429"));
+			Ui.R(side, 0, 0, 149, 85, new Color("301425"));
 			side.DrawColoredPolygon([new(0, 0), new(128, 0), new(0, 86)], new Color("50192d"));
-			side.DrawColoredPolygon([new(0, 68), new(132, 0), new(0, 78)], new Color("752035"));
+			side.DrawLine(new Vector2(0, 78), new Vector2(120, 0), new Color("803341"), 1, true);
 			Ui.R(side, 149, 0, 1, 360, Line);
 			foreach (var y in new[] { 85, 329 })
 				Ui.R(side, 9, y, 132, 1, Line);
@@ -535,12 +539,12 @@ sealed partial class Hud : Control
 		turns.Draw += () =>
 		{
 			Stamp(turns, 0, 0, 86, 28, Ink, 4);
-			Ui.Write(turns, "TOUR", 21, 10, 10, Paper);
+			Caption(turns, "TOUR", 23, 10, 9, Paper);
 		};
 		foreach (var label in new[] { turn, poolValue, gold, incoming })
 		{
 			label.AddThemeFontOverride("font", Display);
-			label.AddThemeFontSizeOverride("font_size", 18);
+			label.AddThemeFontSizeOverride("font_size", 16);
 			label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
 			label.AddThemeColorOverride("font_color", Colors.White);
 		}
@@ -550,13 +554,13 @@ sealed partial class Hud : Control
 		goal.Draw += () =>
 		{
 			Stamp(goal, 0, 0, 277, 28, Ink, 4);
-			Ui.Glyph(goal, "skull", 9, 8, Hot, 2);
+			Ui.Glyph(goal, "skull", 12, 11, Hot);
 		};
 		var panel = QueuePanel;
 		panel.Draw += () =>
 		{
 			Stamp(panel, 0, 0, panel.Size.X, panel.Size.Y, Ink, 4);
-			Ui.Write(panel, "INITIATIVE", 43, 12, 10, Paper);
+			Caption(panel, "INITIATIVE", 43, 11, 9, Paper);
 			Ui.R(panel, 7, 21, 72, 1, Line);
 		};
 		panel.Resized += panel.QueueRedraw;
@@ -564,16 +568,16 @@ sealed partial class Hud : Control
 		danger.Draw += () =>
 		{
 			Ui.R(danger, 7, 0, 72, 1, Line);
-			Ui.Write(danger, "MENACE", 43, 9, 10, Quiet);
+			Caption(danger, "SI TU RESTES", 43, 10, 9, Quiet);
 		};
 		incoming.AddThemeColorOverride("font_color", Colors.White);
 		gold.AddThemeColorOverride("font_color", Paper);
 		var purse = gold.GetParent<Control>();
 		purse.Draw += () =>
 		{
-			Ui.Glyph(purse, "coin", 2, 8, new Color("be5c25"), 2);
-			Ui.Glyph(purse, "coin", 2, 6, Amber, 2);
-			Ui.R(purse, 6, 6, 6, 2, Paper);
+			var centre = new Vector2(9, 14);
+			purse.DrawCircle(centre, 5, Amber, false, 1.5f, true);
+			purse.DrawLine(centre + Vector2.Up * 2, centre + Vector2.Down * 2, Amber, 1.5f, true);
 		};
 
 		Bare(run);
@@ -585,13 +589,15 @@ sealed partial class Hud : Control
 			for (var i = 0; i < 3; i++)
 				Ui.R(run, folded == true ? 5 : 12, 9 + 4 * i, 10, 2, c);
 			if (folded != true)
-				Ui.Write(run, "PARTIE", 44, 14, 10, c);
+				Caption(run, "PARTIE", 44, 14, 9, c);
 		};
 		undo.Draw += () =>
 		{
 			var c = undo.Disabled ? new Color("815764") : undo.IsHovered() ? Amber : Paper;
 			Stamp(undo, 0, 0, 32, 41, undo.ButtonPressed ? Line : new Color("381b31"), 3);
-			Ui.Glyph(undo, "undo", 9, 7, c, 2);
+			undo.DrawArc(new Vector2(17, 15), 5, -Mathf.Pi / 2, Mathf.Pi * .68f, 20, c, 1.55f, true);
+			undo.DrawLine(new Vector2(10, 10), new Vector2(17, 10), c, 1.55f, true);
+			undo.DrawPolyline([new(14, 6), new(10, 10), new(14, 14)], c, 1.55f, true);
 			Ui.Write(undo, "Z", 16, 31, 10, c);
 		};
 		// Keep the caption for accessibility. The stamped face also shows the key on a second line.
@@ -612,6 +618,6 @@ sealed partial class Hud : Control
 		Ui.R(end, 5, y, w - 10, 1, end.Disabled ? Quiet : Paper);
 		Ui.Write(end, end.Text, w / 2, y + (s.DoorsOpen ? 19 : 13), s.DoorsOpen ? 10 : 11, Ink);
 		if (!s.DoorsOpen)
-			Ui.Write(end, s.Pending is not null ? "ÉCHAP" : "ESPACE", w / 2, y + 27, 9, new Color("6b341c"));
+			Caption(end, s.Pending is not null ? "ÉCHAP" : "ESPACE", w / 2, y + 27, 9, new Color("6b341c"));
 	}
 }

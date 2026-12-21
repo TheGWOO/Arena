@@ -108,12 +108,12 @@ sealed partial class SpellCard : Button
 		var lit = pulse ? Hud.Amber.Lerp(Hud.Paper, 0.5f + 0.5f * MathF.Sin(Time.GetTicksMsec() * 0.009f)) : Hud.Line;
 		if (spell is null || art is null)
 		{
-			Hud.Stamp(this, 0, 0, 40, 40, pulse ? lit : new Color("47233a"), 3);
-			Hud.Stamp(this, 1, 1, 38, 38, pulse ? new Color("703c32") : new Color("2f162a"), 3);
+			Hud.Stamp(this, 0, 0, 40, 40, pulse ? lit : new Color("442338"), 3);
+			Hud.Stamp(this, 1, 1, 38, 38, pulse ? new Color("703c32") : new Color("281425"), 3);
 			if (showShortcut)
-				Ui.Write(this, key, 34, 34, 10, pulse ? Hud.Paper : new Color("976576"));
-			Ui.R(this, 16, 19, 8, 2, lit);
-			Ui.R(this, 19, 16, 2, 8, lit);
+				Hud.Caption(this, key, 33, 33, 9, pulse ? Hud.Paper : new Color("88586c"));
+			Ui.R(this, 17, 20, 7, 1, lit);
+			Ui.R(this, 20, 17, 1, 7, lit);
 			return;
 		}
 
@@ -124,34 +124,30 @@ sealed partial class SpellCard : Button
 		if (selected || hover || pulse)
 			Hud.Stamp(this, -2, y - 2, 44, 44, Ui.A(edge, 0.45f), 3);
 		Hud.Stamp(this, 0, y, 40, 40, edge);
-		var face = new Rect2(1, y + 1, 38, 38);
+		Hud.Stamp(this, 1, y + 1, 38, 38, new Color("150f20"));
+		var face = new Rect2(2, y + 2, 36, 24);
 		if (!fullBleed)
 		{
 			Archetypes.Enamel(this, spell.Zones, face);
-			face = face.Grow(-2);
+			face = new Rect2(10, y + 4, 20, 20);
 		}
-		var size = art.GetSize();
-		var edgeSize = Math.Min(size.X, size.Y);
-		DrawTextureRectRegion(art, face, new Rect2(((size - Vector2.One * edgeSize) / 2).Round(), Vector2.One * edgeSize));
+		DrawTextureRect(art, face, false);
 		var tier = Tactile.TierOf(spell.Rarity);
-		Tactile.Fillet(this, face, tier, 1);
-		Tactile.SmallSeal(this, 20, y + 40, tier);
+		Tactile.Fillet(this, new Rect2(1, y + 1, 38, 38), tier, 1);
+		Tactile.SmallSeal(this, 20, y + 39, tier);
 		if (Disabled && !selected)
 			Hud.Stamp(this, 0, y, 40, 40, Ui.A(Hud.Ink, 0.48f));
 
-		// Different corners keep the cost, limited casts and keyboard shortcut distinct.
-		Hud.Stamp(this, -1, y - 1, 15, 14, Hud.Ink);
-		Hud.Stamp(this, -1, y - 1, 14, 13, affordable ? Hud.Amber : Hud.Hot);
-		Ui.Write(this, spell.Cost.ToString(), 6, y + 5, 13, Hud.Ink);
+		// The footer keeps remaining casts and key off the illustration.
+		Hud.Stamp(this, 0, y, 12, 12, Hud.Ink);
+		Hud.Stamp(this, 0, y, 11, 11, affordable ? Hud.Amber : Hud.Hot);
+		Ui.Write(this, spell.Cost.ToString(), 5, y + 5, 10, Hud.Ink);
 		if (showShortcut)
 		{
-			Hud.Stamp(this, 29, y + 29, 11, 11, Ui.A(Hud.Ink, 0.91f), 1);
-			Ui.Write(this, key, 34, y + 34, 10, Hud.Paper);
+			Hud.Stamp(this, 28, y + 28, 10, 10, new Color("432739"), 1);
+			Hud.Caption(this, key, 33, y + 33, 9, Hud.Paper);
 		}
 		if (showUses)
-		{
-			Hud.Stamp(this, 0, y + 29, 18, 11, Hud.Ink, 1);
-			Ui.Write(this, $"×{remaining}", 9, y + 34, 10, remaining > 0 ? Hud.Paper : Hud.Hot);
-		}
+			Hud.Caption(this, $"×{remaining}", 4, y + 33, 10, remaining > 0 ? Hud.Paper : Hud.Hot, HorizontalAlignment.Left);
 	}
 }

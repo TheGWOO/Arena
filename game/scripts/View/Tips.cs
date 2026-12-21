@@ -61,6 +61,14 @@ sealed partial class Overlay
 		var size = tooltip.Size.Max(tooltip.GetCombinedMinimumSize());
 		var defs = definitions is { Visible: true } ? definitions.Size.Max(definitions.GetCombinedMinimumSize()) : Vector2.Zero;
 		var (anchor, neighbours) = TipAnchor(mouse);
+		// Inspect pieces from either the queue or the board without covering their reach.
+		float height = size.Y + (defs == Vector2.Zero ? 0 : TipPlace.Inner + defs.Y);
+		float width = Math.Max(size.X, defs.X);
+		if (BoardTip && width <= 166 && height <= TipBounds.Size.Y)
+		{
+			Stack(4, Math.Min(8, TipBounds.End.Y - height));
+			return;
+		}
 		// Spare pieces and the other offers even when hovering a different group, e.g. the player's hand.
 		var clear = new List<Rect2>(neighbours);
 		if (s.Planning && !s.Between)
@@ -75,14 +83,10 @@ sealed partial class Overlay
 		// The wide deal leaves a reading column on the left. Keep the equipped hand and the skip button visible.
 		if (anchor.Size.X >= 110 && anchor.Size.Y >= 148 && s.Between)
 		{
-			float height = size.Y + (defs == Vector2.Zero ? 0 : TipPlace.Inner + defs.Y);
-			float width = Math.Max(size.X, defs.X);
 			if (width <= 166 && height <= 288)
 			{
 				float y = Math.Min(96, 300 - height);
-				tooltip.Position = new Vector2(8, y);
-				if (definitions is { Visible: true })
-					definitions.Position = new Vector2(8, y + size.Y + TipPlace.Inner);
+				Stack(8, y);
 				if (neighbours.All(rect => !rect.Intersects(new Rect2(8, y, width, height))))
 					return;
 			}
@@ -93,7 +97,16 @@ sealed partial class Overlay
 		tooltip.Position = placed.Tip.Position;
 		if (definitions is { Visible: true })
 			definitions.Position = placed.Defs.Position;
+
+		void Stack(float x, float y)
+		{
+			tooltip.Position = new Vector2(x, y);
+			if (definitions is { Visible: true })
+				definitions.Position = new Vector2(x, y + size.Y + TipPlace.Inner);
+		}
 	}
+
+	bool BoardTip => s.Planning && !s.Between && s.HoverUi is null && (s.HoveredUnit is not null || s.Hovered is not null);
 
 	Arena.Game.Fx.Tactile.Tier tipTier;
 
@@ -286,6 +299,8 @@ sealed partial class Overlay
 		{
 			if (s.Between && anchor.Size.X >= 110 && anchor.Size.Y >= 148 && rect.End.Y > 304)
 				return $"{name} {rect} covers the hand during a wide deal";
+			if (BoardTip && rect.End.X > AmberGrid.At(0, Ui.N).X)
+				return $"{name} {rect} covers the board during inspection";
 			if (!TipBounds.Encloses(rect))
 				return $"{name} {rect} leaves the screen";
 			if (TipPlace.Overlap(rect, anchor) > 0)

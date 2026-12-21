@@ -32,6 +32,8 @@ public sealed partial class FightScreen
 			{
 				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, run {run.Status}, "
 					+ $"HP {Fight.Hp}, busy {Busy}, hero {Fight.Hero}, AP {Fight.ActionPoints}, gold {run.Gold}");
+				if (Planning && Selected is null && Hovered is { } hover && DangerOrders.TryGetValue(hover, out var orders))
+					GD.Print($"threat {hover}: loss {DangerMap[hover]}, orders [{string.Join(" ", orders)}], tip {overlay.TipShown}");
 				if (RewardOpen)
 					GD.Print($"offer {run.Status}: gold {run.Gold}, pending {Pending?.Index + 1 ?? 0}, "
 						+ $"slot {Replacement + 1 ?? 0}, confirm skip {ConfirmSkip}, boss {Route.BossHp}");

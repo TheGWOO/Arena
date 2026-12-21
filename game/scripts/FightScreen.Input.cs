@@ -53,12 +53,13 @@ public sealed partial class FightScreen
 				unit = c == Fight.Hero ? HeroId : Fight.UnitAt(c)?.Id;
 			}
 		}
+		var unitChanged = HoveredUnit != unit;
 		var uiChanged = HoverUi != ui;
 		// A plate under the hand rings its own touch (the cards' Tactile); the rest of the interface its hover.
 		if (uiChanged && ui is not null && Tactile.Current is null)
 			audio.Play("hover");
 		HoverUi = ui;
-		if (unit != HoveredUnit && unit is { } entered && Planning && IsFigure(entered))
+		if (unitChanged && unit is { } entered && Planning && IsFigure(entered))
 		{
 			// A figurine under the pointer answers: a one-pixel hop, then it stays up.
 			HoverHopAt = Clock.Real;
@@ -67,7 +68,7 @@ public sealed partial class FightScreen
 		else if (unit is null && HoveredUnit is not null && ui is null)
 			audio.Unhover();
 		HoveredUnit = unit;
-		if (Hovered != cell || uiChanged)
+		if (Hovered != cell || uiChanged || unitChanged)
 		{
 			Hovered = cell;
 			if (!Busy)

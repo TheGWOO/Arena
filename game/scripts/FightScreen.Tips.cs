@@ -28,17 +28,12 @@ public sealed partial class FightScreen
 			if (Fight.UnitById(id) is { } u)
 				return UnitInfo(u);
 		}
-		// During targeting the arrival and danger markers own the cell. At rest, terrain and danger can coexist.
+		// During targeting the arrival and danger markers own the cell. At rest, only explain the terrain. HudFx already shows the loss on the tile.
 		if (Hovered is { } cell && HoverUi is null && Selected is null && Fight.UnitAt(cell) is null)
 		{
 			var about = CellInfo(cell);
 			if (Fight.IsRune(cell))
 				about = ["Rune", $"{Fight.Loadout.Effects.Where(e => e.Kind == EffectKind.Runes).Sum(e => e.Amount)} Base à l'ennemi qui y entre."];
-			if (DangerMap.GetValueOrDefault(cell) is > 0 and var hurt)
-			{
-				about ??= ["Finir ici"];
-				about.Insert(1, $"{{red:-{hurt} PV}} en fin de tour");
-			}
 			return about;
 		}
 		switch (HoverUi)

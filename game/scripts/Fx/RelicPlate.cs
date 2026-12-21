@@ -230,6 +230,21 @@ public sealed partial class RelicPlate : Plate
 		Emblem(this, tex, c - new Vector2(9, 9) * z, z);
 	}
 
+	internal static void DrawPrint(CanvasItem canvas, Texture2D print, Vector2 centre, float radius)
+	{
+		// A circular UV crop leaves the round metal lip visible at every scale.
+		const int steps = 64;
+		var points = new Vector2[steps];
+		var uv = new Vector2[steps];
+		for (var i = 0; i < steps; i++)
+		{
+			var axis = Vector2.Right.Rotated(MathF.Tau * i / steps);
+			points[i] = centre + axis * radius;
+			uv[i] = (Vector2.One + axis) / 2;
+		}
+		canvas.DrawColoredPolygon(points, Colors.White, uv, print);
+	}
+
 	/// <summary>The medallion, flat: a rim, its face, and one flat disc behind the emblem, warm on a rare.</summary>
 	void Medallion(Color rim, Color fill, bool rare = false)
 	{
@@ -237,19 +252,7 @@ public sealed partial class RelicPlate : Plate
 		DrawCircle(c, r, rim);
 		DrawCircle(c, r - 1, fill);
 		if (shown == Shown.Relic && print is not null)
-		{
-			// A circular UV crop leaves the round metal lip visible at every scale.
-			const int steps = 64;
-			var points = new Vector2[steps];
-			var uv = new Vector2[steps];
-			for (var i = 0; i < steps; i++)
-			{
-				var axis = Vector2.Right.Rotated(MathF.Tau * i / steps);
-				points[i] = c + axis * (r - 1);
-				uv[i] = (Vector2.One + axis) / 2;
-			}
-			DrawColoredPolygon(points, Colors.White, uv, print);
-		}
+			DrawPrint(this, print, c, r - 1);
 		else
 			DrawCircle(c, r - 5, rare ? RareGlow : fill.Lerp(Text, 0.06f));
 		if (!Wide)

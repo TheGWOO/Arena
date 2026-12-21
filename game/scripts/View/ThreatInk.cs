@@ -11,4 +11,11 @@ internal static class ThreatInk
 	];
 
 	public static Color For(int order) => order <= 0 ? new Color("ffe6cd") : Colours[(order - 1) % Colours.Length];
+
+	public static void Badge(CanvasItem g, int order, float x, float y)
+	{
+		Hud.Stamp(g, x - 7, y - 7, 14, 14, Hud.Ink, 4);
+		Hud.Stamp(g, x - 6, y - 6, 12, 12, For(order), 3);
+		Ui.Write(g, order.ToString(), x, y, 10, Hud.Ink);
+	}
 }
