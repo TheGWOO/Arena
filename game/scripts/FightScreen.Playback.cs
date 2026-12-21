@@ -132,6 +132,7 @@ public sealed partial class FightScreen
 					break;
 				case Grew grew:
 					hud.Grew(grew.RelicId, grew.Stacks);
+					audio.Cue("grew", grew.Stacks);
 					break;
 				case CellChanged changed:
 					await Change(changed);
@@ -253,6 +254,7 @@ public sealed partial class FightScreen
 					break;
 				case Grew grew:
 					hud.Grew(grew.RelicId, grew.Stacks);
+					audio.Cue("grew", grew.Stacks);
 					break;
 				case CellChanged changed:
 					await Change(changed);
