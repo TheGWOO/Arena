@@ -55,7 +55,7 @@ One rule for every tooltip (`View/TipPlace`, team decision, 2026-12-21):
 - The sides are tried in order: right, left, below, above. The definitions stand beside the tooltip, or under it.
   When no side of the thing fits, the same sides are tried around the whole group. When nothing fits, the block takes
   the placement that covers least.
-- A line wider than 156 px wraps.
+- A line wider than 150 px wraps.
 
 The check, `--play tips`, hovers every source on screen (the HUD, the offers, the board's cells) and fails when a
 tooltip breaks the rule. `tools/check.ps1` runs it on the fight, the loot, the shop, the doors and an open pack.

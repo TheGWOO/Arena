@@ -73,7 +73,7 @@ sealed partial class Overlay
 	public static readonly Rect2 TipBounds = new(4, 4, Ui.W - 8, Ui.H - 8);
 
 	/// <summary>A tooltip's text wider than this wraps.</summary>
-	const int TipWidth = 156;
+	const int TipWidth = 150;
 
 	/// <summary>A tooltip line at its own width up to <see cref="TipWidth"/>, wrapped past it.</summary>
 	static void Wrap(RichTextLabel label)

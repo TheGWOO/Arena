@@ -263,7 +263,8 @@ sealed partial class Overlay
 
 	/// <summary>
 	/// The offers on the antechamber's shelves, centred on the screen: one row (doors on their sill), or the shop's
-	/// three cards over its pack and pact. A shop card bought leaves its place empty.
+	/// cards over its pack and pact. A shop card bought leaves its place empty. A row holding more than one kind (a spell,
+	/// an upgrade, a relic) splits into one shelf per kind, apart, so each choice reads as one kind.
 	/// </summary>
 	void Lay()
 	{
@@ -288,19 +289,52 @@ sealed partial class Overlay
 		Row(under, under.Count, shop ? 280 : 290, 14, c => under.IndexOf(c));
 	}
 
-	/// <summary>A shelf of <paramref name="slots"/> places with its top at <paramref name="foot"/>, and the cards in them.</summary>
+	/// <summary>Between two shelves of a row, each of one kind.</summary>
+	const float KindGap = 34;
+
+	/// <summary>What a choice is, for its shelf: a new spell, an upgrade, a relic; the rest (pack, pact, door, a held piece) apart.</summary>
+	enum Kind { Spell, Upgrade, Relic, Other }
+
+	Kind KindOf(OfferCard card)
+	{
+		var run = s.Run;
+		if (s.DoorsOpen || s.Pending is not null)
+			return Kind.Other;
+		var offer = run.Status == RunStatus.Shop
+			? card.Index < run.Cards.Count ? run.Cards[card.Index] : null
+			: card.Index < run.Offers.Count ? run.Offers[card.Index] : null;
+		return offer is null ? Kind.Other : offer.IsRelic ? Kind.Relic : offer.Upgrade is not null ? Kind.Upgrade : Kind.Spell;
+	}
+
+	/// <summary>
+	/// A row of <paramref name="slots"/> places with its top at <paramref name="foot"/>, and the cards in them; a shelf
+	/// under each run of one kind. An empty place (a card bought) keeps the kind before it.
+	/// </summary>
 	void Row(List<OfferCard> cards, int slots, float foot, float gap, Func<OfferCard, int> slot)
 	{
 		if (slots == 0)
 			return;
 		var size = Fx.Plate.PlateSize;
-		var row = slots * size.X + gap * (slots - 1);
-		var x = MathF.Round((Ui.W - row) / 2);
-		shelves.AddChild(new Shelf { Position = new Vector2(x - 12, foot), Size = new Vector2(row + 24, Shelf.Height) });
+		var kinds = new Kind[slots];
+		for (var i = 0; i < slots; i++)
+			kinds[i] = cards.FirstOrDefault(c => slot(c) == i) is { } card ? KindOf(card) : i > 0 ? kinds[i - 1] : Kind.Other;
+		var xs = new float[slots];
+		for (var i = 1; i < slots; i++)
+			xs[i] = xs[i - 1] + size.X + (kinds[i] == kinds[i - 1] ? gap : KindGap);
+		var x0 = MathF.Round((Ui.W - (xs[^1] + size.X)) / 2);
+		for (var start = 0; start < slots;)
+		{
+			var end = start;
+			while (end + 1 < slots && kinds[end + 1] == kinds[start])
+				end++;
+			var left = x0 + xs[start];
+			shelves.AddChild(new Shelf { Position = new Vector2(left - 12, foot), Size = new Vector2(xs[end] - xs[start] + size.X + 24, Shelf.Height) });
+			start = end + 1;
+		}
 		foreach (var card in cards)
 		{
 			card.Size = card.GetCombinedMinimumSize();
-			card.Position = new Vector2(x + slot(card) * (size.X + gap), foot - card.Height);
+			card.Position = new Vector2(x0 + xs[slot(card)], foot - card.Height);
 		}
 	}
 }
