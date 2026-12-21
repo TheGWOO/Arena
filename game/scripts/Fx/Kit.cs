@@ -23,7 +23,7 @@ public static class Kit
 	/// <summary>
 	/// The victory, ~1.3 s, on the sound's timeline (0 = the fight is won). The word lands at <c>VictoryLandMs</c>, the
 	/// sound's cue "victory" with it; the build bobs and the foil sweeps when the music opens; the gains pop and fly; the
-	/// board turns over under them. A click hurries it all.
+	/// board breathes out under them. A click hurries it all.
 	/// </summary>
 	public const int VictoryLandMs = 120, VictoryHopMs = 150, VictoryBobMs = 500, BobStaggerMs = 30, VictoryFoilMs = 620,
 		VictoryGainsMs = 820, BreathMs = 360, BreathRingMs = 45, BreathJitterMs = 70;
