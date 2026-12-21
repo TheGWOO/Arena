@@ -20,6 +20,28 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
 
 ## Rules
 
+### The first choices and the landing (team decision, 2026-12-21)
+
+- Leave the starting stats alone. In `s1a`, bring the Brute to (2,4), coordinates from zero. The Bretteur can take
+  24 HP safely at range, kill the 46 HP Brute for 8 HP by combining Bourrade, Javelot and Entaille, or split
+  two throws from (3,3) for 48 at the risk of 20. The old opening put both enemies five steps away. A cornered
+  Brute at (6,5) fell to a safe opening combo too consistently. The bot still takes three turns without a scratch.
+- The normal door `s1n` brings its Chien to (4,5). Either contact or throws can take its 33 HP safely on turn one
+  with good footwork. Both restricted kits cleared it in five turns in the trial. The hard door keeps its Garde
+  and barrel. These probes used the initial kit at the first stage's scale, without rewards.
+- A **barrel** (an explosive object without a fuse) travels before a damaging push strikes it. Resolve the usual
+  path first. A hole swallows it, a collision can break it, otherwise the hit lands at its stop. It explodes once
+  where it breaks. A fused bomb, a pulled target and a powder-carrier keep their usual timing.
+- Each blast still breaks crates, hurts the hero and sets off neighbours. Only a blast touching at least one enemy
+  earns its figure and fires explosion relics, once per centre, before damage. A chain through two empty barrels
+  pays only at its useful end. In the Scarabée opening, pushing the near barrel now costs 1 AP and deals 100
+  enemy HP across the two outer blasts. In 72 bot runs (both heroes, all nine focuses, seeds 1–4), that boss
+  took a median three turns, versus two when every blast paid. All bosses stay heavy. Keep falls lethal. Giving
+  the Chien in `s2a` an extra bridge removed the opening pull and cost 170 more casts over the 72 fights.
+- The landing danger of a spell means HP lost **after** it resolves if the player ends the turn there. Simulate
+  the cast and the enemy phase on a clone (`Fight.DangerAfterCast`). Transposition changes two positions.
+  Checking the as-yet occupied destination alone always returned zero. The forecast reveals no enemy HP.
+
 ### Cells
 
 | Cell | Glyph | Walk | Sight | Spells aim at it | Pushed unit |

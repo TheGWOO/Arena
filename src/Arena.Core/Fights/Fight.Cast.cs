@@ -184,7 +184,19 @@ public sealed partial class Fight
 		return cells.Where(c => InBounds(c) && !rocks.Contains(c) && (c != Hero || !spell.IsArea)).Distinct().ToList();
 	}
 
-	/// <summary>A dry run of a cast: what it would touch, without the damage or the kills.</summary>
+	/// <summary>HP lost to ending the turn after a legal cast, including the new positions after a swap.</summary>
+	public int DangerAfterCast(int slot, Cell target)
+	{
+		var trial = Clone();
+		trial.Cast(slot, target);
+		if (trial.Status != FightStatus.Playing)
+			return 0;
+		var hp = trial.Hp;
+		trial.EndTurn();
+		return hp - trial.Hp;
+	}
+
+	/// <summary>A dry run: enemies survive the hits, objects break so their blast lands in the right place.</summary>
 	public CastPreview Preview(int slot, Cell target)
 	{
 		var dry = Clone();
@@ -306,6 +318,18 @@ public sealed partial class Fight
 	{
 		if (!units.Contains(unit))
 			return;
+		// A barrel rolls before it breaks. A fall or collision may already have removed it.
+		var rolled = spell.Effect == SpellEffect.Push && spell.Base > 0 && unit.IsObject
+			&& unit.Def.Fuse == 0 && unit.Def.Has(Quirk.Explodes);
+		if (rolled)
+		{
+			Displace(action, unit, direction, spell.Amount + Loadout.PushBonus, echo: false);
+			if (!units.Contains(unit))
+			{
+				Explode(action);
+				return;
+			}
+		}
 		if (spell.Base > 0)
 		{
 			var prey = unit.Prey && !unit.IsObject;
@@ -332,7 +356,7 @@ public sealed partial class Fight
 			if (spell.Effect == SpellEffect.Drain && !unit.IsObject && !blocked)
 				Heal(action, spell.Amount);
 		}
-		if (units.Contains(unit))
+		if (!rolled && units.Contains(unit))
 		{
 			var amount = spell.Amount + Loadout.PushBonus;
 			var recoil = Effects(EffectKind.RangedPush).Sum(e => e.Amount);
@@ -535,13 +559,16 @@ public sealed partial class Fight
 	}
 
 	/// <summary>
-	/// An explosion at a cell: a figure, then a hit on its eight neighbours (the hero is hurt instead, unless a rule
+	/// An explosion at a cell: a figure if a foe is caught, then a hit on its eight neighbours (the hero is hurt instead, unless a rule
 	/// spares the hero); with the blast rule, the four orthogonal neighbours left standing are pushed away.
 	/// </summary>
 	void Blast(Action action, Cell at)
 	{
-		Raise(action, Rules.FigureMult, Figure.Explosion);
-		Trigger(action, TriggerEvent.Exploded, null, default);
+		if (Around(at).Any(c => UnitAt(c) is { IsObject: false }))
+		{
+			Raise(action, Rules.FigureMult, Figure.Explosion);
+			Trigger(action, TriggerEvent.Exploded, null, default);
+		}
 		List<string> tags = ["explosion"];
 		var mult = HitMult(action, tags, 0);
 		var @base = Rules.ExplosionBase + Bonus(EffectKind.Base, tags, 0);
@@ -567,7 +594,7 @@ public sealed partial class Fight
 	{
 		blocked |= Shielded(unit, kind);
 		var damage = blocked ? 0 : @base * mult;
-		if (!geometryOnly)
+		if (!geometryOnly || unit.IsObject)
 			unit.Hp = Math.Max(0, unit.Hp - damage);
 		action.Total += damage;
 		action.Events.Add(new Hit(unit.Id, unit.Cell, kind, @base, mult, damage, figures, blocked, unit.Hp, action.Total, action.HeroTurn));
