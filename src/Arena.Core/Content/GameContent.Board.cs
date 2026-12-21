@@ -1,0 +1,130 @@
+namespace Arena.Core.Content;
+
+// The board: the rules' numbers, the enemies, the tableaux and their layouts.
+public sealed partial class GameContent
+{
+	public const char Floor = '.';
+	public const char Rock = '#';
+	public const char HeroGlyph = 'H';
+
+	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
+	public EnemyDef? EnemyByGlyph(char glyph) => Enemies.Values.FirstOrDefault(e => e.Glyph == glyph);
+
+	public TableauDef Tableau(string id) => Tableaux.First(t => t.Id == id);
+
+	static readonly Dictionary<string, Attack> Attacks = new()
+	{
+		["none"] = Attack.None,
+		["melee"] = Attack.Melee,
+		["ranged"] = Attack.Ranged,
+	};
+
+	static readonly Dictionary<string, Quirk> Quirks = new()
+	{
+		["front_guard"] = Quirk.FrontGuard,
+		["explodes"] = Quirk.Explodes,
+	};
+
+	static Rules ReadRules(Fields f)
+	{
+		var rules = new Rules(
+			GridSize: f.Int("grid_size", 3, 15),
+			FigureMult: f.Int("figure_mult", 0, 100),
+			CollisionBase: f.Int("collision_base", 0, 10_000),
+			ExplosionBase: f.Int("explosion_base", 0, 10_000),
+			ExplosionHeroDamage: f.Int("explosion_hero_damage", 0, 1000),
+			HealAfterFight: f.Int("heal_after_fight", 0, 1000),
+			MaxSpells: f.Int("max_spells", 1, 8),
+			MaxRelics: f.Int("max_relics", 0, 10),
+			Par: f.Int("par", 1, 50),
+			FuryDamage: f.Int("fury_damage", 0, 1000),
+			ChainMult: f.Int("chain_mult", 2, 1000),
+			BlazeMult: f.Int("blaze_mult", 2, 1000),
+			GoodTurn: f.Int("good_turn", 1, 10_000),
+			BigTurn: f.Int("big_turn", 1, 10_000),
+			HugeTurn: f.Int("huge_turn", 1, 10_000),
+			RecordGain: f.Int("record_gain", 100, 10_000),
+			BleedAp: f.Int("bleed_ap", 0, 20),
+			FarDistance: f.Int("far_distance", 1, 15),
+			MissingHpStep: f.Int("missing_hp_step", 1, 1000));
+		if (rules.ChainMult > rules.BlazeMult)
+			f.Error("blaze_mult", "must be at least chain_mult");
+		if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
+			f.Error("huge_turn", "good_turn, big_turn and huge_turn must rise");
+		f.RejectUnknown();
+		return rules;
+	}
+
+	static EnemyDef ReadEnemy(Fields f)
+	{
+		var glyph = f.String("glyph");
+		if (glyph.Length != 1 || glyph[0] is Floor or Rock or HeroGlyph)
+			f.Error("glyph", "must be one character other than '.', '#' and 'H'");
+		var quirks = new HashSet<Quirk>();
+		foreach (var word in f.StringList("quirks", required: false))
+		{
+			if (Quirks.TryGetValue(word, out var quirk))
+				quirks.Add(quirk);
+			else
+				f.Error("quirks", $"unknown quirk '{word}' (expected one of: {string.Join(", ", Quirks.Keys)})");
+		}
+		var isObject = f.Bool("object", fallback: false);
+		var attack = f.Choice("attack", Attacks, Attack.None);
+		var (min, max) = f.Range("range", 1, 15, (1, 1));
+		if (isObject && attack != Attack.None)
+			f.Error("attack", "an object does not attack");
+		if (attack != Attack.Ranged && f.Has("range"))
+			f.Error("range", "only a ranged enemy has a range");
+		var enemy = new EnemyDef(
+			f.String("id"),
+			f.String("name"),
+			glyph.Length > 0 ? glyph[0] : '?',
+			f.Int("hp", 1, 1_000_000_000),
+			isObject,
+			attack,
+			f.Int("steps", 0, 10, fallback: 0),
+			f.Int("damage", 0, 10_000, fallback: 0),
+			min,
+			max,
+			quirks,
+			f.String("text", required: false),
+			f.Int("fuse", 0, 10, fallback: 0));
+		if (isObject && (enemy.Steps != 0 || enemy.Damage != 0))
+			f.Error("steps", "an object neither walks nor deals damage");
+		return enemy;
+	}
+
+	static TableauDef ReadTableau(Fields f) => new(
+		f.String("id"),
+		f.StringList("layout"),
+		f.Int("hp_percent", 10, 1000, fallback: 100),
+		f.Bool("boss", fallback: false),
+		f.Choice("reward", Rewards, Reward.None),
+		f.Int("par", 0, 50, fallback: 0));
+
+	static void CheckBoard(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)
+	{
+		foreach (var dup in enemies.GroupBy(e => e.Glyph).Where(g => g.Count() > 1))
+			problems.Add(new ContentError(EnemiesFile, dup.Last().Id, "glyph", $"'{dup.Key}' is used twice"));
+		foreach (var tableau in content.Tableaux)
+			CheckLayout(content, tableau, problems);
+		if (content.Tableaux.Count == 0)
+			problems.Add(new ContentError(TableauxFile, "tableaux", "(list)", "at least one tableau is needed"));
+	}
+
+	static void CheckLayout(GameContent content, TableauDef tableau, List<ContentError> problems)
+	{
+		void Error(string reason) => problems.Add(new ContentError(TableauxFile, tableau.Id, "layout", reason));
+
+		var size = content.Rules.GridSize;
+		if (tableau.Layout.Count != size || tableau.Layout.Any(row => row.Length != size))
+			Error($"must be {size} rows of {size} cells");
+		var cells = string.Concat(tableau.Layout);
+		if (cells.Count(c => c == HeroGlyph) != 1)
+			Error("must place the hero 'H' exactly once");
+		if (!cells.Any(c => content.EnemyByGlyph(c) is { IsObject: false }))
+			Error("must place at least one enemy");
+		foreach (var unknown in cells.Distinct().Where(c => c is not (Floor or Rock or HeroGlyph) && content.EnemyByGlyph(c) is null))
+			Error($"unknown cell '{unknown}'");
+	}
+}
