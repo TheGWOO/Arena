@@ -35,6 +35,29 @@ reference change. Run `pwsh tools/check.ps1`, inspect the fight, offers, doors, 
 export to a fresh folder under `build/`. Boot the exported executable with `--headless -- --smoke` and check
 the packaged game in a window. Keep the previous build intact.
 
+### Combat and progression together (2026-12-21)
+
+**Team decision (2026-12-21).** Accept the two reference runs after comparing their event logs against
+`9299a56`, then against the revised economy alone. Both still win. The first different picks come after
+the second fight. Choc (seed 1) upgrades Grappin instead of Entaille. Artificier (seed 2) takes Œil de
+faucon instead of Crescendo. With the new boards the first Brute starts its move from (2,4) instead of
+(5,3) in both openers. The best cast there rises from 38 to 74 in the same three turns. Neither bot changes
+its picks again. Reading the forecast leaves both logs byte for byte identical.
+
+`ClimbSim` played seeds 1–8 with all nine archetypes for each hero, stopping at the final boss. Turns
+include failed runs and the bot's 15-turn fight limit. Each pair is the median and 90th percentile.
+
+| Hero | Won | Run turns | Opener | Colosse | Scarabée | Béhémoth |
+|---|---|---|---|---|---|---|
+| Bretteur | 54/72 | 35 / 43 | 3 / 3 | 4 / 5 | 2 / 4 | 4 / 8 |
+| Rôdeur | 54/72 | 30 / 39 | 2 / 2 | 4 / 6 | 3 / 7 | 3 / 6 |
+
+Keep the current numbers for play. Watch the second stage's hard door in particular. It ended 8 of 69
+attempts against 0 of 72 on the forge route, with a median of six turns against three for both heroes.
+In stage three the split was 12 of 70 against 4 of 60. Check whether the player can see the risk and
+has a reason to take it. These samples measure bot play with the full pool. They cannot establish how a
+first-time player will fare.
+
 ## The four phases (owner's notes, 2026-12-21)
 
 Run one at a time, each by its own orchestrator and team, under the

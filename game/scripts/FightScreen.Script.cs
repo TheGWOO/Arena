@@ -28,7 +28,13 @@ public sealed partial class FightScreen
 			var name = colon < 0 ? step : step[..colon];
 			var arg = colon < 0 ? "" : step[(colon + 1)..];
 			if (OS.IsDebugBuild() && OS.GetCmdlineUserArgs().Contains("--trace"))
-				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, run {run.Status}, HP {Fight.Hp}, busy {Busy}");
+			{
+				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, run {run.Status}, "
+					+ $"HP {Fight.Hp}, busy {Busy}, hero {Fight.Hero}, AP {Fight.ActionPoints}, gold {run.Gold}");
+				if (Preview is { } preview && !Busy)
+					GD.Print($"aim {preview.Spell.Id}: landing {preview.HeroTo?.ToString() ?? "-"} loss {LandingDanger}, "
+						+ $"blasts [{string.Join(" ", preview.BlastCentres)}], area {Blast.Count}, figure {PreviewFigure ?? "-"}");
+			}
 			switch (name)
 			{
 				case "key":

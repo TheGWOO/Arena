@@ -13,8 +13,9 @@ the same place during a fight and when its loot, shop, pack and doors appear.
 
 Two short lines above the turn counter. The first shows the stage, the steps up to its skull and where you are.
 The fork names both kinds of loot before you commit. Once you enter, only the taken door remains. The second
-line names the boss and gives one clue the player can use to choose spells or a position. A prism keeps its
-existing meaning of a guaranteed legendary. The large enemy bar still belongs to the live fight.
+line names the boss and gives one clue the player can use to choose spells or a position. It wears the
+[stands' crest](art-direction.md). A prism keeps its existing meaning of a guaranteed legendary. The large
+enemy bar still belongs to the live fight.
 
 No map to open, extra input, wait or tutorial. A player can ignore the strip and take the first action immediately.
 
@@ -25,12 +26,26 @@ No map to open, extra input, wait or tutorial. A player can ignore the strip and
   only when leaving the shop. Show the next stage from the beaten boss's loot onward.
 - The final victory stays on the last boss until the player continues. For endless play, use the absolute stage
   number and the run's repeating stage order. Never announce the next stage after a loss.
-- Use the actual door order and reward kinds from `run.json` and `tableaux.json`. These labels describe the
-  fights' loot. Shop stock can change independently. Do not promise specific rolls, prices or enemy HP.
+- Use `Run.NextDoors` and `Run.StageBoss` for the upcoming choice and the current boss. After a boss, preview
+  the next stage's boss from its steps, since the current stage still owns the shop. The door labels describe
+  the fights' loot. Shop stock can change independently.
 - The current data marks a boss **tableau**. Its unique heavy enemy supplies the name from `enemies.json`.
   Show a neutral boss label if the lead is ambiguous. Hint at the guard's blocked front, a way to open the
-  carapace, or the crumbling edge, using the tableau and enemy flags. Keep the hint short enough to read in
+  carapace (name the barrel when one is present), or the crumbling edge. Keep the hint short enough to read in
   one glance. Ask the run whether the boss promises a legendary.
+
+## What to save for
+
+**Team decision (2026-12-21).** The shop and the doors use the space beside the purse to show what the next
+win pays, including its separate bonus for ending without a net HP loss. Before a fork, show the prices to
+plan for in door order. The forge sells an upgrade. The hard door favours a rare pack when enough distinct
+items remain ([pool §11](pool.md#11-a-reason-to-shop-and-a-reason-to-save)). Show that price as a possibility.
+Read the amounts from the shop rules. Never draw future stock to make a preview. Leave the space to the turn
+counter once fighting resumes.
+
+With the initial prices, saving 6 and earning 3 reaches the rare pack's 9. Buying a common spell for 4 leaves
+2, enough for a forge upgrade at 4 after a win. Test both lines on the same seed. A boss pays the boss rate,
+and after a boss the preview must return to the opener's rate.
 
 ## Verification
 
@@ -38,3 +53,7 @@ Check the presentation against a seeded run through both doors, a pack, the thre
 transition to the endless climb. Check that the advice matches the shipped boards. Compare the same seed's
 offers with and without reading the route. Inspect captures at the turn panel and the purse, including a
 wide window and the hover. At the shop ask what the next choice is and what to prepare for the boss.
+
+**Team decision (2026-12-21).** Exercise the combat previews in Godot as well as the core rules. Compare the
+swap's landing cost with the next enemy phase. Aim at a barrel before and after a push, keeping the planted
+bomb's area and naming an explosion only if it hits an enemy. Try a second cast during playback.

@@ -25,19 +25,28 @@ public class StageRouteTests
 		run.Skip();
 		Assert.Equal(1, Read(run).Step);
 		Assert.Equal(0, run.Step);
+		var budget = Assert.IsType<StageRoute.Budget>(Read(run).Plan);
+		Assert.Equal(Shipped.Shop.GoldPerFight, budget.Win);
+		Assert.Equal(Shipped.Shop.GoldClean, budget.Clean);
+		Assert.Equal(Shipped.Shop.UpgradePrice, budget.Forge);
+		Assert.Equal(Shipped.Shop.Packs.Single(p => p.Rare).Price, budget.RarePack);
 		run.OpenPack();
 		Assert.Equal(1, Read(run).Step);
+		Assert.Null(Read(run).Plan);
 		run.Skip();
 		run.Leave();
 		Assert.Equal(RunStatus.Doors, run.Status);
+		Assert.Equal(budget, Read(run).Plan);
 		Assert.Equal(1, Read(run).Step);
 		Assert.Equal(start.Labels, Read(run).Labels);
 
 		run.ChooseDoor(door);
 		Assert.Equal(reward, Read(run).Labels[1]);
+		Assert.Null(Read(run).Plan);
 		run.Win();
 		run.Skip();
 		Assert.Equal(2, Read(run).Step);
+		Assert.Equal(new StageRoute.Budget(Shipped.Shop.GoldBoss, budget.Clean, null, null), Read(run).Plan);
 		Assert.Equal(reward, Read(run).Labels[1]);
 		run.Leave();
 		Assert.True(run.Fight.Tableau.Boss);
@@ -49,13 +58,17 @@ public class StageRouteTests
 	{
 		var run = Run.Start(Shipped, 7);
 		string[] names = ["Colosse", "Scarabée", "Béhémoth", "Colosse", "Scarabée"];
+		string[] hints = ["Bloque de face", "Dos ou tonneau", "Le bord cède"];
 		for (var stage = 0; stage < names.Length; stage++)
 		{
 			var start = Read(run);
 			Assert.Equal((stage, 0, names[stage]), (start.Stage, start.Step, start.Boss));
-			Assert.NotEmpty(start.Hint);
+			Assert.Equal(hints[stage % hints.Length], start.Hint);
 			if (run.Status == RunStatus.Shop)
+			{
+				Assert.Equal(Shipped.Shop.GoldPerFight, start.Plan?.Win);
 				run.Leave();
+			}
 			while (!run.Fight.Tableau.Boss)
 			{
 				run.Win();

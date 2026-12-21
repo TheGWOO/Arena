@@ -23,7 +23,9 @@ public sealed partial class FightScreen
 		RangeView = !playing ? [] : Selected is { } rs ? Fight.RangeCells(rs) : HoverSlot is { } hr ? Fight.RangeCells(hr) : [];
 		HoverPath = playing && Selected is null && Hovered is { } walk && Reach.ContainsKey(walk) ? PathTo(walk) : [];
 		Blast = playing ? BlastCells() : [];
-		LandingDanger = Preview?.HeroTo is { } to && to != Fight.Hero ? Fight.Danger(to) : 0;
+		// In a swap the destination is still occupied on the live board. Forecast the phase after the cast.
+		LandingDanger = Preview?.HeroTo is { } to && to != Fight.Hero
+			? Fight.DangerAfterCast(Selected!.Value, Hovered!.Value) : 0;
 		HoverReach = playing && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { IsObject: false } foe
 			? Fight.Reach(foe) : new HashSet<Cell>();
 		if (!playing)
@@ -46,11 +48,12 @@ public sealed partial class FightScreen
 	/// <summary>Where an explosion would land: the eight cells around a bomb or an explosive the pointer shows.</summary>
 	IReadOnlyList<Cell> BlastCells()
 	{
-		var centres = new List<Cell>();
+		var centres = new HashSet<Cell>();
 		if (Preview is { } p)
 		{
-			centres.AddRange(p.Placed.Where(x => x.What == Placement.Bomb).Select(x => x.Cell));
-			centres.AddRange(p.Hits.Where(h => Fight.UnitById(h.UnitId)?.Def.Has(Quirk.Explodes) == true).Select(h => h.Cell));
+			centres.UnionWith(p.BlastCentres);
+			// A planted bomb is still on its fuse and has no explosion event yet.
+			centres.UnionWith(p.Placed.Where(x => x.What == Placement.Bomb).Select(x => x.Cell));
 		}
 		else if (Selected is null && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { } u && u.Def.Has(Quirk.Explodes))
 			centres.Add(u.Cell);
@@ -72,7 +75,8 @@ public sealed partial class FightScreen
 			return $"Chute +{plus}";
 		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Collision)))
 			return $"Collision +{plus}";
-		return preview.Hits.Any(h => h.Kind == HitKind.Explosion) ? $"Explosion +{plus}" : null;
+		return preview.Hits.Any(h => h.Kind == HitKind.Explosion && Fight.UnitById(h.UnitId) is { IsObject: false })
+			? $"Explosion +{plus}" : null;
 	}
 
 	/// <summary>The hero's walk, one cell at a time, through free cells.</summary>

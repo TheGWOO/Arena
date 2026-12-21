@@ -20,6 +20,33 @@ Invoke-Step 'Godot boot' {
 	}
 }
 
+Invoke-Step 'Combat previews and input' {
+	# Check the game's projection of the rules, through the same input path as the player.
+	function Test-CombatScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @()) {
+		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after 500 '--' --hero bretteur --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps" 2>&1 | Out-String
+		foreach ($pattern in $Patterns) {
+			if ($LASTEXITCODE -ne 0 -or $output -notmatch $pattern) {
+				Write-Host $output
+				throw "Missing combat trace or failed script: $pattern"
+			}
+		}
+	}
+
+	Test-CombatScript 'cell:3,5;idle;key:4;hovercell:3,1;wait:0.3;cell:3,1;idle;keyname:Space;idle;wait:0.3' @(
+		'aim echange: landing \(3,1\) loss 8,'
+		'turn 2, .*HP 52, busy False, hero \(3,1\)'
+	) @('--kit', 'echange')
+	Test-CombatScript 'key:4;hovercell:2,5;wait:0.4;key:1;hovercell:3,5;wait:0.4;key:2;hovercell:3,5;wait:0.4;idle' @(
+		'aim bombe: .*area 8, figure -'
+		'aim entaille: .*blasts \[\(3,5\)\], area 8, figure -'
+		'aim bourrade: .*blasts \[\(3,4\) \(2,3\) \(4,3\)\], area 15, figure Explosion \+1'
+	) @('--tableau', '6', '--kit', 'bombe')
+	Test-CombatScript 'key:3;cell:3,1;key:3;cell:3,1;idle;wait:0.5' @(
+		'step cell:3,1: .*busy True, .*AP 3,'
+		'turn 1, .*busy False, .*AP 0,'
+	)
+}
+
 Invoke-Step 'Tooltips' {
 	# Every tooltip on each screen against its placement rule (docs/design/flow.md, "Tooltips"): the fight, the fight
 	# with ten relics (the most a run may hold, two abreast), the opener's loot, shop, doors and pack, the forge and the relics' shop.

@@ -6,7 +6,7 @@ namespace Arena.Game.View;
 
 /// <summary>
 /// The stage above the turn counter and the purse (docs/design/stage-route.md).
-/// Gold underlines the fight in progress or the next one to prepare. The skull keeps its prism.
+/// Gold underlines the fight in progress or the next one to prepare. The crest carries the prism.
 /// </summary>
 sealed partial class Climb : Control
 {
@@ -22,7 +22,7 @@ sealed partial class Climb : Control
 	public int Stage { get; set; }
 	public int Step { get; set; }
 
-	/// <summary>The stage's boss will offer a legendary: its skull wears a prism gem.</summary>
+	/// <summary>The stage's boss will offer a legendary.</summary>
 	public bool Promised { get; set; }
 
 	public override void _Ready()
@@ -63,17 +63,43 @@ sealed partial class Climb : Control
 		var boss = route.Step == route.Labels.Count - 1;
 		Path(offset + Width(number) + 4, boss);
 
-		// The skull starts the second line, well away from the skull on the live enemies' HP bar.
-		Glyphs.Draw(this, "skull", 0, 15, Ui.Red);
+		BossCrest.Draw(this, route.Stage, 0, 13, boss ? Ui.Gold : BossColour);
 		if (route.Promised)
-			Prism(6, 12);
-		Write(route.Boss, 11, 18, boss ? Ui.Gold : BossColour);
+			Prism(8, 12);
+		Write(route.Boss, 13, 18, boss ? Ui.Gold : BossColour);
 		if (boss)
-			Ui.R(this, 11, 23, Width(route.Boss), 1, Ui.Gold);
+			Ui.R(this, 13, 23, Width(route.Boss), 1, Ui.Gold);
 		var hint = $" · {route.Hint}";
-		var x = 11 + Width(route.Boss);
+		var x = 13 + Width(route.Boss);
 		if (route.Hint.Length > 0 && x + Width(hint) <= Size.X)
 			Write(hint, x, 18, Ui.Text);
+		if (route.Plan is { } plan)
+			Budget(plan);
+	}
+
+	// The counter has folded into the purse. Its right side is free for the next win and the two price points.
+	void Budget(StageRoute.Budget plan)
+	{
+		var fork = plan.Forge is not null || plan.RarePack is not null;
+		Ui.R(this, 65, 26, 95, fork ? 64 : 31, Ui.A(Ui.Ink, 0.88f));
+		Line("Victoire", 34, $"+{plan.Win}");
+		if (plan.Clean > 0)
+			Line("Sans perte", 46, $"+{plan.Clean}");
+		if (!fork)
+			return;
+		Ui.R(this, 69, 53, 87, 1, Ui.Line2);
+		Write("Prix possibles", 69, 60, Ui.Dim);
+		if (plan.Forge is { } forge)
+			Line("Forge", 72, forge.ToString());
+		if (plan.RarePack is { } pack)
+			Line("Paquet rare", 84, pack.ToString());
+
+		void Line(string label, float y, string value)
+		{
+			Write(label, 69, y, Ui.Text);
+			Ui.Write(this, value, 146, y, 10, Ui.Gold, align: HorizontalAlignment.Right);
+			Glyphs.Draw(this, "coin", 149, y - 3, Ui.Gold);
+		}
 	}
 
 	void Write(string text, float x, float y, Color colour) =>
