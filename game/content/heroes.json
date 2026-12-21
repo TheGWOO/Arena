@@ -2,7 +2,7 @@
   "heroes": [
     { "id": "bretteur", "name": "Bretteur", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille", "bourrade", "javelot"] },
     {
-      "id": "rodeur", "name": "Rôdeur", "hp": 50, "action_points": 6, "movement_points": 4, "bar": ["entaille", "flair", "javelot"],
+      "id": "rodeur", "name": "Rôdeur", "hp": 50, "action_points": 6, "movement_points": 4, "bar": ["entaille", "harpon", "javelot"],
       "trait": {
         "name": "Instinct", "text": "+2 Mult aux coups sur la {proie}.",
         "effects": [ { "kind": "mult", "amount": 2, "tags": ["proie"] } ]

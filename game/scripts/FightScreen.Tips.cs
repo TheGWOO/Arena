@@ -40,7 +40,8 @@ public sealed partial class FightScreen
 				return [sp.Name, $"{{gold:{sp.Cost} PA}} · {Ui.Reach(sp)}", .. SpellNote(sp)];
 			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
 				var relic = run.Relics[int.Parse(r[5..])];
-				return [relic.Name, relic.Text];
+				// a growing relic says what it gives now
+				return Hud.GrownLabel(relic, hud.GrownStacks(relic.Id)) is { } now ? [relic.Name, relic.Text, $"Actuel : {now}"] : [relic.Name, relic.Text];
 			case "trait" when Fight.Loadout.Hero.Trait is { } heroTrait:
 				return [heroTrait.Name, heroTrait.Text];
 			case "hp":

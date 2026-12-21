@@ -41,7 +41,8 @@ sealed partial class HudFx : Node2D
 		var pulse = 0.55f + 0.45f * MathF.Sin((float)(S.Clock.Real * 0.012));
 		foreach (var u in S.AllViews())
 		{
-			if (u.Dead)
+			// Fallen into the void: its plate and tag go with it, wherever the slide left its view.
+			if (u.Dead || u.Fell)
 				continue;
 			if (u.Inert)
 			{
