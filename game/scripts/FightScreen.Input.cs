@@ -1,0 +1,286 @@
+using Arena.Core.Fights;
+using Arena.Core.Grid;
+using Arena.Game.Fx;
+using Arena.Game.Sound;
+using Arena.Game.View;
+using Godot;
+
+namespace Arena.Game;
+
+public sealed partial class FightScreen
+{
+	// ---- Input ----
+
+	/// <summary>
+	/// What the pointer is over: a control of the interface (its <c>tip</c> or <c>unit</c> metadata says what it
+	/// shows), or else a cell of the board and its unit.
+	/// </summary>
+	void Point(Vector2? where)
+	{
+		var at = where ?? new Vector2(-1, -1);
+		var inside = at.X >= 0 && at.Y >= 0 && at.X < Ui.W && at.Y < Ui.H;
+		Mouse = inside ? at : null;
+		Cell? cell = null;
+		int? unit = null;
+		string? ui = null;
+		if (inside && !RunOpen)
+		{
+			var hovered = GetViewport().GuiGetHoveredControl();
+			for (var control = hovered; control is not null; control = control.GetParentControl())
+			{
+				if (control.HasMeta("unit"))
+				{
+					unit = control.GetMeta("unit").AsInt32();
+					break;
+				}
+				if (control.HasMeta("tip"))
+				{
+					ui = control.GetMeta("tip").AsString();
+					break;
+				}
+			}
+			// A menu on screen: only the build (bar, relics, stats) and the menu itself answer; the board and the
+			// fight's own panels sleep under it.
+			// Between two fights the arena is away: the same, with the fight's own pieces gone too.
+			var away = Modal || Flow.Between || Flow.Covering;
+			if (away && (unit is not null || ui is not null && !BuildTip(ui)))
+				(unit, ui) = (null, null);
+			var c = new Cell((int)Math.Floor((at.X - Ui.BX) / Ui.C), (int)Math.Floor((at.Y - Ui.BY) / Ui.C));
+			if (hovered is null && !away && Fight.InBounds(c))
+			{
+				cell = c;
+				unit = c == Fight.Hero ? HeroId : Fight.UnitAt(c)?.Id;
+			}
+		}
+		var uiChanged = HoverUi != ui;
+		// A plate under the hand rings its own touch (the cards' Tactile); the rest of the interface its hover.
+		if (uiChanged && ui is not null && Tactile.Current is null)
+			audio.Play("hover");
+		HoverUi = ui;
+		if (unit != HoveredUnit && unit is { } entered && Planning && IsFigure(entered))
+		{
+			// A figurine under the pointer answers: a one-pixel hop, then it stays up.
+			HoverHopAt = Clock.Real;
+			audio.Hover(Thing.Figurine, who: KindOf(entered));
+		}
+		else if (unit is null && HoveredUnit is not null && ui is null)
+			audio.Unhover();
+		HoveredUnit = unit;
+		if (Hovered != cell || uiChanged)
+		{
+			Hovered = cell;
+			if (!Busy)
+				Refresh();
+		}
+		var aimed = Planning && Selected is not null && cell is { } a && Targets.Contains(a) ? cell : null;
+		if (aimed != Aimed)
+		{
+			Aimed = aimed;
+			AimedUnit = aimed is { } on ? (on == Fight.Hero ? HeroId : Fight.UnitAt(on)?.Id) : null;
+			if (aimed is not null)
+			{
+				AimAt = Clock.Real;
+				if (AimedUnit is { } target && IsFigure(target))
+					audio.Aim(KindOf(target));
+				else
+					audio.Cue("aim_lock", 0);
+			}
+		}
+		var pointer = Planning && cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
+		Input.SetDefaultCursorShape(pointer ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+	}
+
+	// ---- The board answers the pointer (docs/design/feel.md) ----
+
+	/// <summary>When the hovered figurine was entered (real ms): its hop.</summary>
+	internal double HoverHopAt { get; private set; } = double.NegativeInfinity;
+
+	/// <summary>The cell a spell in hand is aimed at (a valid target under the pointer), the unit on it, and since when (real ms).</summary>
+	internal Cell? Aimed { get; private set; }
+
+	internal int? AimedUnit { get; private set; }
+
+	internal double AimAt { get; private set; } = double.NegativeInfinity;
+
+	/// <summary>When a spell was last taken in hand (real ms): the reach's brackets open from it.</summary>
+	internal double SelectAt { get; private set; } = double.NegativeInfinity;
+
+	/// <summary>The last cell clicked, when (real ms), and whether it could be played (it sinks) or not (a grey cross).</summary>
+	internal (Cell Cell, double At, bool Ok) Press { get; private set; } = (new Cell(-1, -1), double.NegativeInfinity, true);
+
+	/// <summary>How long a pressed cell, a hovered figurine's hop and the aim's brackets take, in real ms.</summary>
+	internal const double PressMs = 120, HoverHopMs = 120, AimMs = 90, SelectMs = 90, NopeMs = 160;
+
+	bool IsFigure(int id) => id == HeroId || Fight.UnitById(id) is { IsObject: false };
+
+	/// <summary>A figurine's kind (its sprite's name), which the sound reads as its material.</summary>
+	string? KindOf(int id) => id == HeroId ? hero.Kind : units.TryGetValue(id, out var v) ? v.Kind : null;
+
+	/// <summary>A cell that cannot be played: a grey cross on it, and the hero shakes its head.</summary>
+	void Refuse(Cell cell)
+	{
+		audio.Play("nope");
+		Press = (cell, Clock.Real, false);
+		if (Busy)
+			return;
+		Clock.Animate(t => hero.Ox = MathF.Round(MathF.Sin(t * MathF.Tau * 2)) * Ui.PX, 0, 1, 140, Clock.Linear);
+	}
+
+	/// <summary>A menu covers the board: the offers, the doors, or the run panel.</summary>
+	internal bool Modal => RunOpen || RewardOpen || PathOpen;
+
+	/// <summary>The tips that stay alive under a menu: the build, and the menu's own cards.</summary>
+	static bool BuildTip(string tip) =>
+		tip.StartsWith("spell") || tip.StartsWith("relic") || tip.StartsWith("offer") || tip.StartsWith("door")
+		|| tip is "hp" or "ap" or "mp" or "gold" or "pack" or "pact" or "opened" or "placing";
+
+	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
+	public override void _Input(InputEvent e)
+	{
+		// The pointer in the screen's own pixels: the shell may place the screen anywhere on a wider canvas.
+		if (MakeInputLocal(e) is InputEventMouse mouse)
+			pointer = mouse.Position;
+		if (e is InputEventMouseButton { Pressed: true } or InputEventKey { Pressed: true, Echo: false })
+			Flow.Hurry();
+		if (e is not InputEventMouseButton { Pressed: true } click)
+			return;
+		if (RunOpen)
+		{
+			if (click.ButtonIndex == MouseButton.Left && HoverUi == "run")
+				return;
+			RunOpen = false;
+			GetViewport().SetInputAsHandled();
+		}
+		else if (Busy)
+		{
+			skipping = true;
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
+	/// <summary>Clicks on the board (the interface's buttons take their own) and keys.</summary>
+	public override void _UnhandledInput(InputEvent e)
+	{
+		switch (e)
+		{
+			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
+				Point(pointer);
+				_ = ClickBoard();
+				break;
+			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }:
+				if (Pending is not null)
+					CancelReplace();
+				else
+					Select(null);
+				break;
+			case InputEventKey { Pressed: true, Echo: false } key:
+				OnKey(key);
+				break;
+			default:
+				return;
+		}
+		GetViewport().SetInputAsHandled();
+	}
+
+	void Pressed(Cell cell, bool cast)
+	{
+		Press = (cell, Clock.Real, true);
+		audio.Cue("cell_press", cast ? 1 : 0);
+	}
+
+	async Task ClickBoard()
+	{
+		if (Busy || RewardOpen || PathOpen || Flow.Covering)
+			return;
+		if (Fight.Status != FightStatus.Playing)
+		{
+			Continue();
+			return;
+		}
+		if (Hovered is not { } cell)
+			return;
+		if (Selected is { } s && Targets.Contains(cell))
+		{
+			Pressed(cell, cast: true);
+			await Cast(s, cell);
+		}
+		else if (Reach.ContainsKey(cell))
+		{
+			Pressed(cell, cast: false);
+			await Move(cell);
+		}
+		else if (Selected is not null)
+			Select(null);
+		else if (cell != Fight.Hero)
+			Refuse(cell);
+	}
+
+	/// <summary>
+	/// Keys. The spell numbers are read by position (the physical key), so 1 to 5 work on any layout, AZERTY
+	/// included, as do the keypad's; letters are read by their label.
+	/// </summary>
+	void OnKey(InputEventKey key)
+	{
+		if (Flow.Covering)
+			return;
+		if (SlotOf(key) is { } slot)
+		{
+			if (PathOpen)
+				ChooseDoor(slot);
+			else if (!RewardOpen)
+				Select(slot);
+			else if (Pending is not null)
+				Replace(slot);
+			else
+				Choose(slot);
+			return;
+		}
+		switch (key.Keycode)
+		{
+			case Key.Space or Key.Enter or Key.KpEnter:
+				if (RunOpen)
+					RunOpen = false;
+				else if (Busy)
+					skipping = true;
+				else if (RewardOpen)
+					Skip();
+				else
+					OnEndButton();
+				break;
+			case Key.Tab:
+				ToggleRunPanel();
+				break;
+			case Key.Escape:
+				if (RunOpen)
+					RunOpen = false;
+				else if (Pending is not null)
+					CancelReplace();
+				else if (Selected is not null)
+					Select(null);
+				else
+					PauseAsked?.Invoke();
+				break;
+			case Key.Z or Key.Backspace:
+				Undo();
+				break;
+			case Key.R when RewardOpen:
+				Reroll();
+				break;
+			case Key.R when !Busy && !PathOpen:
+				Retry();
+				break;
+		}
+	}
+
+	static int? SlotOf(InputEventKey key)
+	{
+		Key[] row = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5];
+		Key[] pad = [Key.Kp1, Key.Kp2, Key.Kp3, Key.Kp4, Key.Kp5];
+		for (var i = 0; i < 5; i++)
+		{
+			if (key.PhysicalKeycode == row[i] || key.Keycode == row[i] || key.Keycode == pad[i] || key.PhysicalKeycode == pad[i])
+				return i;
+		}
+		return null;
+	}
+}

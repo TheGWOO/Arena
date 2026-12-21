@@ -26,7 +26,7 @@ sealed partial class Hud : Control
 	int pulse = -1;
 
 	/// <summary>Between fights, the offer under the pointer: the build it would make, and what in the build it echoes.</summary>
-	Arena.Core.Fights.Loadout? next;
+	Loadout? next;
 	Arena.Core.Runs.BuildEcho? echo;
 
 	public FightScreen Screen { get => s; set => s = value; }
@@ -41,8 +41,6 @@ sealed partial class Hud : Control
 	VBoxContainer queue = null!, relics = null!;
 	Button end = null!, undo = null!, run = null!;
 
-	/// <summary>The enemies' HP bar on the canvas, where a cast's total crashes.</summary>
-	public Rect2 GoalRect => pool.GetGlobalRect();
 
 	/// <summary>The fight's own pieces, which leave between two fights: the enemies' HP bar, the queue, the turn's count.</summary>
 	public Control GoalPiece => GetNode<Control>("%Goal");
@@ -74,9 +72,8 @@ sealed partial class Hud : Control
 		var slab = Arena.Game.Fx.Token.Texture(Arena.Game.Fx.Token.Shape.Slab, new Vector2I((int)turn.Size.X, (int)turn.Size.Y - 4), Ui.Panel2);
 		turn.AddThemeStyleboxOverride("normal", new StyleBoxTexture { Texture = slab, ExpandMarginTop = -2, ExpandMarginBottom = -2 });
 		turn.HorizontalAlignment = HorizontalAlignment.Center;
-		// The purse: a gold disc token in place of the flat coin glyph.
+		// The purse: a gold disc token.
 		var goldBox = GetNode<Control>("TurnPanel/GoldBox");
-		goldBox.GetNode<Control>("Coin").Visible = false;
 		goldBox.Draw += () => Arena.Game.Fx.Token.Draw(goldBox, Arena.Game.Fx.Token.Shape.Disc, new Rect2(0, 6, 9, 9), Ui.Gold, shadow: 0.7f);
 
 		end.Pressed += () => s.OnEndButton();
@@ -155,9 +152,6 @@ sealed partial class Hud : Control
 		for (var i = 0; i < cards.Count; i++)
 			cards[i].Pulse = i == slot;
 	}
-
-	/// <summary>Whether relic <paramref name="index"/> shares an archetype with the offer under the pointer (null: none hovered).</summary>
-	public bool? RelicEchoed(int index) => echo is { } e ? e.Relics.Contains(index) : null;
 
 	/// <summary>
 	/// A relic as a medallion token (Fx.Token): a disc in its archetype's enamel (two archetypes: half and half), a

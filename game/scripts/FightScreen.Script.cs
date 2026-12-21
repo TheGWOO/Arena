@@ -1,0 +1,181 @@
+using Arena.Core.Fights;
+using Arena.Core.Grid;
+using Arena.Core.Runs;
+using Arena.Game.View;
+using Godot;
+
+namespace Arena.Game;
+
+public sealed partial class FightScreen
+{
+	// ---- Scripted play (--play), through the same input path as the player ----
+
+	/// <summary>
+	/// Runs scripted steps through the same input path as the player, each step after the previous one's playback:
+	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
+	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
+	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>pack</c> (open
+	/// the shop's pack), <c>at:x,y</c> (place the screen there on the canvas, as the shell may) and <c>shot:file.png</c>.
+	/// </summary>
+	public async Task RunScript(string script)
+	{
+		foreach (var raw in script.Split(';', StringSplitOptions.RemoveEmptyEntries))
+		{
+			var step = raw.Trim();
+			var colon = step.IndexOf(':');
+			var name = colon < 0 ? step : step[..colon];
+			var arg = colon < 0 ? "" : step[(colon + 1)..];
+			if (OS.IsDebugBuild() && OS.GetCmdlineUserArgs().Contains("--trace"))
+				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, run {run.Status}, HP {Fight.Hp}, busy {Busy}");
+			switch (name)
+			{
+				case "key":
+					var digit = int.Parse(arg);
+					Inject(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key0 + digit, Keycode = AzertyDigits[digit] });
+					break;
+				case "keyname":
+					var key = Enum.Parse<Key>(arg);
+					Inject(new InputEventKey { Pressed = true, Keycode = key, PhysicalKeycode = key });
+					Inject(new InputEventKey { Pressed = false, Keycode = key, PhysicalKeycode = key });
+					break;
+				case "click" or "rclick":
+					await Click(ParseVector(arg), name == "click" ? MouseButton.Left : MouseButton.Right);
+					break;
+				case "cell":
+					var c = ParseVector(arg);
+					await Click(Ui.CellCentre(c.X, c.Y), MouseButton.Left);
+					break;
+				case "hover":
+					MoveMouse(ParseVector(arg));
+					break;
+				case "hovercell":
+					var h = ParseVector(arg);
+					MoveMouse(Ui.CellCentre(h.X, h.Y));
+					break;
+				case "wait":
+					await ToSignal(GetTree().CreateTimer(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)), SceneTreeTimer.SignalName.Timeout);
+					break;
+				case "auto":
+					await AutoFight();
+					break;
+				case "at":
+					Position = ParseVector(arg);
+					break;
+				case "pack":
+					if (run.CanOpenPack)
+						Choose(run.Cards.Count);
+					else
+						GD.PrintErr("pack: no pack to open here");
+					break;
+				case "idle":
+					await Frames(3);
+					while (Busy || Flow.Covering || victory)
+						await Frames(1);
+					break;
+				case "shot":
+					await Frames(2);
+					await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+					GetViewport().GetTexture().GetImage().SavePng(arg);
+					GD.Print($"shot: {arg}");
+					break;
+				default:
+					GD.PrintErr($"--play: unknown step '{step}'");
+					break;
+			}
+			await Frames(1);
+		}
+	}
+
+	/// <summary>
+	/// Plays the current fight to its end, greedily and skipping the playback: the cast that takes the most enemy HP,
+	/// else a step toward the nearest enemy, else the turn's end. A playtest step to reach the screens after a fight.
+	/// </summary>
+	async Task AutoFight()
+	{
+		for (var guard = 0; guard < 300 && run.Status == RunStatus.Fighting && Fight.Status == FightStatus.Playing; guard++)
+		{
+			skipping = true;
+			if (BestCast() is { } best)
+				await Cast(best.Slot, best.Target);
+			else if (Approach() is { } to)
+				await Move(to);
+			else
+				await EndTurn();
+			await Frames(1);
+		}
+		skipping = false;
+	}
+
+	static long FoeHp(Fight f) => f.Enemies.Sum(u => (long)u.Hp);
+
+	(int Slot, Cell Target)? BestCast()
+	{
+		(int, Cell)? best = null;
+		var most = 0L;
+		for (var slot = 0; slot < Fight.Bar.Count; slot++)
+		{
+			if (!Fight.CanCast(slot))
+				continue;
+			foreach (var target in Fight.CastTargets(slot))
+			{
+				var trial = Fight.Clone();
+				trial.Cast(slot, target);
+				var taken = FoeHp(Fight) - FoeHp(trial);
+				if (taken > most)
+					(most, best) = (taken, (slot, target));
+			}
+		}
+		return best;
+	}
+
+	Cell? Approach()
+	{
+		var foes = Fight.Enemies.Select(u => u.Cell).ToList();
+		if (foes.Count == 0)
+			return null;
+		int Gap(Cell c) => foes.Min(f => f.Manhattan(c));
+		var here = Gap(Fight.Hero);
+		var cells = Fight.ReachableCells().Keys.ToList();
+		if (cells.Count == 0)
+			return null;
+		var to = cells.MinBy(Gap);
+		return Gap(to) < here ? to : null;
+	}
+
+	/// <summary>A point of the screen (its own 640×360 pixels) in the window's pixels, where real mouse events happen.</summary>
+	Vector2 ToWindow(Vector2 canvas) => GetViewport().GetScreenTransform() * (GetGlobalTransformWithCanvas() * canvas);
+
+	void MoveMouse(Vector2 canvas)
+	{
+		var at = ToWindow(canvas);
+		Inject(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+	}
+
+	async Task Click(Vector2 canvas, MouseButton button)
+	{
+		MoveMouse(canvas);
+		await Frames(2);
+		var at = ToWindow(canvas);
+		var mask = button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right;
+		Inject(new InputEventMouseButton { Pressed = true, ButtonIndex = button, ButtonMask = mask, Position = at, GlobalPosition = at });
+		await Frames(1);
+		Inject(new InputEventMouseButton { Pressed = false, ButtonIndex = button, Position = at, GlobalPosition = at });
+	}
+
+	/// <summary>What the top row's digit keys send on an AZERTY keyboard, unshifted.</summary>
+	static readonly Key[] AzertyDigits = [(Key)'à', (Key)'&', (Key)'é', (Key)'"', (Key)'\'', (Key)'(', (Key)'-', (Key)'è', (Key)'_', (Key)'ç'];
+
+	static void Inject(InputEvent e) => Input.ParseInputEvent(e);
+
+	async Task Frames(int n)
+	{
+		for (var i = 0; i < n; i++)
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+	}
+
+	static Vector2 ParseVector(string text)
+	{
+		var xy = text.Split(',');
+		return new Vector2(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture));
+	}
+}
