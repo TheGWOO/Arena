@@ -203,10 +203,14 @@ public class RunTests
 	[Fact]
 	public void An_upgrade_improves_the_spell_in_its_slot()
 	{
-		var run = WonFirstFight(7);
-		run.Skip();
-		run.Leave();
-		run.ChooseDoor(run.Doors.ToList().FindIndex(d => d.Reward == Reward.Upgrade));
+		var first = Shipped.Tableau(Shipped.Run.Steps[0][0]) with { Reward = Reward.Upgrade };
+		var content = new GameContent
+		{
+			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
+			Relics = Shipped.Relics, Shop = Shipped.Shop, Archetypes = Shipped.Archetypes,
+			Tableaux = [first, .. Shipped.Tableaux.Where(t => t.Id != first.Id)], Run = Shipped.Run,
+		};
+		var run = Run.Start(content, 7);
 		FightBot.Play(run.Fight);
 		run.FinishFight();
 		Assert.Equal(Reward.Upgrade, run.RewardKind);

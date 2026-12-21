@@ -29,50 +29,6 @@ public class ClimbSim(ITestOutputHelper output)
 	[SimFact]
 	public void Climb() => Report(Shipped);
 
-	/// <summary>
-	/// A draft of the arc of climb.md on today's tableaux: three stages of three fights, the notches set by total enemy
-	/// HP. ARENA_SIM_NOTCHES (opener, door, hard door, boss, at stage 1), ARENA_SIM_FACTORS and ARENA_SIM_DAMAGE (each
-	/// stage's percents), ARENA_SIM_ENDLESS_SCALE (HP, damage) override the defaults.
-	/// </summary>
-	[SimFact]
-	public void ArcDraft()
-	{
-		static int[] Env(string name, string fallback) =>
-			(Environment.GetEnvironmentVariable(name) ?? fallback).Split(',').Select(int.Parse).ToArray();
-		var notches = Env("ARENA_SIM_NOTCHES", "70,110,150,180");
-		var factors = Env("ARENA_SIM_FACTORS", "100,250,600");
-		var damage = Env("ARENA_SIM_DAMAGE", "100,150,225");
-		string[][] picks = [["f1", "f2", "f3b", "boss"], ["f3", "f4b", "f4", "boss"], ["f5", "f5b", "f6", "boss"]];
-		var tableaux = new List<TableauDef>();
-		var stages = new List<StageDef>();
-		for (var s = 0; s < picks.Length; s++)
-		{
-			var ids = new List<string>();
-			for (var i = 0; i < picks[s].Length; i++)
-			{
-				var t = Shipped.Tableau(picks[s][i]);
-				var baseHp = t.Layout.SelectMany(r => r).Select(Shipped.EnemyByGlyph).Where(e => e is { IsObject: false }).Sum(e => e!.Hp);
-				var reward = i == 2 ? Reward.Rare : t.Reward;
-				var id = $"s{s + 1}{t.Id}";
-				tableaux.Add(t with { Id = id, HpPercent = (int)(notches[i] * 100L / baseHp), Reward = reward });
-				ids.Add(id);
-			}
-			stages.Add(new StageDef(factors[s], damage[s], [[ids[0]], [ids[1], ids[2]], [ids[3]]]));
-		}
-		var draft = new GameContent
-		{
-			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
-			Relics = Shipped.Relics, Shop = Shipped.Shop, Tableaux = tableaux,
-			Run = Shipped.Run with
-			{
-				Stages = stages,
-				EndlessHpPercent = Env("ARENA_SIM_ENDLESS_SCALE", "300,125")[0],
-				EndlessDamagePercent = Env("ARENA_SIM_ENDLESS_SCALE", "300,125")[1],
-			},
-		};
-		Report(draft);
-	}
-
 	void Report(GameContent content)
 	{
 		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 5;
@@ -107,6 +63,17 @@ public class ClimbSim(ITestOutputHelper output)
 			var deaths = step.Count(f => f.Run.Status != RunStatus.Won && f.Run.Fights.Count - 1 == f.Step);
 			output.WriteLine($"{step.Key,4}  {parsed.Count,6}  {At(turns, 50),5}/{At(turns, 90)}/{turns[^1]}"
 				+ $"  {lost.Average(),8:0.0}/{lost.Max()}  {deaths,6}  {At(best, 50),8}/{best[^1]}");
+		}
+
+		output.WriteLine("");
+		output.WriteLine("tableau (to the final boss)  fights  turns p50/p90/max  hp lost mean/max  deaths");
+		foreach (var group in fights.Where(f => f.Step < content.Run.Steps.Count).GroupBy(f => f.Line[..f.Line.IndexOf(':')]).OrderBy(g => g.Min(f => f.Step)).ThenBy(g => g.Key))
+		{
+			var parsed = group.Select(f => Parse(f.Line)).ToList();
+			var turns = parsed.Select(p => p.Turns).OrderBy(t => t).ToList();
+			var deaths = group.Count(f => f.Run.Status != RunStatus.Won && !f.Run.Victory && f.Run.Fights.Count - 1 == f.Step);
+			output.WriteLine($"{group.Key,-8} {parsed.Count,6}  {At(turns, 50),5}/{At(turns, 90)}/{turns[^1]}"
+				+ $"  {parsed.Average(p => p.HpLost),8:0.0}/{parsed.Max(p => p.HpLost)}  {deaths,6}");
 		}
 
 		var steps = content.Run.Steps.Count;
