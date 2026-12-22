@@ -24,7 +24,10 @@ public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnl
 
 	/// <summary>Every modifier held, each growing effect at its amount after these stacks.</summary>
 	public IEnumerable<RelicEffect> EffectsWith(IReadOnlyDictionary<string, int>? stacks) =>
-		Held.SelectMany(r => r.Effects.Select(e => e.Grow is null ? e : e with { Amount = e.Grown(StacksOf(r, stacks)) }));
+		SourcedEffects(stacks).Select(pair => pair.Effect);
+
+	internal IEnumerable<(string Id, RelicEffect Effect)> SourcedEffects(IReadOnlyDictionary<string, int>? stacks) =>
+		Held.SelectMany(r => r.Effects.Select(e => (r.Id, e.Grow is null ? e : e with { Amount = e.Grown(StacksOf(r, stacks)) })));
 
 	/// <summary>The relics held, then the hero's trait (a relic built in).</summary>
 	public IEnumerable<RelicDef> Held => Hero.Trait is { } trait ? Relics.Append(trait) : Relics;

@@ -1,0 +1,59 @@
+using Arena.Core.Content;
+using Arena.Core.Grid;
+
+namespace Arena.Core.Fights;
+
+public sealed partial class Fight
+{
+	/// <summary>One use across the whole bar. Ordinary melee aims and shots without a bounce leave it ready.</summary>
+	public bool TraitReady { get; private set; }
+
+	/// <summary>The enemy struck when aiming at a legal crossing's landing cell.</summary>
+	public Cell? CrossingTarget(int slot, Cell landing)
+	{
+		if (!TraitReady || Loadout.Hero.Signature != EffectKind.Crossing || Hero.Manhattan(landing) != 2
+			|| Hero.LineTo(landing) is not { } direction || !IsFree(landing) || !CanCast(slot))
+			return null;
+		var spell = Bar[slot];
+		var target = Hero + direction.Offset();
+		return Loadout.Hero.Supports(spell) && InPattern(spell, target) && Aimable(spell, target)
+			&& UnitAt(target) is { IsObject: false } ? target : null;
+	}
+
+	void Cross(Action action, Cell landing)
+	{
+		TraitReady = false;
+		if (!IsFree(landing))
+			return;
+		action.Events.Add(new HeroMoved(Hero, landing) { Crossing = true });
+		Hero = landing;
+	}
+
+	/// <summary>Prefer a living enemy, then an explosive object. Around visits in reading order.</summary>
+	Unit? Neighbour(Cell from)
+	{
+		Unit? explosive = null;
+		foreach (var cell in Around(from))
+		{
+			if (UnitAt(cell) is not { } unit)
+				continue;
+			if (!unit.IsObject)
+				return unit;
+			if (unit.Def.Has(Quirk.Explodes))
+				explosive ??= unit;
+		}
+		return explosive;
+	}
+
+	void Bounce(Action action, SpellDef spell, Cell from, Cell to, Unit neighbour)
+	{
+		TraitReady = false;
+		var missed = UnitAt(to) != neighbour;
+		action.Events.Add(new Ricochet(from, to, missed));
+		if (missed)
+			return;
+		// Inherit the forged Base. No second cast, copied status, native push/pull or drain.
+		var dart = spell with { Effect = SpellEffect.None, Turns = false, Status = SpellStatus.None };
+		Strike(action, dart, neighbour, from.Toward(to)!.Value, ricochetFrom: from);
+	}
+}

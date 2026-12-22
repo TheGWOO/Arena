@@ -1,7 +1,7 @@
 # When one hit leads to another
 
-> **Team decision (2026-12-22)** for a paper trial on `351133a`. All variants and numbers are **prototype defaults**.
-> The worked examples below use the proposed effects. Neither the catalogue nor the combat rules have changed.
+> **Team decision (2026-12-22)**. Recul rolls barrels on direct shots and ricochets. The comparison
+> starts from `351133a`. All variants and numbers are **prototype defaults**.
 
 ## What should feel outrageous
 
@@ -28,9 +28,9 @@ the vertical component wins the tie. Show the northward arrow and actual blast c
 
 | From C7 on the same board | Where the shot starts a blast | Damage to the boss | Cost to the hero |
 |---|---|---:|---:|
-| Javelot today, with or without Recul | D6, away from every enemy | 0 | 3 AP and 8 HP |
+| Original Javelot, or today without Recul | D6, away from every enemy | 0 | 3 AP and 8 HP |
 | Aim directly at C4 without Recul | C4, beside the boss | 40 | 3 AP |
-| Recul, proposed | D5, lights C4 and E4 | 40 + 60 = 100 | 3 AP |
+| Recul | D5, lights C4 and E4 | 40 + 60 = 100 | 3 AP |
 | Add the common Élan | D4, also hits the boss itself | 40 + 60 + 80 = 180 | 3 AP |
 
 With both relics, spend the remaining 3 AP on Javelot from C7 to D3, range 5. The open shell takes

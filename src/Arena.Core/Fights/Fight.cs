@@ -22,7 +22,6 @@ public sealed partial class Fight
 	readonly IReadOnlyList<SpellDef> bar;
 	int nextId;
 	int collapsed;
-	bool geometryOnly;
 
 	Fight(GameContent content, Loadout loadout, TableauDef tableau, Scale scale)
 	{
@@ -209,14 +208,14 @@ public sealed partial class Fight
 	public bool IsFree(Cell c) => InBounds(c) && !rocks.Contains(c) && !holes.Contains(c) && c != Hero && UnitAt(c) is null;
 
 	/// <summary>Whether the hero stands in the unit's back half-plane.</summary>
-	public bool IsBehind(Unit u) => Dot(u) < 0;
+	public bool IsBehind(Unit u) => Dot(u, Hero) < 0;
 
 	/// <summary>Whether the hero stands in the unit's front half-plane.</summary>
-	public bool IsInFront(Unit u) => Dot(u) > 0;
+	public bool IsInFront(Unit u) => Dot(u, Hero) > 0;
 
-	int Dot(Unit u)
+	static int Dot(Unit u, Cell origin)
 	{
-		var v = Hero - u.Cell;
+		var v = origin - u.Cell;
 		var f = u.Facing.Offset();
 		return v.X * f.X + v.Y * f.Y;
 	}
@@ -512,7 +511,7 @@ public sealed partial class Fight
 
 	void HurtHero(List<FightEvent> events, int amount)
 	{
-		if (geometryOnly || amount <= 0)
+		if (amount <= 0)
 			return;
 		Hp = Math.Max(0, Hp - amount);
 		events.Add(new HeroHurt(amount, Hp));
@@ -520,7 +519,7 @@ public sealed partial class Fight
 
 	bool CheckEnd(List<FightEvent> events)
 	{
-		if (Status != FightStatus.Playing || geometryOnly)
+		if (Status != FightStatus.Playing)
 			return Status != FightStatus.Playing;
 		if (Hp <= 0)
 			Status = FightStatus.Lost;
@@ -537,6 +536,7 @@ public sealed partial class Fight
 		foreach (var unit in units)
 			unit.Open = false;
 		TurnStartCell = Hero;
+		TraitReady = Loadout.Hero.Signature is not null;
 		ActionPoints = Loadout.ActionPoints;
 		MovementPoints = Loadout.MovementPoints;
 		uses.Clear();
@@ -566,8 +566,7 @@ public sealed partial class Fight
 			return;
 		Raise(action, Rules.FigureMult, Figure.Fall);
 		var damage = unit.Hp;
-		if (!geometryOnly)
-			unit.Hp = 0;
+		unit.Hp = 0;
 		action.Total += damage;
 		action.Events.Add(new Hit(unit.Id, at, HitKind.Fall, damage, 1, damage, [Figure.Fall], false, 0, action.Total, action.HeroTurn));
 		action.Events.Add(new UnitDefeated(unit.Id, at));
@@ -587,11 +586,11 @@ public sealed partial class Fight
 	/// Whether a carapace turns this hit away: every hit until a figure (a collision, an explosion, a spell from its
 	/// back) opens it for the rest of the turn; the opening hit lands.
 	/// </summary>
-	bool Shielded(Unit unit, HitKind kind)
+	static bool Shielded(Unit unit, HitKind kind, bool behind)
 	{
 		if (!unit.Def.Has(Quirk.Carapace))
 			return false;
-		if (kind is HitKind.Impact or HitKind.Explosion || kind == HitKind.Spell && IsBehind(unit))
+		if (kind is HitKind.Impact or HitKind.Explosion || behind)
 			unit.Open = true;
 		return !unit.Open;
 	}

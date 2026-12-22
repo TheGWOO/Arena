@@ -71,6 +71,8 @@ public sealed partial class GameContent
 		["prey_exposed"] = EffectKind.PreyExposed,
 		["mult_carry"] = EffectKind.MultCarry,
 		["ap_carry"] = EffectKind.ApCarry,
+		["crossing"] = EffectKind.Crossing,
+		["ricochet"] = EffectKind.Ricochet,
 	};
 
 	static readonly Dictionary<string, Per> Pers = new()
@@ -206,7 +208,7 @@ public sealed partial class GameContent
 		if (!f.Has("trait"))
 			return hero;
 		var t = f.Object("trait");
-		var trait = new RelicDef(hero.Id, t.String("name"), t.String("text"), [], ReadEffects(t));
+		var trait = new RelicDef(hero.Id, t.String("name"), t.String("text"), [], ReadEffects(t, trait: true));
 		t.RejectUnknown();
 		return hero with { Trait = trait };
 	}
@@ -215,7 +217,7 @@ public sealed partial class GameContent
 		new(f.String("id"), f.String("name"), f.String("text"), ReadZones(f), ReadEffects(f), f.Choice("rarity", Rarities, Rarity.Common));
 
 	/// <summary>A relic's (or a trait's) effects, from the closed vocabulary.</summary>
-	static List<RelicEffect> ReadEffects(Fields f)
+	static List<RelicEffect> ReadEffects(Fields f, bool trait = false)
 	{
 		var effects = new List<RelicEffect>();
 		foreach (var e in f.Objects("effects", required: true))
@@ -249,13 +251,16 @@ public sealed partial class GameContent
 				e.Error("amount", "this rule needs an amount above 0");
 			if (kind is EffectKind.MultCarry && effect.Amount is <= 0 or > 100)
 				e.Error("amount", "a Mult carried over is a percentage, 1 to 100");
-			if ((kind is EffectKind.PushTurns or EffectKind.BlastSafe or EffectKind.PreyPasses or EffectKind.PreyExposed || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
+			if ((kind is EffectKind.PushTurns or EffectKind.BlastSafe or EffectKind.PreyPasses or EffectKind.PreyExposed
+				or EffectKind.Crossing or EffectKind.Ricochet || kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
 				e.Error("amount", "this effect takes no amount");
 			e.RejectUnknown();
 			effects.Add(effect);
 		}
 		if (effects.Count == 0)
 			f.Error("effects", "a relic needs at least one effect");
+		if ((!trait || effects.Count != 1) && effects.Any(e => e.Kind is EffectKind.Crossing or EffectKind.Ricochet))
+			f.Error("effects", "a signature attack must be the sole effect of a hero trait");
 		return effects;
 	}
 

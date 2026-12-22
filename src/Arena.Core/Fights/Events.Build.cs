@@ -8,6 +8,9 @@ namespace Arena.Core.Fights;
 /// <summary>A rock burst (a burst spell): it is gone, and an explosion follows at its cell.</summary>
 public sealed record RockBurst(Cell Cell) : FightEvent;
 
+/// <summary>A shot from the prey's impact cell, with its neighbour fixed before the original hit.</summary>
+public sealed record Ricochet(Cell From, Cell To, bool Missed) : FightEvent;
+
 /// <summary>A spell left a state on a unit: it became the prey, or it is slowed.</summary>
 public sealed record StatusApplied(int UnitId, SpellStatus Status) : FightEvent;
 

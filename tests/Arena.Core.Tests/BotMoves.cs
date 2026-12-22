@@ -23,7 +23,7 @@ static class BotMoves
 				{
 					var after = moved.Clone();
 					var events = after.Cast(slot, target);
-					if (events.Any(e => e is Hit or UnitMoved or UnitTurned or Placed or HeroMoved or Gained))
+					if (events.Any(e => e is Hit or UnitMoved or UnitTurned or Placed or HeroMoved or Gained or StatusApplied))
 						yield return new Cast(move, slot, target, after);
 				}
 			}
@@ -39,5 +39,5 @@ static class BotMoves
 	}
 
 	public static string Key(Fight f) =>
-		$"{f.Hero}|{f.ActionPoints}|{f.MovementPoints}|{f.Hp}|{f.TurnMult}|{string.Join(";", f.Units.Select(u => $"{u.Id}{u.Cell}{u.Hp}{u.Facing}"))}|{f.Rocks.Count}|{f.Runes.Count}";
+		$"{f.Hero}|{f.ActionPoints}|{f.MovementPoints}|{f.Hp}|{f.TurnMult}|{f.TraitReady}|{string.Join(";", f.Units.Select(u => $"{u.Id}{u.Cell}{u.Hp}{u.Facing}{u.Prey}"))}|{f.Rocks.Count}|{f.Runes.Count}";
 }

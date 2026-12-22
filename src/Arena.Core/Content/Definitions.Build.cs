@@ -173,7 +173,24 @@ public sealed record ArchetypeDef(string Id, string Name, string Colour, int Unl
 /// (docs/design/pool.md §7).
 /// </summary>
 public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, int MovementPoints, IReadOnlyList<string> Bar,
-	RelicDef? Trait = null);
+	RelicDef? Trait = null)
+{
+	/// <summary>One special attack per turn, if the hero has one.</summary>
+	public EffectKind? Signature => Trait?.Effects is [{ Kind: EffectKind.Crossing or EffectKind.Ricochet } e] ? e.Kind : null;
+
+	/// <summary>Whether this spell can deliver the hero's special attack, regardless of board position.</summary>
+	public bool Supports(SpellDef spell)
+	{
+		if (spell.Base <= 0 || spell.IsArea || spell.Delay)
+			return false;
+		return Signature switch
+		{
+			EffectKind.Crossing => spell is { RangeMax: 1, Effect: SpellEffect.None or SpellEffect.Drain },
+			EffectKind.Ricochet => !spell.IsMelee,
+			_ => false,
+		};
+	}
+}
 
 /// <summary>One modifier's effect, from a closed vocabulary (docs/design/mechanics.md, « Three shapes »).</summary>
 public enum EffectKind
@@ -222,6 +239,12 @@ public enum EffectKind
 
 	/// <summary>Rule: AP left unspent come back next turn, at most <see cref="RelicEffect.Amount"/>.</summary>
 	ApCarry,
+
+	/// <summary>Once per turn, aim past an adjacent enemy to hit it and step through.</summary>
+	Crossing,
+
+	/// <summary>Once per turn, a shot on a marked prey skips to a neighbour.</summary>
+	Ricochet,
 }
 
 /// <summary>A stat a number can scale with.</summary>

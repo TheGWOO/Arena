@@ -1,0 +1,262 @@
+using Arena.Core.Content;
+using Arena.Core.Fights;
+using Arena.Core.Grid;
+using static Arena.Core.Tests.TestFights;
+
+namespace Arena.Core.Tests;
+
+public class SignatureTests
+{
+	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
+	static readonly HeroDef Mask = Shipped.Heroes.Single(h => h.Id == "bretteur");
+	static readonly HeroDef Silence = Shipped.Heroes.Single(h => h.Id == "rodeur");
+
+	// Worked examples in signature-plays.md and chain-reactions.md use the real boards at their stage scale.
+	internal static Fight Arena(string board, string heroId, string[]? extra = null, params string[] relics)
+	{
+		var hero = Shipped.Heroes.Single(h => h.Id == heroId);
+		var stage = Shipped.Run.Stages.Single(s => s.Steps.Any(doors => doors.Contains(board)));
+		var bar = hero.Bar.Concat(extra ?? []).Select(id => Shipped.Spells[id]).ToList();
+		var loadout = new Loadout(hero, bar, relics.Select(id => Shipped.Relics[id]).ToList(), hero.Hp);
+		return Fight.Start(Shipped, Shipped.Tableau(board), loadout, new Scale(stage.HpPercent, stage.DamagePercent));
+	}
+
+	// Smaller tests pin a single rule independently of the shipped enemy stats.
+	static Fight Scene(HeroDef hero, string[] layout, params RelicDef[] relics)
+	{
+		var bar = new[] { Strike, Throw with { Uses = 2 }, Shipped.Spells["flair"] };
+		return Fight.Start(TestFights.Content(), new TableauDef("test", layout), new Loadout(hero, bar, relics, hero.Hp));
+	}
+
+	[Fact]
+	public void The_traits_read_the_attack_even_after_a_forge_upgrade()
+	{
+		Assert.Equal(["entaille", "estoc", "morsure"], Shipped.Spells.Values.Where(Mask.Supports).Select(s => s.Id));
+		Assert.Equal(["javelot", "carreau", "harpon", "hallali", "entrave"], Shipped.Spells.Values.Where(Silence.Supports).Select(s => s.Id));
+		Assert.True(Mask.Supports(Shipped.Spells["entaille"] with { Base = 12 }));
+		Assert.False(Silence.Supports(Throw with { Delay = true }));
+	}
+
+	[Fact]
+	public void The_two_aims_of_a_crossing_score_from_the_same_cell()
+	{
+		var f = Arena("s1a", "bretteur");
+		var brute = new Cell(2, 4);
+		var landing = new Cell(2, 3);
+		f.Move(new Cell(2, 5));
+
+		Assert.Contains(brute, f.CastTargets(0));
+		Assert.Contains(landing, f.CastTargets(0));
+		Assert.Contains((landing, true), f.RangeCells(0));
+		Assert.Equal(brute, f.CrossingTarget(0, landing));
+		Assert.Null(f.CrossingTarget(1, landing));
+		Assert.Equal([brute], f.AreaOf(0, landing));
+		Assert.NotNull(FightIntent.TryCreate(f, 0, landing));
+		var preview = f.Preview(0, landing);
+		Assert.True(preview.Crossing);
+		Assert.Equal(landing, preview.HeroTo);
+		Assert.Equal(brute, Assert.Single(preview.Hits).Cell);
+		Assert.Null(f.Preview(0, brute).HeroTo);
+		Assert.True(f.TraitReady);
+
+		var cast = f.Cast(0, landing);
+		Assert.Equal(brute, Assert.Single(cast.OfType<SpellCast>()).Target);
+		Assert.Equal(8, Assert.Single(cast.Hits()).Damage);
+		Assert.True(Assert.Single(cast.OfType<HeroMoved>()).Crossing);
+		Assert.Equal(landing, f.Hero);
+		Assert.Equal((4, 1), (f.ActionPoints, f.MovementPoints));
+		Assert.False(f.CanUndo);
+		Assert.False(f.Clone().TraitReady);
+		Assert.False(f.CanCastAt(0, new Cell(2, 5)));
+		Assert.Equal(16, Assert.Single(f.Cast(0, brute).Hits()).Damage);
+		Assert.Equal(24, Assert.Single(f.Cast(0, brute).Hits()).Damage);
+		Assert.Null(f.UnitAt(brute));
+		f.EndTurn();
+		Assert.True(f.TraitReady);
+	}
+
+	[Theory]
+	[InlineData(".HM#...")]
+	[InlineData(".HMX...")]
+	[InlineData(".HM_...")]
+	[InlineData(".HMM...")]
+	[InlineData(".HK....")]
+	[InlineData(".HO....")]
+	public void An_object_or_a_blocked_landing_leaves_the_ordinary_aim(string row)
+	{
+		var f = Scene(Mask, [".......", ".......", ".......", row, ".......", ".......", "......."]);
+		Assert.Equal([new Cell(2, 3)], f.CastTargets(0));
+		Assert.False(f.CanCastAt(0, new Cell(3, 3)));
+		Assert.Throws<InvalidOperationException>(() => f.CastAt(0, 3, 3));
+		f.CastAt(0, 2, 3);
+		Assert.True(f.TraitReady);
+	}
+
+	[Theory]
+	[InlineData(".HG....", true)]
+	[InlineData(".HW....", false)]
+	public void A_block_or_a_kill_still_crosses_without_a_teleport(string row, bool blocked)
+	{
+		var f = Scene(Mask, [".......", ".......", ".......", row, ".......", ".......", "......."],
+			Relic(On(TriggerEvent.Teleported, TriggerAction.GainMp)));
+		var events = f.CastAt(0, 3, 3);
+		Assert.Equal(blocked, Assert.Single(events.Hits()).Blocked);
+		Assert.Equal(blocked, f.UnitAt(new Cell(2, 3)) is not null);
+		Assert.Empty(events.OfType<Gained>());
+		Assert.Equal(new Cell(3, 3), f.Hero);
+	}
+
+	[Fact]
+	public void Breaking_the_opening_crate_makes_an_exit_but_staying_can_kill_the_thrower()
+	{
+		var f = Arena("s1a", "bretteur");
+		f.Move(new Cell(3, 4));
+		var exit = new Cell(1, 4);
+		Assert.False(f.CanCastAt(0, exit));
+		Assert.Equal([4L, 10L], f.CastAt(1, 2, 4).Hits().Select(h => h.Damage));
+		Assert.True(f.CanCastAt(0, exit));
+		var through = f.Clone();
+		Assert.Equal(24, Assert.Single(through.Cast(0, exit).Hits()).Damage);
+		Assert.Equal(exit, through.Hero);
+		Assert.Equal(24, Assert.Single(f.CastAt(0, 2, 4).Hits()).Damage);
+		Assert.Equal(36, Assert.Single(f.CastAt(2, 3, 1).Hits()).Damage);
+		Assert.Equal(8, Assert.Single(f.Enemies).Hp);
+	}
+
+	[Fact]
+	public void The_mark_applies_to_one_hit_the_rebound_raises_the_turn()
+	{
+		var f = Arena("s1a", "rodeur");
+		var mark = f.CastAt(1, 3, 1);
+		Assert.Empty(mark.OfType<Ricochet>());
+		Assert.Equal(4, Assert.Single(mark.Hits()).Damage);
+		var target = new Cell(3, 3);
+		var preview = f.Preview(2, target);
+		Assert.True(preview.Hits[0].Prey);
+		Assert.False(preview.Hits[1].Prey);
+		Assert.True(f.TraitReady);
+
+		var events = f.Cast(2, target);
+		Assert.Equal(new Ricochet(target, new Cell(2, 4), false), Assert.Single(events.OfType<Ricochet>()));
+		Assert.Equal(preview.Ricochet, Assert.Single(events.OfType<Ricochet>()));
+		Assert.Equal([24L, 24L], events.Hits().Select(h => h.Damage));
+		Assert.True(events.Hits()[0].Prey);
+		Assert.Equal([Figure.Dos], events.Hits()[1].Figures);
+		Assert.Equal(2, f.TurnMult);
+		Assert.Equal((1, 4, 1), (f.ActionPoints, f.MovementPoints, f.UsesThisTurn(2)));
+		Assert.Equal([5L, 22L], f.Enemies.Select(e => e.Hp));
+		Assert.False(f.TraitReady);
+	}
+
+	[Fact]
+	public void A_fatal_hit_bounces_to_the_first_enemy_even_before_a_barrel_in_reading_order()
+	{
+		var f = Scene(Silence, [".......", ".......", "..KM...", ".H.WM..", ".......", ".......", "......."],
+			Relic(Number(EffectKind.Base, 3, Per.Distance, "ranged"), On(TriggerEvent.Cast, TriggerAction.GainMp)));
+		f.CastAt(2, 3, 3);
+		var events = f.CastAt(1, 3, 3);
+		Assert.Single(events.OfType<UnitDefeated>());
+		Assert.Single(events.OfType<Gained>());
+		Assert.Equal(new Cell(3, 2), Assert.Single(events.OfType<Ricochet>()).To);
+		Assert.Equal([16L, 13L], events.Hits().Select(h => h.Base));
+		Assert.True(f.At(2, 2).IsObject);
+	}
+
+	[Theory]
+	[InlineData(".H.GM..")]
+	[InlineData(".H.SM..")]
+	[InlineData(".H.M...")]
+	public void A_block_or_no_neighbour_saves_the_bounce(string row)
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", row, ".......", ".......", "......."]);
+		f.CastAt(2, 3, 3);
+		Assert.Empty(f.CastAt(1, 3, 3).OfType<Ricochet>());
+		Assert.True(f.TraitReady);
+	}
+
+	[Fact]
+	public void The_prey_marks_a_single_bounce_per_turn_and_does_not_copy_the_mark()
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", ".H.MM..", ".......", ".......", "......."]);
+		f.CastAt(2, 3, 3);
+		Assert.Single(f.CastAt(1, 3, 3).OfType<Ricochet>());
+		Assert.Empty(f.CastAt(1, 3, 3).OfType<Ricochet>());
+		Assert.False(f.At(4, 3).Prey);
+		f.EndTurn();
+		Assert.Single(f.CastAt(1, 3, 3).OfType<Ricochet>());
+	}
+
+	[Fact]
+	public void A_moved_neighbour_is_not_retargeted_even_if_another_is_available()
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", ".H.MM..", "...M...", ".......", "......."],
+			Relic(Rule(EffectKind.RangedPush, 1), On(TriggerEvent.Collided, TriggerAction.PushOn)));
+		f.CastAt(2, 3, 3);
+		var preview = f.Preview(1, new Cell(3, 3));
+		var events = f.CastAt(1, 3, 3);
+		Assert.True(Assert.Single(events.OfType<Ricochet>()).Missed);
+		Assert.Equal(preview.Ricochet, Assert.Single(events.OfType<Ricochet>()));
+		Assert.Single(events.Hits(), h => h.Kind == HitKind.Spell);
+		Assert.False(f.TraitReady);
+	}
+
+	[Fact]
+	public void The_second_push_uses_the_original_impact_and_the_vertical_tie_break()
+	{
+		var f = Arena("s1a", "rodeur", ["rempart"], "recul");
+		f.CastAt(3, 2, 5);
+		f.CastAt(1, 3, 1);
+		var events = f.CastAt(2, 3, 3);
+		Assert.Equal(new Cell(3, 3), Assert.Single(events.OfType<Ricochet>()).From);
+		Assert.Equal([24L, 24L, 15L], events.Hits().Select(h => h.Damage));
+		Assert.Equal(5, f.At(3, 2).Hp);
+		Assert.Equal(7, f.At(2, 4).Hp);
+	}
+
+	[Fact]
+	public void A_rebound_into_a_barrel_forecasts_the_heros_exposure_even_when_the_prey_dies()
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", ".HKW...", ".......", ".......", "......."]);
+		f.CastAt(2, 3, 3);
+		var preview = f.Preview(1, new Cell(3, 3));
+		Assert.Equal(8, preview.SelfDamage);
+		Assert.Equal([new Cell(2, 3)], preview.BlastCentres);
+		Assert.Equal(50, f.Hp);
+		f.CastAt(1, 3, 3);
+		Assert.Equal(42, f.Hp);
+	}
+
+	[Fact]
+	public void A_ranged_push_rolls_a_barrel_before_the_hit_but_a_fall_defuses_it()
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", ".H.K_M.", ".......", ".......", "......."],
+			Relic(Rule(EffectKind.RangedPush, 1)));
+		var events = f.CastAt(1, 3, 3);
+		Assert.Empty(events.OfType<Exploded>());
+		Assert.Single(events.OfType<UnitFell>());
+	}
+
+	[Fact]
+	public void Two_shots_can_link_three_blasts_and_a_collision_on_the_scarab()
+	{
+		var f = Arena("boss2", "rodeur", [], "recul", "elan");
+		f.Move(new Cell(2, 6));
+		var preview = f.Preview(2, new Cell(3, 5));
+		Assert.Equal(new Cell(3, 3), Assert.Single(preview.Pushes).To);
+		Assert.Equal(0, preview.SelfDamage);
+		var first = f.CastAt(2, 3, 5);
+		Assert.Equal(preview.BlastCentres, first.OfType<Exploded>().Select(e => e.Cell));
+		Assert.Equal(216, f.At(3, 2).Hp);
+		f.CastAt(2, 3, 2);
+		Assert.Equal(143, f.At(3, 1).Hp);
+		Assert.Equal(11, f.At(3, 0).Hp);
+		Assert.Equal(50, f.Hp);
+	}
+
+	[Fact]
+	public void A_relic_that_raises_the_multiplier_names_its_source()
+	{
+		var f = Arena("s1a", "bretteur", [], "crescendo");
+		Assert.Equal("crescendo", Assert.Single(f.CastAt(2, 3, 1).OfType<MultRaised>()).RelicId);
+	}
+}

@@ -1,11 +1,17 @@
 {
   "heroes": [
-    { "id": "bretteur", "name": "Le Masque", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille", "bourrade", "javelot"] },
+    {
+      "id": "bretteur", "name": "Le Masque", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille", "bourrade", "javelot"],
+      "trait": {
+        "name": "Traversée", "text": "Au contact, vise la case libre derrière l’ennemi pour le frapper et passer. Une fois par tour.",
+        "effects": [ { "kind": "crossing" } ]
+      }
+    },
     {
       "id": "rodeur", "name": "Silence", "hp": 50, "action_points": 6, "movement_points": 4, "bar": ["entaille", "harpon", "javelot"],
       "trait": {
-        "name": "Instinct", "text": "+1 Mult aux coups sur la {proie}.",
-        "effects": [ { "kind": "mult", "amount": 1, "tags": ["proie"] } ]
+        "name": "Ricochet", "text": "Un tir qui blesse la {proie} rebondit vers un voisin. Une fois par tour.",
+        "effects": [ { "kind": "ricochet" } ]
       }
     }
   ]

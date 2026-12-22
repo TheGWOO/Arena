@@ -7,7 +7,11 @@ namespace Arena.Core.Fights;
 public abstract record FightEvent;
 
 /// <summary>The hero walked, or was teleported (<see cref="Leap"/>).</summary>
-public sealed record HeroMoved(Cell From, Cell To, bool Leap = false) : FightEvent;
+public sealed record HeroMoved(Cell From, Cell To, bool Leap = false) : FightEvent
+{
+	/// <summary>Part of a melee strike. Costs no MP and does not trigger teleport effects.</summary>
+	public bool Crossing { get; init; }
+}
 
 public sealed record SpellCast(int Slot, SpellDef Spell, Cell Target, Direction Direction) : FightEvent;
 
@@ -27,10 +31,17 @@ public sealed record Hit(
 	bool Blocked,
 	long HpLeft,
 	long Total,
-	bool HeroTurn) : FightEvent;
+	bool HeroTurn) : FightEvent
+{
+	/// <summary>The prey bonus applies to this hit alone.</summary>
+	public bool Prey { get; init; }
+}
 
 /// <summary>A figure (or a modifier, <see cref="Figure.Modifier"/>) raised the running Mult by <see cref="By"/>, to <see cref="Mult"/>.</summary>
-public sealed record MultRaised(long Mult, long By, Figure Source) : FightEvent;
+public sealed record MultRaised(long Mult, long By, Figure Source) : FightEvent
+{
+	public string? RelicId { get; init; }
+}
 
 /// <summary>The hero's turn is over: its total and the Mult it reached (after the fuses' explosions).</summary>
 public sealed record TurnEnded(long Total, long Mult) : FightEvent;

@@ -1,7 +1,8 @@
 # What each hero sees in the same fight
 
-> **Team decision (2026-12-22)** for a paper trial. All new rules and numbers are **prototype defaults**.
-> The playable at `351133a` supplies the boards and loadouts. None of these changes has been played.
+> **Team decision (2026-12-22)**. Traversée and Ricochet are playable **prototype defaults**.
+> The Bretteur appears as Le Masque and the Rôdeur as Silence. The wall return, alternate spells and
+> third hero remain paper trials. The observations below come from automated play.
 
 ## Two ways to open
 
@@ -45,9 +46,10 @@ actual landing risk. Automatic crossing would remove the choice to stay behind s
   Spend the spell's normal AP and use, no MP. This is part of the cast, outside walking, undo and teleport
   effects. If a reaction occupies the destination, stay put and spend the crossing.
 
-**Rôdeur · Ricochet.** Replace Instinct. « Un tir sur la proie rebondit vers un voisin. Une fois par tour. »
+**Rôdeur · Ricochet.** Replaces Instinct. « Un tir sur la proie rebondit vers un voisin. Une fois par tour. »
 Keep Harpon and the common prey bonus. Harpon marks **after** it hits and pulls. The first shot at an
-unmarked enemy cannot bounce. Javelot, Carreau and Hallali can all deliver the payoff.
+unmarked enemy cannot bounce. Javelot, Carreau, Hallali and Entrave can all deliver the payoff.
+Harpon can too if the target already bears the mark. Its pull precedes the bounce.
 
 - Take the first damaging, direct, single-target ranged hit on an existing prey with a valid bounce.
   A block or lack of a target saves it for later. At impact, pick one of the
@@ -66,6 +68,30 @@ unmarked enemy cannot bounce. Javelot, Carreau and Hallali can all deliver the p
 
 Traits belong to the hero. All six slots remain replaceable. Show which held spells work with a trait
 and flag a swap that would lose the last qualifying attack or last way to mark prey. Allow it.
+
+## What changed in the opening
+
+The [combat checks](../../tests/Arena.Core.Tests/SignatureTests.cs) pin both attacks including the two
+different 24s, their origins and what survives the turn. Aim resolves the cast on a copy, so the blast
+threat includes the consequences of a fatal hit. Only the path, the player's exposure and the first hit's
+factors reach the preview. Neither enemy HP remaining nor a kill indicator does.
+
+Use the same stage-one foes at 110% HP and 200% damage and the same starter bars. FightBot, width 14
+and depth 6, can now tell a marked target or a spent trait apart. Its chosen opener shows why the
+[crate](first-runs.md) and the trait belong together. These are first-turn scores including excess damage.
+
+| Class and trait | Crate at B4 | Crate at B5 |
+|---|---|---|
+| Bretteur without trait | Javelot, 24 | Javelot, 12 |
+| Bretteur with Traversée | Javelot, 24 | Bourrade then two cuts, crossing on the second, 70 |
+| Rôdeur with Instinct | Harpon, 40 | Harpon, 40 |
+| Rôdeur with Ricochet | Harpon, 52 | Harpon, 52 |
+
+With the initial kit both versions of Le Masque took 3, 5, 5 and 5 turns across the four opening boards
+in file order. Silence took 2, 3, 6 and 5. All these isolated fights finished without lost HP. On the
+Colosse, giving Le Masque a 1 AP Entaille took 3 turns with either trait setting. Estoc took 3 before
+and 4 after. Leave the repeat costs alone for now. This bot values safety heavily and does not measure
+how fast a new player notices the opening or how long they deliberate.
 
 ## One offer, two choices
 
