@@ -158,6 +158,7 @@ sealed partial class HudFx : Node2D
 		// Prefer the gap above the target. Keep units, rocks and all landing markers visible.
 		var x = centre.X;
 		var y = centre.Y - 31;
+		var beside = false;
 		var above = cell with { Y = cell.Y - 1 };
 		if (!Clear(above))
 		{
@@ -169,10 +170,13 @@ sealed partial class HudFx : Node2D
 			else if (Clear(cell with { X = cell.X - 1 }))
 				(x, y) = (centre.X - 48, centre.Y);
 			else
+			{
 				// A crowded board can leave no unoccupied neighbour. Use the seam below the HP bar.
 				(x, y) = (355, 39);
+				beside = true;
+			}
 		}
-		if (y == 39 && values && figure is not null)
+		if (beside && values && figure is not null)
 			x -= Width(figure) / 2;
 		Hud.Stamp(this, x - w / 2, y - 6, w, 13, Hud.Ink);
 		if (!values)
@@ -184,7 +188,6 @@ sealed partial class HudFx : Node2D
 		Ui.Write(this, mult, x + w / 2 - 4, y, 10, Hud.Amber, align: HorizontalAlignment.Right);
 		if (figure is not null)
 		{
-			var beside = y == 39;
 			var fx = beside ? x + (w + Width(figure)) / 2 + 3 : x;
 			var fy = beside ? y : y + (y < centre.Y ? -12 : 12);
 			Ui.Write(this, figure, fx, fy, 10, figure.StartsWith("Bloqu") ? Hud.Quiet : Hud.Amber, Hud.Ink);

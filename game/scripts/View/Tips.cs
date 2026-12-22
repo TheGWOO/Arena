@@ -290,6 +290,9 @@ sealed partial class Overlay
 	/// </summary>
 	internal (Rect2 Anchor, List<Rect2> Neighbours) TipAnchor(Vector2 mouse)
 	{
+		// The medallion lights up the spells below it. Keep the whole hand readable.
+		if (!s.Between && s.HoverUi == "trait")
+			return (new Rect2(0, 0, 150, 226), []);
 		for (var control = GetViewport().GuiGetHoveredControl(); control is not null; control = control.GetParentControl())
 		{
 			if (!control.HasMeta("tip") && !control.HasMeta("unit"))

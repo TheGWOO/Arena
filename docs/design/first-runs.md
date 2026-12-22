@@ -1,8 +1,8 @@
 # The first runs
 
-> **Team decision (2026-12-22)** for a paper trial against `351133a`. All changes and targets are **prototype
-> defaults**. The baseline is [exposure in phase 5](pool.md#9-exposure-one-kind-at-a-time-archetypes-that-open).
-> No implementation or human results yet.
+> **Team decision (2026-12-22)** for the integrated playable. All changes and targets are **prototype
+> defaults**. Compare against `351133a` and [exposure in phase 5](pool.md#9-exposure-one-kind-at-a-time-archetypes-that-open).
+> The crate, both heroes and the new unlock schedule are live. The discovery test below needs new players.
 
 ## What should stick
 
@@ -18,7 +18,7 @@ can move the aim to compare two outcomes, then commit immediately.
 
 ## One crate, three ways out
 
-Move the single crate in `s1a` from B4 to **B5** for the first trial. A1 is the upper left. Keep the hero on D7,
+The single crate in `s1a` moved from B4 to **B5**. A1 is the upper left. Keep the hero on D7,
 Brute on C5 and Lanceur on D2. The following lines are for designers. The game never asks players to follow one.
 
 | What the player does | What changes | What they can discover |

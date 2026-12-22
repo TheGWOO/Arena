@@ -1,9 +1,9 @@
 # How a build changes a turn
 
-> **Team decision (2026-12-22)** under the [owner's design mandate](../../AGENTS.md). Proposals for
-> play after the art passes. All rules, names and thresholds below are **prototype defaults**. The baseline
-> is Patine `351133a`, including the post-playtest shop and combat changes. No gameplay changes or new
-> player results in this study.
+> **Team decision (2026-12-22)** under the [owner's design mandate](../../AGENTS.md). The integrated
+> Windows build combines the experiments below with [Bestiaire](ambre-cast.md) and [Sourdine](score.md).
+> The gameplay rules and thresholds are **prototype defaults**. Patine `351133a` is the comparison point.
+> Automated checks cover outcomes and timing. Discovery and enjoyment still need a human playtest.
 
 ## Start with the same enemy
 
@@ -11,7 +11,8 @@ A Bretteur looks at a Brute and wants the empty square behind it. A Rôdeur look
 and wants to bring another enemy next to it. Later both consider buying **Feinte**. One can use it to
 cut through a guard's defence without crossing. The other can turn a blocked throw into a shot that lights a barrel.
 
-**Try these two heroes before adding a third.** Give each a way to use ordinary spells that the other
+**Try these two heroes before adding a third.** Le Masque uses the Bretteur kit and Silence uses the Rôdeur kit.
+Give each a way to use ordinary spells that the other
 hero cannot quite reproduce. Let the shared pool change which one wants contact, distance, a wall or
 an empty lane as the run develops. No new resource, class shop or compulsory opening.
 
@@ -34,7 +35,7 @@ an empty lane as the run develops. No new resource, class shop or compulsory ope
   families. The other two both spend HP at zero AP. Opening Traque alone leaves the same two outsiders.
 - Of [51 relics](../../game/content/relics.json), **22** have only a Base, +Mult or ×Mult effect
   (8 + 7 + 7, including growth). Some reward beautiful positioning. The revealing case is **Réaction en
-  chaîne**. Today a player buys it and gets ×2 on blasts. The same thing explodes in the same place.
+  chaîne**. In Patine it doubled the blast multiplier. In this build a collision can blow up a rock or crate.
 - Six of the [twelve boards](../../game/content/tableaux.json) have just two enemies, including every boss.
   A build that needs a third kill to wake up will miss most of its best stages. Let positions, barrels
   and destructible objects carry a chain while living enemies remain on the board.
@@ -50,7 +51,7 @@ Use these as paired decisions on the same offered items. They are possible hands
    sends it into the hole at F4 for 2 AP. Harpon already gives the Rôdeur this answer. A spell bought
    to open a new line for one hero may duplicate a strength of the other.
 3. **A different route.** Buy Recul at a relic counter. On the Scarabée, a Javelot aimed at a barrel
-   goes from hurting its owner to dealing 100 to the boss under the proposed timing. Élan extends the
+   goes from hurting its owner to dealing 100 to the boss with the new timing. Élan extends the
    roll. A [second throw](chain-reactions.md) now drives the boss into the bird. That is already a build
    without requiring a rare.
 4. **Later pools.** Push the idea until a boss can die in one spectacular action. Then try to beat it
@@ -66,16 +67,16 @@ Use these as paired decisions on the same offered items. They are possible hands
 | Pick the least familiar spell. | This can remove the player's only way to trade HP for power. | Preserve the distinct options already present. Substitute one repeated action at most. |
 | Hold until the next shop of the same kind. | A spell saved after fight 7 skips the final boss. | Spend one place at the very next shop. Keep the door's free choice intact. |
 | Open the second hero after a win. | Players who most need another approach may never see it. | Expose both immediately with the Bretteur selected. Test this separately from changing the starting pool. |
-| Turn every impressive combination into new content. | A single timing change works in the first pool. A rare wall effect can sit idle through two fights. | Test Recul first. Keep both rare rewrites, wall ricochets and the Arpenteuse as separate paper challengers. |
+| Turn every impressive combination into new content. | A rare obstacle effect can sit idle through two fights. | Keep Recul and offer Réaction en chaîne when a collision is possible on the next board. The alternate Assassin, wall ricochets and the Arpenteuse remain separate experiments. |
 
-## How to decide after the art passes
+## What to compare in play
 
 Use the same boards, offers, upgrades and starting HP for each pair. A changed draw can shift all later
 random choices, so reproduce the offer lists for combat comparisons and compare distributions separately
 for shop trials. Record the first intentional move, first target, last purchase that changed a turn, fight
 duration, turns, HP lost and whether the player would repeat the trick. Count a deliberate skip as a choice.
 
-1. **Attacks.** Compare current heroes with their proposed traits on the original opener and Colosse.
+1. **Attacks.** Compare the Patine heroes with their new attacks on the original opener and Colosse.
    Then move the crate. Test the ordinary two-throw line and the cheap repeated melee line as controls.
    If a cost reduction makes one click best everywhere, try the [Estoc and forge alternatives](signature-plays.md)
    before adjusting enemy HP.
@@ -90,5 +91,5 @@ duration, turns, HP lost and whether the player would repeat the trick. Count a 
    A spectacular short fight is welcome. Flag longer pauses between actions as well as longer fights.
 
 The remaining unknowns are experiential. Can a player recognise the source of a chain in motion, invent
-a second use for it and still want a different build next run? Paper checks establish legal opportunities.
+a second use for it and still want a different build next run? [Automated runs](pool.md) establish legal opportunities.
 The next playtest decides which ones deserve to stay.

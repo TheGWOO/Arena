@@ -1,4 +1,3 @@
-using Arena.Core.Content;
 using Arena.Core.Runs;
 using Arena.Game.Fx;
 using Godot;
@@ -96,8 +95,8 @@ sealed partial class Overlay
 		if (need != Requirement.None)
 			lines.Add(need == Requirement.Prey ? "Proie requise" : "Bombe requise");
 		var hero = run.Hero;
-		if (hero.Trait is { } trait && (hero.Signature == EffectKind.Ricochet && lost == Requirement.Prey
-			|| run.Bar.Any(hero.Supports) && !run.LoadoutWith(offer, slot).Bar.Any(hero.Supports)))
+		if (hero.Trait is { } trait && hero.CanUseSignature(run.Bar)
+			&& !hero.CanUseSignature(run.LoadoutWith(offer, slot).Bar))
 			lines.Add($"{trait.Name} indisponible");
 		var vacated = run.VacatedCards(offer, slot);
 		if (vacated.Count > 0)

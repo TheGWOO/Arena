@@ -35,13 +35,22 @@ Invoke-Step 'Godot boot' {
 
 Invoke-Step 'Combat previews, input and shop decisions' {
 	# Check the game's projection of the rules, through the same input path as the player.
-	function Test-ArenaScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @(), [string] $Hero = 'bretteur') {
-		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after 750 '--' --hero $Hero --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps;quit" 2>&1 | Out-String
+	function Test-ArenaScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @(),
+			[string] $Hero = 'bretteur', [int] $MaxCastMs = 0, [int] $Frames = 750) {
+		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after $Frames '--' --hero $Hero --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps;quit" 2>&1 | Out-String
 		Assert-ArenaLog $output
 		foreach ($pattern in $Patterns + 'step quit:') {
 			if ($LASTEXITCODE -ne 0 -or $output -notmatch $pattern) {
 				Write-Host $output
 				throw "Missing game trace or failed script (Godot exit $LASTEXITCODE): $pattern"
+			}
+		}
+		if ($MaxCastMs -gt 0) {
+			# Fixed frames measure in-game animation time independently of machine speed.
+			foreach ($cast in [regex]::Matches($output, 'resolved \w+: (\d+) ms,')) {
+				if ([int]$cast.Groups[1].Value -gt $MaxCastMs) {
+					throw "Cast took longer than $MaxCastMs ms ($($cast.Value))"
+				}
 			}
 		}
 	}
@@ -62,8 +71,19 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 	# Roll the barrel to the side barrels, then push the boss into the bird.
 	Test-ArenaScript 'cell:2,6;idle;key:3;hovercell:3,5;wait:0.2;cell:3,5;idle;key:3;cell:3,2;idle' @(
 		'aim javelot: .*blasts \[\(3,3\) \(2,3\) \(4,3\)\]'
-		'step quit: .*HP 80, .*AP 0, .*mult 5,'
+		'step quit: .*HP 80, .*AP 0, .*mult 5, total 278'
 	) @('--tableau', '6', '--kit', 'recul,elan') 'rodeur'
+	# One spell, two barrels and two rocks. Only enemy hits count towards the total.
+	Test-ArenaScript 'key:4;cell:3,3;idle;key:5;cell:4,2;idle;cell:2,5;idle;key:6;hovercell:2,2;wait:0.25;cell:2,2;idle' @(
+		'aim petard: .*blasts \[\(2,2\) \(2,3\) \(4,2\) \(4,3\) \(1,2\)\]'
+		'resolved petard: \d+ ms,'
+		'step quit: .*HP 90, .*AP 1, .*mult 7, total 405'
+	) @('--tableau', '6', '--kit', 'ombre,rempart,petard,elan,fragmentation,reaction_en_chaine') -MaxCastMs 2550
+	# A blast can reach the shooter. The warning has to match the health actually lost.
+	Test-ArenaScript 'cell:3,4;idle;key:2;cell:3,2;idle;cell:1,4;idle;key:4;hovercell:3,3;wait:0.25;cell:3,3;idle' @(
+		'path: cross False, bounce -, self 8, first 18 x 2'
+		'step quit: .*HP 102, .*AP 1, .*mult 5, total 230'
+	) @('--tableau', '7', '--kit', 'hallali,recul,fragmentation,reaction_en_chaine') 'rodeur'
 
 	# At range, moving to the shared lane exposes both initiative sources without a duplicate tooltip.
 	Test-ArenaScript 'hovercell:3,5;wait:0.4' @(
@@ -103,6 +123,13 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'offer Pack: gold 3, .*confirm skip True'
 		'offer Shop: gold 3, .*confirm skip False'
 	)
+	# Hold one paid card across a reroll and the next free choice, then release it at the forge.
+	Test-ArenaScript 'win;wait:0.8;key:1;wait:0.9;shift:2;wait:0.35;keyname:R;wait:0.8;keyname:Space;wait:0.65;key:1;idle;win;wait:0.8;keyname:Space;wait:0.9;shift:3;wait:0.3' @(
+		'counter Shop: hold saignee@4, fresh 2, last False, cards \[ombre saignee poussee\]'
+		'counter Doors: hold saignee@4, fresh 2, last False, cards \[\]'
+		'counter Shop: hold saignee@4, fresh 2, last True, cards \[bourrade entaille saignee\]'
+		'counter Shop: hold -, fresh 3, last False, cards \[bourrade entaille saignee\]'
+	)
 	# Five relics. Slot six is invalid, R must keep the original offer, only a second press spends the gold.
 	Test-ArenaScript 'key:2;wait:0.7;key:6;keyname:R;key:1;wait:0.3;key:1;wait:0.4' @(
 		'offer Shop: gold 6, pending 2, slot 1'
@@ -112,6 +139,16 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'offer Reward: gold 6, pending 1, slot 6'
 		'step quit: .*\r?\noffer Reward: gold 6, pending 0, slot 0'
 	) @('--kit', 'grappin,bombe,feinte')
+	# Force only the victories. Visit all eight counters, follow the normal doors and reach the real end card.
+	$visit = 'win;wait:0.85;keyname:Space;wait:0.85;keyname:Space;wait:0.9;'
+	$steps = foreach ($fight in 1..8) {
+		if ($fight % 3 -eq 1) { $visit + 'key:1;idle' } else { $visit + 'idle' }
+	}
+	Test-ArenaScript (($steps + 'win;wait:1.55') -join ';') @(
+		'run over: .*Won = True, FightsWon = 9, Fights = 9'
+		'progress: bosses 0 -> 3, opened \[artificier geomancien horloger\]'
+		'step quit: fight 9, .*run Won,'
+	) -Frames 2400
 }
 
 Invoke-Step 'Tooltips' {

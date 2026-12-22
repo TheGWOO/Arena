@@ -48,7 +48,7 @@ public sealed partial class FightScreen
 		// In a cascade the player follows the moving pieces. Spend the longest stop on the final enemy hit.
 		var lastHit = events.OfType<Hit>().LastOrDefault(hit => !units[hit.UnitId].Inert);
 		var cascade = events.Count(e => e is Exploded or RockBurst) >= 2;
-		var gap = cascade ? 100.0 : 300.0;
+		var gap = cascade ? 85.0 : 300.0;
 		// A spell that leaves the hand (not a dash, a blink or a placing) flies to its target when it is 2 cells or more away.
 		var flies = !events.Any(e => e is HeroMoved) && castSpell is { Effect: SpellEffect.None or SpellEffect.Push or SpellEffect.Pull };
 		async Task Beat()
@@ -83,7 +83,7 @@ public sealed partial class FightScreen
 						await Clock.Wait(flight);
 					}
 					if (cast.Spell is { Effect: SpellEffect.Burst, Aim: Aim.Empty })
-						await Explode(cast.Target);
+						await Explode(cast.Target, cascade);
 					break;
 				case HeroMoved { Crossing: true } crossing:
 					audio.Cue("whoosh", 120);
@@ -149,10 +149,10 @@ public sealed partial class FightScreen
 					await Clock.Wait(160);
 					break;
 				case Impact impact:
-					Impact(impact);
+					Impact(impact, cascade);
 					break;
 				case UnitDefeated dead:
-					Kill(units[dead.UnitId]);
+					Kill(units[dead.UnitId], cascade && units[dead.UnitId].Inert);
 					if (!units[dead.UnitId].Inert)
 						await Beat();
 					break;
@@ -199,12 +199,12 @@ public sealed partial class FightScreen
 		if (holdThreat)
 			RefreshThreats();
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
-		await ScoreWait(150);
+		await ScoreWait(cascade ? 80 : 150);
 		if (buffered is null && Meter.Cast > 0)
 		{
 			audio.Stamp((int)Fight.TierOfTurn(Meter.Cast));
 			Fx.Shake(0.25f);
-			await ScoreWait(250);
+			await ScoreWait(cascade ? 140 : 250);
 			await FlyTotal();
 		}
 		else
@@ -415,6 +415,9 @@ public sealed partial class FightScreen
 			audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
 		else
 			audio.Play("block", who: u.Kind);
+		// Breaking a prop can set off a chain but never spends its damage stamp or raises the score.
+		if (u.Inert)
+			return;
 
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
 			: hit.Figures.Contains(Arena.Core.Fights.Figure.Collision) ? "Collision" : hit.Prey ? "Proie" : hit.Kind switch
@@ -620,14 +623,14 @@ public sealed partial class FightScreen
 		}
 	}
 
-	void Impact(Impact impact)
+	void Impact(Impact impact, bool brief = false)
 	{
 		var u = units[impact.UnitId];
 		var d = (impact.Against - impact.Cell).X != 0 || (impact.Against - impact.Cell).Y != 0
 			? new Vector2(impact.Against.X - impact.Cell.X, impact.Against.Y - impact.Cell.Y)
 			: Vector2.Zero;
 		var (ix, iy) = Ui.CellCentre(impact.Cell.X + d.X * 0.5f, impact.Cell.Y + d.Y * 0.5f);
-		Clock.HitStop(120);
+		Clock.HitStop(brief ? 50 : 120);
 		Fx.Shake(0.4f);
 		audio.Play("impact", who: u.Kind, other: impact.OtherId is { } hit && units.TryGetValue(hit, out var against) ? against.Kind : "wall");
 		Fx.Dust(ix, iy, 16, new Color("d8d0e8"), Clock.Now);
@@ -638,7 +641,7 @@ public sealed partial class FightScreen
 			Clock.Animate(t => (o.Ox, o.Oy) = (d.X * 3 * t, d.Y * 3 * t), 1, 0, 200, Clock.OutBack);
 	}
 
-	void Kill(UnitView u)
+	void Kill(UnitView u, bool brief = false)
 	{
 		if (u.Fell)
 		{
@@ -652,7 +655,7 @@ public sealed partial class FightScreen
 		var p = Pos(u);
 		Fx.EmberAt(p.X / Ui.PX, p.Y / Ui.PX - 4, 14, 5, Clock.Now);
 		Clock.Animate(t => u.Dis = t, 0, 1.25f, 520, Clock.Linear);
-		Clock.HitStop(90);
+		Clock.HitStop(brief ? 25 : 90);
 		Fx.Shake(0.25f);
 		audio.Play("kill", who: u.Kind);
 	}

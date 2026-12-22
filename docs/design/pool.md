@@ -377,3 +377,5 @@ packs. A small bot sample does not predict what a player will choose.
 This check preceded the follow-up on Rempart. The 15-turn bot limit counted two runs as losses.
 With Le Masque and seed 2, the Géomancien bot stopped acting on `s3h` after closing both exits with
 rocks. The Sang bot on the same seed was still dealing damage to the final boss.
+The [passage rule](board.md) now prevents that enclosure. Replaying the same Géomancien route
+preserved the first seven fights and led to a defeat from Fury on turn eight of the eighth fight.

@@ -1,13 +1,9 @@
 # Roadmap
 
-> Updated 2026-12-22. [How a build changes a turn](design/builds.md) records the design trials for after the art
-> passes. The playtest plan separates the effects of hero attacks, new chains, offer variety and a shop hold.
-> No changes to the playable in this study.
-
-**Ambre branch · team decision (2026-12-21).** The [visual overhaul](design/ambre.md) covers the
-whole integrated prototype, including [combat and HUD](design/ambre-hud.md), the [cast](design/ambre-cast.md)
-and [illustrated choices](design/ambre-prints.md). The run's content and rules stay at the integrated
-revision. Ambre has its own save directory.
+> **Team decision (2026-12-22).** The integrated playable combines [How a build changes a turn](design/builds.md),
+> the [Bestiaire cast](design/ambre-cast.md) on the [Ambre board](design/ambre-hud.md) and the [Sourdine score](design/score.md).
+> Try both heroes on the same board. Watch for the first time a purchase changes the next attack and the
+> first time a player plans a shop visit ahead. The owner judges the result through play.
 
 | Phase | Goal | Status |
 |-------|------|--------|
@@ -17,6 +13,11 @@ revision. Ambre has its own save directory.
 | 3. P1 to a full prototype | The four phases below, one at a time, then phases 5 and 6. | Built and played (2026-12-21) |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
 | 5. Prepare a stage | Make the next fight matter to the decisions made now. | Integrated for playtest (2026-12-21) |
+| 6. Change the next turn | Make the heroes play differently, build a chain and save for a purchase. | Integrated for playtest (2026-12-22) |
+
+The new Windows folder is `build/Arena-Convergence/`. Keep its contents together. Its [profile](design/flow.md#progress-between-runs)
+preserves the earlier playtests. Both heroes are available immediately. The first three boss victories
+open Artificier, Géomancien and Horloger for future runs.
 
 ## Prepare a stage (2026-12-21)
 

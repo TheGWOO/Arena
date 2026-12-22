@@ -7,7 +7,11 @@ swell, bosses) onto a tactical grid.
 
 *Arena* is a code name (first called « Arène »); the final name is open.
 
-**Status:** P1, « the first stage », is playable; [`docs/roadmap.md`](docs/roadmap.md) says what comes next.
+The [integrated playable](docs/roadmap.md) has two heroes, three stages and an endless climb.
+Choose Le Masque or Silence with the mouse or keys 1 and 2. In combat select a spell and aim at a target.
+Le Masque can aim through an adjacent enemy at the empty cell behind it. Silence can mark a target with
+Harpon and bounce the next compatible shot. In the shop click the lock or press Shift + 1, 2 or 3 to
+keep a paid card through the next visit. The next free reward still comes first.
 
 ## Run
 

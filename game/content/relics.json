@@ -72,7 +72,7 @@
       "zones": ["geomancien"], "effects": [ { "kind": "on", "event": "rune", "do": "add_mult", "amount": 1 } ]
     },
     {
-      "id": "eboulis", "name": "Éboulis", "rarity": "uncommon", "text": "Un ennemi tué laisse un {rocher}.", "zones": ["geomancien", "choc"],
+      "id": "eboulis", "name": "Éboulis", "rarity": "uncommon", "text": "Un ennemi tué laisse un {rocher} si un passage reste libre.", "zones": ["geomancien", "choc"],
       "effects": [ { "kind": "on", "event": "killed", "do": "place_rock" } ]
     },
     {

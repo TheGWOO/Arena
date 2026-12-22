@@ -3,13 +3,16 @@
 Everything about what the game is and how it is built. These docs are the source of truth for the design: code
 follows them, not the other way around.
 
-## Design study (2026-12-22)
+## Integrated playable (2026-12-22)
 
-Start with [How a build changes a turn](design/builds.md). The paper trials cover [hero attacks](design/signature-plays.md),
+**Team decision (2026-12-22).** [How a build changes a turn](design/builds.md) connects [hero attacks](design/signature-plays.md),
 [chain reactions](design/chain-reactions.md), [shop holds and variety](design/shop-hold.md) and
-[learning across runs](design/first-runs.md). The playable still follows the rules below.
+[learning across runs](design/first-runs.md). Play either hero immediately. The two heroes and twelve
+opponents use the [Bestiaire artwork](design/ambre-cast.md). [Sourdine](design/score.md) carries the
+theme across screens, with [sound cues](design/gestures.md) for individual actions.
+The [shell](design/flow.md#progress-between-runs) imports previous progress into a separate profile.
 
-## Playable (2026-12-21)
+## Previous playable (2026-12-21)
 
 **Ambre branch · team decision (2026-12-21).** The [visual overhaul](design/ambre.md) covers the
 whole integrated prototype, including [combat and HUD](design/ambre-hud.md), the [cast](design/ambre-cast.md)

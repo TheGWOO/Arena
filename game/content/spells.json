@@ -46,7 +46,7 @@
     },
     {
       "id": "rempart", "name": "Rempart", "cost": 1, "range": [1, 2], "effect": "place_rock", "zones": ["geomancien", "choc"],
-      "text": "Pose un {rocher}."
+      "text": "Pose un {rocher} sans couper le dernier passage."
     },
     {
       "id": "tourbillon", "name": "Tourbillon", "rarity": "rare", "cost": 3, "range": [0, 0], "area": "circle", "base": 12,

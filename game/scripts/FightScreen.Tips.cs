@@ -57,7 +57,8 @@ public sealed partial class FightScreen
 				var usable = Bar.Where(Fight.Loadout.Hero.Supports).Select(spell => spell.Name).Distinct();
 				var names = string.Join(" · ", usable);
 				return [heroTrait.Name, CardText.Relic(heroTrait),
-					names.Length == 0 ? "Aucun sort compatible." : $"{{teal:{names}}}",
+					names.Length == 0 ? "Aucun sort compatible."
+						: !Fight.Loadout.Hero.CanUseSignature(Bar) ? "Il manque un sort de marquage." : $"{{teal:{names}}}",
 					.. Between || Fight.TraitReady ? Array.Empty<string>() : ["Déjà utilisé ce tour."]];
 			case "hp":
 				var stats = Between ? $"PV {run.Hp}/{run.MaxHp}" : $"PV {Fight.Hp}/{Fight.MaxHp}";
@@ -149,7 +150,8 @@ public sealed partial class FightScreen
 		CardText.Effect(sp, content.Rules),
 		$"{{gold:{sp.Cost} PA}} · {CardText.Uses(sp)}",
 		CardText.Reach(sp),
-		.. slot is not null && Fight.Loadout.Hero.Supports(sp) && Fight.Loadout.Hero.Trait is { } trait
+		.. slot is not null && Fight.Loadout.Hero.Supports(sp) && Fight.Loadout.Hero.CanUseSignature(Bar)
+			&& Fight.Loadout.Hero.Trait is { } trait
 			? new[] { Between || Fight.TraitReady ? $"{{teal:{trait.Name}}} · 1 fois par tour" : $"{trait.Name} · déjà utilisé" }
 			: Array.Empty<string>(),
 	];

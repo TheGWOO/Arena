@@ -124,7 +124,13 @@ relic is a medallion: a disc in its enamel (two archetypes, half and half), a so
 - Each portrait's medallion dims when spent. Hover it to identify compatible spells. The bottom of the floor
   carries the action and any immediate blast damage. The loss at the destination is for ending the turn there.
 - In a chain, shorten the intermediate hit stops and omit their full-screen flashes. Keep the final enemy
-  hit's accent and the one running total. Everything runs on the existing presentation clock.
+  hit's accent and the one running total. A barrel can break with a sound and a flash. Reserve damage numbers,
+  the multiplier stamp and score for enemies.
+- Measured at a fixed 60 frames per second with no buffered action, the three barrels on the Scarabée take
+  1.77 s. The [five blasts](chain-reactions.md#paper-trial-on-the-scarabée) take 2.43 s from casting Pétard
+  to the end of playback. The same shot took 2.93 s before shortening the intermediate stops. The regression
+  test allows 2.55 s, the earlier cost of three barrels. These are animation timings, independent of player
+  thinking time or the frame rate a computer achieves.
 
 ## Audit (2026-12-21): what still lacks, by impact
 

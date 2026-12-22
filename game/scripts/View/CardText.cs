@@ -52,7 +52,7 @@ static class CardText
 			SpellEffect.Bleed => "Tu dois garder au moins 1 PV.",
 			SpellEffect.Rage => "Tu dois garder au moins 1 PV. Le gain de {mult|Mult du tour} est immédiat.",
 			SpellEffect.Rewind => "Reviens où tu as commencé le tour si la case est libre.",
-			SpellEffect.PlaceRock => "Pose le {rocher} sur une case libre.",
+			SpellEffect.PlaceRock => "Pose un {rocher} sur une case libre sans couper le dernier passage.",
 			SpellEffect.Drain => "Seul un ennemi touché te rend des PV.",
 			SpellEffect.None when s.Aim == Aim.Prey => "Seule la {proie} peut être visée.",
 			SpellEffect.None when s.Delay => "La zone frappe au début de ton prochain tour.",
