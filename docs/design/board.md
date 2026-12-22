@@ -66,6 +66,20 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
 - Holes and crates are part of the grid, like rocks: line spells stop at a crate, pass over a hole. A crate is held as
   a rock that breaks (`Fight.Rocks` includes it, `Fight.Crates` says which). A rune on a hole only ever meets a flier.
 
+### Leaving a passage (team decision, 2026-12-22)
+
+Rempart may block sight and force a detour. It cannot cut the last path between the hero and an enemy
+that still has one. The cell disappears from its valid targets. Éboulis skips the rock on a kill that
+would do the same. Check the terrain alone, ignoring units, objects and movement points. A path runs
+orthogonally around rocks and crates, and only a flier can cross holes.
+
+On `s3h`, Le Masque could close himself into A1 by placing two rocks beside the crate in B2. With B1
+already blocked, either A2 or A3 would seal the pocket. The Géomancien bot stopped acting on turn 8 of
+seed 2. None of its six spells, including Fracas, had a target. With this rule, it fights on and loses
+on turn 8. Across all tableaux, Rempart keeps all 90 placements at the start. Counting every position
+Le Masque can walk to on the first turn, it loses 10 of 1,368 placements, all on the lone bridge in
+`s2a` or its approaches. The 405 damage sequence against the Scarabée still works.
+
 ### Enemies: the new quirks and attack
 
 | Word | Kind | Rule |

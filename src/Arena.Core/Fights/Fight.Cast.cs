@@ -134,11 +134,35 @@ public sealed partial class Fight
 	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
 	{
 		Aim.Unit => UnitAt(c) is not null && (spell.Effect != SpellEffect.Swap || !IsHole(c)),
-		Aim.Empty => IsFree(c),
+		Aim.Empty => IsFree(c) && (spell.Effect != SpellEffect.PlaceRock || LeavesPassage(c)),
 		Aim.Rock => rocks.Contains(c) && !crates.Contains(c),
 		Aim.Prey => UnitAt(c) is { Prey: true },
 		_ => !rocks.Contains(c),
 	};
+
+	/// <summary>New rocks may force detours but must keep each connected enemy within reach.</summary>
+	bool LeavesPassage(Cell rock) => Enemies.All(enemy => HasPath(enemy, rock) || !HasPath(enemy, null));
+
+	// Follow the terrain alone. Units and objects can move or die, and next turn restores movement points.
+	bool HasPath(Unit enemy, Cell? rock)
+	{
+		var seen = new HashSet<Cell> { Hero };
+		var frontier = new Queue<Cell>();
+		frontier.Enqueue(Hero);
+		while (frontier.TryDequeue(out var cell))
+		{
+			foreach (var d in Directions.All)
+			{
+				var next = cell + d.Offset();
+				if (next == rock || !Walks(enemy, next) || !seen.Add(next))
+					continue;
+				if (next == enemy.Cell)
+					return true;
+				frontier.Enqueue(next);
+			}
+		}
+		return false;
+	}
 
 	/// <summary>
 	/// The spell's range from where the hero stands: every cell its range and pattern allow (rocks aside), and whether
@@ -542,7 +566,7 @@ public sealed partial class Fight
 					Gain(action, HeroStat.Mp, effect.Amount);
 					break;
 				case TriggerAction.PlaceRock when subject is not null && subject.Cell != Hero && !rocks.Contains(subject.Cell)
-					&& UnitAt(subject.Cell) is null:
+					&& UnitAt(subject.Cell) is null && LeavesPassage(subject.Cell):
 					rocks.Add(subject.Cell);
 					action.Events.Add(new Placed(subject.Cell, Placement.Rock));
 					break;
