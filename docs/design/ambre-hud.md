@@ -45,3 +45,8 @@ the upper left. Lengthen it only when the fork needs prices and leave room for e
 At the opposite edge anchor services and the next threat to the hand. Align the balance with
 the service heading and put the rising cost beside its action. The opened pack keeps only the
 forecast at the foot. Preserve the dealing positions, buttons, hover areas and timings.
+
+**Team decision (2026-12-22), packaged review.** On the second Javelot, a side total of 12
+survived until the animation finished while the board already showed 24. Advance the sidebar
+on the same hit and Mult events as the board. A hit-specific modifier stays local to the hit.
+Do not expose the outcome of an entire chain before it plays. Say that the mark pays per hit.

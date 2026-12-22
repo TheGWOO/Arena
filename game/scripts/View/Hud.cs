@@ -335,9 +335,11 @@ sealed partial class Hud : Control
 			: s.RewardOpen ? "RENONCER"
 			: playing ? "FIN DU TOUR" : "CONTINUER";
 		score.Visible = !s.Between && playing && !s.Flow.Between;
-		if (s.Planning && displayed != (f.TurnMult, f.TurnTotal))
+		// During playback the core already knows the whole chain. Follow the landed hits instead.
+		var current = s.Planning ? (f.TurnMult, f.TurnTotal) : (s.Meter.TurnMult, s.Meter.Cast);
+		if (displayed != current)
 		{
-			displayed = (f.TurnMult, f.TurnTotal);
+			displayed = current;
 			score.QueueRedraw();
 		}
 	}

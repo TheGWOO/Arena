@@ -36,7 +36,6 @@ public sealed partial class FightScreen
 	{
 		Busy = true;
 		Refresh();
-		Meter.Base = castSpell?.Base ?? 0;
 		Meter.Done = false;
 		Meter.Label = "";
 		flyAt = -1;
@@ -403,15 +402,8 @@ public sealed partial class FightScreen
 		ladder++;
 		if (hit.Total > Meter.Cast)
 			Meter.Chain++;
-		var before = Meter.Cast;
 		Meter.Cast = hit.Total;
-		Meter.Base = hit.Base;
-		if (hit.Mult > Meter.Mult)
-			Meter.Mt = Clock.Now;
-		Meter.Mult = hit.Mult;
 		Meter.Ft = Clock.Now;
-		if (before < 100 && Meter.Cast >= 100)
-			Meter.Fx = Clock.Now;
 		if (Meter.Chain >= 2)
 			Meter.Home = TotalPosition();
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
@@ -517,8 +509,7 @@ public sealed partial class FightScreen
 	void Raised(MultRaised raised)
 	{
 		stampMult = raised.Mult;
-		Meter.Mult = raised.Mult;
-		Meter.Mt = Clock.Now;
+		Meter.TurnMult = raised.Mult;
 		Meter.Label = raised.Source switch
 		{
 			Arena.Core.Fights.Figure.Dos => $"De dos +{raised.By}",
@@ -552,6 +543,7 @@ public sealed partial class FightScreen
 		flyAt = -1;
 		MeterOn = 1;
 		Meter.Cast = ended.Total;
+		Meter.TurnMult = ended.Mult;
 		Meter.Home = TotalPosition();
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
 		var record = Significance.IsRecord(Fight.Rules, ended.Total, recordBefore);

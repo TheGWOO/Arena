@@ -37,19 +37,14 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>The turn's meter: one total that swells through the turn's casts and resets when the next turn starts.</summary>
 	internal sealed class MeterState
 	{
-		/// <summary>What last raised the Mult ("De dos +1"), shown beside the spell's name.</summary>
+		/// <summary>What last raised the Mult ("De dos +1"), shown above the total.</summary>
 		public string Label { get; set; } = "";
 		public long Cast { get; set; }
 		public Vector2 Home { get; set; }
 		public double Ft { get; set; } = -1e9;
-		public double Fx { get; set; } = -1e9;
 		public bool Done { get; set; }
 		public int Chain { get; set; }
-
-		/// <summary>The last hit's Base and Mult, and when the Mult last climbed.</summary>
-		public long Base { get; set; }
-		public long Mult { get; set; } = 1;
-		public double Mt { get; set; } = -1e9;
+		public long TurnMult { get; set; } = 1;
 	}
 
 	readonly Dictionary<int, UnitView> units = [];

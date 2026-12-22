@@ -233,7 +233,7 @@ public sealed partial class SpellPlate : Plate
 			SpellEffect.Rewind => ("Retour au", "point de départ"),
 			SpellEffect.None when s.Delay => ("Tour suivant", ""),
 			SpellEffect.None when s.Turns => ("Retourne", "la cible"),
-			SpellEffect.None when s.Status == SpellStatus.Prey && Rules.PreyMult > 0 => (status, $"+{Rules.PreyMult} Mult"),
+			SpellEffect.None when s.Status == SpellStatus.Prey && Rules.PreyMult > 0 => (status, $"+{Rules.PreyMult} Mult / coup"),
 			SpellEffect.None when status != "" => (status, ""),
 			SpellEffect.None when s.Aim == Core.Content.Aim.Prey => ("Sur la proie", ""),
 			SpellEffect.None => (area, ""),
