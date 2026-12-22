@@ -10,11 +10,23 @@ $godot = Get-Godot
 Invoke-Step 'Build' { dotnet build $solution --nologo -v quiet }
 Invoke-Step 'Test' { dotnet test $solution --nologo --no-build -v quiet }
 Invoke-Step 'Sound and score' { dotnet run --project (Join-Path $RepoRoot 'tools/sound') -c Release -- --verify }
-Invoke-Step 'Godot import' { & $godot --headless --path $GameDir --import 2>&1 | Out-Null }
+# Godot may catch a C# exception, log it and still return success at the scripted quit.
+function Assert-ArenaLog([string] $OutputText) {
+	if ($OutputText -match '(?m)^\s*(?:SCRIPT |SHADER )?ERROR:') {
+		Write-Host $OutputText
+		throw 'Godot reported an error.'
+	}
+}
+
+Invoke-Step 'Godot import' {
+	$output = & $godot --headless --path $GameDir --import 2>&1 | Out-String
+	Assert-ArenaLog $output
+}
 
 Invoke-Step 'Godot boot' {
 	# --quit-after is a safety net so a broken scene can never hang the check; --smoke validates the content and quits.
 	$output = & $godot --headless --path $GameDir --quit-after 600 '--' --smoke 2>&1 | Out-String
+	Assert-ArenaLog $output
 	if ($LASTEXITCODE -ne 0 -or $output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing' -or $output -notmatch 'Picking on projected floor: 441 matches') {
 		Write-Host $output
 		throw 'The game did not boot cleanly: no Arena.Core banner, content problems or missing art.'
@@ -23,8 +35,9 @@ Invoke-Step 'Godot boot' {
 
 Invoke-Step 'Combat previews, input and shop decisions' {
 	# Check the game's projection of the rules, through the same input path as the player.
-	function Test-ArenaScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @()) {
-		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after 500 '--' --hero bretteur --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps;quit" 2>&1 | Out-String
+	function Test-ArenaScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @(), [string] $Hero = 'bretteur') {
+		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after 750 '--' --hero $Hero --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps;quit" 2>&1 | Out-String
+		Assert-ArenaLog $output
 		foreach ($pattern in $Patterns + 'step quit:') {
 			if ($LASTEXITCODE -ne 0 -or $output -notmatch $pattern) {
 				Write-Host $output
@@ -32,6 +45,25 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 			}
 		}
 	}
+
+	# Both aims on the same enemy, then two back hits with one buffered while the first plays.
+	Test-ArenaScript 'cell:2,5;idle;key:1;hovercell:2,4;wait:0.15;hovercell:2,3;wait:0.2;cell:2,3;idle;key:1;cell:2,4;key:1;cell:2,4;idle' @(
+		'path: cross False, .*hint Frappe sur place'
+		'aim entaille: landing \(2,3\) loss 20'
+		'path: cross True, .*hint Frappe et traverse'
+		'step quit: .*hero \(2,3\), AP 0, .*MP 1, trait False, mult 3, total 48'
+	)
+	# The mark applies to one hit. The bounce into the second enemy's back raises the rest of the turn.
+	Test-ArenaScript 'key:2;cell:3,1;idle;key:3;hovercell:3,3;wait:0.2;cell:3,3;idle' @(
+		'path: cross False, bounce \(2,4\), self 0, first 12 x 2'
+		'resolved javelot: .*cause De dos \+1'
+		'step quit: .*AP 1, .*MP 4, trait False, mult 2, total 52'
+	) @() 'rodeur'
+	# Roll the barrel to the side barrels, then push the boss into the bird.
+	Test-ArenaScript 'cell:2,6;idle;key:3;hovercell:3,5;wait:0.2;cell:3,5;idle;key:3;cell:3,2;idle' @(
+		'aim javelot: .*blasts \[\(3,3\) \(2,3\) \(4,3\)\]'
+		'step quit: .*HP 80, .*AP 0, .*mult 5,'
+	) @('--tableau', '6', '--kit', 'recul,elan') 'rodeur'
 
 	# At range, moving to the shared lane exposes both initiative sources without a duplicate tooltip.
 	Test-ArenaScript 'hovercell:3,5;wait:0.4' @(
@@ -102,6 +134,7 @@ Invoke-Step 'Tooltips' {
 	}
 	foreach ($case in $cases.GetEnumerator()) {
 		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' @($case.Value) --play 'wait:0.5;tips' 2>&1 | Out-String
+		Assert-ArenaLog $output
 		if ($LASTEXITCODE -ne 0 -or $output -notmatch 'tips: [1-9]\d* shown, 0 problems') {
 			Write-Host $output
 			throw "Tooltips break their rule on the $($case.Key) screen."

@@ -39,6 +39,7 @@ public sealed partial class FightScreen : Node2D
 	{
 		/// <summary>What last raised the Mult ("De dos +1"), shown above the total.</summary>
 		public string Label { get; set; } = "";
+		public string LastRaise { get; set; } = "";
 		public long Cast { get; set; }
 		public Vector2 Home { get; set; }
 		public double Ft { get; set; } = -1e9;

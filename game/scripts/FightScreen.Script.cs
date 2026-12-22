@@ -28,19 +28,24 @@ public sealed partial class FightScreen
 			var colon = step.IndexOf(':');
 			var name = colon < 0 ? step : step[..colon];
 			var arg = colon < 0 ? "" : step[(colon + 1)..];
-			if (OS.IsDebugBuild() && OS.GetCmdlineUserArgs().Contains("--trace"))
+			if (OS.GetCmdlineUserArgs().Contains("--trace"))
 			{
 				GD.Print($"step {step}: fight {TableauIndex + 1}, turn {Fight.Turn}, {Fight.Status}, run {run.Status}, "
 					+ $"HP {Fight.Hp}, busy {Busy}, hero {Fight.Hero}, AP {Fight.ActionPoints}, gold {run.Gold}, "
-					+ $"standing loss {(ShowStandingRisk ? IncomingDamage.ToString() : "-")}");
+					+ $"standing loss {(ShowStandingRisk ? IncomingDamage.ToString() : "-")}, "
+					+ $"MP {Fight.MovementPoints}, trait {Fight.TraitReady}, mult {Fight.TurnMult}, total {Fight.TurnTotal}");
 				if (Planning && Selected is null && Hovered is { } hover && DangerOrders.TryGetValue(hover, out var orders))
 					GD.Print($"threat {hover}: loss {DangerMap[hover]}, orders [{string.Join(" ", orders)}], tip {overlay.TipShown}");
 				if (RewardOpen)
 					GD.Print($"offer {run.Status}: gold {run.Gold}, pending {Pending?.Index + 1 ?? 0}, "
 						+ $"slot {Replacement + 1 ?? 0}, confirm skip {ConfirmSkip}, boss {Route.BossHp}");
 				if (Preview is { } preview && !Busy)
+				{
 					GD.Print($"aim {preview.Spell.Id}: landing {preview.HeroTo?.ToString() ?? "-"} loss {LandingDanger}, "
 						+ $"blasts [{string.Join(" ", preview.BlastCentres)}], area {Blast.Count}, figure {PreviewFigure ?? "-"}, values {ShowAimValues}");
+					GD.Print($"path: cross {preview.Crossing}, bounce {preview.Ricochet?.To.ToString() ?? "-"}, "
+						+ $"self {preview.SelfDamage}, first {preview.Base} x {preview.FirstMult}, hint {AimHint() ?? "-"}");
+				}
 			}
 			switch (name)
 			{

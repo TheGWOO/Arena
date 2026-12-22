@@ -48,7 +48,7 @@ sealed partial class Hud : Control
 	bool? folded;
 	bool spent;
 	int relicCount;
-	(long Mult, long Total) displayed;
+	(long Mult, long Total, string Cause) displayed = (1, 0, "");
 
 
 	/// <summary>The fight's own pieces, which leave between two fights: the enemies' HP bar, the queue, the turn's count.</summary>
@@ -250,6 +250,11 @@ sealed partial class Hud : Control
 	public void Grew(string relicId, int stacks)
 	{
 		grown[relicId] = stacks;
+		LightRelic(relicId);
+	}
+
+	public void LightRelic(string relicId)
+	{
 		grewAt[relicId] = s.Clock.Now;
 		Redraw();
 		GetTree().CreateTimer(GrewMs / 1000).Timeout += Redraw;
@@ -337,7 +342,7 @@ sealed partial class Hud : Control
 			: playing ? "FIN DU TOUR" : "CONTINUER";
 		score.Visible = !s.Between && playing && !s.Flow.Between;
 		// During playback the core already knows the whole chain. Follow the landed hits instead.
-		var current = s.Planning ? (f.TurnMult, f.TurnTotal) : (s.Meter.TurnMult, s.Meter.Cast);
+		var current = s.Planning ? (f.TurnMult, f.TurnTotal, s.Meter.LastRaise) : (s.Meter.TurnMult, s.Meter.Cast, s.Meter.LastRaise);
 		if (displayed != current)
 		{
 			displayed = current;
@@ -359,14 +364,18 @@ sealed partial class Hud : Control
 
 	void DrawScore()
 	{
-		var (mult, total) = displayed;
+		var (mult, total, cause) = displayed;
 		Ui.R(score, 0, 0, 90, 71, Ink);
 		Caption(score, "MULT DU TOUR", 43, 11, 9, Quiet);
 		var value = $"×{Ui.Number(mult)}";
-		Ui.Write(score, value, 43, 27, value.Length > 6 ? 10 : 18, Amber);
-		Ui.R(score, 8, 41, 70, 1, Line);
-		Caption(score, total == 0 ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 43, 51, 9, Quiet);
-		Ui.Write(score, total == 0 ? $"+{s.Content.Rules.FigureMult} MULT" : Ui.Number(total), 43, 63, 10, total == 0 ? Amber : Paper);
+		Ui.Write(score, value, 43, 26, value.Length > 6 ? 10 : 18, Amber);
+		if (cause.Length > 0)
+			Caption(score, cause, 43, 41, Detail.GetStringSize(cause, fontSize: 10).X > 82 ? 8 : 10, Mint);
+		else
+			Ui.R(score, 8, 41, 70, 1, Line);
+		bool first = total == 0 && cause.Length == 0;
+		Caption(score, first ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 43, 53, 9, Quiet);
+		Ui.Write(score, first ? $"+{s.Content.Rules.FigureMult} MULT" : Ui.Number(total), 43, 64, 10, first ? Amber : Paper);
 	}
 
 	// Reposition only when changing rooms, so the victory animation owns these controls until then.
@@ -468,6 +477,7 @@ sealed partial class Hud : Control
 	void Hero(Fight f)
 	{
 		var between = s.Between;
+		trait.Modulate = between || f.TraitReady ? Colors.White : new Color("867789");
 		stats.Hp = between ? s.Run.Hp : s.HeroHpShown;
 		stats.MaxHp = between ? s.Run.MaxHp : f.MaxHp;
 		var cost = between ? 0 : s.Selected is { } slot ? f.Bar[slot].Cost : s.HoverSlot is { } h && s.Planning ? f.Bar[h].Cost : 0;
@@ -491,7 +501,8 @@ sealed partial class Hud : Control
 		for (var i = 0; i < bar.Count && i < cards.Count; i++)
 		{
 			var sp = bar[i];
-			cards[i].Echoed = echo is { } e ? e.Slots.Contains(i) : null;
+			cards[i].Echoed = s.HoverUi == "trait" ? f.Loadout.Hero.Supports(sp)
+				: echo is { } e ? e.Slots.Contains(i) : null;
 			if (s.Between)
 				cards[i].Show(true, false, sp.Uses, sp.Unlimited, true);
 			else

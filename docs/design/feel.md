@@ -111,6 +111,21 @@ tag a disc (red and lifting with the pulse when it would hit you). Around the bo
 place disc and stand each portrait on its base, the turn's number stands on a slab, the purse is a gold disc, and a
 relic is a medallion: a disc in its enamel (two archetypes, half and half), a socket, its emblem.
 
+## Hero attacks and chains
+
+**Team decision (2026-12-22).** Prototype defaults for the [hero attacks](signature-plays.md).
+
+- Le Masque's eligible strikes light an exit with a double chevron. Both aims keep the first hit over the same
+  victim. The exit shows danger after the strike, including the remaining attackers. Slide through in 120 ms
+  with a blade trail, a brush of air and the landing tap. Keep the next input available.
+- Silence's mint arrow bends from the prey towards the second impact. The dart travels for 120 ms with the
+  same air cue. Show the prey's own Mult on its hit. Keep the last increase to the whole turn by the counter
+  until the next increase or turn. When a relic raises it, light its medallion and name it.
+- Each portrait's medallion dims when spent. Hover it to identify compatible spells. The bottom of the floor
+  carries the action and any immediate blast damage. The loss at the destination is for ending the turn there.
+- In a chain, shorten the intermediate hit stops and omit their full-screen flashes. Keep the final enemy
+  hit's accent and the one running total. Everything runs on the existing presentation clock.
+
 ## Audit (2026-12-21): what still lacks, by impact
 
 1. **An enemy's strike** has no wind-up beyond its lean (a telegraph would lengthen the enemy beat: left out).

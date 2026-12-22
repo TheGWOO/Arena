@@ -130,7 +130,9 @@ sealed partial class Stage : Node2D
 				DrawDashedLine(a + dir * 8, b - dir * 8, Mint, 1.25f, 3.6f);
 				from = step;
 			}
-			if (S.Aimed is { } hit && hit != S.Fight.Hero)
+			foreach (var (exit, victim) in S.Crossings)
+				Crossing(victim, exit);
+			if (S.Aimed is { } hit && hit != S.Fight.Hero && !S.Crossings.ContainsKey(hit))
 			{
 				var a = Centre(S.Fight.Hero);
 				var b = Centre(hit);
@@ -234,6 +236,7 @@ sealed partial class Stage : Node2D
 		bool focus = S.Hovered == c && S.Planning;
 		bool hero = c == S.Fight.Hero;
 		bool preview = S.PreviewArea.Contains(c);
+		bool exit = S.Crossings.ContainsKey(c);
 		// At rest the only question on the floor is whether a step is safe.
 		// Inspecting one foe reveals its reach without the other attackers' fields.
 		bool shade = inspected is { } order
@@ -243,16 +246,18 @@ sealed partial class Stage : Node2D
 		// feet even while hovering the hero, inspecting one attacker or choosing a spell.
 		if (hero)
 			shade = HeroExposed;
+		if (S.Preview?.HeroTo == c)
+			shade = S.LandingDanger > 0;
 		var ground = shade ? Risk : Jade;
 		var col = ground;
-		bool bracket = target && (focus || S.Fight.UnitAt(c) is not null || hero);
+		bool bracket = target && (exit || focus || S.Fight.UnitAt(c) is not null || hero);
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
 			col = col.Lerp(Gold, .086f);
 		col = col.Darkened(.14f * MathF.Abs(x - 3) / 3f);
-		if (target) col = col.Lerp(new Color("b58933"), bracket ? .4f : .30f);
+		if (target) col = col.Lerp(exit ? Mint : new Color("b58933"), exit ? .16f : bracket ? .4f : .30f);
 		if (S.Blast.Contains(c)) col = col.Lerp(new Color("db5c25"), .46f);
 		if (preview || S.StrikeFlashes.Any(p => p.Cell == c && S.Clock.Now - p.Start < 160)) col = col.Lerp(new Color("e77735"), .5f);
-		var hoverInk = target ? Gold : walk && !danger ? Mint : Ice;
+		var hoverInk = exit ? Mint : target ? Gold : walk && !danger ? Mint : Ice;
 		var rim = hero ? HeroRing : focus ? hoverInk : bracket ? Gold : Colors.Transparent;
 		if (focus) col = col.Lerp(rim, .2f);
 		if (bracket && (hero || S.Fight.UnitAt(c) is not null))
@@ -353,7 +358,9 @@ sealed partial class Stage : Node2D
 			DrawArc(Centre(hit.Cell), 16, 0, Mathf.Tau, 48, Gold, 1.25f, true);
 		foreach (var placed in preview.Placed)
 			DrawArc(Centre(placed.Cell) + Vector2.Up * 2.5f, 9, 0, Mathf.Tau, 9, Ice, 1.7f, true);
-		if (preview.HeroTo is { } landing)
+		if (preview.Ricochet is { } shot)
+			Bounce(shot);
+		if (preview.HeroTo is { } landing && !preview.Crossing)
 			Arrow(S.Fight.Hero, landing);
 		foreach (var push in preview.Pushes)
 			Arrow(push.From, push.To);
@@ -364,6 +371,43 @@ sealed partial class Stage : Node2D
 			Rect(at, 14, 3, Gold);
 			Rect(at, 5, 5, Ice);
 		}
+	}
+
+	void Crossing(Cell victim, Cell exit)
+	{
+		var centre = Centre(exit);
+		var dir = (centre - Centre(victim)).Normalized();
+		var side = dir.Orthogonal() * 7;
+		var ink = S.Aimed == exit ? Ice : Mint;
+		for (int i = 0; i < 2; i++)
+		{
+			var tip = centre + dir * (i * 7);
+			var baseAt = tip - dir * 6;
+			Vector2[] chevron = [baseAt - side, tip, baseAt + side];
+			DrawPolyline(chevron, Hud.Ink, 5, true);
+			DrawPolyline(chevron, ink, 2.5f, true);
+		}
+	}
+
+	// A curved mint leg distinguishes the secondary shot from a straight push or pull.
+	void Bounce(Ricochet shot)
+	{
+		var a = Centre(shot.From);
+		var b = Centre(shot.To);
+		var mid = (a + b) / 2;
+		var outward = (b - a).Normalized().Orthogonal();
+		if (outward.Dot(mid - Centre(S.Fight.Hero)) < 0)
+			outward = -outward;
+		var turn = mid + outward * 29;
+		Vector2 Point(float t) => a.Lerp(turn, t).Lerp(turn.Lerp(b, t), t);
+		var path = new Vector2[9];
+		for (var i = 0; i < path.Length; i++)
+			path[i] = Point(.15f + i * .07f);
+		var colour = shot.Missed ? Coral : Mint;
+		DrawPolyline(path, Hud.Ink, 4, true);
+		DrawPolyline(path, colour, 2, true);
+		var side = (path[^1] - path[^2]).Normalized().Orthogonal() * 4;
+		DrawColoredPolygon([Point(.81f), path[^3] - side, path[^3] + side], colour);
 	}
 
 	void Arrow(Cell from, Cell to)

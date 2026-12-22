@@ -62,7 +62,14 @@ public partial class EndCard : Control
 		column.AddChild(stats);
 		var opened = Unlocked();
 		if (opened is not null)
+		{
+			var caption = new Label { Text = "À LA PROCHAINE PARTIE", HorizontalAlignment = HorizontalAlignment.Center };
+			caption.AddThemeFontOverride("font", Hud.Detail);
+			caption.AddThemeFontSizeOverride("font_size", 10);
+			caption.AddThemeColorOverride("font_color", Hud.Quiet);
+			column.AddChild(caption);
 			column.AddChild(opened);
+		}
 		var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		actions.AddThemeConstantOverride("separation", 8);
 		again = Look.Slab(CanClimbOn ? "inf" : "play", CanClimbOn ? "CONTINUER" : "REJOUER", () => Press(CanClimbOn ? ClimbOn : Again), gold: true, key: "ESPACE");
@@ -107,6 +114,18 @@ public partial class EndCard : Control
 				disc.DrawTextureRect(Art.Sign(a.Id), new Rect2(4, 4, 18, 18), false, ink);
 			};
 			row.AddChild(disc);
+			var promise = a.Id switch
+			{
+				"artificier" => "Pose une bombe",
+				"geomancien" => "Laisse des runes",
+				"horloger" => "Frappe au tour suivant",
+				_ => a.Name,
+			};
+			var label = new Label { Text = promise, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+			label.AddThemeFontOverride("font", Hud.Detail);
+			label.AddThemeFontSizeOverride("font_size", 11);
+			label.AddThemeColorOverride("font_color", Ui.Text);
+			row.AddChild(label);
 		}
 		foreach (var hero in HeroesOpened)
 		{

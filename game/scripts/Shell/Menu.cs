@@ -1,3 +1,4 @@
+using Arena.Core.Content;
 using Arena.Game.Fx;
 using Arena.Game.View;
 using Godot;
@@ -46,7 +47,7 @@ public partial class Menu : Control
 		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), 27);
 
 		for (var i = 0; i < Heroes.Count; i++)
-			Figure(Heroes[i], Display.Base.X / 2f + (i - (Heroes.Count - 1) / 2f) * 146);
+			Figure(Heroes[i], Display.Base.X / 2f + (i - (Heroes.Count - 1) / 2f) * 154);
 
 		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		row.AddThemeConstantOverride("separation", 8);
@@ -59,7 +60,7 @@ public partial class Menu : Control
 		row.AddChild(quit);
 		area.AddChild(row);
 		row.Size = row.GetCombinedMinimumSize();
-		row.Position = new Vector2(Mathf.Round((Display.Base.X - row.Size.X) / 2), 282);
+		row.Position = new Vector2(Mathf.Round((Display.Base.X - row.Size.X) / 2), 286);
 		Light();
 		Look.Focus(play);
 		if (Intro)
@@ -117,8 +118,17 @@ public partial class Menu : Control
 						Ui.A(Ui.Ink, .28f), i > 0 ? 2 : 1);
 				}
 			Hud.RoundBox(area, cx - 65, 218, 130, 26, lit ? accent : Ui.Ink, 4);
-			if (!lit) return;
-			area.DrawColoredPolygon([new(cx - 5, 249), new(cx + 5, 249), new(cx, 254)], accent);
+			if (locked) return;
+			var promise = hero.Signature switch
+			{
+				EffectKind.Crossing => "Frappe et traverse",
+				EffectKind.Ricochet => "Marque et fais ricocher",
+				_ => hero.Trait?.Name,
+			};
+			if (promise is not null)
+				Ui.Write(area, promise, cx, 260, 11, lit ? Ui.Text : Hud.Quiet, Hud.Ink, typeface: Hud.Detail);
+			if (lit)
+				area.DrawColoredPolygon([new(cx - 4, 246), new(cx + 4, 246), new(cx, 250)], accent);
 		};
 		if (locked)
 		{
@@ -147,16 +157,22 @@ public partial class Menu : Control
 		name.MouseEntered += Preview;
 		void SelectHero(InputEvent e)
 		{
-			if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } || hero == Hero)
-				return;
-			Look.Audio?.Cue("click");
-			Hero = hero;
-			Light();
-			HeroChosen?.Invoke(hero);
+			if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+				Choose(hero);
 		}
 		figure.GuiInput += SelectHero;
 		name.GuiInput += SelectHero;
 		figures.Add((hero, figure, name));
+	}
+
+	void Choose(HeroDef hero)
+	{
+		if (hero == Hero || Locked.Contains(hero))
+			return;
+		Look.Audio?.Cue("click");
+		Hero = hero;
+		Light();
+		HeroChosen?.Invoke(hero);
 	}
 
 	/// <summary>The chosen hero on a light strip, the others in the shade.</summary>
@@ -195,6 +211,23 @@ public partial class Menu : Control
 	/// <summary>The splash's skip: any key or click lands on the finished menu (without pressing anything).</summary>
 	public override void _Input(InputEvent e)
 	{
+		if (!area.Visible)
+			return;
+		if (!Introducing && e is InputEventKey { Pressed: true, Echo: false } key)
+		{
+			var index = key.PhysicalKeycode switch
+			{
+				Key.Key1 or Key.Kp1 => 0,
+				Key.Key2 or Key.Kp2 => 1,
+				_ => -1,
+			};
+			if (index >= 0 && index < Heroes.Count)
+			{
+				Choose(Heroes[index]);
+				GetViewport().SetInputAsHandled();
+			}
+			return;
+		}
 		if (!Introducing || e is not (InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true } or InputEventJoypadButton { Pressed: true }))
 			return;
 		foreach (var t in intro.Where(t => t.IsValid()))

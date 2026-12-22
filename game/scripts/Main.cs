@@ -235,6 +235,8 @@ public partial class Main : Node
 	public void ChooseHero(HeroDef chosen)
 	{
 		hero = chosen;
+		if (!keepProgress)
+			return;
 		var file = new ConfigFile();
 		file.Load(RunFile);
 		file.SetValue("run", "hero", chosen.Id);

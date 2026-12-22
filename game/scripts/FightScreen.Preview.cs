@@ -7,6 +7,10 @@ namespace Arena.Game;
 // What the player sees while planning: reach, targets, the cast's preview, the danger.
 public sealed partial class FightScreen
 {
+	// Each exit pairs with the ordinary strike on the other side. The core decides which pairs are legal.
+	internal IReadOnlyDictionary<Cell, Cell> Crossings => crossings;
+	readonly Dictionary<Cell, Cell> crossings = [];
+
 	/// <summary>Recomputes what the player sees between actions: reach, targets, preview, the damage coming.</summary>
 	void Refresh()
 	{
@@ -20,6 +24,11 @@ public sealed partial class FightScreen
 		PreviewArea = aimed ? Fight.AreaOf(Selected!.Value, Hovered!.Value) : [];
 		PreviewFigure = Figure(Preview);
 		HoverTargets = playing && Selected is null && HoverSlot is { } hs && Fight.CanCast(hs) ? Fight.CastTargets(hs) : [];
+		crossings.Clear();
+		if (playing && (Selected ?? HoverSlot) is { } hand)
+			foreach (var target in Selected is null ? HoverTargets : Targets)
+				if (Fight.CrossingTarget(hand, target) is { } enemy)
+					crossings.Add(target, enemy);
 		RangeView = !playing ? [] : Selected is { } rs ? Fight.RangeCells(rs) : HoverSlot is { } hr ? Fight.RangeCells(hr) : [];
 		HoverPath = playing && Selected is null && Hovered is { } walk && Reach.ContainsKey(walk) ? PathTo(walk) : [];
 		Blast = playing ? BlastCells() : [];
@@ -36,6 +45,22 @@ public sealed partial class FightScreen
 			return;
 		}
 		RefreshThreats();
+	}
+
+	/// <summary>One short instruction under the board, in the same position before and after the aim settles.</summary>
+	internal string? AimHint()
+	{
+		if (Selected is null || !Planning)
+			return null;
+		if (Hovered is { } exit && crossings.ContainsKey(exit))
+			return Preview?.Crossing == true ? "Frappe et traverse" : "Frappe · passage bloqué";
+		if (Hovered is { } at && crossings.ContainsValue(at))
+			return "Frappe sur place · vise la flèche pour traverser";
+		if (Preview?.Ricochet is { } shot)
+			return shot.Missed ? "Ricochet · cible déplacée" : "Ricochet depuis la proie";
+		if (crossings.Count > 0 && Preview is null)
+			return "Vise la flèche pour traverser";
+		return null;
 	}
 
 	void RefreshThreats()

@@ -34,6 +34,7 @@ public sealed partial class FightScreen
 
 	async Task PlayCast(IReadOnlyList<FightEvent> events)
 	{
+		var started = Clock.Real;
 		Busy = true;
 		holdThreat = Fight.Status == FightStatus.Playing && !events.Any(e => e is HeroMoved);
 		Refresh();
@@ -44,13 +45,16 @@ public sealed partial class FightScreen
 		Clock.Animate(t => MeterOn = t, 0, 1, 180);
 		heatTarget = Math.Max(heatTarget, 0.15f);
 		await Clock.Wait(140);
-		var gap = 300.0;
+		// In a cascade the player follows the moving pieces. Spend the longest stop on the final enemy hit.
+		var lastHit = events.OfType<Hit>().LastOrDefault(hit => !units[hit.UnitId].Inert);
+		var cascade = events.Count(e => e is Exploded or RockBurst) >= 2;
+		var gap = cascade ? 100.0 : 300.0;
 		// A spell that leaves the hand (not a dash, a blink or a placing) flies to its target when it is 2 cells or more away.
 		var flies = !events.Any(e => e is HeroMoved) && castSpell is { Effect: SpellEffect.None or SpellEffect.Push or SpellEffect.Pull };
 		async Task Beat()
 		{
 			await Clock.Wait(gap);
-			gap = Math.Max(130, gap * 0.82);
+			gap = Math.Max(cascade ? 65 : 130, gap * 0.82);
 		}
 		foreach (var e in events)
 		{
@@ -81,6 +85,22 @@ public sealed partial class FightScreen
 					if (cast.Spell is { Effect: SpellEffect.Burst, Aim: Aim.Empty })
 						await Explode(cast.Target);
 					break;
+				case HeroMoved { Crossing: true } crossing:
+					audio.Cue("whoosh", 120);
+					Fx.Fly(Pos(hero), Ui.CellCentre(crossing.To.X, crossing.To.Y), 120, Ui.Teal, 0, Clock.Now);
+					await Slide(hero, crossing.To, 60, lift: true);
+					audio.Play("tap", who: hero.Kind);
+					break;
+				case Ricochet shot:
+					var source = Ui.CellCentre(shot.From.X, shot.From.Y);
+					var dest = Ui.CellCentre(shot.To.X, shot.To.Y);
+					Fx.Ring(source.X, source.Y, Ui.Teal, Clock.Now);
+					Fx.Fly(source, dest, 120, Ui.Teal, 12, Clock.Now);
+					audio.Cue("whoosh", 120);
+					await Clock.Wait(120);
+					if (shot.Missed)
+						Fx.PopAt(dest.X, dest.Y, "Manqué", Ui.Dim, Clock.Now);
+					break;
 				case HeroMoved moved:
 					if (moved.Leap)
 						await Blink(hero, moved.To);
@@ -91,9 +111,9 @@ public sealed partial class FightScreen
 					}
 					break;
 				case Hit hit:
-					HitLands(hit, inCast: true);
+					HitLands(hit, inCast: true, brief: cascade && hit != lastHit);
 					if (units[hit.UnitId].Inert)
-						await Clock.Wait(60);
+						await Clock.Wait(cascade ? 20 : 60);
 					else if (ReferenceEquals(hit, events[^1]) && Fight.TierOf(hit) <= Tier.Low)
 						await ScoreWait(gap, minimum: 140);
 					else
@@ -137,7 +157,7 @@ public sealed partial class FightScreen
 						await Beat();
 					break;
 				case Exploded boom:
-					await Explode(boom.Cell);
+					await Explode(boom.Cell, cascade);
 					break;
 				case HeroHurt hurt:
 					Hurt(hurt);
@@ -156,7 +176,7 @@ public sealed partial class FightScreen
 					await Crack(cracked);
 					break;
 				case RockBurst burst:
-					await Burst(burst);
+					await Burst(burst, cascade);
 					break;
 				case StatusApplied applied:
 					Status(applied);
@@ -189,6 +209,8 @@ public sealed partial class FightScreen
 		}
 		else
 			MeterOn = 0;
+		if (OS.GetCmdlineUserArgs().Contains("--trace"))
+			GD.Print($"resolved {castSpell?.Id}: {Math.Round(Clock.Real - started)} ms, cause {Meter.LastRaise}");
 		Done();
 	}
 
@@ -367,7 +389,7 @@ public sealed partial class FightScreen
 	/// A hit lands: the target flashes and wobbles, its damage pops where it stands, the figure that fired is named,
 	/// and (in a cast) the one total swells by that amount, with one rising note per hit.
 	/// </summary>
-	void HitLands(Hit hit, bool inCast)
+	void HitLands(Hit hit, bool inCast, bool brief = false)
 	{
 		var u = units[hit.UnitId];
 		// The juice climbs with the core's tier (the Mult the hit used), never with the damage's size
@@ -379,9 +401,9 @@ public sealed partial class FightScreen
 		var from = u.Hpd;
 		Clock.Animate(t => u.Hpd = from + (Math.Max(0, hit.HpLeft) - from) * t, 0, 1, 260);
 		u.PlateAt = Clock.Now;
-		Clock.HitStop(HitStopMs[(int)tier]);
+		Clock.HitStop(brief ? 30 : HitStopMs[(int)tier]);
 		Fx.Shake(HitShake[(int)tier] * (inCast ? 1 : 0.7f));
-		if (tier == Tier.Peak)
+		if (tier == Tier.Peak && !brief)
 		{
 			Fx.Flash(Ui.White, 180, Clock.Real);
 			var after = (int)Clock.FrozenFor;
@@ -395,7 +417,7 @@ public sealed partial class FightScreen
 			audio.Play("block", who: u.Kind);
 
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
-			: hit.Figures.Contains(Arena.Core.Fights.Figure.Collision) ? "Collision" : hit.Kind switch
+			: hit.Figures.Contains(Arena.Core.Fights.Figure.Collision) ? "Collision" : hit.Prey ? "Proie" : hit.Kind switch
 			{
 				HitKind.Explosion => "Explosion",
 				HitKind.Rune => "Rune",
@@ -404,9 +426,9 @@ public sealed partial class FightScreen
 			};
 		// A fall is worth the HP left, never multiplied: the Mult waits for the next real hit.
 		var stamp = inCast && stampMult > 0 && hit.Kind != HitKind.Fall;
-		var size = tier >= Tier.High && hit.Damage < 1000 ? 30 : 20;
+		var size = !brief && tier >= Tier.High && hit.Damage < 1000 ? 30 : 20;
 		DamageNumber(u, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, size,
-			label, stamp ? $"×{Ui.Number(stampMult)}" : null, tier == Tier.Peak, inCast ? hit.Total : 0);
+			label, stamp || hit.Prey ? $"×{Ui.Number(hit.Mult)}" : null, tier == Tier.Peak && !brief, inCast ? hit.Total : 0);
 		if (!inCast)
 			return;
 		if (stamp)
@@ -528,8 +550,12 @@ public sealed partial class FightScreen
 			Arena.Core.Fights.Figure.Collision => $"Collision +{raised.By}",
 			Arena.Core.Fights.Figure.Explosion => $"Explosion +{raised.By}",
 			Arena.Core.Fights.Figure.Fall => $"Chute +{raised.By}",
-			_ => $"Relique +{raised.By}",
+			_ when raised.RelicId is { } id && content.Relics.TryGetValue(id, out var source) => $"{source.Name} +{raised.By}",
+			_ => rage ? $"Rage +{raised.By}" : $"Relique +{raised.By}",
 		};
+		Meter.LastRaise = Meter.Label;
+		if (raised.RelicId is { } relic)
+			hud.LightRelic(relic);
 		heatTarget = Math.Min(1, heatTarget + 0.12f);
 		if (raised.Source == Arena.Core.Fights.Figure.Modifier && !rage)
 			audio.Play("relic");
@@ -733,18 +759,19 @@ public sealed partial class FightScreen
 		units.TryGetValue(id, out var v) && content.Enemies.TryGetValue(v.Kind, out var def) && def.Attack == Attack.Charge;
 
 	/// <summary>A rock bursts: it flies apart, and the explosion that follows takes its cell.</summary>
-	async Task Burst(RockBurst burst)
+	async Task Burst(RockBurst burst, bool brief = false)
 	{
 		var c = burst.Cell;
 		var (x, y) = Ui.CellCentre(c.X, c.Y);
 		shownRocks.Remove(c);
-		audio.Play("burst");
-		Fx.Chips(x, y, 14, new Color("918a96"), Clock.Now);
+		var crate = shownCrates.Remove(c);
+		audio.Play(crate ? "crate" : "burst");
+		Fx.Chips(x, y, 14, new Color(crate ? "c98f52" : "918a96"), Clock.Now);
 		Fx.Chips(x, y, 6, new Color("5a5266"), Clock.Now);
 		Fx.Dust(x, y, 16, new Color("b4adb8"), Clock.Now);
 		Fx.Shake(0.3f);
-		await Clock.Wait(80);
-		await Explode(c);
+		await Clock.Wait(brief ? 35 : 80);
+		await Explode(c, brief);
 	}
 
 	/// <summary>A spell leaves a state: the prey's mark (passed on when the last prey fell), or the shackle.</summary>
@@ -818,19 +845,20 @@ public sealed partial class FightScreen
 		await Clock.Wait(160);
 	}
 
-	async Task Explode(Cell cell)
+	async Task Explode(Cell cell, bool brief = false)
 	{
 		var (x, y) = Ui.CellCentre(cell.X, cell.Y);
 		Fx.Ring(x, y, new Color("ffd24a"), Clock.Now);
 		Fx.Dust(x, y, 22, new Color("ffb04a"), Clock.Now);
 		Fx.Chips(x, y, 10, Ui.Ember, Clock.Now);
 		Fx.EmberAt(x / Ui.PX, y / Ui.PX, 30, 10, Clock.Now);
-		Clock.HitStop(70);
-		Fx.Shake(0.55f);
-		Fx.Flash(new Color("fff2d8"), 220, Clock.Real);
+		Clock.HitStop(brief ? 30 : 70);
+		Fx.Shake(brief ? 0.28f : 0.55f);
+		if (!brief)
+			Fx.Flash(new Color("fff2d8"), 220, Clock.Real);
 		audio.Play("explode");
 		heatTarget = Math.Min(1, heatTarget + 0.3f);
-		await Clock.Wait(50);
+		await Clock.Wait(brief ? 25 : 50);
 	}
 
 	void Hurt(HeroHurt hurt)

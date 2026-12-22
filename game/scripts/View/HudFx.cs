@@ -25,6 +25,7 @@ sealed partial class HudFx : Node2D
 		DrawSetTransform(S.ShakeNow + S.WorldShift);
 		Plates();
 		Danger();
+		Signature();
 		AimTags();
 		Pops();
 		DrawSetTransform(Vector2.Zero);
@@ -114,6 +115,29 @@ sealed partial class HudFx : Node2D
 			Ui.Write(this, mark.ToString(), x + 9, y - 2, 10, Ui.Red, outline: Ui.Ink, align: HorizontalAlignment.Left);
 	}
 
+	// Reserve the bottom lip for the action and any immediate cost in HP, separate from end-of-turn danger.
+	void Signature()
+	{
+		var hint = S.AimHint();
+		var loss = S.Preview?.SelfDamage ?? 0;
+		if (hint is null && loss == 0)
+			return;
+		var cost = loss == 0 ? "" : $"Explosion · −{loss} PV";
+		float left = hint is null ? 0 : Hud.Detail.GetStringSize(hint, fontSize: 11).X + 16;
+		float right = loss == 0 ? 0 : Hud.Detail.GetStringSize(cost, fontSize: 11).X + 16;
+		float x = MathF.Round(355 - (left + right) / 2);
+		if (hint is not null)
+		{
+			Hud.RoundBox(this, x, 342, left, 16, Hud.Ink);
+			Hud.Caption(this, hint, x + left / 2, 350, 11, Hud.Mint);
+		}
+		if (loss > 0)
+		{
+			Hud.RoundBox(this, x + left, 342, right, 16, new Color("ac2037"));
+			Hud.Caption(this, cost, x + left + right / 2, 350, 11, Ui.White);
+		}
+	}
+
 	/// <summary>While aiming: the spell's Base (teal) and the Mult its first hit will have (gold), small, on the aimed cell. Never the damage.</summary>
 	void AimTags()
 	{
@@ -121,6 +145,10 @@ sealed partial class HudFx : Node2D
 			return;
 		var values = S.ShowAimValues;
 		var figure = S.PreviewFigure;
+		if (S.Crossings.TryGetValue(cell, out var struck))
+			cell = struck;
+		if (values && p.Hits.FirstOrDefault() is { Prey: true, Blocked: false })
+			figure = figure is null ? "Proie" : $"Proie · {figure}";
 		if (!values && figure is null)
 			return;
 		var centre = Ui.CellCentre(cell.X, cell.Y);
@@ -141,10 +169,11 @@ sealed partial class HudFx : Node2D
 			else if (Clear(cell with { X = cell.X - 1 }))
 				(x, y) = (centre.X - 48, centre.Y);
 			else
-				y = 348;
+				// A crowded board can leave no unoccupied neighbour. Use the seam below the HP bar.
+				(x, y) = (355, 39);
 		}
-		if (values && figure is not null && y == 348)
-			x = Math.Clamp(x - Width(figure) / 2, 158 + w / 2, 542 - w / 2 - Width(figure));
+		if (y == 39 && values && figure is not null)
+			x -= Width(figure) / 2;
 		Hud.Stamp(this, x - w / 2, y - 6, w, 13, Hud.Ink);
 		if (!values)
 		{
@@ -155,14 +184,14 @@ sealed partial class HudFx : Node2D
 		Ui.Write(this, mult, x + w / 2 - 4, y, 10, Hud.Amber, align: HorizontalAlignment.Right);
 		if (figure is not null)
 		{
-			var beside = y == 348;
+			var beside = y == 39;
 			var fx = beside ? x + (w + Width(figure)) / 2 + 3 : x;
 			var fy = beside ? y : y + (y < centre.Y ? -12 : 12);
 			Ui.Write(this, figure, fx, fy, 10, figure.StartsWith("Bloqu") ? Hud.Quiet : Hud.Amber, Hud.Ink);
 		}
 
 		bool Clear(Arena.Core.Grid.Cell c) => S.Fight.InBounds(c) && S.Fight.UnitAt(c) is null && c != S.Fight.Hero
-			&& c != p.HeroTo && !S.ShownRocks.Contains(c)
+			&& c != p.HeroTo && !S.ShownRocks.Contains(c) && !S.Crossings.ContainsKey(c)
 			&& !p.Pushes.Any(q => q.To == c) && !p.Placed.Any(q => q.Cell == c);
 	}
 

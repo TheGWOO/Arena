@@ -75,10 +75,12 @@ public sealed partial class FightScreen
 				Refresh();
 		}
 		var aimed = Planning && Selected is not null && cell is { } a && Targets.Contains(a) ? cell : null;
-		if (aimed != Aimed)
+		var victim = aimed is { } on ? crossings.GetValueOrDefault(on, on) : (Cell?)null;
+		int? aimedUnit = victim is { } tile ? (tile == Fight.Hero ? HeroId : Fight.UnitAt(tile)?.Id) : null;
+		if (aimed != Aimed || aimedUnit != AimedUnit)
 		{
 			Aimed = aimed;
-			AimedUnit = aimed is { } on ? (on == Fight.Hero ? HeroId : Fight.UnitAt(on)?.Id) : null;
+			AimedUnit = aimedUnit;
 			if (aimed is not null)
 			{
 				AimAt = Clock.Real;

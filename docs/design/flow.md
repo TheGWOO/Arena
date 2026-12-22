@@ -21,7 +21,7 @@ the run in three figures: Espace again, Échap the menu. No bars on any screen. 
 | Screen | Keys | Timing |
 |--------|------|--------|
 | Splash: the menu's intro | any key or click: the finished menu | about 0.85 s (`Menu.IntroMs`) |
-| Menu: settings, ▶ ESPACE, quit | Espace/Entrée: the focused slab (play first); ←/→ | the menu fades off in 0.2 s as the first arena arrives from the right |
+| Menu, with Jouer focused | Pick a portrait by click or keys 1 and 2. Espace or Entrée activates the focused slab. | The menu fades out over 0.2 s as the arena arrives. |
 | Run | Échap: cancel what is open, else pause; F11 | the game's own |
 | Pause: ▶ ÉCHAP, settings, menu, quit | Échap: resume; ↑/↓ | instant |
 | Settings, over the menu or the pause | ↑/↓ rows, ←/→ a slider, Entrée a box; Échap closes | changes apply and save at once |
@@ -46,12 +46,12 @@ skip the menus and play in a 1280×720 window.
 ### Progress between runs
 
 The save keeps one number in `user://run.cfg`, with the last hero: **the bosses beaten across all runs** (`run/bosses`).
-It opens archetypes and heroes (`Unlocks`, [pool.md §9.2](pool.md)). Team decision, 2026-12-21:
+It opens archetypes and heroes (`Unlocks`, [pool.md §9.2](pool.md)). Team decision, 2026-12-22.
 
-- **Menu:** a closed hero stands on the pedestal as a dark figure under a lock, with no name and no click. The hero
-  chosen last falls back to the first open one.
-- **End card:** what the run's bosses opened lands under the figures as a second stamp: each archetype's sign on a
-  disc of its enamel, each new hero's figure. No words.
+- **Menu.** Le Masque and Silence are both playable at zero bosses. A short action under each name distinguishes
+  their attacks. Start with the last eligible hero or the first in the catalogue. A replay keeps the same hero.
+- **End card.** An enamel disc and a short action describe each family opened for the next run. They appear in
+  the same beat as the result, with no extra input. The current run keeps its starting pool even in endless.
 - A run counts each boss once, the endless climb's included, even when the end card shows more than once.
 - Dev launches open everything and save nothing; `--unlock N|all` sets the count for one launch. `--open menu
   --unlock 0` shows the first menu, and `--open won --unlock N` shows what the Nth boss opens.
