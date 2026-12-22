@@ -18,15 +18,20 @@ public sealed partial class FightScreen
 		: shownCracks.Contains(cell) ? ["Fissure", "Devient un {trou} à ton prochain tour."]
 		: null;
 
-	internal List<string>? HoverInfo()
+	internal List<string>? HoverInfo(out Unit? enemy)
 	{
+		enemy = null;
 		if (HoveredUnit is { } id && (Selected is null || HoverUi is not null || Hovered is null))
 		{
 			if (id == HeroId)
 				return [Fight.Loadout.Hero.Name, $"{{red:{Fight.Hp} PV}} · {{gold:{ActionPoints} PA}} · {{blue:{MovementPoints} PM}}",
 					.. Fight.Loadout.Hero.Trait is { } t ? [$"{t.Name} : {t.Text}"] : Array.Empty<string>()];
 			if (Fight.UnitById(id) is { } u)
+			{
+				if (!u.IsObject)
+					enemy = u;
 				return UnitInfo(u);
+			}
 		}
 		// During targeting the arrival and danger markers own the cell. At rest, only explain the terrain. HudFx already shows the loss on the tile.
 		if (Hovered is { } cell && HoverUi is null && Selected is null && Fight.UnitAt(cell) is null)
@@ -257,7 +262,7 @@ public sealed partial class FightScreen
 	List<string> UnitInfo(Unit u)
 	{
 		var d = u.Def;
-		var lines = new List<string> { $"{d.Name} · {u.Hp} PV" };
+		var lines = new List<string> { u.IsObject ? $"{d.Name} · {u.Hp} PV" : d.Name };
 		var steps = Fight.StepsOf(u);
 		var walk = steps > 0 ? $"{{blue:{steps} pas}} · " : "";
 		lines.Add(d.Attack switch

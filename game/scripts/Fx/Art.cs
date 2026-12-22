@@ -22,26 +22,40 @@ static class Art
 	/// <summary>A hero's own figurine by content ID, with "hero" for the original duellist.</summary>
 	public static string HeroSprite(string id) => HasSprite(id) ? id : "hero";
 
-	static string PortraitPath(string kind) => $"res://art/portraits/{kind}.png";
+	// Tight cuts leave a transparent gutter between impressions on each print sheet.
+	static readonly Dictionary<string, (string Sheet, Rect2 Region)> cuts = new()
+	{
+		// Seat the heroes' shoulders on the name strip in the selector.
+		["hero"] = ("hero", new Rect2(10, 0, 1320, 1155)),
+		["rodeur"] = ("rodeur", new Rect2(15, 0, 1312, 1148)),
+		["brute"] = ("duels", new Rect2(8, 20, 610, 592)),
+		["lanceur"] = ("javelin", new Rect2(32, 19, 1178, 1195)),
+		["garde"] = ("duels", new Rect2(9, 637, 612, 595)),
+		["arbaletrier"] = ("sniper", new Rect2(6, 9, 1243, 1215)),
+		["chien"] = ("hound", new Rect2(2, 34, 1250, 1190)),
+		["taureau"] = ("fauves", new Rect2(636, 28, 607, 575)),
+		["corbeau"] = ("fauves", new Rect2(20, 661, 598, 560)),
+		["poudrier"] = ("fauves", new Rect2(630, 661, 614, 560)),
+		["colosse"] = ("titans", new Rect2(19, 24, 591, 581)),
+		["scarabee"] = ("monstres", new Rect2(10, 5, 607, 604)),
+		["behemoth"] = ("monstres", new Rect2(636, 652, 613, 582)),
+		["golem"] = ("titans", new Rect2(636, 659, 600, 557)),
+	};
+
 	static readonly Dictionary<string, Texture2D> portraits = [];
 
-	/// <summary>One portrait per hero, keyed by the figurine name from <see cref="HeroSprite"/>.</summary>
+	/// <summary>One illustration per actor. The board and the doors keep the full pixel silhouettes.</summary>
 	public static Texture2D Portrait(string kind)
 	{
 		if (portraits.TryGetValue(kind, out var portrait))
 			return portrait;
-		var path = PortraitPath(kind);
+		if (!cuts.TryGetValue(kind, out var cut))
+			return Sprite(kind);
+		var path = $"res://art/portraits/{cut.Sheet}.png";
 		if (!ResourceLoader.Exists(path))
 			return Sprite(kind);
 		var source = Held(path);
-		// Seat the painted shoulder on the name strip. Keep the brim and hair clear of the top.
-		var crop = kind switch
-		{
-			"hero" => new Rect2(10, 0, 1320, 1155),
-			"rodeur" => new Rect2(15, 0, 1312, 1148),
-			_ => new Rect2(Vector2.Zero, source.GetSize()),
-		};
-		return portraits[kind] = new AtlasTexture { Atlas = source, Region = crop, FilterClip = true };
+		return portraits[kind] = new AtlasTexture { Atlas = source, Region = cut.Region, FilterClip = true };
 	}
 
 	public static Texture2D Icon(string kind) => Held($"res://art/icons/{kind}.png");
@@ -101,7 +115,7 @@ static class Art
 			if (Poses(kind)?.GetSize() != new Vector2(96, 32))
 				yield return $"poses {kind}";
 		}
-		foreach (var kind in heroes)
+		foreach (var kind in heroes.Concat(content.Enemies.Values.Where(e => !e.IsObject).Select(e => e.Id)))
 		{
 			if (Portrait(kind) is not AtlasTexture portrait ||
 				!new Rect2(Vector2.Zero, portrait.Atlas.GetSize()).Encloses(portrait.Region) ||
