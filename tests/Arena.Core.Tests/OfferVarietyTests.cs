@@ -1,0 +1,164 @@
+using Arena.Core.Content;
+using Arena.Core.Runs;
+
+namespace Arena.Core.Tests;
+
+public class OfferVarietyTests
+{
+	static readonly GameContent Content = GameContent.Load(DirectorySource.FindRepositoryContent());
+	static readonly string[] PreyRelics = ["piste", "fauve", "trophee", "meute", "mise_a_nu", "tableau_de_chasse"];
+
+	[Fact]
+	public void A_spell_swap_warns_when_it_would_leave_an_effect_without_a_source()
+	{
+		var run = Run.Start(Content, 1, hero: Content.Heroes[1]);
+		foreach (var id in new[] { "bombe", "feinte", "moulinet" })
+			run.Grant(id);
+		var shot = new Offer(Content.Spells["hallali"], null);
+		var fuse = new Offer(Content.Spells["amorce"], null);
+		var mark = new Offer(Content.Spells["flair"], null);
+		Assert.Equal(Requirement.None, run.MissingRequirement(shot));
+		Assert.Equal(Requirement.Prey, run.MissingRequirement(shot, 1));
+		Assert.Equal(Requirement.Prey, run.LostSource(fuse, 1));
+		Assert.Equal(Requirement.None, run.LostSource(mark, 1));
+		Assert.Equal(Requirement.Bomb, run.MissingRequirement(fuse, 3));
+		Assert.Equal(Requirement.None, run.MissingRequirement(fuse, 1));
+		Assert.Equal(Requirement.None, run.LostSource(fuse, 2));
+		Assert.Equal("harpon", run.Bar[1].Id);
+	}
+
+	[Fact]
+	public void Every_new_draw_requires_its_source_including_packs_and_pacts()
+	{
+		var pacts = 0;
+		for (ulong seed = 1; seed <= 80; seed++)
+		{
+			var run = Run.Start(Content, seed);
+			// Skip free choices to leave the bar without any way to mark or place a bomb.
+			while (run.Status != RunStatus.Won)
+			{
+				run.Win();
+				if (run.Status == RunStatus.Won)
+					break;
+				Check(run.Offers);
+				run.Skip();
+				Check(run.Cards.OfType<Offer>());
+				if (run.CanReroll)
+				{
+					run.Reroll();
+					Check(run.Cards.OfType<Offer>());
+				}
+				if (run.CanOpenPack)
+				{
+					run.OpenPack();
+					Check(run.Offers);
+					run.Skip();
+				}
+				if (run.Pact?.Gain == Reward.Relic && run.CanTakePact)
+				{
+					run.TakePact();
+					Assert.DoesNotContain(run.Relics, r => PreyRelics.Contains(r.Id));
+					pacts++;
+				}
+				run.Leave();
+				if (run.Status == RunStatus.Doors)
+					run.ChooseDoor((int)(seed % 2));
+			}
+		}
+		Assert.True(pacts > 0);
+
+		static void Check(IEnumerable<Offer> items) => Assert.DoesNotContain(items,
+			o => o.Id is "hallali" or "amorce" || PreyRelics.Contains(o.Id));
+	}
+
+	[Fact]
+	public void The_last_source_can_be_traded_and_the_reserved_item_still_returns()
+	{
+		// Hold a prey relic at the boss. Take a spell over Harpon in the next free choice.
+		var run = Enumerable.Range(1, 150).Select(seed =>
+		{
+			var r = Run.Start(Content, (ulong)seed, startAt: 2, hero: Content.Heroes[1]);
+			r.Win();
+			r.Skip();
+			return r;
+		}).First(r => r.Cards.Any(c => PreyRelics.Contains(c!.Id)));
+		run.ToggleReservation(run.Cards.ToList().FindIndex(c => PreyRelics.Contains(c!.Id)));
+		var pending = run.Reserved!;
+		run.Leave();
+		foreach (var id in new[] { "bombe", "feinte", "grappin" })
+			run.Grant(id);
+		run.Win();
+		var slot = run.Offers.ToList().FindIndex(o => o.Spell!.Status != SpellStatus.Prey);
+		run.Choose(slot, 1);
+		Assert.Equal(Requirement.Prey, run.MissingRequirement(pending));
+		Assert.Same(pending, run.Cards[^1]);
+		Assert.True(run.CanBuy(2));
+	}
+
+	[Fact]
+	public void New_sources_open_their_pieces_but_a_legendary_needs_no_mark()
+	{
+		var run = Run.Start(Content, 1);
+		var prey = PreyRelics.Select(id => new Offer(null, Content.Relics[id])).Append(new Offer(Content.Spells["hallali"], null));
+		var fuse = new Offer(Content.Spells["amorce"], null);
+		Assert.All(prey, o => Assert.Equal(Requirement.Prey, run.MissingRequirement(o)));
+		Assert.Equal(Requirement.Bomb, run.MissingRequirement(fuse));
+		Assert.Equal(Requirement.None, run.MissingRequirement(new Offer(null, Content.Relics["couronne"])));
+		Assert.True(run.Grant("flair"));
+		Assert.True(run.Grant("bombe"));
+		Assert.All(prey, o => Assert.Equal(Requirement.None, run.MissingRequirement(o)));
+		Assert.Equal(Requirement.None, run.MissingRequirement(fuse));
+	}
+
+	[Theory]
+	[InlineData(0, 0)]
+	[InlineData(0, 1)]
+	[InlineData(3, 0)]
+	[InlineData(3, 1)]
+	public void Later_openers_only_substitute_one_duplicate_and_keep_every_distinct_new_action(int bosses, int hero)
+	{
+		var changed = 0;
+		var open = Unlocks.Archetypes(Content, bosses);
+		var bar = Content.Heroes[hero];
+		for (ulong seed = 1; seed <= 120; seed++)
+		{
+			Run Loot(int stage)
+			{
+				var run = Run.Start(Content, seed, Run.StageStart(Content, stage), bar, open);
+				run.Grant("feinte");
+				run.Grant("grappin");
+				run.Win();
+				return run;
+			}
+			var control = Loot(0);
+			var later = Loot(seed % 2 == 0 ? 1 : 2);
+			Assert.Equal(control.Offers[0], later.Offers[0]);
+			Assert.Equal(control.Offers.Select(o => o.Rarity), later.Offers.Select(o => o.Rarity));
+			Assert.Equal(later.Offers.Count, later.Offers.DistinctBy(o => o.Id).Count());
+			var changes = later.Offers.Except(control.Offers).Count();
+			Assert.InRange(changes, 0, 1);
+			changed += changes;
+			var baseline = NewActions(control);
+			var actual = NewActions(later);
+			Assert.Subset(actual, baseline);
+			Assert.Equal(baseline.Count + changes, actual.Count);
+		}
+		Assert.True(changed > 0);
+
+		static HashSet<string> NewActions(Run run) => run.Offers.Select(o => Content.Shop.ActionOf(o.Spell!))
+			.Except(run.Bar.Select(Content.Shop.ActionOf)).ToHashSet();
+	}
+
+	[Fact]
+	public void Open_archetypes_are_frozen_at_run_start_even_in_endless()
+	{
+		var open = Unlocks.Archetypes(Content, 0).ToHashSet();
+		var run = Run.Start(Content, 1, Content.Run.Steps.Count - 1, open: open);
+		open.UnionWith(Unlocks.Archetypes(Content, 3));
+		run.Win();
+		run.Continue();
+		Assert.True(run.IsOpen(["traque"]));
+		Assert.False(run.IsOpen(["artificier"]));
+		Assert.All(run.Offers, o => Assert.True(run.IsOpen(o.Zones)));
+	}
+}

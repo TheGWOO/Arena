@@ -111,7 +111,7 @@ public sealed partial class Run
 	Run(GameContent content, ulong seed, HeroDef hero, IReadOnlySet<string>? open)
 	{
 		this.content = content;
-		this.open = open;
+		this.open = open?.ToHashSet();
 		Seed = seed;
 		Hero = hero;
 		random = new Pcg32(seed, stream: 7);
@@ -412,6 +412,7 @@ public sealed partial class Run
 		BestTurn = Math.Max(BestTurn, Fight.BestTurn);
 		if (result == FightStatus.Lost)
 		{
+			Reserved = null;
 			Hp = 0;
 			Status = RunStatus.Lost;
 			return;
@@ -551,6 +552,8 @@ public sealed partial class Run
 		var given = offer.IsRelic && NeedsReplace(offer) && replace >= 0 && replace < relics.Count ? relics[replace].Id : null;
 		if (!Apply(bar, relics, offer, replace))
 			throw new InvalidOperationException("Full: name what it replaces.");
+		if (IsReserved(offer))
+			Reserved = null;
 		if (given is not null)
 			stacks.Remove(given);
 		Hp = Math.Min(Hp, MaxHp);
@@ -564,6 +567,7 @@ public sealed partial class Run
 		rerolls = 0;
 		Rested = false;
 		packContents = [];
+		returned = Reserved;
 		cards = ShopCards();
 		Remember(cards.OfType<Offer>());
 		var shop = content.Shop;
@@ -577,7 +581,10 @@ public sealed partial class Run
 		if (!CanBuy(index))
 			throw new InvalidOperationException("Not for sale, or too dear.");
 		var card = cards[index]!;
+		var vacated = VacatedCards(card, replace);
 		Take(card, replace);
+		foreach (var stale in vacated)
+			cards[stale] = null;
 		Gold -= card.Price;
 		cards[index] = null;
 	}
@@ -601,9 +608,11 @@ public sealed partial class Run
 		Status = RunStatus.Pack;
 	}
 
+	IEnumerable<RelicDef> PactRelics() => RelicPool(Plain).Where(r => cards.All(c => c?.Relic != r));
+
 	/// <summary>Whether the pact can be taken: it must leave the hero alive, with some max HP.</summary>
 	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= content.Shop.PactMaxHpFloor
-		&& (p.Gain != Reward.Relic || relics.Count < content.Rules.MaxRelics && RelicPool(Plain).Any());
+		&& (p.Gain != Reward.Relic || relics.Count < content.Rules.MaxRelics && PactRelics().Any());
 
 	/// <summary>Takes the pact: pays its cost, gets its gain.</summary>
 	public void TakePact()
@@ -618,7 +627,7 @@ public sealed partial class Run
 		Gold += pact.Gold;
 		if (pact.Gain == Reward.Relic)
 		{
-			var pool = RelicPool(Plain).ToList();
+			var pool = PactRelics().ToList();
 			relics.Add(pool[random.NextBelow(pool.Count)]);
 		}
 		else if (pact.Gain == Reward.Upgrade && UpgradeOffers().FirstOrDefault() is { } upgrade)
@@ -638,7 +647,15 @@ public sealed partial class Run
 		Rested = true;
 	}
 
-	public bool CanReroll => Status == RunStatus.Shop && Gold >= RerollCost;
+	public bool CanReroll => Status == RunStatus.Shop && Gold >= RerollCost && FreshSlots > 0 && HasStock();
+
+	// Being able to pay for a reroll must not mean paying for the same shelf in a different order.
+	bool HasStock() => Phase switch
+	{
+		Phase.Spells => ForSale(SpellPool()).Any(o => !cards.Contains(o)),
+		Phase.Relics => ForSale(RelicOffers(Plain)).Any(o => !cards.Contains(o)),
+		_ => ShopRules.Upgrades.Offers > 0 && UpgradePool().Any(u => cards.All(c => c?.Upgrade != u)),
+	};
 
 	/// <summary>Pays gold for new cards; each reroll of the visit costs more.</summary>
 	public void Reroll()
@@ -656,6 +673,11 @@ public sealed partial class Run
 	{
 		if (Status != RunStatus.Shop)
 			throw new InvalidOperationException("Not in the shop.");
+		if (Reserved is { } held && IsLastChance(held))
+			Reserved = null;
+		returned = null;
+		if (Phase == Phase.Spells)
+			lastSpellVisit = seen.Keys.Select(k => k.Id).Where(content.Spells.ContainsKey).ToHashSet();
 		cards = [];
 		packContents = [];
 		Pack = null;
@@ -690,7 +712,7 @@ public sealed partial class Run
 	// ---- What is offered ----
 
 	IEnumerable<Offer> SpellPool(string zone = "") => content.Spells.Values
-		.Where(s => bar.All(held => held.Id != s.Id) && (zone == "" || s.Zones.Contains(zone)) && IsOpen(s.Zones))
+		.Where(s => bar.All(held => held.Id != s.Id) && (zone == "" || s.Zones.Contains(zone)) && IsOpen(s.Zones) && HasSource(Needs(s)))
 		.Select(s => new Offer(s, null, Price: content.Shop.PriceOf(spell: true, s.Rarity)));
 
 	/// <summary>Relics below rare: drawn by weight.</summary>
@@ -701,7 +723,7 @@ public sealed partial class Run
 	static bool LegendaryOnly(RelicDef r) => r.Rarity == Rarity.Legendary;
 
 	IEnumerable<RelicDef> RelicPool(Func<RelicDef, bool> tier, string zone = "") => content.Relics.Values
-		.Where(r => !relics.Contains(r) && tier(r) && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones));
+		.Where(r => !relics.Contains(r) && tier(r) && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones) && HasSource(Needs(r)));
 
 	IEnumerable<Offer> RelicOffers(Func<RelicDef, bool> tier, string zone = "") => RelicPool(tier, zone)
 		.Select(r => new Offer(null, r, Price: content.Shop.PriceOf(spell: false, r.Rarity)));
@@ -723,7 +745,10 @@ public sealed partial class Run
 			case Reward.Upgrade:
 				return UpgradeOffers();
 			case Reward.Spell:
-				return ZoneOffers(SpellPool(), size).Select(Free).ToList();
+				var spells = ZoneOffers(SpellPool(), size);
+				if (Stage > 0 && !Endless && Step == 0)
+					OfferAlternative(spells);
+				return spells.Select(Free).ToList();
 			case Reward.Relic:
 				return ZoneOffers(RelicOffers(Plain), size).Select(Free).ToList();
 			case Reward.Rare:
@@ -760,12 +785,11 @@ public sealed partial class Run
 	}
 
 	/// <summary>
-	/// The shop's cards, all of the phase's kind: spells; relics (the first sometimes a rare one); or at the forge,
-	/// upgrades of the spells held.
+	/// Fresh cards follow the visit's kind. A reservation occupies one place even across phases.
 	/// </summary>
 	List<Offer?> ShopCards()
 	{
-		var count = content.Shop.Cards;
+		var count = FreshSlots;
 		var picks = new List<Offer>();
 		switch (Phase)
 		{
@@ -780,6 +804,11 @@ public sealed partial class Run
 			default:
 				picks.AddRange(UpgradeOffers().Take(count).Select(o => o with { Price = content.Shop.UpgradePrice }));
 				break;
+		}
+		if (Reserved is { } held)
+		{
+			var slot = cards.IndexOf(held);
+			picks.Insert(slot < 0 ? picks.Count : Math.Min(slot, picks.Count), held);
 		}
 		return picks.Cast<Offer?>().ToList();
 	}
@@ -846,8 +875,7 @@ public sealed partial class Run
 		return choices[^1];
 	}
 
-	/// <summary>Upgrades of the spells held, on different spells while there are enough (<see cref="UpgradeRules"/>).</summary>
-	List<Offer> UpgradeOffers()
+	List<SpellUpgrade> UpgradePool()
 	{
 		var rules = content.Shop.Upgrades;
 		var pool = new List<SpellUpgrade>();
@@ -865,6 +893,14 @@ public sealed partial class Run
 			if (s.Effect is SpellEffect.Push or SpellEffect.Pull)
 				pool.Add(new SpellUpgrade(slot, UpgradeKind.Amount, 1));
 		}
+		return pool;
+	}
+
+	/// <summary>Upgrades of the spells held, on different spells while there are enough (<see cref="UpgradeRules"/>).</summary>
+	List<Offer> UpgradeOffers()
+	{
+		var rules = content.Shop.Upgrades;
+		var pool = UpgradePool();
 		int Seen(SpellUpgrade u) => seen.GetValueOrDefault((bar[u.Slot].Id, u.Kind));
 		var picks = new List<SpellUpgrade>();
 		while (picks.Count < rules.Offers && pool.Count > 0)

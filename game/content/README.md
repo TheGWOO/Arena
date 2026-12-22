@@ -6,7 +6,7 @@ exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/ch
 
 | Add | Data | Beside the data |
 |-----|------|-----------------|
-| A spell | a record in `spells.json` | its emblem, `game/art/emblems/spells/<id>.png` (`tools/art/emblems.py`) |
+| A spell | a record in `spells.json`. If it shares a main action with another spell, group their IDs in `shop.json`'s `same_action` for later stage rewards. | its emblem, `game/art/emblems/spells/<id>.png` (`tools/art/emblems.py`) |
 | A relic | a record in `relics.json`, effects from the vocabulary below | its emblem, `game/art/emblems/relics/<id>.png` |
 | An enemy or object | a record in `enemies.json`, with a glyph of its own | its figurine, `game/art/sprites/<id>.png`; its material in `game/scripts/Sound/Foley.cs` (resin if none) |
 | A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `_` hole, `X` crate, `H` the hero, enemy glyphs), its `reward` (also the kind its shop sells), `hp_percent`, `par`, `boss`, `crumble` (a boss's only) | a door in a step of a stage in `run.json` |

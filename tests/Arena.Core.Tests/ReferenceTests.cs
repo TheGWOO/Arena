@@ -20,7 +20,7 @@ public class ReferenceTests
 
 	static readonly (ulong Seed, string Focus)[] Runs = [(1, "choc"), (2, "artificier")];
 
-	const string Expected = "ED274599C46B0161";
+	const string Expected = "6416CB7E2FAE8646";
 
 	[Fact]
 	public void Bot_runs_match_the_reference()

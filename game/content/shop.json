@@ -19,6 +19,14 @@
     "rare_odds": 4, "legendary_odds": 4, "legendary_by": 2
   },
   "upgrades": { "offers": 3, "base_min": 4, "base_percent": 50, "max_uses": 3, "max_range": 7 },
+  "same_action": [
+    { "spells": ["entaille", "estoc", "morsure"] },
+    { "spells": ["moulinet", "tourbillon"] },
+    { "spells": ["bourrade", "poussee", "onde"] },
+    { "spells": ["grappin", "harpon"] },
+    { "spells": ["saignee", "rage"] },
+    { "spells": ["fracas", "mortier"] }
+  ],
   "packs": [
     { "id": "sorts", "name": "Paquet de sorts", "price": 3, "kind": "spell", "size": 3 },
     { "id": "reliques", "name": "Paquet de reliques", "price": 5, "kind": "relic", "size": 3 },

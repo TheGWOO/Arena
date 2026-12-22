@@ -91,6 +91,11 @@ public sealed record ShopDef(
 {
 	public static readonly ShopDef None = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, new UpgradeRules(0, 0, 0, 0, 0), RarityRules.Flat, [], []);
 
+	/// <summary>Spells sharing a primary action map to the first spell in their group. Others stand alone.</summary>
+	public IReadOnlyDictionary<string, string> SharedActions { get; init; } = new Dictionary<string, string>();
+
+	public string ActionOf(SpellDef spell) => SharedActions.GetValueOrDefault(spell.Id, spell.Id);
+
 	/// <summary>What an offer costs in the shop: its kind's price, plus its tier's.</summary>
 	public int PriceOf(bool spell, Rarity rarity) => (spell ? SpellPrice : RelicPrice) + Rarity.Surcharge(rarity);
 }

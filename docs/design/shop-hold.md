@@ -1,7 +1,7 @@
 # A purchase for the next shop
 
-> **Team decision (2026-12-22).** Design only. New rules and numbers are **prototype defaults**.
-> Baseline [shop](pool.md) and data at `351133a`. The examples below are paper checks.
+> **Team decision (2026-12-22).** Built for the integrated playable. Rules and numbers are **prototype defaults**.
+> The opening budgets below are examples. The [checks](#checks-on-the-playable) use the shipped pool.
 
 ## One item, one more visit
 
@@ -125,11 +125,40 @@ the cards. A change to a spell's main purpose calls for another pass on this lis
 This rough grouping deliberately misses secondary uses such as Morsure's healing and Harpon's mark.
 If the test suppresses those uses, keep all current draws and try the same preference only as a tie-break.
 
-## Verification after the art pass
+## Checks on the playable
 
-- Replay the budgets above. Check that toggling twice consumes no random draw. Exercise both doors,
-  a free match, short stock, a stale forge target, a full rack and continuing after victory.
-  The only mixed stock allowed by the exposure check is the player's own reservation.
+**Team decision (2026-12-22).** Use both draw trials. On each later stage opener before endless,
+`Run.OfferAlternative` can change one of the free spell choices. In `shop.json`, `same_action` groups spells
+that compete for the same move. A spell outside those groups is an action of its own. The first draw, all
+rarities and each new action in the initial deal survive. Only opened packs count as seen. A purchase can
+change the next draw immediately, while already visible items and the sealed pack keep their contents.
+
+Seeds 1–1,000 per row. Give the starting hero Feinte and Grappin. Compare the free spell choices at fights
+1 and 4 with the same seed, bar and no prior draws (`Run.Win`). Count distinct actions absent from the bar,
+out of three per deal. The later opener can offer one more such action.
+
+| Hero | Bosses beaten on profile | Before | With alternative |
+|---|---:|---:|---:|
+| Le Masque | 0 | 2,127 | 2,593 |
+| Silence | 0 | 2,626 | 2,863 |
+| Le Masque | 3 | 2,307 | 2,639 |
+| Silence | 3 | 2,747 | 2,883 |
+
+On the same seeds and profiles, with the original bar, take the second free spell, reserve the first paid
+spell, reroll, open and skip the pack, then alternate doors by seed and skip the next loot. All 4,000 held
+items returned at the original price. The protected spell was the only repeat on reroll. The pack had no
+overlap with either counter. A separate hard-door trial held the first relic through the Colosse. Among
+1,000 returning rares, 284 had another rare on the fresh shelf. These checks use automatic wins and say
+nothing about whether players want to buy the item later.
+
+Try Le Masque on a fresh profile with seed 24. Take Moulinet, buy Grappin and reserve Feinte. At the
+normal door the free upgrades come first. The paid shelf then offers two upgrades and Feinte.
+
+## What to watch in play
+
+- `ReservationTests` checks the budgets, toggling without a draw, both doors, a free match, short stock,
+  a stale forge target, a full rack and continuing after victory. `OfferVarietyTests` covers the source
+  checks, the alternative and the frozen opening pool.
 - Compare the same seeds and route by hero, first pool and full pool. Change one rule at a time.
   Count repeated IDs per filled spell position, separating declined items, former purchases and deliberate
   returns. Track the number of new actions offered and actually used. Track offers without
