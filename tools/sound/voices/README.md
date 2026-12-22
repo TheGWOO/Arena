@@ -1,5 +1,8 @@
 # Jade and Ambre
 
+**Archived listening study.** These voices are heard on the first hybrid mix at 791444f.
+The current electronic theme uses no samples. Neither project embeds this PCM.
+
 Original hybrid multisamples made for Arena, 2026-12-22. Produced in mono at 44.1 kHz.
 The two colours use the same source notes in different proportions. The instruments are
 CC0 recordings by Versilian Studios (Sam Gossner and contributors). Thanks to the players

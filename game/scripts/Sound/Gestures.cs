@@ -179,8 +179,8 @@ sealed partial class SoundEngine
 	void Defeat()
 	{
 		tapeStopAt = Now;
-		BrushStroke(2100, 160, 0.71, 0.136, crest: 0.09, spread: -0.34, grain: 43);
-		BrushStroke(540, 120, 0.85, 0.215, crest: 0.36, grain: 23, q: 2.4);
+		BrushStroke(1600, 160, 0.71, 0.049, crest: 0.26, spread: -0.34, grain: 43);
+		BrushStroke(540, 120, 0.85, 0.124, crest: 0.36, grain: 23, q: 2.4);
 		Knock("dummy", 0.125, 0.51);
 		Weight(69, 0.19, 0.4, 0.51);
 	}

@@ -7,14 +7,13 @@ namespace Arena.Game.Sound;
 /// </summary>
 sealed partial class SoundEngine
 {
-	static readonly int[] Dorian = [0, 2, 3, 5, 7, 9, 10];
 	const double D2 = 73.42, D3 = 146.83, D4 = 293.66;
 
 	/// <summary>A dotted quarter at 76 beats per minute, in thirds.</summary>
 	const double Eighth = 60.0 / 76 / 3;
 
 	const int Block = 64;
-	const double MusicLevel = 0.55, SfxLevel = 0.5;
+	const double MusicLevel = 0.45, SfxLevel = 0.5;
 
 	/// <summary>The music; the board's foley (dry, close); the effects' tones (lute, bells, mallets), which sit in the music's room.</summary>
 	readonly Synth music, sfx, tones;
@@ -33,7 +32,7 @@ sealed partial class SoundEngine
 	readonly Dictionary<int, float[]> strings = [];
 	readonly Random rnd;
 	readonly List<(double T, int[] Voicing, int Root)> chords = [];
-	readonly Glide cutoff = new(1600), drive = new(0), crush = new(0), wow = new(0), room = new(0.28), gain = new(1), level = new(1);
+	readonly Glide cutoff = new(1600), drive = new(0), crush = new(0), room = new(0.28), gain = new(1), level = new(1);
 	float[] sfxL = new float[Block], sfxR = new float[Block], tonesL = new float[Block], tonesR = new float[Block],
 		shineL = new float[Block], shineR = new float[Block];
 
@@ -60,7 +59,6 @@ sealed partial class SoundEngine
 	Layers layers = Moods.LayersOf(new SoundContext());
 	int step;
 	double next = -1;
-	(double F, double End)? lastLead;
 	double breathAt = -9, breathDepth, stampAt = -9, stampDepth, tapeStopAt = -1, liftAt = -9, liftDepth;
 
 
@@ -71,7 +69,7 @@ sealed partial class SoundEngine
 		noise = new float[rate * 2];
 		for (var i = 0; i < noise.Length; i++)
 			noise[i] = (float)(rnd.NextDouble() * 2 - 1);
-		music = new Synth(rate, 2 * Eighth) { BeforeBlock = Sequence };
+		music = new Synth(rate) { BeforeBlock = Sequence };
 		sfx = new Synth(rate);
 		tones = new Synth(rate);
 		shine = new Synth(rate);
@@ -106,12 +104,6 @@ sealed partial class SoundEngine
 		if (!MusicOn)
 			level.Snap(0);
 	}
-
-	/// <summary>Until when the music stays silent (the splash's signature plays alone, then the theme fades in).</summary>
-	double hushUntil = -1;
-
-	/// <summary>The room the sequencer last played in: a change of room can turn the theme to another section.</summary>
-	Room sectionRoom = Room.Fight;
 
 	/// <summary>When effects were silenced: they fade out in 80 ms, then their voices are dropped.</summary>
 	double silencedAt = -9;
@@ -177,10 +169,6 @@ sealed partial class SoundEngine
 		var fxLevel = Math.Sqrt(energy / n) * fxVol;
 		duck += (fxLevel - duck) * Math.Min(1, dt / (fxLevel > duck ? 0.007 : 0.2));
 		var side = 1 / (1 + 2.7 * Math.Max(0, duck - 0.011));
-		// The boss can answer between casts. Get the horn out of the way of the actual blows.
-		var striking = t - Math.Max(hitAt, collisionAt) < 0.22 || t - breathAt < 0.26;
-		hornSpace.Step(striking ? 0.18 : 1 - 0.44 * Math.Clamp(Context.Heat, 0, 1), dt, striking ? 0.012 : 0.27);
-
 		Lamp(t, dt);
 		var target = Moods.Target(Context);
 		var breath = breathDepth * Envelope(t - breathAt, 0.015, 0.35);
@@ -191,10 +179,9 @@ sealed partial class SoundEngine
 		f += (12000 - f) * lift;
 		var dr = drive.Step(target.Drive, dt, 0.3);
 		var cr = crush.Step(target.Crush, dt, 0.4);
-		var w = wow.Step(target.Wow, dt, 0.6);
 		var rm = room.Step(target.Room, dt, 0.5);
 		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - 0.35 * hold) * (1 - stamp) * (1 + 0.1 * lift) * Math.Max(0.6, side)
-			* level.Step(MusicOn && t >= hushUntil ? 1 : 0, dt, 0.8) * musicVol.Step(Curve(MusicVolume), dt, 0.05);
+			* level.Step(MusicOn ? 1 : 0, dt, 0.8) * musicVol.Step(Curve(MusicVolume), dt, 0.05);
 		if (sinceSilence >= 0 && sinceSilence < 0.08)
 			fxVol *= 1 - sinceSilence / 0.08;
 		var mainVol = masterVol.Step(Curve(MasterVolume), dt, 0.05);
@@ -215,11 +202,10 @@ sealed partial class SoundEngine
 			}
 		}
 		g *= Math.Min(1, speed * 4);
-		var wowNow = 1 + w * Math.Sin(2 * Math.PI * 0.55 * t) + 0.35 * w * Math.Sin(2 * Math.PI * 5.3 * t);
 
 		for (var i = 0; i < n; i++)
 		{
-			var (ml, mr) = tape.Next(speed * wowNow);
+			var (ml, mr) = tape.Next(speed);
 			(ml, mr) = grit.Next(ml, mr, dr, cr);
 			ml = lowL.Next(ml, f, Rate);
 			mr = lowR.Next(mr, f, Rate);
@@ -1043,33 +1029,20 @@ sealed partial class SoundEngine
 		Noise(sfx, rise, f: 2000, f2: 400, q: 1.2, a: 0.02, d: calm, v: v * 0.7);
 	}
 
-	/// <summary>
-	/// The first three notes of the score enter on the keyboard while the band's first chord swells.
-	/// </summary>
-	void Splash()
-	{
-		level.Snap(0);
-		hushUntil = Now + 0.39;
-		Knock("hero", 0.17, 0, 0.45);
-		var t = tones.Now;
-		Key(tones, D3, t + 0.045, 0.86, 0.1, -0.07, 0.7);
-		Key(tones, St(D3, 3), t + 0.082, 0.85, 0.08, -0.35, 0.5);
-		Key(tones, St(D4, 7), t + 0.14, 0.35, 0.128, -0.23, 0.97);
-		Key(tones, St(D4, 12), t + 0.14 + Eighth, 0.6, 0.133, 0.21, 0.93);
-		Key(tones, St(D4, 14), t + 0.14 + 2.5 * Eighth, 0.52, 0.108, 0.07, 0.87);
-	}
+	// The band already owns the opening. The figure alone touches down here.
+	void Splash() => Knock("hero", 0.148, 0, 0.45);
 
 	void Victory()
 	{
 		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.25);
 		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.12);
-		Open(Phrase([1, 1.5, 2.8], 0.112, true), 0.1, 0.3);
+		Open(Phrase([1, 2, 3], 0.112, true), 0.1, 0.3);
 	}
 
 	void RunWon()
 	{
 		Tone(sfx, type: "triangle", f: 70, f2: 45, d: 0.5, v: 0.35);
-		Open(Phrase([1, 1.5, 1.5, 1, 4.7], 0.122, true), 0.15, 0.5);
+		Open(Phrase([1, 2, 1, 2, 5], 0.122, true), 0.15, 0.5);
 	}
 
 	void Open(double delay, double dip, double lift)
@@ -1081,58 +1054,57 @@ sealed partial class SoundEngine
 		liftDepth = lift;
 	}
 
-	/// <summary>Hand the melody to the player. Follow the harmony through the end of the phrase.</summary>
-	double Phrase(double[] lengths, double v, bool strum)
+	/// <summary>Resolve the band's answer against every chord it will cross.</summary>
+	static int AnswerNote(int step, int duration, int aim, int previous)
+	{
+		var pick = aim;
+		var cost = int.MaxValue;
+		for (var n = aim - 7; n <= aim + 7; n++)
+		{
+			if (!Contains(ChangeAt(step), n))
+				continue;
+			var price = Math.Abs(n - aim) + (previous == n ? 4 : 0);
+			for (var i = 1; i < duration; i++)
+			{
+				if (!Contains(ChangeAt(step + i), n))
+					price += 20;
+			}
+			if (price < cost)
+				(pick, cost) = (n, price);
+		}
+		return pick;
+	}
+
+	double Phrase(int[] lengths, double v, bool strum)
 	{
 		var inMusic = MusicOn && origin >= 0;
 		var into = inMusic ? music : tones;
-		var first = (int)Math.Ceiling((music.Now + 0.27 - origin) / Eighth);
+		var first = Math.Max(0, (int)Math.Ceiling((music.Now + 0.08 - origin) / Eighth));
 		var start = inMusic ? origin + first * Eighth : into.Now + 0.05;
 		if (inMusic)
-		{
-			foreach (var (end, gain) in leads)
-			{
-				if (end > start - 0.06)
-					gain.FadeOut(start - 0.06, 0.026);
-			}
-		}
+			ClearLead(music.Now);
 
-		int[] shape = lengths.Length == 5 ? [7, 12, 14, 10, 17] : [7, 12, 14];
-		var elapsed = 0.0;
-		double? from = null;
+		int[] shape = lengths.Length == 5 ? [0, 5, 7, 5, 12] : [0, 5, 7];
+		var elapsed = 0;
+		var previous = int.MinValue;
 		for (var i = 0; i < lengths.Length; i++)
 		{
-			var (keys, root) = inMusic ? ChangeAt(first + (int)elapsed) : ChordNow();
+			var at = first + elapsed;
 			var t = start + elapsed * Eighth;
-			var d = lengths[i] * Eighth;
-			var pick = shape[i];
-			var distance = int.MaxValue;
-			for (var n = shape[i] - 4; n <= shape[i] + 4; n++)
-			{
-				if (Mod(root) != Mod(n) && !keys.Any(k => Mod(k) == Mod(n)))
-					continue;
-				var cost = Math.Abs(n - shape[i]) + (St(D4, n) == from ? 5 : 0);
-				if (cost < distance)
-				{
-					pick = n;
-					distance = cost;
-				}
-			}
-			var hz = St(D4, pick);
-			Reed(into, hz, t, d * 0.97, from, v, i == lengths.Length - 1);
+			var pick = AnswerNote(at, lengths[i], shape[i], previous);
+			var gate = lengths[i] * Eighth - 0.062;
+			Solo(into, St(D4, pick), t, gate, v);
 			if (strum && i == 0)
 			{
+				var (keys, _) = ChangeAt(at);
 				for (var j = 0; j < keys.Length; j++)
-					Key(into, St(D3, keys[j]), t + j * 0.029, 0.62, 0.064, (j - 1.5) * 0.26, 1.04);
+					Key(into, St(D3, keys[j]), t, 0.18, 0.047, (j - 1.5) * 0.26, 0.79);
 			}
-			from = hz;
+			previous = pick;
 			elapsed += lengths[i];
 		}
 		if (inMusic)
-		{
-			phraseUntil = start + (elapsed + 0.55) * Eighth;
-			lastLead = null;
-		}
+			phraseUntil = start + elapsed * Eighth;
 		return start - into.Now;
 	}
 

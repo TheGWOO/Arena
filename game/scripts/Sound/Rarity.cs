@@ -157,6 +157,7 @@ sealed partial class SoundEngine
 		stampDepth = 0.22;
 		liftAt = Now + first;
 		liftDepth = 0.4;
+		ClearLead(music.Now);
 		phraseUntil = Math.Max(phraseUntil, tape.Time + first + 2 * Eighth + 0.5);
 	}
 

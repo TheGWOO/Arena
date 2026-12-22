@@ -17,27 +17,25 @@ Action sounds start on the visual event. Only the band's answers can wait for a 
 
 ## One theme, many moods
 
-One clock runs from the opening through fights, breaks, the end of the run and the next start. A score of
-64 bars at 76 dotted quarters per minute lasts about 101 seconds. Three orchestration passes take just over
-five minutes. The key centre is D Dorian. The A–D–E pickup turns down to C. A syncopated reply, rests and
-a contrasting middle let the ear lose and find it again. The keyboard can anticipate the pulse and the
-brushed backbeat leans behind it. The harmony can change halfway through a bar.
+**Owner direction, 2026-12-22.** Use one soft electronic theme with a rounded attack,
+digital grain and audible changes of texture. The acoustic lead is retired.
 
-The solo blends a live reed model with two [instruments built from CC0 recordings](../../tools/sound/voices/README.md).
-The transient of a mbira and a đàn tranh leads into a muted trumpet, with vibraphone below. A connected
-note keeps more air. A fresh stroke has more pluck. The hybrid is clearest on the opening, fades into the
-band between returns and comes forward with heat. There is no rendered song loop in the game.
+One clock runs from the opening through fights, breaks, the end of the run and the next start.
+The 64-bar score in 6/8 lasts about 101 seconds. The A–D–E pickup returns to the middle
+register. The keyboard and bass stay on the grid. A second layer holds a common note across
+each pair of chords. Its stereo image moves while the pitch stays fixed. No song loop or
+recorded solo is loaded. See the [score](score.md) for the construction.
 
 | Situation | What changes |
 | --- | --- |
-| Title | Give the hook the foreground over bass, shaker and keys. |
-| Planning | Bring in the light kit, vary the voicings and let the bass reply. |
-| Heat and peak | Open the top, subdivide, double selected notes. Duck the score on large contacts and move the boss answer back during a chain. |
-| Enemy turn and risk | Darken the band. At low HP withdraw the lead, narrow the percussion and expose a double pulse with two close, swelling voices. |
-| Boss | The low pair plays a clipped answer. On bars 1 and 5 of its eight-bar phrase it owns the lead. It can coexist with danger. |
-| Choice, doors and shop | Pass the melody to keys. The shop adds light bass, shaker and offbeats. Keep the room behind the objects. |
-| Pause | Filter the music down to the distant keyboard. Keep time. |
-| Record and victory | Contact answers at once. The band makes room for a phrase on the next subdivision of the current harmony. A won run opens the band. |
+| Title | Bring the hook forward. The first two bars leave space for the kit to enter. |
+| Planning | Round chords and a lighter moving line alternate over bass, a wide bed and a brushed beat. |
+| Heat and peak | Open the top, sharpen attacks and add keyboard replies and subdivisions. Duck on large contacts. |
+| Enemy turn and risk | Lower the cutoff and add a digital edge. In danger expose a double pulse and suppress the upper part. |
+| Boss | Reinforce the low pulse, saturate the body and narrow the top. Keep the same phrase. |
+| Choice, doors and shop | Withdraw the kit. The shop brings back bass and a fine upper rhythm. |
+| Pause | Keep time with the distant keyboard and bed. |
+| Record and victory | Contact answers at once. The phrase uses common tones across every chord it spans. |
 | Defeat | Drag the tape down over 1.4 seconds. Hold the silence before reopening the room. |
 
 ## Gestures and significance
@@ -85,7 +83,7 @@ The interactive target queue is 2,304 frames (52 ms before device latency). The 
 drains 4,096 at a time and uses a separate 4,608-frame target.
 
 ```powershell
-dotnet run -c Release --project tools/sound -- build/listen 1 4 6 22 25 29 30 31 32 33 34 35 36
+dotnet run -c Release --project tools/sound -- build/listen 1 4 6 22 25 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43
 dotnet run -c Release --project tools/sound -- --verify
 dotnet run -c Release --project tools/sound -- --hour
 python tools/sound/listen.py build/listen
@@ -94,7 +92,8 @@ python tools/sound/listen.py build/before/1-calm.wav build/listen/1-calm.wav --m
 
 Scene 30 isolates passing, tally and hurt. 31 is the gesture strip. 32 is a dense staged cascade.
 33 plays fifteen casts. 34 opens on the title. 35 travels between rooms. 36 performs the full track
-with its own ending. The optional Python dependencies are listed in the script. The fast sound checks
+with its own ending. 37 to 43 compare the same eight bars in seven situations.
+The optional Python dependencies are listed in the script. The fast sound checks
 run in `tools/check.ps1`. For an actual game mix, pass `--record-mix <absolute.wav>` with
 `--play` and a final `quit` to the game. Use real time, for example `--headless --max-fps 60`,
 and inspect the generator skip count. Recording taps the game master only.

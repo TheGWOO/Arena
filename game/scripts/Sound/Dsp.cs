@@ -137,34 +137,50 @@ sealed class Reverb
 	}
 }
 
-/// <summary>Lo-fi colour: a soft saturation and a bit-crusher (sample hold and fewer levels), each from 0 to 1.</summary>
+/// <summary>Parallel saturation and gently crushed music, each from 0 to 1.</summary>
 sealed class Grit
 {
-	double holdL, holdR, count;
+	const int Period = 4;
+	int count;
+	double sumL, sumR, previousL, previousR, heldL, heldR;
 
 	public (double L, double R) Next(double l, double r, double drive, double crush)
 	{
-		if (drive > 0.001)
+		if (drive > 0)
 		{
-			// Normalised at a typical level (0.25), so the grit thickens the sound without making it louder.
-			var k = 1 + 7 * drive;
-			var norm = 0.25 / Math.Tanh(0.25 * k);
-			l = l + (Math.Tanh(l * k) * norm - l) * Math.Min(1, drive * 2);
-			r = r + (Math.Tanh(r * k) * norm - r) * Math.Min(1, drive * 2);
+			l += (Saturate(l) - l) * drive;
+			r += (Saturate(r) - r) * drive;
 		}
-		if (crush <= 0.001)
+
+		// Keep the clock fixed even when dry. Average before decimation and interpolate on the way back.
+		sumL += l;
+		sumR += r;
+		if (++count == Period)
+		{
+			previousL = heldL;
+			previousR = heldR;
+			heldL = Quantize(sumL / Period);
+			heldR = Quantize(sumR / Period);
+			sumL = sumR = 0;
+			count = 0;
+		}
+		if (crush <= 0)
 			return (l, r);
-		count += 1;
-		var hold = 1 + crush * 7;
-		if (count >= hold)
-		{
-			count -= hold;
-			var levels = Math.Pow(2, 12 - crush * 7);
-			holdL = Math.Round(l * levels) / levels;
-			holdR = Math.Round(r * levels) / levels;
-		}
-		var mix = Math.Min(1, crush * 2.5);
-		return (l + (holdL - l) * mix, r + (holdR - r) * mix);
+		var t = (count + 1.0) / Period;
+		var wetL = previousL + (heldL - previousL) * t;
+		var wetR = previousR + (heldR - previousR) * t;
+		var mix = 0.68 * crush;
+		return (l + (wetL - l) * mix, r + (wetR - r) * mix);
+	}
+
+	// Match the dry signal near 0.15, a typical accent before the music fader.
+	static double Saturate(double x) => x * 1.28 / Math.Sqrt(1 + 28 * x * x);
+
+	// Finer steps near zero keep the decay of a quiet note.
+	static double Quantize(double x)
+	{
+		var step = Math.Round(Math.Sqrt(Math.Abs(x)) * 36);
+		return Math.CopySign(step * step / (36 * 36), x);
 	}
 }
 

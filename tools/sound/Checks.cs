@@ -24,8 +24,51 @@ sealed partial class SoundEngine
 		{
 			var chord = ChangeAt(i);
 			Require(chord.Voicing.Length == 4, $"Keyboard at step {i}");
-			Require(BarAt(i).Tune.All(n => n.At >= 0 && n.At < 6 && n.Length > 0), $"Tune at {i}");
+			Require(Contains(chord, chord.Root + 7), $"Bass fifth at step {i}");
+			Require(BarAt(i).Tune.All(n => n.At >= 0 && n.Length > 0 && n.At + n.Length <= 6 &&
+				Contains(chord, n.Note)), $"Tune at {i}");
+			var pair = i - i % 12;
+			Require(Contains(chord, CommonTone(pair)), $"Held upper note at {i}");
+			foreach (var (lengths, shape) in new (int[], int[])[]
+			{
+				([1, 1, 2], [0, 5, 7]), ([1, 2, 3], [0, 5, 7]), ([1, 2, 1, 2, 5], [0, 5, 7, 5, 12]),
+			})
+			{
+				var pos = i;
+				var previous = int.MinValue;
+				for (var j = 0; j < shape.Length; j++)
+				{
+					var answer = AnswerNote(pos, lengths[j], shape[j], previous);
+					for (var k = 0; k < lengths[j]; k++)
+						Require(Contains(ChangeAt(pos + k), answer), $"Answer at {pos + k} from {i}");
+					previous = answer;
+					pos += lengths[j];
+				}
+			}
 		}
+
+		var grain = new Grit();
+		for (var i = 0; i < 80; i++)
+			grain.Next(0.13, -0.07, 1, 1);
+		Require(grain.Next(0.11, -0.08, 0, 0) == (0.11, -0.08), "Dry music bypass");
+		for (var i = 0; i < 12; i++)
+			grain.Next(0, 0, 1, 1);
+		Require(grain.Next(0, 0, 1, 1) == (0, 0), "Trailing digital residue");
+
+		var grid = new SoundEngine();
+		grid.Play("splash");
+		grid.Sequence(0, 0);
+		var duration = Form.Length * 48 * Eighth + 0.1;
+		// Traverse the whole score using the production scheduling path without rendering a song.
+		for (var i = 0; i < Form.Length * 48; i++)
+		{
+			var time = 0.1 + i * Eighth;
+			grid.Sequence(time, 0);
+			Require(grid.step == i + 1 && Math.Abs(grid.next - time - Eighth) < 1e-10, $"Pulse {i}");
+			Require(grid.ChordAt(time) == ChangeAt(i), $"Heard chord at {i}");
+			grid.music.Clear();
+		}
+		Require(Math.Abs(grid.next - duration) < 1e-10, "Form length");
 
 		static float[] Take(Action<SoundEngine> cue, bool muted = false)
 		{

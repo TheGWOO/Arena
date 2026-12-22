@@ -31,55 +31,50 @@ sealed class SoundContext
 }
 
 /// <summary>The music's effect settings for one moment.</summary>
-readonly record struct MoodFx(double Cutoff, double Drive, double Crush, double Wow, double Room, double Gain);
+readonly record struct MoodFx(double Cutoff, double Drive, double Crush, double Room, double Gain);
 
-/// <summary>Instrumentation changes with the room. Keep danger on the same downbeat.</summary>
-readonly record struct Layers(bool Lead = false, bool Bass = false, bool Drum = false, bool Shaker = false,
-	bool Keys = false, bool Heartbeat = false, bool Heavy = false);
+/// <summary>Parallel parts of one score. Each entry is a level, with zero meaning rest.</summary>
+readonly record struct Layers(double Chords, double Pulse, double Pad, double Bass, double Kit,
+	double Air, double Tune, double LowPulse = 0);
 
 static class Moods
 {
-	static readonly MoodFx Calm = new(Cutoff: 4300, Drive: 0.06, Crush: 0, Wow: 0.0007, Room: 0.23, Gain: 1);
-	static readonly MoodFx Boss = new(Cutoff: 3650, Drive: 0.25, Crush: 0, Wow: 0.001, Room: 0.29, Gain: 0.92);
-	static readonly MoodFx Antechamber = new(Cutoff: 4900, Drive: 0.07, Crush: 0, Wow: 0.0013, Room: 0.31, Gain: 1.07);
-	static readonly MoodFx Title = new(Cutoff: 5700, Drive: 0.05, Crush: 0, Wow: 0.0008, Room: 0.29, Gain: 1);
-	static readonly MoodFx Pause = new(Cutoff: 770, Drive: 0, Crush: 0, Wow: 0.001, Room: 0.52, Gain: 0.63);
-	static readonly MoodFx Bright = new(Cutoff: 9200, Drive: 0, Crush: 0, Wow: 0.0007, Room: 0.34, Gain: 1);
-
 	public static MoodFx Target(SoundContext c)
 	{
 		var room = c.Heard;
 		if (room == Room.Pause)
-			return Pause;
+			return new(520, 0.21, 0.6, 0.51, 0.72);
 		if (c.Won)
-			return Bright;
+			return new(8100, 0.22, 0.08, 0.31, 0.96);
 		if (room == Room.Title)
-			return Title;
+			return new(6500, 0.29, 0.23, 0.32, 1);
+		if (room == Room.Shop)
+			return new(2600, 0.28, 0.4, 0.34, 1.04);
 		if (room != Room.Fight)
-			return Antechamber;
+			return new(1170, 0.24, 0.46, 0.4, 1.06);
 
-		var m = c.Boss ? Boss : Calm;
-		var d = Math.Clamp(c.Danger, 0, 1);
+		var danger = Math.Clamp(c.Danger, 0, 1);
 		var heat = Math.Clamp(c.Heat, 0, 1);
-		var cutoff = m.Cutoff * (1 - 0.53 * d) * (c.EnemyTurn ? 0.62 : 1);
-		return m with
-		{
-			Cutoff = cutoff + (8800 - cutoff) * heat * heat,
-			Drive = m.Drive + 0.13 * d + (c.EnemyTurn ? 0.11 : 0),
-			Wow = m.Wow + 0.001 * d,
-		};
+		var open = c.Boss ? 2840 : 5400;
+		var cutoff = open * (1 - 0.71 * danger) * (c.EnemyTurn ? 0.51 : 1);
+		var drive = (c.Boss ? 0.63 : 0.28) + 0.15 * danger + 0.18 * heat;
+		var crush = (c.Boss ? 0.53 : 0.2) + 0.25 * danger + (c.EnemyTurn ? 0.16 : 0);
+		return new(cutoff + (8500 - cutoff) * heat, drive, crush, 0.29, 1 - heat * 0.055);
 	}
 
 	public static Layers LayersOf(SoundContext c)
 	{
-		var danger = c.Danger > 0.3f && !c.Won;
+		var danger = c.Won ? 0 : Math.Clamp(c.Danger, 0, 1);
+		var heat = Math.Clamp(c.Heat, 0, 1);
 		return c.Heard switch
 		{
-			Room.Pause => new(Keys: true),
-			Room.Choice or Room.Doors => new(Keys: true),
-			Room.Title => new(Lead: true, Bass: true, Shaker: true),
-			Room.Shop => new(Bass: true, Shaker: true, Keys: true),
-			_ => new(Lead: !danger, Bass: true, Drum: true, Shaker: !danger, Heartbeat: danger, Heavy: c.Boss && !c.Won),
+			Room.Pause => new(0.35, 0, 1, 0, 0, 0, 0),
+			Room.Choice or Room.Doors => new(0.86, 0.88, 1.05, 0, 0, 0, 0.57),
+			Room.Title => new(1, 1, 1, 0.84, 0.76, 0.93, 1.12),
+			Room.Shop => new(0.84, 1.15, 0.65, 0.72, 0, 0.92, 0.78),
+			_ when c.Won => new(1, 1, 1.18, 1, 1, 1, 1.08),
+			_ => new(1, 0.92 + 0.26 * heat, 1 - 0.21 * heat, 1, 0.93 - 0.35 * danger + 0.2 * heat,
+				1 - danger + 0.23 * heat, (1 - danger) * (c.Boss ? 0.68 : 1), c.Boss ? 0.76 : danger),
 		};
 	}
 }

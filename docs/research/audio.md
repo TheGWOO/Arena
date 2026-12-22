@@ -1,6 +1,73 @@
 # Listening to Arena
 
-**Team study, 2026-12-22.** The choices from this study are [team decisions](../design/sound.md).
+## Electronic revision after owner playtest · 2026-12-22
+
+**Owner direction.** The prominent trumpet was excessive. The earlier movement was closer.
+The owner heard both rhythmic and tuning problems. Preserve the impact work and concentrate
+on one full theme with a soft body, digital colour and deliberate changes to the mix.
+
+### Listening to the reference
+
+The owner supplied [LouisF's Balatro Main Theme](https://www.youtube.com/watch?v=tRPrh5C8pdo).
+The stereo audio of that specific 4:01 release was available for local analysis. The hub heard
+excerpts at 0:00–0:37, 0:50, 1:27, 2:19, 2:40 and 3:18 in mono. These are listening observations,
+not a claim about a particular plug-in or the game's internal routing.
+
+- At the start the chords already have a physical attack and a rhythmic contour. The bottom
+  arrives before the upper line. Around 0:10 the backbeat and wide held sound fill the gaps.
+- At about 0:24 an animated upper voice comes to the front. By 1:27 the repeated high pattern
+  can change the sense of motion while the bass maintains the pulse.
+- Around 2:29 the texture opens out. At 2:40 a quieter lower phrase and the kit make the space
+  legible. Around 3:20 the upper line gives way to the chord gesture again.
+- At 0:10–0:22 the stereo master measured −18.1 LUFS. In the fold-down, about 63% of Welch
+  power was below 100 Hz, 15% between 180 and 400 Hz and 9% between 400 and 900 Hz.
+  The first electronic test had too much weight in 180–400 Hz and little motion above it.
+  Those bands were diagnostic. The release loudness would leave too little room for game effects.
+
+The [composer's AMA](https://www.reddit.com/r/balatro/comments/1hnea2z/louisf_balatro_music_composer_ama/)
+discusses his drumming and the seven-beat metre. Keep Arena's own 6/8, phrase and harmony.
+Take the production lesson of a recognisable pulse with changing depth. No audio from the
+reference appears in the repository, game, listening copies or archive.
+
+### Findings and checks
+
+The old schedule kept time in a probe over 397 eighths. The opening itself was doubled about
+104 ms apart. Key and bass attacks could differ by 45 ms. The linked reed moved −50 to +45
+cents and the plucked bass started about 37 cents sharp in the first 50 ms of isolated probes.
+The bass sometimes played F♯ against C/B or B against Em7♭5. A victory could hold a note
+into a new harmony where it rubbed a semitone away. These are specific reasons to change
+the writing and articulation. The probe alone does not say which moments the owner heard.
+
+The new checks exercise all 384 starting eighths for three different response lengths,
+the melody, the held upper voice, bass fifth, chord clock and dry bypass. A separate comparison
+matched 80 isolated stereo hit and collision renders sample for sample with 791444f. The
+sound of a full fight still depends on the evolving mix and timbral variation.
+
+Two fresh reviewers picked the same middle treatment from three shuffled, level-matched
+12-second trials. A busier syncopated version distracted from the board. The softest one
+lacked definition. Add movement on common tones, vary the snare and take the rasp down on
+the loss. The next comparison gave little preference between the two more developed mixes.
+The full penultimate performance was auditioned in consecutive mono excerpts. The last pass
+varies the repeated rest, accents the backbeat and keeps a pulse under the closing section.
+A fresh listener heard the final performance in nine consecutive mono excerpts and flagged
+the regular keyboard near 0:50. The written ending and its reverberation are exclusive to
+the album. Live play goes straight back to the opening bar. The playable also includes the
+Mordant portraits from f88737e.
+
+| Renderer at unity | Integrated LUFS | 4× peak estimate | Mono loss |
+| --- | ---: | ---: | ---: |
+| Planning | −25.14 | −11.14 | 0.74 dB |
+| Staged cascade | −23.72 | −5.55 | 0.49 dB |
+| Standalone performance | −25.73 | −10.81 | 0.81 dB |
+
+The seven aligned renders 37–43 use the same eight bars. Compare by switching at the
+same time position. The uninterrupted room sequence in 35 preserves the in-game level
+differences. Criticism here is from model listeners. It does not settle long-session human
+comfort, appeal or playback over a real device.
+
+## First production study · superseded musical arrangement
+
+**Team study, 2026-12-22.** The gesture work remains in [sound](../design/sound.md).
 The listening room compares the work against 351133a, the live score alone, the hybrid, and a
 separate production. Auditions started on Estampe at 9ff40ed. The playable includes the
 centred offers, route and spell silhouettes of [Taille](../design/ambre.md#taille) at fd69e1a.

@@ -75,7 +75,7 @@ static class Scenes
 	const int Rate = 44100;
 
 	/// <summary>Start most tests near the first answer, eight bars into the theme.</summary>
-	const double Intro = 8 * 6 * (60.0 / 76 / 3);
+	const double Intro = SoundEngine.Section;
 
 	public static readonly Scene[] All =
 	[
@@ -219,7 +219,7 @@ static class Scenes
 			// The whole flow: splash, the title's mood, menu and settings, a run starting (the band comes in on part
 			// A), a won fight, the exit to a choice (part B on the lute), the shop, the doors, a pause, the next fight.
 			s.Set(0, c => c.Room = Room.Title);
-			s.Play(0.2, "splash");
+			s.Play(0, "splash");
 			s.Play(6, "hover");
 			s.Play(6.6, "hover");
 			s.Play(7, "click");
@@ -366,7 +366,7 @@ static class Scenes
 			// pointer wanders over figurines and the spell bar, aims, casts, the hits and the stamp in front; the
 			// victory; a choice where one card is rare; the shop, the doors, a pause; the next fight.
 			s.Set(0, c => c.Room = Room.Title);
-			s.Play(0.2, "splash");
+			s.Play(0, "splash");
 			for (var i = 0; i < 4; i++)
 			{
 				var slot = i;
@@ -640,6 +640,14 @@ static class Scenes
 			s.Set(32.5, c => c.Room = Room.Doors);
 		}, SkipIntro: false),
 		new("36-la-fosse.wav", 112, SoundEngine.Album, SkipIntro: false),
+		// The same eight bars, with just the room mix changing. Start on exactly the same sample.
+		new("37-thinking.wav", Intro + 0.1, _ => { }, SkipIntro: false),
+		new("38-heat.wav", Intro + 0.1, s => s.Heat.Add((0, 1)), SkipIntro: false),
+		new("39-reward.wav", Intro + 0.1, s => s.Set(0, c => c.Room = Room.Choice), SkipIntro: false),
+		new("40-shop.wav", Intro + 0.1, s => s.Set(0, c => c.Room = Room.Shop), SkipIntro: false),
+		new("41-colossus.wav", Intro + 0.1, s => s.Set(0, c => c.Boss = true), SkipIntro: false),
+		new("42-on-edge.wav", Intro + 0.1, s => s.Set(0, c => c.Danger = 0.92f), SkipIntro: false),
+		new("43-pause.wav", Intro + 0.1, s => s.Set(0, c => c.Room = Room.Pause), SkipIntro: false),
 	];
 
 	/// <summary>The rarities' arrivals, common to legendary, each in a row of three where it comes last (the flow deals by rising tier).</summary>
