@@ -33,6 +33,9 @@ sealed partial class HeroStats : Control
 	public int Mp { get; set; }
 	public int MpMax { get; set; }
 	public int MpBlink { get; set; }
+	public bool ApGained { get; set; }
+	public bool MpGained { get; set; }
+	public bool HpGained { get; set; }
 
 	/// <summary>What an offer under the pointer would make of them (the same when nothing is hovered).</summary>
 	public int HpNext { get; set; }
@@ -58,7 +61,7 @@ sealed partial class HeroStats : Control
 			return;
 		}
 		Ui.Glyph(this, "heart", 112, 11, Hud.Hot, 2);
-		Ui.Write(this, value.ToString(), 119, 36, value >= 100 ? 19 : 23, colour);
+		Ui.Write(this, value.ToString(), 119, 36, value >= 100 ? 19 : 23, HpGained ? Hud.Mint : colour);
 		Hud.Caption(this, $"/ {MaxHpNext}", 119, 53, 10, Hud.Quiet);
 		Ui.R(this, 100, 66, 38, 2, Hud.Line);
 		Ui.R(this, 100, 66, MathF.Round(38 * Math.Clamp(Hp / Math.Max(1, MaxHp), 0, 1)), 2, Hud.Hot);
@@ -76,6 +79,11 @@ sealed partial class HeroStats : Control
 
 	void ResourceRow(int x, string label, int left, int max, int blink, int next, Color tint, bool diamond)
 	{
+		if (diamond ? ApGained : MpGained)
+		{
+			Hud.RoundBox(this, x - 32, 90, 64, 39, Ui.A(tint, .22f));
+			tint = Ui.White;
+		}
 		var text = next < left ? Hud.Hot : next > left ? Hud.Paper : tint;
 		Ui.Write(this, next.ToString(), x - 10, 104, next < 10 ? 21 : 18, text);
 		Ui.Write(this, label, x + 10, 106, 10, tint);

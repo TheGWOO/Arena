@@ -122,6 +122,7 @@ public sealed partial class FightScreen
 			case "total":
 				return [$"Mult du tour ×{Ui.Number(Fight.TurnMult)}", "{teal:Base} × Mult = dégâts du coup.",
 					$"Dos, collision ou explosion : +{Fight.Rules.FigureMult} dès ce coup et pour le reste du tour.",
+					.. hud.LastAction,
 					$"Record en un tour · {Ui.Number(Math.Max(run.BestTurn, Fight.BestTurn))}"];
 			case "turn":
 				return Fight.Fury > 0

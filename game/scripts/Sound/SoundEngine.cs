@@ -543,6 +543,18 @@ sealed partial class SoundEngine
 				Knock("garde", 0.17, 0.035);
 				Noise(sfx, 0.015, f: 1860, f2: 530, q: 2, d: 0.12, v: 0.27);
 				break;
+			case "shell_open":
+				// Split the closed shell upwards. The impact already supplied the low end.
+				Knock(who, 0.13, 0.01, 1);
+				BrushStroke(1350, 5300, 0.135, 0.21, 0.012, 0.2, 0.48, 180);
+				Noise(sfx, 0.044, f: 3850, q: 2.8, a: 0.001, d: 0.068, v: 0.17);
+				Glock(LadderF(6), 0.086, 0.071, 0.5);
+				break;
+			case "bonus":
+				// A catch on the wind-up. One for the group, with no second hit chord.
+				Noise(sfx, f: 3600, q: 2.2, a: 0.001, d: 0.021, v: 0.14);
+				Tone(sfx, 0.018, f: 1650, f2: 2070, a: 0.002, d: 0.042, v: 0.061);
+				break;
 			case "blink":
 				BrushStroke(3600, 430, 0.105, 0.14, crest: 0.31, spread: -0.51);
 				BrushStroke(440, 2900, 0.136, 0.18, 0.088, 0.49, 0.45);

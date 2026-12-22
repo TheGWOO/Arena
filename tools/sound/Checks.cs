@@ -129,6 +129,10 @@ sealed partial class SoundEngine
 		Require(Take(e => e.Cue("warn")).Max() > pass.Max(), "Danger must carry weight");
 		Require(Take(e => e.Hit(3, true, "brute"), true).All(x => x == 0), "Muted effects");
 		Require(Take(e => { e.Quiet = true; e.Mult(7); e.Stamp(3, true); e.Rare(3); }).All(x => x == 0), "Skip");
+		var bonus = Take(e => e.Play("bonus"));
+		var opening = Take(e => e.Play("shell_open", who: "scarabee"));
+		Require(bonus.Max() > 0.001 && bonus.Sum(x => x * x) < opening.Sum(x => x * x), "Silent or outsized bonus");
+		Require(Take(e => { e.Quiet = true; e.Play("bonus"); e.Play("shell_open"); }).All(x => x == 0), "Skipped chain");
 		Require(Take(e => e.Rare(0)).All(x => x == 0), "No glint on common");
 		Require(Take(e => e.Play("pass")).SequenceEqual(pass), "Same seed must reproduce a gesture");
 		var last = 0.0;
@@ -160,6 +164,7 @@ sealed partial class SoundEngine
 				engine.Hit(3, true, "garde");
 				engine.Chain(i / 7, 3, true);
 				engine.Play("impact", who: "garde");
+				engine.Play("shell_open", who: "scarabee");
 			}
 			if (i % 80 == 0)
 				engine.Rare(3);

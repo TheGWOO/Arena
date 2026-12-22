@@ -68,14 +68,18 @@ public sealed partial class Fight
 	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft)
 	{
 		var action = HeroAction(events);
-		var percent = Math.Min(100, Effects(EffectKind.MultCarry).Sum(e => e.Amount));
+		var percent = Math.Min(100, Sum(EffectKind.MultCarry));
 		var mult = Math.Max(1, lastMult * percent / 100);
-		var ap = Math.Min(apLeft, Effects(EffectKind.ApCarry).Sum(e => e.Amount));
+		var ap = Math.Min(apLeft, Sum(EffectKind.ApCarry));
 		if (mult > 1 || ap > 0)
 		{
 			action.Mult = mult;
 			ActionPoints += ap;
-			events.Add(new Carried(mult, ap));
+			events.Add(new Carried(mult, ap)
+			{
+				MultSources = mult > 1 ? CarrySources(EffectKind.MultCarry, percent) : [],
+				ApSources = ap > 0 ? CarrySources(EffectKind.ApCarry, ap) : [],
+			});
 		}
 		var landing = delayed.ToList();
 		delayed.Clear();
@@ -273,7 +277,7 @@ public sealed partial class Fight
 				{
 					units.Remove(bomb);
 					action.Events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
-					action.Explosions.Enqueue((bomb.Id, bomb.Cell));
+					action.Explosions.Enqueue((bomb.Id, bomb.Cell, null));
 				}
 				Explode(action);
 				break;
@@ -315,21 +319,6 @@ public sealed partial class Fight
 		action.Events.Add(new MultRaised(action.Mult, by, source) { RelicId = relicId });
 	}
 
-	/// <summary>The Mult a hit with these tags uses: the running Mult, plus its +Mult, times its ×Mult.</summary>
-	long HitMult(Action action, IReadOnlyCollection<string> tags, int distance)
-	{
-		var mult = action.Mult + Bonus(EffectKind.Mult, tags, distance);
-		foreach (var times in Effects(EffectKind.Times).Where(e => e.Tags.All(tags.Contains)))
-			mult *= times.Amount;
-		return mult;
-	}
-
-	IEnumerable<RelicEffect> Effects(EffectKind kind) => Held.Where(pair => pair.Effect.Kind == kind).Select(pair => pair.Effect);
-
-	/// <summary>The +Base or +Mult the relics give a hit with these tags, at this distance from the hero.</summary>
-	long Bonus(EffectKind kind, IReadOnlyCollection<string> tags, int distance) =>
-		Effects(kind).Where(e => e.Tags.All(tags.Contains)).Sum(e => (long)e.Amount * PerValue(e.Per, distance));
-
 	int PerValue(Per per, int distance) => per switch
 	{
 		Per.Distance => distance,
@@ -361,14 +350,14 @@ public sealed partial class Fight
 		var neighbour = unit.Prey && ricochetFrom is null && TraitReady && Loadout.Hero.Signature == EffectKind.Ricochet
 			&& Loadout.Hero.Supports(spell) ? Neighbour(impact) : null;
 		var destination = neighbour?.Cell;
-		var push = spell.Effect == SpellEffect.Push ? spell.Amount
-			: spell.TakesRecoil ? Effects(EffectKind.RangedPush).Sum(e => e.Amount) : 0;
+		var recoil = spell.Effect != SpellEffect.Push && spell.TakesRecoil;
+		var push = spell.Effect == SpellEffect.Push ? spell.Amount : recoil ? Sum(EffectKind.RangedPush) : 0;
 		// A barrel rolls before it breaks. A fall or collision may already have removed it.
 		var rolled = push > 0 && spell.Base > 0 && unit.IsObject
 			&& unit.Def.Fuse == 0 && unit.Def.Has(Quirk.Explodes);
 		if (rolled)
 		{
-			Displace(action, unit, direction, push + Loadout.PushBonus, echo: false);
+			Displace(action, unit, direction, push, recoil ? EffectKind.RangedPush : null);
 			if (!units.Contains(unit))
 			{
 				Explode(action);
@@ -378,8 +367,10 @@ public sealed partial class Fight
 		if (spell.Base > 0)
 		{
 			var prey = unit.Prey && !unit.IsObject;
-			var exposed = prey && Effects(EffectKind.PreyExposed).Any();
-			var side = exposed ? AttackSide.Back : unit.SideFrom(source);
+			var side = unit.SideFrom(source);
+			var exposed = prey && side != AttackSide.Back ? Source(EffectKind.PreyExposed)?.Id : null;
+			if (exposed is not null)
+				side = AttackSide.Back;
 			var behind = !unit.IsObject && side == AttackSide.Back;
 			var distance = source.Manhattan(impact);
 			List<string> tags = [.. spell.HitTags, "spell"];
@@ -394,10 +385,9 @@ public sealed partial class Fight
 			if (late)
 				tags.Add("delayed");
 			if (behind)
-				Raise(action, Rules.FigureMult, Figure.Dos);
-			var @base = spell.Base + Bonus(EffectKind.Base, tags, distance);
-			var mult = HitMult(action, tags, distance) + (prey ? Rules.PreyMult : 0);
-			var hit = Deal(action, unit, HitKind.Spell, @base, mult, behind ? [Figure.Dos] : [], side);
+				Raise(action, Rules.FigureMult, Figure.Dos, exposed);
+			var values = CalculateHit(action, spell.Base, tags, distance, prey);
+			var hit = Deal(action, unit, HitKind.Spell, values, behind ? [Figure.Dos] : [], side);
 			if (hit.Damage <= 0)
 				neighbour = null;
 			if (spell.Effect == SpellEffect.Drain && !unit.IsObject && hit.Damage > 0)
@@ -406,9 +396,9 @@ public sealed partial class Fight
 		if (!rolled && units.Contains(unit))
 		{
 			if (push > 0)
-				Displace(action, unit, direction, push + Loadout.PushBonus, echo: false);
+				Displace(action, unit, direction, push, recoil ? EffectKind.RangedPush : null);
 			else if (spell.Effect == SpellEffect.Pull)
-				Displace(action, unit, direction.Opposite(), spell.Amount + Loadout.PushBonus, echo: false);
+				Displace(action, unit, direction.Opposite(), spell.Amount);
 			else if (spell.Effect == SpellEffect.Swap)
 				Swap(action, unit);
 		}
@@ -422,7 +412,7 @@ public sealed partial class Fight
 	}
 
 	/// <summary>Leaves a state on a unit; there is one prey at most, so a new one clears the old.</summary>
-	void Mark(Action action, Unit unit, SpellStatus status)
+	void Mark(Action action, Unit unit, SpellStatus status, string? relicId = null, Cell? from = null)
 	{
 		if (status == SpellStatus.Prey)
 		{
@@ -432,7 +422,7 @@ public sealed partial class Fight
 		}
 		else
 			unit.Slowed = true;
-		action.Events.Add(new StatusApplied(unit.Id, status));
+		action.Events.Add(new StatusApplied(unit.Id, status) { RelicId = relicId, PassedFrom = from });
 	}
 
 	/// <summary>A spell aimed at a free cell: teleport there, or place something.</summary>
@@ -482,21 +472,22 @@ public sealed partial class Fight
 		action.Events.Add(new HeroPaid(amount, Hp));
 	}
 
-	void Heal(Action action, int amount)
+	void Heal(Action action, int amount, string? relicId = null)
 	{
 		if (Hp >= MaxHp || amount <= 0)
 			return;
 		var healed = Math.Min(amount, MaxHp - Hp);
 		Hp += healed;
-		action.Events.Add(new Gained(HeroStat.Hp, healed));
+		action.Events.Add(new Gained(HeroStat.Hp, healed) { RelicId = relicId, Balance = Hp });
 	}
 
 	/// <summary>
 	/// Pushes or pulls a unit; if something stops it early, a collision hits it and what it hit. An echo (a push
 	/// caused by a collision) never triggers another (docs/design/foundations.md §3.4, rule 4).
 	/// </summary>
-	void Displace(Action action, Unit unit, Direction direction, int distance, bool echo)
+	void Displace(Action action, Unit unit, Direction direction, int amount, EffectKind? by = null, string? echo = null)
 	{
+		var (distance, sources) = Push(amount, by, echo);
 		var from = unit.Cell;
 		var cell = from;
 		var path = new List<Cell>();
@@ -510,7 +501,7 @@ public sealed partial class Fight
 		if (path.Count > 0)
 		{
 			unit.Cell = cell;
-			action.Events.Add(new UnitMoved(unit.Id, from, cell, Pushed: true));
+			action.Events.Add(new UnitMoved(unit.Id, from, cell, Pushed: true) { PushSources = sources });
 			foreach (var passed in path)
 			{
 				if (!units.Contains(unit))
@@ -518,34 +509,32 @@ public sealed partial class Fight
 				EnterCell(action, unit, passed);
 			}
 		}
-		if (Effects(EffectKind.PushTurns).Any())
-			Face(action, unit, direction);
+		if (Source(EffectKind.PushTurns) is { } turns)
+			Face(action, unit, direction, turns.Id);
 		var lost = distance - path.Count;
 		var against = cell + direction.Offset();
 		if (lost == 0 || !units.Contains(unit) || against == Hero)
 			return;
 		var other = UnitAt(against);
-		action.Events.Add(new Impact(unit.Id, cell, against, other?.Id, lost));
-		var burst = rocks.Contains(against) && Effects(EffectKind.ImpactBlast).Any();
-		if (!burst)
+		action.Events.Add(new Impact(unit.Id, cell, against, other?.Id, lost) { PushSources = path.Count == 0 ? sources : [] });
+		var burst = rocks.Contains(against) ? Source(EffectKind.ImpactBlast) : null;
+		if (burst is null)
 			Shatter(action, against);
 		// A collision is a figure: it raises the turn's Mult (twice with the wall rule), then hits both.
-		var wall = Effects(EffectKind.CollisionFigure).FirstOrDefault();
-		Raise(action, Rules.FigureMult * (wall is null ? 1 : 2), Figure.Collision);
-		List<string> tags = ["collision"];
-		var @base = (wall is null ? Rules.CollisionBase : (long)wall.Amount * lost) + Bonus(EffectKind.Base, tags, 0);
-		var mult = HitMult(action, tags, 0);
-		Deal(action, unit, HitKind.Impact, @base, mult, [Figure.Collision]);
+		var wall = Source(EffectKind.CollisionFigure);
+		Raise(action, Rules.FigureMult * (wall is null ? 1 : 2), Figure.Collision, wall?.Id);
+		var values = CalculateHit(action, wall is { } w ? (long)w.Effect.Amount * lost : Rules.CollisionBase, ["collision"]);
+		Deal(action, unit, HitKind.Impact, values, [Figure.Collision]);
 		if (other is not null && units.Contains(other))
-			Deal(action, other, HitKind.Impact, @base, mult, []);
-		if (burst)
+			Deal(action, other, HitKind.Impact, values, []);
+		if (burst is { } source)
 		{
 			// Spend it now so a later impact cannot consume it again. Its blast waits for earlier ones.
 			rocks.Remove(against);
 			crates.Remove(against);
-			action.Explosions.Enqueue((null, against));
+			action.Explosions.Enqueue((null, against, source.Id));
 		}
-		if (!echo && other is not null)
+		if (echo is null && other is not null)
 			Trigger(action, TriggerEvent.Collided, other, direction);
 	}
 
@@ -560,30 +549,30 @@ public sealed partial class Fight
 			switch (effect.Do)
 			{
 				case TriggerAction.GainAp:
-					Gain(action, HeroStat.Ap, effect.Amount);
+					Gain(action, HeroStat.Ap, effect.Amount, id);
 					break;
 				case TriggerAction.GainMp:
-					Gain(action, HeroStat.Mp, effect.Amount);
+					Gain(action, HeroStat.Mp, effect.Amount, id);
 					break;
 				case TriggerAction.PlaceRock when subject is not null && subject.Cell != Hero && !rocks.Contains(subject.Cell)
 					&& UnitAt(subject.Cell) is null && LeavesPassage(subject.Cell):
 					rocks.Add(subject.Cell);
-					action.Events.Add(new Placed(subject.Cell, Placement.Rock));
+					action.Events.Add(new Placed(subject.Cell, Placement.Rock) { RelicId = id });
 					break;
 				case TriggerAction.PushOn when subject is not null && units.Contains(subject):
-					Displace(action, subject, direction, Math.Max(1, effect.Amount), echo: true);
+					Displace(action, subject, direction, Math.Max(1, effect.Amount), echo: id);
 					break;
 				case TriggerAction.AddMult:
 					Raise(action, effect.Amount, Figure.Modifier, id);
 					break;
 				case TriggerAction.Heal:
-					Heal(action, effect.Amount);
+					Heal(action, effect.Amount, id);
 					break;
 			}
 		}
 	}
 
-	void Gain(Action action, HeroStat stat, int amount)
+	void Gain(Action action, HeroStat stat, int amount, string? relicId = null)
 	{
 		if (amount <= 0)
 			return;
@@ -591,15 +580,15 @@ public sealed partial class Fight
 			ActionPoints += amount;
 		else
 			MovementPoints += amount;
-		action.Events.Add(new Gained(stat, amount));
+		action.Events.Add(new Gained(stat, amount) { RelicId = relicId, Balance = stat == HeroStat.Ap ? ActionPoints : MovementPoints });
 	}
 
 	void LeaveRunes(Action action, IReadOnlyList<Cell> cells)
 	{
-		if (!Effects(EffectKind.Runes).Any())
+		if (Source(EffectKind.Runes) is not { } rune)
 			return;
 		foreach (var c in cells.Where(c => InBounds(c) && !rocks.Contains(c) && runes.Add(c)))
-			action.Events.Add(new Placed(c, Placement.Rune));
+			action.Events.Add(new Placed(c, Placement.Rune) { RelicId = rune.Id });
 	}
 
 	/// <summary>Finish each blast and its pushes before starting the next. Each centre consumes one object.</summary>
@@ -607,7 +596,7 @@ public sealed partial class Fight
 	{
 		while (action.Explosions.TryDequeue(out var centre))
 		{
-			action.Events.Add(centre.UnitId is { } id ? new Exploded(id, centre.Cell) : new RockBurst(centre.Cell));
+			action.Events.Add(centre.UnitId is { } id ? new Exploded(id, centre.Cell) : new RockBurst(centre.Cell) { RelicId = centre.RelicId });
 			Blast(action, centre.Cell);
 		}
 	}
@@ -623,24 +612,27 @@ public sealed partial class Fight
 			Raise(action, Rules.FigureMult, Figure.Explosion);
 			Trigger(action, TriggerEvent.Exploded, null, default);
 		}
-		List<string> tags = ["explosion"];
-		var mult = HitMult(action, tags, 0);
-		var @base = Rules.ExplosionBase + Bonus(EffectKind.Base, tags, 0);
+		var values = CalculateHit(action, Rules.ExplosionBase, ["explosion"]);
 		foreach (var cell in Around(at))
 		{
 			Shatter(action, cell);
-			if (cell == Hero && !Effects(EffectKind.BlastSafe).Any())
-				HurtHero(action.Events, Rules.ExplosionHeroDamage);
+			if (cell == Hero)
+			{
+				if (Rules.ExplosionHeroDamage > 0 && Source(EffectKind.BlastSafe) is { } shield)
+					action.Events.Add(new BlastBlocked(cell, Rules.ExplosionHeroDamage, shield.Id));
+				else
+					HurtHero(action.Events, Rules.ExplosionHeroDamage);
+			}
 			else if (UnitAt(cell) is { } unit)
-				Deal(action, unit, HitKind.Explosion, @base, mult, []);
+				Deal(action, unit, HitKind.Explosion, values, []);
 		}
-		var push = Effects(EffectKind.BlastPush).Sum(e => e.Amount);
+		var push = Sum(EffectKind.BlastPush);
 		if (push <= 0)
 			return;
 		foreach (var d in Directions.All)
 		{
 			if (UnitAt(at + d.Offset()) is { } unit)
-				Displace(action, unit, d, push + Loadout.PushBonus, echo: false);
+				Displace(action, unit, d, push, EffectKind.BlastPush);
 		}
 	}
 
@@ -659,8 +651,10 @@ public sealed partial class Fight
 		return Protection.Guard;
 	}
 
-	Hit Deal(Action action, Unit unit, HitKind kind, long @base, long mult, IReadOnlyList<Figure> figures, AttackSide? side = null)
+	Hit Deal(Action action, Unit unit, HitKind kind, HitValues values, IReadOnlyList<Figure> figures, AttackSide? side = null)
 	{
+		var (@base, mult, contributions) = values;
+		var open = unit.Open;
 		var protection = Protect(unit, kind, side);
 		if (protection != Protection.None)
 			@base -= @base * Rules.ProtectionPercent / 100;
@@ -671,6 +665,8 @@ public sealed partial class Fight
 		var hit = new Hit(unit.Id, unit.Cell, kind, @base, mult, damage, figures, protection, unit.Hp, action.Total, action.HeroTurn)
 		{
 			Prey = kind == HitKind.Spell && unit.Prey,
+			OpenedShell = !open && unit.Open,
+			Contributions = contributions,
 		};
 		action.Events.Add(hit);
 		if (unit.Hp > 0)
@@ -678,15 +674,15 @@ public sealed partial class Fight
 		units.Remove(unit);
 		action.Events.Add(new UnitDefeated(unit.Id, unit.Cell));
 		if (unit.Def.Has(Quirk.Explodes))
-			action.Explosions.Enqueue((unit.Id, unit.Cell));
+			action.Explosions.Enqueue((unit.Id, unit.Cell, null));
 		if (unit.IsObject)
 			return hit;
 		if (unit.Prey)
 		{
 			unit.Prey = false;
-			if (Effects(EffectKind.PreyPasses).Any()
+			if (Source(EffectKind.PreyPasses) is { } passes
 				&& Enemies.OrderBy(e => e.Cell.Manhattan(unit.Cell)).ThenBy(e => e.Id).FirstOrDefault() is { } next)
-				Mark(action, next, SpellStatus.Prey);
+				Mark(action, next, SpellStatus.Prey, passes.Id, unit.Cell);
 			Trigger(action, TriggerEvent.KilledPrey, unit, default);
 		}
 		Trigger(action, TriggerEvent.Killed, unit, default);

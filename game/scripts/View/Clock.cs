@@ -39,6 +39,9 @@ sealed class Clock
 	public void Update(double seconds)
 	{
 		real += seconds * 1000;
+		// A skip can arrive in the middle of a peak. Its freeze and slow tail end with that order.
+		if (Speed > 1)
+			frozenUntil = slowUntil = 0;
 		if (Frozen)
 			return;
 		// A slow-down (a peak hit's) runs the timeline slower, never a hurried one.

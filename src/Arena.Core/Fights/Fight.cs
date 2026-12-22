@@ -373,7 +373,7 @@ public sealed partial class Fight
 				continue;
 			units.Remove(bomb);
 			events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
-			turn.Explosions.Enqueue((bomb.Id, bomb.Cell));
+			turn.Explosions.Enqueue((bomb.Id, bomb.Cell, null));
 			Explode(turn);
 		}
 		Close(turn);
@@ -453,7 +453,7 @@ public sealed partial class Fight
 		public long Total { get; set; }
 		public List<FightEvent> Events { get; init; } = [];
 		/// <summary>Destroyed units and struck obstacles (no unit id), in the order they were spent.</summary>
-		public Queue<(int? UnitId, Cell Cell)> Explosions { get; } = new();
+		public Queue<(int? UnitId, Cell Cell, string? RelicId)> Explosions { get; } = new();
 	}
 
 	Action HeroAction(List<FightEvent>? events = null) =>
@@ -469,12 +469,12 @@ public sealed partial class Fight
 	}
 
 	/// <summary>An enemy turns to face a direction (objects have no facing).</summary>
-	void Face(Action action, Unit unit, Direction facing)
+	void Face(Action action, Unit unit, Direction facing, string? relicId = null)
 	{
 		if (unit.IsObject || unit.Facing == facing)
 			return;
 		unit.Facing = facing;
-		action.Events.Add(new UnitTurned(unit.Id, facing));
+		action.Events.Add(new UnitTurned(unit.Id, facing) { RelicId = relicId });
 	}
 
 	/// <summary>
@@ -489,15 +489,14 @@ public sealed partial class Fight
 			Fall(action, unit, at);
 			return;
 		}
-		if (unit.IsObject || !runes.Contains(at) || Effects(EffectKind.Runes).FirstOrDefault() is not { } rune)
+		if (unit.IsObject || !runes.Contains(at) || Source(EffectKind.Runes) is not { } rune)
 			return;
 		runes.Remove(at);
-		action.Events.Add(new RuneTriggered(at));
-		List<string> tags = ["rune"];
+		action.Events.Add(new RuneTriggered(at) { RelicId = rune.Id });
 		Trigger(action, TriggerEvent.Rune, unit, default);
 		if (!units.Contains(unit))
 			return;
-		Deal(action, unit, HitKind.Rune, rune.Amount + Bonus(EffectKind.Base, tags, 0), HitMult(action, tags, 0), []);
+		Deal(action, unit, HitKind.Rune, CalculateHit(action, rune.Effect.Amount, ["rune"]), []);
 	}
 
 	void HurtHero(List<FightEvent> events, int amount)

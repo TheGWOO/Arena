@@ -41,14 +41,16 @@ public sealed partial class FightScreen
 		Meter.Done = false;
 		Meter.Label = "";
 		flyAt = -1;
-		ladder = 0;
+		hud.LastAction.Clear();
+		ricochet = false;
 		Clock.Animate(t => MeterOn = t, 0, 1, 180);
 		heatTarget = Math.Max(heatTarget, 0.15f);
 		await Clock.Wait(140);
 		// In a cascade the player follows the moving pieces. Spend the longest stop on the final enemy hit.
 		var lastHit = events.OfType<Hit>().LastOrDefault(hit => !units[hit.UnitId].Inert);
 		var cascade = events.Count(e => e is Exploded or RockBurst) >= 2;
-		var gap = cascade ? 85.0 : 300.0;
+		var chain = cascade || events.Any(e => e is Ricochet) || events.Count(e => e is Hit) >= 3;
+		var gap = cascade ? 85.0 : chain ? 180.0 : 300.0;
 		// A spell that leaves the hand (not a dash, a blink or a placing) flies to its target when it is 2 cells or more away.
 		var flies = !events.Any(e => e is HeroMoved) && castSpell is { Effect: SpellEffect.None or SpellEffect.Push or SpellEffect.Pull };
 		async Task Beat()
@@ -56,8 +58,10 @@ public sealed partial class FightScreen
 			await Clock.Wait(gap);
 			gap = Math.Max(cascade ? 65 : 130, gap * 0.82);
 		}
-		foreach (var e in events)
+		for (var i = 0; i < events.Count; i++)
 		{
+			var e = events[i];
+			LightSources(e);
 			switch (e)
 			{
 				case SpellCast cast:
@@ -68,12 +72,15 @@ public sealed partial class FightScreen
 					if (d.X != 0)
 						hero.LookLeft = d.X < 0;
 					audio.Play("cast", WindupMs, who: cast.Spell.Id, other: cast.Spell.Effect.ToString());
+					var direct = NextStrike(events, i);
+					WindUp(direct);
 					hero.LungeUntil = Clock.Now + LungeMs;
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
 					await Clock.Wait(WindupMs);
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 1, 0, 160);
 					if (flight > 0)
 					{
+						Multiply(direct);
 						var aim = Ui.CellCentre(cast.Target.X, cast.Target.Y);
 						var release = HighGuard ? GuardTip(hero) : Pos(hero).MoveToward(aim, 14);
 						// Wait resumes on a frame boundary. Start the wave on the actual release frame.
@@ -92,6 +99,8 @@ public sealed partial class FightScreen
 					audio.Play("tap", who: hero.Kind);
 					break;
 				case Ricochet shot:
+					if (!shot.Missed)
+						WindUp(NextStrike(events, i));
 					var source = Ui.CellCentre(shot.From.X, shot.From.Y);
 					var dest = Ui.CellCentre(shot.To.X, shot.To.Y);
 					Fx.Ring(source.X, source.Y, Ui.Teal, Clock.Now);
@@ -138,7 +147,8 @@ public sealed partial class FightScreen
 					break;
 				case Gained gained:
 					Gain(gained);
-					await Clock.Wait(160);
+					if (i + 1 == events.Count || events[i + 1] is not Gained)
+						await Clock.Wait(chain ? 95 : 160);
 					break;
 				case UnitTurned turned when units.TryGetValue(turned.UnitId, out var tv):
 					Turned(tv, turned.Facing);
@@ -154,7 +164,12 @@ public sealed partial class FightScreen
 				case UnitDefeated dead:
 					Kill(units[dead.UnitId], cascade && units[dead.UnitId].Inert);
 					if (!units[dead.UnitId].Inert)
-						await Beat();
+					{
+						if (chain)
+							await Clock.Wait(cascade ? 65 : 105);
+						else
+							await Beat();
+					}
 					break;
 				case Exploded boom:
 					await Explode(boom.Cell, cascade);
@@ -199,18 +214,22 @@ public sealed partial class FightScreen
 		if (holdThreat)
 			RefreshThreats();
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
-		await ScoreWait(cascade ? 80 : 150);
+		await ScoreWait(chain ? 80 : 150);
 		if (buffered is null && Meter.Cast > 0)
 		{
 			audio.Stamp((int)Fight.TierOfTurn(Meter.Cast));
 			Fx.Shake(0.25f);
-			await ScoreWait(cascade ? 140 : 250);
+			await ScoreWait(chain ? 140 : 250);
 			await FlyTotal();
 		}
 		else
 			MeterOn = 0;
 		if (OS.GetCmdlineUserArgs().Contains("--trace"))
+		{
 			GD.Print($"resolved {castSpell?.Id}: {Math.Round(Clock.Real - started)} ms, cause {Meter.LastRaise}");
+			if (hud.LastAction.Count > 0)
+				GD.Print($"chain {castSpell?.Id}: {string.Join(" / ", hud.LastAction)}");
+		}
 		Done();
 	}
 
@@ -220,12 +239,13 @@ public sealed partial class FightScreen
 		var until = Clock.Now + ms;
 		if (minimum > 0)
 			await Clock.Wait(Math.Min(ms, minimum));
-		while (buffered is null && Clock.Now < until)
+		while (!skipping && buffered is null && Clock.Now < until)
 			await Clock.Wait(Math.Min(50, until - Clock.Now));
 	}
 
 	async Task PlayEnemyPhase(IReadOnlyList<FightEvent> events)
 	{
+		hud.LastAction.Clear();
 		Busy = true;
 		enemyTurn = true;
 		Refresh();
@@ -235,6 +255,7 @@ public sealed partial class FightScreen
 		var charging = -1;
 		foreach (var e in events)
 		{
+			LightSources(e);
 			switch (e)
 			{
 				case MultRaised raised when Meter is { Done: false }:
@@ -339,6 +360,7 @@ public sealed partial class FightScreen
 					audio.Play("turn", events.Any(e => e is TurnEnded { Total: > 0 } or HeroHurt or Hit) ? 0 : 1);
 					stampMult = 0;
 					Meter = new MeterState();
+					hud.LastAction.Clear();
 					heatTarget = 0;
 					Clock.Animate(t => MeterOn = t, MeterOn, 0, 150);
 					break;
@@ -352,6 +374,12 @@ public sealed partial class FightScreen
 	{
 		holdThreat = false;
 		Busy = false;
+		if (skipping)
+		{
+			Fx.Clear();
+			Fx.Edge = null;
+			hud.EndPulses();
+		}
 		skipping = false;
 		audio.Quiet = false;
 		Clock.Speed = 1;
@@ -395,6 +423,12 @@ public sealed partial class FightScreen
 		// The juice climbs with the core's tier (the Mult the hit used), never with the damage's size
 		// (docs/design/graphic-grammar.md, "Escalation"); a kill is its own accent (Kill).
 		var tier = Fight.TierOf(hit);
+		var peak = tier == Tier.Peak && !u.Inert && !brief && !skipping && peakFight != Fight;
+		if (peak)
+			peakFight = Fight;
+		else if (tier == Tier.Peak)
+			brief = true;
+		var accent = brief && tier == Tier.Peak ? Tier.High : tier;
 		u.FlashUntil = Clock.Now + 70;
 		Clock.Animate(t => u.Sq = t, 1, 0, 180);
 		Clock.Animate(t => u.Wob = t, 1, 0, 480);
@@ -402,10 +436,11 @@ public sealed partial class FightScreen
 		Clock.Animate(t => u.Hpd = from + (Math.Max(0, hit.HpLeft) - from) * t, 0, 1, 260);
 		u.PlateAt = Clock.Now;
 		Clock.HitStop(brief ? 30 : HitStopMs[(int)tier]);
-		Fx.Shake(HitShake[(int)tier] * (inCast ? 1 : 0.7f));
-		if (tier == Tier.Peak && !brief)
+		Fx.Shake(HitShake[(int)accent] * (inCast ? 1 : 0.7f));
+		if (peak)
 		{
-			Fx.Flash(Ui.White, 180, Clock.Real);
+			if (ScreenFx)
+				Fx.Flash(Ui.White, 180, Clock.Real);
 			var after = (int)Clock.FrozenFor;
 			Clock.Slow(PeakSlowMs, PeakSlowRate);
 			audio.Cue("slowmo", 0, after);
@@ -414,12 +449,26 @@ public sealed partial class FightScreen
 		if (protectedHit)
 			audio.Play("block", who: u.Kind);
 		else
-			audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
+			audio.Hit((int)accent, hit.HpLeft <= 0, u.Kind);
+		if (hit.OpenedShell)
+		{
+			audio.Play("shell_open", who: u.Kind);
+			var at = Pos(u);
+			Fx.Chips(at.X, at.Y, 6, Ui.Blue, Clock.Now);
+		}
 		// Breaking a prop can set off a chain but never spends its damage stamp or raises the score.
 		if (u.Inert)
+		{
+			if (ricochet)
+				Explain($"Ricochet · {u.Name}");
+			ricochet = false;
 			return;
+		}
 
+		Contact(hit, u);
+		ricochet = false;
 		var label = hit.Protection == Protection.Guard ? "Garde brisée" : hit.Protection == Protection.Shell ? "Carapace"
+			: hit.OpenedShell ? "Carapace ouverte"
 			: hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
 			: hit.Figures.Contains(Arena.Core.Fights.Figure.Collision) ? "Collision" : hit.Prey ? "Proie" : hit.Kind switch
 			{
@@ -432,7 +481,8 @@ public sealed partial class FightScreen
 		var stamp = inCast && stampMult > 0 && hit.Kind != HitKind.Fall;
 		var size = !brief && tier >= Tier.High && hit.Damage < 1000 ? 30 : 20;
 		DamageNumber(u, Ui.Number(hit.Damage), protectedHit ? Ui.Blue : Ui.White, size,
-			label, stamp || hit.Prey ? $"×{Ui.Number(hit.Mult)}" : null, tier == Tier.Peak && !brief, inCast ? hit.Total : 0);
+			label, stamp || hit.Prey || hit.Contributions.Count > 0 ? $"×{Ui.Number(hit.Mult)}" : null,
+			peak, inCast ? hit.Total : 0);
 		if (!inCast)
 			return;
 		if (stamp)
@@ -445,7 +495,7 @@ public sealed partial class FightScreen
 			Meter.Home = TotalPosition();
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
 		if (hit.Damage > 0)
-			audio.Chain(++ladder, (int)tier, hit.Figures.Count > 0);
+			audio.Chain(Meter.Chain, (int)accent, hit.Figures.Count > 0);
 	}
 
 	/// <summary>Keep the amount, figure and Mult together, clear of the flash and the HP plate.</summary>
@@ -559,7 +609,10 @@ public sealed partial class FightScreen
 		};
 		Meter.LastRaise = Meter.Label;
 		if (raised.RelicId is { } relic)
-			hud.LightRelic(relic);
+		{
+			hud.LightRelic(relic, $"+{raised.By}");
+			Explain(raised.Source == Arena.Core.Fights.Figure.Modifier ? Meter.Label : $"{RelicName(relic)} · {Meter.Label}");
+		}
 		heatTarget = Math.Min(1, heatTarget + 0.12f);
 		if (raised.Source == Arena.Core.Fights.Figure.Modifier && !rage)
 			audio.Play("relic");
@@ -787,12 +840,21 @@ public sealed partial class FightScreen
 		switch (applied.Status)
 		{
 			case SpellStatus.Prey:
-				var passed = AllViews().Any(o => o.Prey && o.Dead);
 				foreach (var o in AllViews())
 					o.Prey = false;
 				v.Prey = true;
-				audio.Play("mark", passed ? 1 : 0);
-				Fx.PopAt(p.X, p.Y - 30, "Proie", Ui.Gold, Clock.Now, size: 10, rise: 6);
+				audio.Play("mark", applied.PassedFrom is not null ? 1 : 0);
+				if (applied.PassedFrom is { } from && applied.RelicId is { } id)
+				{
+					hud.LightRelic(id, "Proie");
+					if (ShakeScale > 0 && !skipping)
+						Fx.Fly(Ui.CellCentre(from.X, from.Y), p, 95, Ui.Gold, 7, Clock.Now);
+					var transfer = $"{RelicName(id)} → {v.Name}";
+					Explain(transfer);
+					DamageNumber(v, $"{RelicName(id)} · Proie", Ui.Gold, 10);
+				}
+				else
+					Fx.PopAt(p.X, p.Y - 30, "Proie", Ui.Gold, Clock.Now, size: 10, rise: 6);
 				break;
 			case SpellStatus.Slowed:
 				v.Slowed = true;
@@ -828,6 +890,13 @@ public sealed partial class FightScreen
 	/// <summary>The last turn hands this one its Mult and its AP: they pop over the hero, the ratchet heard.</summary>
 	void Carry(Carried carried)
 	{
+		Meter.TurnMult = carried.Mult;
+		foreach (var id in carried.MultSources)
+			hud.LightRelic(id, $"×{Ui.Badge(carried.Mult)}");
+		foreach (var id in carried.ApSources)
+			hud.LightRelic(id, "PA");
+		if (carried.Ap > 0)
+			hud.LightStat(HeroStat.Ap);
 		var p = Pos(hero);
 		audio.Play("carry", (int)Math.Min(6, carried.Mult - 1 + carried.Ap));
 		if (carried.Mult > 1)
@@ -957,16 +1026,21 @@ public sealed partial class FightScreen
 
 	void Gain(Gained gained)
 	{
-		var p = Pos(hero);
 		var (name, colour) = gained.Stat switch
 		{
 			HeroStat.Ap => ("PA", Ui.Gold),
 			HeroStat.Mp => ("PM", Ui.Blue),
 			_ => ("PV", Ui.Teal),
 		};
-		Fx.PopAt(p.X, p.Y - 30, $"+{gained.Amount} {name}", colour, Clock.Now, size: 10, rise: 10);
+		var amount = $"+{gained.Amount} {name}";
+		var source = gained.RelicId is { } id ? RelicName(id) : null;
+		hud.LightRelic(gained.RelicId, amount, colour);
+		hud.LightStat(gained.Stat);
+		if (source is not null)
+			Explain($"{source} {amount}");
+		DamageNumber(hero, amount, colour, 10, source);
 		if (gained.Stat == HeroStat.Hp)
-			HeroHpShown = Fight.Hp;
+			HeroHpShown = gained.Balance;
 		audio.Play("resource", who: gained.Stat.ToString());
 	}
 
