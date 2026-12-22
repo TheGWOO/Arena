@@ -22,7 +22,8 @@ digital grain and audible changes of texture. The acoustic lead is retired.
 
 One clock runs from the opening through fights, breaks, the end of the run and the next start.
 The 64-bar score in 6/8 lasts about 101 seconds. The A–D–E pickup returns to the middle
-register. The keyboard and bass stay on the grid. A second layer holds a common note across
+register. The keyboard and bass stay on the grid. A picked figure echoes between the two
+sides of the stereo field and changes metre accents in the bridge. A layer holds a common note across
 each pair of chords. Its stereo image moves while the pitch stays fixed. No song loop or
 recorded solo is loaded. See the [score](score.md) for the construction.
 
@@ -30,7 +31,7 @@ recorded solo is loaded. See the [score](score.md) for the construction.
 | --- | --- |
 | Title | Bring the hook forward. The first two bars leave space for the kit to enter. |
 | Planning | Round chords and a lighter moving line alternate over bass, a wide bed and a brushed beat. |
-| Heat and peak | Open the top, sharpen attacks and add keyboard replies and subdivisions. Duck on large contacts. |
+| Heat and peak | Open the top, raise the picked figure and add drum subdivisions. Duck on large contacts. |
 | Enemy turn and risk | Lower the cutoff and add a digital edge. In danger expose a double pulse and suppress the upper part. |
 | Boss | Reinforce the low pulse, saturate the body and narrow the top. Keep the same phrase. |
 | Choice, doors and shop | Withdraw the kit. The shop brings back bass and a fine upper rhythm. |

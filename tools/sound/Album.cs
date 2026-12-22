@@ -17,6 +17,9 @@ sealed partial class SoundEngine
 		s.Set(28 * bar - 0.2, c => c.Room = Room.Shop);
 		s.Set(32 * bar - 0.2, c => c.Room = Room.Fight);
 		s.Set(40 * bar - 0.2, c => c.Boss = true);
+		s.Heat.Add((41.75 * bar, 0.44f));
+		s.Heat.Add((44 * bar, 0.21f));
+		s.Heat.Add((46.25 * bar, 0));
 		s.Set(46 * bar - 0.2, c => c.Danger = 0.7f);
 		s.Set(48 * bar - 0.2, c => { c.Boss = false; c.Danger = 0; c.Won = true; });
 		s.Heat.Add((47.85 * bar, 0.93f));

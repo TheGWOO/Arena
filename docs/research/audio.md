@@ -1,5 +1,62 @@
 # Listening to Arena
 
+## The picked figure · 2026-12-22
+
+**Owner feedback.** The electronic revision at 1650dab sounds clean. The prototype retains a
+more attractive melody and effects. The effects in the new game and their musical integration
+work very well. **Team decision.** Keep that relationship fixed throughout the next studies.
+
+On the 40-second planning excerpt from 351133a the opening has an undulating six-note
+figure. A dark echo repeats at two and four eighths. At 12.7 seconds a higher voice appears
+above it. In 1650dab the keyboard chords and the lower tune arrive almost together, and
+the long notes in that same register are harder to separate. Recover the space between
+the two lines. Keep the rounded keyboard, the bass articulation and the early entrance
+of the brushed kit. The artwork in 6ef682c is the visual baseline for this build.
+
+Two independent model listeners heard five anonymous 26-second excerpts at −22 LUFS
+in different orders. Both singled out the first three notes of 1650dab. One preferred
+the soft electronic version overall. The other preferred take III, with more room between
+the picked notes and the lead. Neither ranked the unmodified prototype first. The owner's
+preference for its texture remains the reason to bring the figure back.
+
+Takes IV and V combine that figure with the immediate opening. A fresh comparison gave
+a small advantage to IV for the longer reply. V leaves the end of the high F open for
+the rhythm section, varies the figure before the cadence and brings the middle register
+back at the last return. This is the version selected for play. Both are in the listening set.
+
+A separate listener heard the whole 112-second take V in consecutive mono excerpts.
+The dark section around 64–77 seconds lost momentum. The album performance now adds
+a small rise in heat there and ends at 108 seconds, just after the reverb dies. The hub
+auditioned that transition again. Combat still follows live events and the music loops
+without the standalone ending. The snare's regularity remains worth testing over a long run.
+
+### Keeping action sounds fixed
+
+For comparison only, suppress additions to the music synthesizer during PlayStep, leaving
+the score clock, random calls, chord publication and responses to actions running. Render
+scenes 2, 3, 6–8, 10–12, 14, 15, 18–34 except 22 in both revisions. All 26 stereo PCM files
+(409.5 seconds) compare byte for byte with 1650dab. The check in tools/sound also exercises
+the figure over the whole form, validates note overlaps and verifies that playing the
+figure leaves the gesture sample cache and random stream untouched.
+
+As a coarse balance check, select 10 ms windows whose action-only mean square exceeds
+0.0005. Compare their RMS to that of the full mix minus the isolated print. In the
+thirteen-hit scene the difference moved from +5.42 to +5.39 dB and in the legendary
+handoff from +2.48 to +2.46 dB. The residual includes nonlinear processing. This test
+cannot establish perceptual transparency on its own.
+
+| Renderer at unity | Integrated LUFS | 4× peak estimate | Mono loss |
+| --- | ---: | ---: | ---: |
+| Planning | −25.46 | −12.10 | 0.75 dB |
+| Staged cascade | −23.76 | −5.46 | 0.49 dB |
+| Standalone performance | −25.85 | −11.43 | 0.81 dB |
+
+The accelerated one-hour run of take V measured −26.81 to −26.48 dBFS RMS across
+the first fifteen minutes of uninterrupted play with a maximum sample peak of −6.06
+dBFS across all sixty. The cleaned-up renderer produced identical planning and cascade
+prints. Listening was in mono, with stereo measured separately. No human hour-long
+listening session is claimed.
+
 ## Electronic revision after owner playtest · 2026-12-22
 
 **Owner direction.** The prominent trumpet was excessive. The earlier movement was closer.

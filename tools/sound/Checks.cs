@@ -25,6 +25,10 @@ sealed partial class SoundEngine
 			var chord = ChangeAt(i);
 			Require(chord.Voicing.Length == 4, $"Keyboard at step {i}");
 			Require(Contains(chord, chord.Root + 7), $"Bass fifth at step {i}");
+			var (tone, weight) = Figure(i);
+			Require(weight == 0 || Contains(chord, tone), $"Picked note at step {i}");
+			Require(BarAt(i).Tune.Zip(BarAt(i).Tune.Skip(1)).All(pair =>
+				pair.First.At + pair.First.Length <= pair.Second.At), $"Overlapping melody at {i}");
 			Require(BarAt(i).Tune.All(n => n.At >= 0 && n.Length > 0 && n.At + n.Length <= 6 &&
 				Contains(chord, n.Note)), $"Tune at {i}");
 			var pair = i - i % 12;
@@ -46,6 +50,19 @@ sealed partial class SoundEngine
 				}
 			}
 		}
+
+		// At the same chord a gesture must have exactly the same samples whether
+		// the figure has already sounded or the action is the first sound in the run.
+		var first = new SoundEngine(seed: 7);
+		var picked = new SoundEngine(seed: 7);
+		for (var i = 0; i < Form.Length * 48; i++)
+		{
+			var (note, weight) = Figure(i);
+			if (weight > 0)
+				picked.Pick(note, i * Eighth, weight);
+		}
+		Require(picked.strings.Count == 0 && picked.harp.Count > 0, "Picking primed an effect");
+		Require(first.String(D3).SequenceEqual(picked.String(D3)), "Picking altered the effect stream");
 
 		var grain = new Grit();
 		for (var i = 0; i < 80; i++)

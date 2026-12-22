@@ -2,6 +2,48 @@ namespace Arena.Game.Sound;
 
 sealed partial class SoundEngine
 {
+	// A picked string with its own excitation. No music note can advance the
+	// board's random stream or prime its sample cache.
+	readonly Dictionary<int, float[]> harp = [];
+
+	void Pick(int note, double t, double v)
+	{
+		if (!harp.TryGetValue(note, out var sample))
+		{
+			sample = Pluck(St(D3, note), new Random(501 + note), true);
+			harp[note] = sample;
+		}
+		music.Add(new SampleVoice { Data = sample, Gain = v, Start = t, End = t + 2, Lute = true });
+	}
+
+	// Turn the six-note rise and fall into three wider steps in the bridge.
+	// Omit the pickups that would otherwise crowd the last two chord changes.
+	static (int Note, double Weight) Figure(int i)
+	{
+		var (keys, root) = ChangeAt(i);
+		var bar = i / 6 % 8;
+		var e = i % 6;
+		if (i / 48 % Form.Length is 2 or 5)
+			return e switch
+			{
+				0 => (keys[0], 0.165),
+				2 => (keys[2], 0.165),
+				4 => (keys[3], 0.165),
+				_ => default,
+			};
+		if ((bar == 4 && e is 1 or 5) || (bar == 6 && e >= 4))
+			return default;
+		return e switch
+		{
+			0 => (root, 0.146),
+			1 => (keys[1], 0.127),
+			2 => (keys[2], 0.173),
+			3 => (keys[3], 0.145),
+			4 => (bar is 3 or 5 ? keys[0] + 12 : keys[2], 0.135),
+			_ => (keys[1], 0.113),
+		};
+	}
+
 	// The chord clock and every layer share the same origin. Publish a bar ahead for rewards.
 	void Sequence(double now, double length)
 	{
@@ -44,13 +86,12 @@ sealed partial class SoundEngine
 		var air = part is 3 or 7;
 		var intro = part == 0 && bar < 2;
 		var less = air || intro;
-		var full = part is 1 or 5 or 6;
 		var turn = bar == 7 && part is not (1 or 5 or 7);
 		var bed = layers.Pad * (intro ? 0.54 : 1);
 		if (e == 0 && measure % 2 == 0 && !intro && layers.Air > 0)
 		{
 			var high = CommonTone(i);
-			var v = 0.022 * layers.Air * (less ? 0.64 : 1);
+			var v = 0.026 * layers.Air * (less ? 0.64 : 1);
 			music.Add(new RibbonVoice(St(D4, high), v, Eighth * 6) { Start = t, End = t + Eighth * 12 });
 		}
 		if (e == 0 && bed > 0)
@@ -63,39 +104,25 @@ sealed partial class SoundEngine
 			}
 		}
 
-		// The old six-note motion is folded into a thumb and an answering pair.
-		// All voices in a chord strike together. The rests make the syncopation.
 		var open = bar % 2 == 0;
-		var chord = e == 0 || (open ? e == 3 : e is 2 or 4);
-		if (chord && !(turn && e > 2))
+		if (layers.Pulse > 0 && (!turn || e <= 2) && (!air || e % 3 == 0))
 		{
-			var accent = e == 0 ? 1 : e == 3 ? 0.73 : 0.61;
-			if (e > 0 && bar % 4 == 1 && !less)
-				accent *= 0.86;
-			var gate = Eighth * (e == 0 ? 0.81 : 0.55);
-			var bite = (e == 0 ? 1.17 : 0.89) + heat * 0.34 + (bar == 3 ? 0.12 : 0);
+			var (tone, weight) = Figure(i);
+			var lift = intro ? 1.06 : part is 1 or 6 ? 0.81 : 1;
+			if (weight > 0)
+				Pick(tone, t, weight * layers.Pulse * lift);
+		}
+
+		var answer = open ? e == 3 : e is 2 or 4;
+		if (e == 0 || answer && !turn && !intro)
+		{
+			var accent = e == 0 ? 0.75 : 0.48;
+			var touch = 0.048 * layers.Chords * accent * (intro ? 0.51 : 1);
 			for (var j = 0; j < keys.Length; j++)
-			{
-				var gain = layers.Chords * accent * (j == 3 ? 0.77 : 1);
-				Key(music, St(D3, keys[j]), t, gate, 0.048 * gain, (j - 1.5) * 0.29, bite);
-			}
-		}
-		if (!chord && !(turn && e > 2) && layers.Pulse > 0 && !(air && e == 5))
-		{
-			var k = e switch { 1 => 1, 2 => 2, 3 => 3, 4 => 2, _ => 1 };
-			var gain = layers.Pulse * (e == 2 ? 0.064 : 0.046);
-			Key(music, St(D3, keys[k]), t, 0.14, gain, e < 3 ? -0.46 : 0.46, 0.97);
+				Key(music, St(D3, keys[j]), t, Eighth * 0.75, touch, (j - 1.5) * 0.29, 0.91);
 		}
 
-		// On a return, let a dim reflection of the keyboard complete the beat.
-		if (!turn && !less && (bar == 3 && e == 4 || bar == 5 && e == 2 || heat > 0.7 && e is 1 or 4))
-		{
-			var accent = layers.Pulse * (0.022 + 0.024 * heat);
-			Key(music, St(D4, keys[1]), t + Eighth * 0.5, 0.086, accent, -0.51, 0.93);
-			Key(music, St(D4, keys[0]), t + Eighth, 0.096, accent * 0.81, 0.44, 0.7);
-		}
-
-		var bass = layers.Bass * (intro ? 0.44 : 1) * (air && bar < 3 ? 0.65 : 1);
+		var bass = layers.Bass * (intro ? 0.29 : 1) * (air && bar < 3 ? 0.65 : 1);
 		if (bass > 0)
 		{
 			if (e == 0)
@@ -108,16 +135,16 @@ sealed partial class SoundEngine
 		Beat(t, e, measure, less, turn, heat);
 
 		// The tune can disappear without taking its rhythm, harmony or position with it.
-		var present = part == 0 && bar < 4 || part == 4 && bar < 2 || full || part == 2 || air;
-		var octave = (part == 2 && bar < 4 || part == 4 && bar < 2 && pass == 1) ? 12 : 0;
+		var present = part switch { 0 => bar < 4, 4 => bar is < 2 or >= 4, _ => true };
+		var octave = part == 4 && bar < 2 && pass == 1 ? 12 : 0;
 		if (!present || layers.Tune == 0 || t < phraseUntil)
 			return;
 		foreach (var note in BarAt(i).Tune)
 		{
 			if (note.At != e)
 				continue;
-			var level = layers.Tune * (air ? 0.72 : 1) * (note.Note + octave >= 7 ? 0.69 : 1);
-			Solo(music, St(D4, note.Note + octave), t, note.Length * Eighth, 0.081 * level * note.Weight);
+			var level = layers.Tune * (air ? 0.72 : 1) * (note.Note + octave >= 7 ? 0.69 : 0.91);
+			Solo(music, St(D4, note.Note + octave), t, note.Length * Eighth, 0.081 * level * note.Weight, tune: true);
 		}
 	}
 
@@ -192,10 +219,13 @@ sealed partial class SoundEngine
 	void Low(int note, double t, double gate, double level) =>
 		music.Add(new BassVoice(St(D2, note), level, gate, 0.71) { Start = t, End = t + gate + 0.29 });
 
-	void Solo(Synth bus, double hz, double t, double gate, double level)
+	void Solo(Synth bus, double hz, double t, double gate, double level, bool tune = false)
 	{
 		var gain = new Param(level).Set(level, t + gate).Exp(0.00001, t + gate + 0.105);
-		bus.Add(new GlassVoice(hz, gain, 0.87) { Start = t, End = t + gate + 0.11 });
+		if (tune)
+			bus.Add(new PrismVoice(hz, gain, 0.87) { Start = t, End = t + gate + 0.11 });
+		else
+			bus.Add(new GlassVoice(hz, gain, 0.87) { Start = t, End = t + gate + 0.11 });
 		if (bus == music)
 		{
 			leads.RemoveAll(l => l.End < t - 0.5);

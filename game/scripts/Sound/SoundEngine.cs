@@ -69,7 +69,7 @@ sealed partial class SoundEngine
 		noise = new float[rate * 2];
 		for (var i = 0; i < noise.Length; i++)
 			noise[i] = (float)(rnd.NextDouble() * 2 - 1);
-		music = new Synth(rate) { BeforeBlock = Sequence };
+		music = new Synth(rate, 2 * Eighth) { BeforeBlock = Sequence };
 		sfx = new Synth(rate);
 		tones = new Synth(rate);
 		shine = new Synth(rate);
@@ -410,7 +410,14 @@ sealed partial class SoundEngine
 		var key = (int)Math.Round(f * 10);
 		if (strings.TryGetValue(key, out var data))
 			return data;
-		data = new float[Rate * 2];
+		data = Pluck(f, rnd, false);
+		strings[key] = data;
+		return data;
+	}
+
+	float[] Pluck(double f, Random source, bool melody)
+	{
+		var data = new float[Rate * 2];
 		// The causal two-tap average contributes half a sample of delay. Tune the remaining
 		// fraction with an all-pass so damping stays independent of the pitch correction.
 		var period = Rate / f;
@@ -420,7 +427,15 @@ sealed partial class SoundEngine
 		var a = (1 - ratio) / (1 + ratio);
 		var ring = new double[n];
 		for (var i = 0; i < n; i++)
-			ring[i] = rnd.NextDouble() * 2 - 1;
+		{
+			var x = source.NextDouble() * 2 - 1;
+			if (melody)
+			{
+				var phase = Math.Tau * i / n;
+				x = 0.65 * x + 0.216 * Math.Sin(phase) + 0.08 * Math.Sin(phase * 2);
+			}
+			ring[i] = x;
+		}
 		for (var k = 0; k < 4; k++)
 		{
 			var first = ring[0];
@@ -434,8 +449,8 @@ sealed partial class SoundEngine
 		var prev = ring[^1];
 		var filter = 0.0;
 		var body = 0.0;
-		var rollOff = 1 - Math.Exp(-Math.Tau * 2050 / Rate);
-		var mute = Math.Exp(-1.0 / (0.214 * Rate));
+		var rollOff = 1 - Math.Exp(-Math.Tau * (melody ? 3440 : 2050) / Rate);
+		var mute = Math.Exp(-1.0 / ((melody ? 0.555 : 0.214) * Rate));
 		var pressure = 0.84;
 		for (var i = 0; i < data.Length; i++)
 		{
@@ -451,7 +466,6 @@ sealed partial class SoundEngine
 			if (++p == n)
 				p = 0;
 		}
-		strings[key] = data;
 		return data;
 	}
 

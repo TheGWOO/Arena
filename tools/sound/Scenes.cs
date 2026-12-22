@@ -639,7 +639,7 @@ static class Scenes
 			s.Play(32.4, "lose");
 			s.Set(32.5, c => c.Room = Room.Doors);
 		}, SkipIntro: false),
-		new("36-la-fosse.wav", 112, SoundEngine.Album, SkipIntro: false),
+		new("36-la-fosse.wav", 108, SoundEngine.Album, SkipIntro: false),
 		// The same eight bars, with just the room mix changing. Start on exactly the same sample.
 		new("37-thinking.wav", Intro + 0.1, _ => { }, SkipIntro: false),
 		new("38-heat.wav", Intro + 0.1, s => s.Heat.Add((0, 1)), SkipIntro: false),
