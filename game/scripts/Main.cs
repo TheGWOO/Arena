@@ -27,12 +27,16 @@ namespace Arena.Game;
 /// card with made-up figures, <c>won</c> with what the last boss of <c>--unlock</c> opened); <c>--unlock N|all</c> opens what N bosses beaten
 /// open (dev launches default to all and never save the player's progress); <c>--tiers 0,1,2,3</c> dresses the cards
 /// dealt between two fights in those tiers by their key (common 0 up), to see each tier's moment.
+/// <c>--cast N,M</c> picks the two portraits by zero-based index. F6 and F7 cycle them individually,
+/// F8 cycles the favourite pairs (Shift reverses direction) and F9 restores Mordant.
 /// </para>
 /// </summary>
 public partial class Main : Node
 {
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
-	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock", "--tiers"];
+	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock", "--tiers", "--cast"];
+
+	(int Hero, int Hunter) cast = PortraitCast.Pairs[0];
 
 	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
@@ -79,13 +83,29 @@ public partial class Main : Node
 		AddChild(new Display());
 		content = GameContent.Load(new GodotContent());
 		var args = OS.GetCmdlineUserArgs();
+		// In this study both portraits must be selectable from the first launch.
+		if (args.Length == 0)
+			args = ["--open", "menu"];
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
 
 		// Until the shell is built (below), nothing turns: the smoke check and invalid content stop before it.
 		SetProcess(false);
+		if (args.Contains("--cast"))
+		{
+			if (Arg(args, "--cast")?.Split(',') is not [var left, var right] ||
+				!int.TryParse(left, out var a) || a is < 0 or >= PortraitCast.Count ||
+				!int.TryParse(right, out var b) || b is < 0 or >= PortraitCast.Count)
+			{
+				GD.PrintErr($"--cast: expected N,M with both indices from 0 to {PortraitCast.Count - 1}");
+				GetTree().Quit(1);
+				return;
+			}
+			cast = (a, b);
+		}
 		if (args.Contains("--smoke"))
 		{
+			Art.SetCast(cast);
 			GD.Print($"content: {content.Problems.Count} problems");
 			AmberGrid.Check();
 			var missing = Art.Missing(content);
@@ -100,6 +120,7 @@ public partial class Main : Node
 		}
 
 		// The smoke check above never opens the player's settings or progress.
+		ShowCast();
 		Settings.Load();
 		var dev = args.Any(DevOptions.Contains);
 		keepProgress = !dev;
@@ -435,6 +456,50 @@ public partial class Main : Node
 		}
 		else
 			Settings.Set("music", musicLevel);
+	}
+
+	void ShowCast()
+	{
+		Art.SetCast(cast);
+		GetWindow().Title = $"Arena   ·   B{cast.Hero + 1:D2} / R{cast.Hunter + 1:D2}     |     " +
+			"F6  Bretteur     F7  Rôdeur     F8  Duo     F9  Mordant";
+	}
+
+	// The fight consumes all unhandled key presses, including the portrait shortcuts.
+	public override void _Input(InputEvent e)
+	{
+		if (e is not InputEventKey { Pressed: true, Echo: false } key)
+			return;
+
+		const int mordant = PortraitCast.Count - 1;
+		// A custom pair has index -1. Enter the favourites at either end.
+		int Cycle(int index, int count)
+		{
+			if (key.ShiftPressed)
+				return index <= 0 ? count - 1 : index - 1;
+			return (index + 1) % count;
+		}
+
+		switch (key.Keycode)
+		{
+			case Key.F6:
+				cast.Hero = Cycle(cast.Hero, PortraitCast.Count);
+				break;
+			case Key.F7:
+				cast.Hunter = Cycle(cast.Hunter, PortraitCast.Count);
+				break;
+			case Key.F8:
+				var pairs = PortraitCast.Pairs;
+				cast = pairs[Cycle(Array.IndexOf(pairs, cast), pairs.Length)];
+				break;
+			case Key.F9:
+				cast = (mordant, mordant);
+				break;
+			default:
+				return;
+		}
+		ShowCast();
+		GetViewport().SetInputAsHandled();
 	}
 
 	public override void _UnhandledInput(InputEvent e)

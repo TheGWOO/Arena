@@ -38,6 +38,21 @@ they do next? Give the answer in one gesture that survives a solid black silhoue
   Leave a notch of air under the chin. The hooked forelock, amber eye and one
   exposed canine carry the enjoyment of the hunt.
 
+## Casting study
+
+**Team experiment (2026-12-22).** Compare twelve candidates per role from six
+independently generated sheets. No earlier artwork was fed to the image model.
+Every candidate has its own frame in `PortraitCast`. Judge the gesture, the gaze
+and the telltale shape before matching the board figures to a chosen pair. The
+figures, spells, hero names and rules are held constant in this study.
+
+The study opens on the rooster and heron. F6 and F7 cycle each role independently,
+F8 steps through twelve pairs, Shift reverses direction and F9 recalls Mordant.
+The window title identifies the choices from 01 to 13, with 13 for Mordant.
+For automated captures `--cast N,M` takes zero-based indices. A plain launch opens
+the menu with both heroes available using the existing developer mode. Settings
+live under `Arena-Casting` and runs in this mode do not write progression.
+
 ## Portraits in the interface
 
 **Team decision (2026-12-22).** Keep the Panache placement and filtering.
