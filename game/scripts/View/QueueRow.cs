@@ -23,8 +23,8 @@ sealed partial class QueueRow : PanelContainer
 			unit = view;
 			UnitId = view.Id;
 			SetMeta("unit", UnitId);
-			var path = $"res://art/portraits/{view.Kind}.png";
-			sprite = view.IsHero && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : Art.Sprite(view.Kind);
+			TextureFilter = view.IsHero ? TextureFilterEnum.LinearWithMipmaps : TextureFilterEnum.ParentNode;
+			sprite = view.IsHero ? Art.Portrait(view.Kind) : Art.Sprite(view.Kind);
 		}
 		(this.health, this.damage, this.threat, this.hovered) = (health, damage, threat, hovered);
 		Modulate = Ui.A(Colors.White, view.Dead ? 0.35f : 1);

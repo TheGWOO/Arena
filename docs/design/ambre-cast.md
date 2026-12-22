@@ -22,3 +22,35 @@ This supersedes the figurine sizes and colours in
   frames are derived from them. The two static obstacles and the two portraits stand alone.
   Inspect the cast together, including silhouettes, with tools/art/sheets.py. The smoke
   check should catch missing poses or portraits as well as missing sprites.
+
+## Mordant
+
+**Team decision (2026-12-22).** Keep the simple cuts of the small portraits at the
+lower left of the two spell-selection studies. The class lineups in Waven and Dofus
+suggest a useful test for the acting. What has each hero just seen, and what will
+they do next? Give the answer in one gesture that survives a solid black silhouette.
+
+- The Bretteur laughs at a challenge. His chin goes up, the brim rises with it and
+  the plume curls back. His eye stays on his opponent. Leave enough room for the open
+  mouth and the nick in his teeth to read together.
+- The Rôdeur has spotted an opening. Compress the pose, leading with the brow and
+  bringing the shoulder up under the ear. Tuck the neck inside the high collar.
+  Leave a notch of air under the chin. The hooked forelock, amber eye and one
+  exposed canine carry the enjoyment of the hunt.
+
+## Portraits in the interface
+
+**Team decision (2026-12-22).** Keep the Panache placement and filtering.
+
+The two original ImageGen illustrations in `game/art/portraits/` are the source PNGs.
+`Art.Portrait` frames each at 8:7 from its shoulder line. Use filtered mipmaps for these
+prints. Keep the pixel figures on the board at their existing scale and filtering.
+In the selector the heroes face each other. In the left rail and reward strip they face
+into play. Pin the Rôdeur's trait to his rear shoulder and let it explain Instinct
+both in combat and between fights.
+
+Inspect both selections, the lock, the rail, the reward strip and initiative at 720p,
+then verify the silhouette at 1080p. At canvas scale the frames are 128 × 112 in the menu,
+96 × 84 in the rail, 72 × 63 below the offers and at most 28 × 28 in initiative.
+Compare the same fight and pointer in linear light. Check that the eye survives
+reduction and that the jaw clears the name strip, trait and health counter.

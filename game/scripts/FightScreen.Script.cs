@@ -167,6 +167,13 @@ public sealed partial class FightScreen
 		{
 			MoveMouse(at);
 			await Frames(3);
+			// A visible trait must still explain itself when the portrait moves to the reward strip.
+			if (name == "trait" && (HoverUi != name || !overlay.TipShown))
+			{
+				problems++;
+				GD.PrintErr("tips: trait: missing at the medallion");
+				continue;
+			}
 			if (!overlay.TipShown)
 				continue;
 			shown++;

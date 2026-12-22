@@ -69,15 +69,17 @@ public partial class Menu : Control
 	void Figure(Arena.Core.Content.HeroDef hero, float cx)
 	{
 		var id = Art.HeroSprite(hero.Id);
-		var file = $"res://art/portraits/{id}.png";
 		bool locked = Locked.Contains(hero);
 		var figure = new TextureRect
 		{
-			Texture = ResourceLoader.Exists(file) ? GD.Load<Texture2D>(file) : Art.Sprite(id),
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+			TextureFilter = TextureFilterEnum.LinearWithMipmaps,
+			Texture = Art.Portrait(id),
+			// The heroes face each other here and the board during a run.
+			FlipH = id == "rodeur",
 			Position = new Vector2(cx - 64, 106),
 			Size = new Vector2(128, 112),
-			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
 			MouseFilter = locked ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop,
 			MouseDefaultCursorShape = CursorShape.PointingHand,
 		};
@@ -104,7 +106,7 @@ public partial class Menu : Control
 			area.DrawCircle(centre + Vector2.Down * 3, 62, Ui.Ink);
 			area.DrawCircle(centre, 62, lit ? accent : Ui.Line);
 			area.DrawCircle(centre, 61, Ui.Ink);
-			var dye = id == "rodeur" ? new Color("126366") : new Color("b63026");
+			var dye = id == "rodeur" ? new Color("10454c") : new Color("702039");
 			area.DrawCircle(centre, 57, lit ? dye : Ui.Panel2);
 			if (lit)
 				for (int i = -10; i < 10; i++)
@@ -164,7 +166,7 @@ public partial class Menu : Control
 		foreach (var (hero, figure, name) in figures)
 		{
 			var chosen = hero == (Hero ?? figures[0].Hero);
-			figure.Modulate = chosen ? Colors.White : new Color(0.69f, 0.59f, 0.63f);
+			figure.Modulate = chosen ? Colors.White : new Color(0.81f, 0.74f, 0.76f);
 			name.AddThemeColorOverride("font_color", chosen ? Ui.Ink : Ui.Text);
 			name.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
 		}
