@@ -1,7 +1,8 @@
 """Compare unscaled screenshots of the seed 4440 review at 1280x720. Needs Pillow.
 
-python tools/art/read_light.py build/initial build/final
-Regions are intentionally fixed. For another layout, pick new bounds before comparing.
+python tools/art/read_light.py build/estampe
+python tools/art/read_light.py --centred build/taille
+Use --centred for the Taille layout. The combat and shop windows stay put.
 """
 import argparse
 import colorsys
@@ -28,7 +29,7 @@ REGIONS = {
         "hero corner": (668, 597, 691, 645),
     },
     "butin": {
-        "left margin": (18, 152, 306, 492),
+        "left margin": (18, 152, 180, 492),
         "offers": (356, 141, 1236, 522),
         # Same inner window on both editions, below names and above the first line of text.
         "palm": (380, 206, 620, 360),
@@ -37,7 +38,7 @@ REGIONS = {
         "pass": (1013, 626, 1253, 696),
     },
     "boutique": {"shop margin": (18, 205, 310, 490)},
-    "forge": {"forge margin": (18, 205, 310, 490)},
+    "forge": {"forge margin": (18, 205, 180, 490)},
 }
 
 
@@ -83,11 +84,13 @@ def measure(image, rect):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--centred", action="store_true", help="Measure the deal on the screen axis")
     parser.add_argument("folders", type=Path, nargs="+")
+    args = parser.parse_args()
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(["folder", "frame", "region", "median", "p90", "bright_fraction", "edge_fraction",
                   "amber_fraction", "jade_fraction", "red_dominant_fraction", "red_weak_fraction"])
-    for folder in parser.parse_args().folders:
+    for folder in args.folders:
         for frame, regions in REGIONS.items():
             path = folder / f"{frame}.png"
             if not path.exists():
@@ -96,4 +99,7 @@ if __name__ == "__main__":
                 if image.size != (1280, 720) or image.mode not in ("RGB", "RGBA"):
                     raise ValueError(f"{path} requires a 1280x720 RGB or RGBA capture")
                 for name, rect in regions.items():
+                    if args.centred and frame == "butin" and name in ("offers", "palm", "vortex", "wave print"):
+                        left, top, right, bottom = rect
+                        rect = (left - 156, top, right - 156, bottom)
                     out.writerow([folder.name, frame, name, *(f"{v:.4f}" for v in measure(image, rect))])
