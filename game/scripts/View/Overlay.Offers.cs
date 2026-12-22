@@ -33,6 +33,7 @@ sealed partial class Overlay
 		var run = s.Run;
 		var key = $"{run.Status}{run.FightIndex}{s.Pending}";
 		Headings(run, key != builtFor);
+		ReplacementWarning(run);
 		if (key == builtFor)
 		{
 			Arrive();
@@ -44,8 +45,8 @@ sealed partial class Overlay
 		{
 			dealtFor = screen;
 			dealNext = true;
-			s.Flow.Leave(Ghosts(offers.GetChildren().OfType<Control>()));
-			offers.Modulate = Colors.Transparent;
+			s.Flow.Leave(Ghosts(MovingCards()));
+			offers.Modulate = keepClasp ? Colors.White : Colors.Transparent;
 		}
 		Clear(offers);
 		buttons.Visible = !s.DoorsOpen;
@@ -87,9 +88,15 @@ sealed partial class Overlay
 		{
 			dealNext = false;
 			offers.Modulate = Colors.White;
-			s.Flow.Deal(offers.GetChildren().OfType<Control>().ToList());
+			s.Flow.Deal(MovingCards().ToList());
+			keepClasp = false;
 		}
 	}
+
+	bool keepClasp;
+
+	IEnumerable<Control> MovingCards() => offers.GetChildren().OfType<Control>()
+		.Where(c => !keepClasp || c is not OfferCard { Reserved: true });
 
 	/// <summary>The plates under <paramref name="node"/> (the hand holds its plate in a viewport).</summary>
 	static IEnumerable<Fx.Plate> Plates(Node node)
@@ -128,6 +135,8 @@ sealed partial class Overlay
 			card.Reparent(ghosts);
 			card.MouseFilter = MouseFilterEnum.Ignore;
 			card.RemoveMeta("tip");
+			if (card is OfferCard offer)
+				offer.Retire();
 			if (card is BaseButton button)
 				button.Disabled = true;
 		}
@@ -196,6 +205,8 @@ sealed partial class Overlay
 				card.Height = pack ? 158 : 184;
 			}
 			card.Setup(i, run.Offers[i], rangeBonus: run.Loadout.RangeBonus, pushBonus: run.Loadout.PushBonus);
+			if (run.IsReserved(run.Offers[i]))
+				card.FreeMatch();
 			lastCard.Pressed += () => s.Choose(index);
 		}
 	}
@@ -209,6 +220,8 @@ sealed partial class Overlay
 			var index = i;
 			Card(ShopHeight).Setup(i, offer, run.CanBuy(i), run.Loadout.RangeBonus, run.Loadout.PushBonus);
 			lastCard.Pressed += () => s.Choose(index);
+			if (offer.Upgrade is null)
+				lastCard.AddClasp(() => s.Reserve(index));
 		}
 		if (run.Pack is { } pack)
 		{
@@ -224,8 +237,7 @@ sealed partial class Overlay
 		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
 		rest.Disabled = !run.CanRest;
 		ServicePlate.Dress(rest, ServicePlate.Kind.Rest, heal, run.ShopRules.RestPrice);
-		reroll.Disabled = !run.CanReroll;
-		ServicePlate.Dress(reroll, ServicePlate.Kind.Reroll, 0, run.RerollCost, "R");
+		UpdateReservation();
 	}
 
 	/// <summary>The right column's plate: the pack opened, or what a full bar is to make room for; none otherwise.</summary>
@@ -341,6 +353,14 @@ sealed partial class Overlay
 		var shop = run.Status == RunStatus.Shop && s.Pending is null;
 		Row(top, split, shop ? 140 : 150, 14, c => c.Index);
 		Row(under, under.Count, shop ? 280 : 290, 14, c => under.IndexOf(c));
+		// A short counter can put the return above the pack legend. The receipt always identifies it.
+		if (shop && top.FirstOrDefault(c => c.Index == split - 1 && run.IsLastChance(run.Cards[c.Index]!)) is { Position.X: > ChoiceCentre + 30 } last)
+		{
+			var label = Header(shelves, last.Position.X, 159, last.Width);
+			label.AddThemeFontOverride("font", Hud.Detail);
+			label.AddThemeColorOverride("font_color", Ui.Teal);
+			label.Text = "Dernière chance";
+		}
 		if (shop)
 			foreach (var card in under)
 			{
@@ -390,6 +410,7 @@ sealed partial class Overlay
 		foreach (var label in new[] { detail, sideNote })
 			label.AddThemeFontOverride("font", Hud.Detail);
 		reward.Draw += DrawCounter;
+		PrepareCounter();
 		confirm = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 30) };
 		confirm.Pressed += () =>
 		{
@@ -403,7 +424,7 @@ sealed partial class Overlay
 	void DrawCounter()
 	{
 		if (rest.Visible)
-			Hud.RoundBox(reward, 468, 90, 168, 102, Hud.Ink, 4);
+			Hud.RoundBox(reward, 468, 90, 168, 102 + counter.Size.Y, Hud.Ink, 4);
 	}
 
 	void Headings(Run run, bool rebuild)
@@ -416,6 +437,7 @@ sealed partial class Overlay
 		bool wide = (run.Status is RunStatus.Reward or RunStatus.Pack) && s.Pending is null;
 		bool services = run.Status == RunStatus.Shop && s.Pending is null;
 		bool opened = run.Status == RunStatus.Pack && s.Pending is null;
+		counter.Visible = services;
 		sideTitle.Position = opened ? new Vector2(538, 86) : new Vector2(472, services ? 99 : 82);
 		sideTitle.Size = new Vector2(opened ? 94 : 160, 14);
 		sideTitle.AddThemeFontSizeOverride("font_size", services ? 12 : 10);
@@ -430,6 +452,11 @@ sealed partial class Overlay
 		if (s.DoorsOpen)
 		{
 			heading.Text = "Choisis ton combat";
+			if (run.Reserved is { } held)
+			{
+				detail.Text = ReservationLine(run, held);
+				detail.Modulate = Ui.Teal;
+			}
 			return;
 		}
 		if (s.Pending is { } p && s.PendingOffer is { } offer)
@@ -483,11 +510,8 @@ sealed partial class Overlay
 		}
 	}
 
-	/// <summary>Between two shelves of a row, each of one kind.</summary>
-	const float KindGap = 34;
-
 	/// <summary>What a choice is, for its shelf: a new spell, an upgrade, a relic; the rest (pack, pact, door, a held piece) apart.</summary>
-	enum Kind { Spell, Upgrade, Relic, Other }
+	enum Kind { Spell, Upgrade, Relic, Return, Other }
 
 	Kind KindOf(OfferCard card)
 	{
@@ -497,12 +521,13 @@ sealed partial class Overlay
 		var offer = run.Status == RunStatus.Shop
 			? card.Index < run.Cards.Count ? run.Cards[card.Index] : null
 			: card.Index < run.Offers.Count ? run.Offers[card.Index] : null;
-		return offer is null ? Kind.Other : offer.IsRelic ? Kind.Relic : offer.Upgrade is not null ? Kind.Upgrade : Kind.Spell;
+		return offer is null ? Kind.Other : run.IsLastChance(offer) ? Kind.Return
+			: offer.IsRelic ? Kind.Relic : offer.Upgrade is not null ? Kind.Upgrade : Kind.Spell;
 	}
 
 	/// <summary>
 	/// A row of <paramref name="slots"/> places with its top at <paramref name="foot"/>, and the cards in them; a shelf
-	/// under each run of one kind. An empty place (a card bought) keeps the kind before it.
+	/// under each run of one kind. A purchased card leaves the other hit targets exactly where they were.
 	/// </summary>
 	void Row(List<OfferCard> cards, int slots, float foot, float gap, Func<OfferCard, int> slot)
 	{
@@ -512,10 +537,8 @@ sealed partial class Overlay
 		var kinds = new Kind[slots];
 		for (var i = 0; i < slots; i++)
 			kinds[i] = cards.FirstOrDefault(c => slot(c) == i) is { } card ? KindOf(card) : i > 0 ? kinds[i - 1] : Kind.Other;
-		var xs = new float[slots];
-		for (var i = 1; i < slots; i++)
-			xs[i] = xs[i - 1] + width + (width > 82 || kinds[i] == kinds[i - 1] ? gap : KindGap);
-		var x0 = MathF.Round(ChoiceCentre - (xs[^1] + width) / 2);
+		var pitch = width + gap;
+		var x0 = MathF.Round(ChoiceCentre - ((slots - 1) * pitch + width) / 2);
 		if (width >= 110)
 			dealMargin = (int)x0;
 		for (var start = 0; width <= 82 && start < slots;)
@@ -523,14 +546,16 @@ sealed partial class Overlay
 			var end = start;
 			while (end + 1 < slots && kinds[end + 1] == kinds[start])
 				end++;
-			var left = x0 + xs[start];
-			shelves.AddChild(new Shelf { Position = new Vector2(left - 12, foot), Size = new Vector2(xs[end] - xs[start] + width + 24, Shelf.Height) });
+			var left = start == 0 ? 12 : 3;
+			var right = end == slots - 1 ? 12 : 3;
+			shelves.AddChild(new Shelf { Position = new Vector2(x0 + start * pitch - left, foot),
+				Size = new Vector2((end - start) * pitch + width + left + right, Shelf.Height) });
 			start = end + 1;
 		}
 		foreach (var card in cards)
 		{
 			card.Size = card.GetCombinedMinimumSize();
-			card.Position = new Vector2(x0 + xs[slot(card)], foot - card.Height);
+			card.Position = new Vector2(x0 + slot(card) * pitch, foot - card.Height);
 		}
 	}
 }

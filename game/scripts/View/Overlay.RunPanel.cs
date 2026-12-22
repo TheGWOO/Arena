@@ -40,10 +40,11 @@ sealed partial class Overlay
 		}
 	}
 
-	public void Invalidate()
+	public void Invalidate(bool reroll = false)
 	{
 		builtFor = "";
 		shownRoute = null;
+		keepClasp = reroll && s.Run.Reserved is not null;
 	}
 
 	void BuildRunPanel()
@@ -83,7 +84,7 @@ sealed partial class Overlay
 		else if (s.DoorsOpen)
 			Grid(4, ($"1–{s.Run.Doors.Count}", "choisir une porte"));
 		else if (s.Run.Status == RunStatus.Shop)
-			Grid(4, ("Chiffre", "acheter une offre"), ("R", "relancer"), ("Espace", "quitter la boutique"));
+			Grid(4, ("Chiffre", "acheter"), ("Maj + chiffre", "réserver ou libérer"), ("R", "relancer"), ("Espace", "fin des achats"));
 		else if (s.Run.Status is RunStatus.Reward or RunStatus.Pack)
 			Grid(4, ("Chiffre", "prendre"), ("Espace", "renoncer au choix"));
 		else
@@ -132,6 +133,22 @@ sealed partial class Overlay
 				prices.Add($"Paquet rare {pack} or si disponible");
 			if (prices.Count > 0)
 				Line("À prévoir · " + string.Join(" · ", prices));
+		}
+		if (run.Reserved is { } held)
+		{
+			if (run.IsLastChance(held))
+				Line($"{{teal:Dernière chance}} · {held.Name} à {held.Price} or. Expire au départ.");
+			else
+			{
+				Line($"{{teal:{ReservationLine(run, held)}}}");
+				if (run.Status is RunStatus.Shop or RunStatus.Doors)
+				{
+					if (run.FinalShopAhead)
+						Line("Si tu continues après le boss final.");
+					if (s.Shortfall(held) is { } missing)
+						Line(missing);
+				}
+			}
 		}
 		if (!s.Between)
 		{

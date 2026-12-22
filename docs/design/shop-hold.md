@@ -154,6 +154,19 @@ nothing about whether players want to buy the item later.
 Try Le Masque on a fresh profile with seed 24. Take Moulinet, buy Grappin and reserve Feinte. At the
 normal door the free upgrades come first. The paid shelf then offers two upgrades and Feinte.
 
+## Reading the counter
+
+**Team decision (2026-12-22).** Click the little lock under the plate or press Shift + its number.
+Buying uses the plate or the number alone. An open lock remains available when the price is out of
+reach. The closed lock turns jade. The receipt gives the item, price and the two places still free.
+The next win's base gold sits below the services. Check the doors or Partie for any shortfall.
+
+The protected card stays in place on a reroll. The returning plate has its own shelf at the right,
+including at the forge, and expires on departure. After release the lock stays disabled on that plate
+so a second click on the lock cannot buy it. When a full hand demands a swap, inspect the warnings
+above the incoming plate before confirming. They name a lost marking or bomb source, the hero's
+signature and any forge offers tied to the outgoing spell.
+
 ## What to watch in play
 
 - `ReservationTests` checks the budgets, toggling without a draw, both doors, a free match, short stock,

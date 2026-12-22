@@ -67,22 +67,26 @@ public sealed partial class ServicePlate : Control
 
 		// lay out from the centre: [token amount]  [coin price]  [key]
 		var font = Ui.Display;
-		float Width(string s) => font.GetStringSize(s, HorizontalAlignment.Left, -1, 10).X;
+		float Width(string s, int size = 10) => font.GetStringSize(s, fontSize: size).X;
 		if (kind == Kind.Rest && amount == 0)
 		{
 			Ui.Write(this, "SANTÉ PLEINE", w / 2, y, 10, Ui.Dim);
 			return;
 		}
-		var name = kind == Kind.Reroll ? "RELANCER" : "SOIGNER";
-		var lead = Width(name) + 6 + (kind == Kind.Rest ? 18 + 2 + Width($"+{amount}") + 9 : 18);
-		var total = lead + 8 + 9 + 2 + Width(price.ToString()) + (key != "" ? 8 + 11 : 0);
+		var name = kind == Kind.Rest ? "SOIGNER" : amount == 0 ? "RELANCER" : $"Relancer {amount} cartes";
+		var extra = 24 + (kind == Kind.Rest ? 2 + Width($"+{amount}") + 9 : 0)
+			+ 19 + Width(price.ToString()) + (key != "" ? 19 : 0);
+		var size = kind == Kind.Reroll && Width(name) + extra + 6 > w ? 9 : 10;
+		if (kind == Kind.Reroll && amount > 0 && Width(name, size) + extra + 6 > w)
+			name = $"RELANCER {amount}";
+		var total = Width(name, size) + extra;
 		var x = MathF.Round((w - total) / 2);
 
 		// the service's emblem (art's: a campfire, a die), whole, over its shadow
 		Plate.Emblem(this, Art.ThingEmblem(kind == Kind.Rest ? "rest" : "reroll"), new Vector2(x, y - 9), 1, shade);
 		x += 22;
-		Ui.Write(this, name, x, y, 10, Ui.Text * shade, align: HorizontalAlignment.Left);
-		x += Width(name) + 4;
+		Ui.Write(this, name, x, y, size, Ui.Text * shade, align: HorizontalAlignment.Left);
+		x += Width(name, size) + 4;
 		if (kind == Kind.Rest)
 		{
 			Ui.Write(this, $"+{amount}", x, y, 10, Ui.Red * shade, align: HorizontalAlignment.Left);
