@@ -29,6 +29,7 @@ sealed partial class Audio : Node
 	const int Block = 256;
 	readonly Vector2[] frames = new Vector2[Block];
 	readonly float[] left = new float[Block], right = new float[Block];
+	bool firstFrame = true;
 	bool starting = true;
 	int capacity;
 	readonly List<(ulong At, string Name, int N)> later = [];
@@ -126,6 +127,13 @@ sealed partial class Audio : Node
 	{
 		if (Instance != this)
 			return;
+		// First layout, shader setup and loading the board can take longer than the entire output queue.
+		// Leave them one frame before publishing any audio. Keep the normal latency once play starts.
+		if (firstFrame)
+		{
+			firstFrame = false;
+			return;
+		}
 		Due();
 		// Prime once the room and user volumes are known. Compile and render the first notes
 		// before starting the player so booting the scene cannot starve the device.

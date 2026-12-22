@@ -53,6 +53,10 @@ It opens archetypes and heroes (`Unlocks`, [pool.md §9.2](pool.md)). Team decis
 - **End card.** An enamel disc and a short action describe each family opened for the next run. They appear in
   the same beat as the result, with no extra input. The current run keeps its starting pool even in endless.
 - A run counts each boss once, the endless climb's included, even when the end card shows more than once.
+- The integrated build writes to its own `Arena-Convergence` directory. On first normal launch it reads the
+  original Arena, Ambre and Audio profiles if present. Keep the highest boss count without adding separate
+  playtests together, the last valid hero by file date and the most recent settings. Each local file takes
+  precedence on subsequent launches. Never write back to a source profile.
 - Dev launches open everything and save nothing; `--unlock N|all` sets the count for one launch. `--open menu
   --unlock 0` shows the first menu, and `--open won --unlock N` shows what the Nth boss opens.
 

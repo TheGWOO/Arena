@@ -303,7 +303,9 @@ sealed partial class Hud : Control
 		Tactile.SmallSeal(box, centre.X, centre.Y + 9, tier);
 	}
 
-	public override void _Process(double delta)
+	public override void _Process(double delta) => UpdateDisplay();
+
+	internal void UpdateDisplay()
 	{
 		var f = s.Fight;
 		// During the slide the flow owns the alpha. Once the offers open, remove hit targets too.
@@ -477,7 +479,8 @@ sealed partial class Hud : Control
 	void Hero(Fight f)
 	{
 		var between = s.Between;
-		trait.Modulate = between || f.TraitReady ? Colors.White : new Color("867789");
+		var ready = (between || f.TraitReady) && f.Loadout.Hero.CanUseSignature(s.Bar);
+		trait.Modulate = ready ? Colors.White : new Color("867789");
 		stats.Hp = between ? s.Run.Hp : s.HeroHpShown;
 		stats.MaxHp = between ? s.Run.MaxHp : f.MaxHp;
 		var cost = between ? 0 : s.Selected is { } slot ? f.Bar[slot].Cost : s.HoverSlot is { } h && s.Planning ? f.Bar[h].Cost : 0;

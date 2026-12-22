@@ -83,14 +83,18 @@ public partial class EndCard : Control
 		area.AddChild(panel);
 		Look.Middle(panel);
 		Look.Focus(again);
-		var tween = CreateTween();
-		Kit.Stamp(tween, word);
+		Kit.Stamp(CreateTween().SetParallel(), word);
 		if (opened is not null)
 		{
 			// What opened lands after the word, as a second stamp.
 			var after = CreateTween();
 			after.TweenInterval(Kit.StampMs / 1000.0);
-			after.TweenCallback(Callable.From(() => Kit.Stamp(CreateTween(), opened)));
+			after.TweenCallback(Callable.From(() =>
+			{
+				// Stamp returns to the incoming colour. The row must stay visible after it settles.
+				opened.Modulate = Colors.White;
+				Kit.Stamp(CreateTween().SetParallel(), opened);
+			}));
 			opened.Modulate = Colors.Transparent;
 		}
 	}

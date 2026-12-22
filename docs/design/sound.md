@@ -80,9 +80,11 @@ plays the short version. A hurry cuts the long reveal over 80 ms. A skip clears 
 The shared engine in `game/scripts/Sound/` runs in the standalone tool too. It publishes the next
 bar's chords ahead of time. The dry foley, pitched effects and music share a final mix. Stereo
 sidechain detection gives the foreground room. Keep one final dynamics stage. Filter infrasonic
-energy at 28 Hz. The generator primes before playback and feeds blocks of 256 frames at 44.1 kHz.
+energy at 28 Hz. Let the screen finish its first frame before the generator primes for playback.
+Cold layout could starve the mixer 109 ms into the first phrase. The generator feeds blocks of 256 frames at 44.1 kHz.
 The interactive target queue is 2,304 frames (52 ms before device latency). The headless driver
-drains 4,096 at a time and uses a separate 4,608-frame target.
+drains 4,096 at a time and uses a separate 4,608-frame target. Window close and the menu's quit button
+both stop and drain the player before quitting.
 
 ```powershell
 dotnet run -c Release --project tools/sound -- build/listen 1 4 6 22 25 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43

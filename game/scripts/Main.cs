@@ -70,6 +70,7 @@ public partial class Main : Node
 	EndCard? end;
 	ColorRect veil = null!;
 	bool cutting;
+	bool quitting;
 	float smokeTime;
 	float musicLevel = 0.8f;
 
@@ -101,9 +102,11 @@ public partial class Main : Node
 		}
 
 		// The smoke check above never opens the player's settings or progress.
-		Settings.Load();
 		var dev = args.Any(DevOptions.Contains);
 		keepProgress = !dev;
+		if (keepProgress)
+			Profiles.Import(content);
+		Settings.Load();
 		bosses = !dev ? Bosses()
 			: Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
 		hero = LastHero();
@@ -111,6 +114,7 @@ public partial class Main : Node
 		// The sound and the smoke live from the splash to quit, under every screen and run.
 		audio = new Audio();
 		AddChild(audio);
+		GetTree().AutoAcceptQuit = false;
 		Look.Audio = audio;
 		var back = new CanvasLayer { Layer = -10 };
 		AddChild(back);
@@ -153,6 +157,9 @@ public partial class Main : Node
 		var door = Arg(args, "--screen") == "relics" ? 1 : 0;
 		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
 		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [], door);
+		// Dev overlays freeze the board before its first frame. Fill in the combat values first.
+		if (open is "pause" or "end" or "won")
+			screen.Hud.UpdateDisplay();
 		if (open == "pause")
 			Pause();
 		else if (open is "end" or "won")
@@ -205,6 +212,7 @@ public partial class Main : Node
 		if (menu is { } leaving)
 		{
 			menu = null;
+			leaving.SetProcessInput(false);
 			leaving.MouseFilter = Control.MouseFilterEnum.Stop;
 			var fade = leaving.CreateTween();
 			fade.TweenProperty(leaving, "modulate:a", 0f, LeaveMenuSeconds);
@@ -266,10 +274,13 @@ public partial class Main : Node
 	{
 		var before = bosses;
 		var beaten = run?.BossesBeaten ?? 0;
-		if (!keepProgress || beaten <= counted)
+		if (beaten <= counted)
 			return before;
 		bosses += beaten - counted;
 		counted = beaten;
+		// Scripted wins must show the same unlocks as a real run without touching the player's profile.
+		if (!keepProgress)
+			return before;
 		var file = new ConfigFile();
 		file.Load(RunFile);
 		file.SetValue("run", "bosses", bosses);
@@ -297,6 +308,8 @@ public partial class Main : Node
 			Opened = Unlocks.Opened(content, before, bosses),
 			HeroesOpened = Unlocks.Heroes(content, bosses).Except(Unlocks.Heroes(content, before)).ToList(),
 		};
+		if (OS.GetCmdlineUserArgs().Contains("--trace"))
+			GD.Print($"progress: bosses {before} -> {bosses}, opened [{string.Join(" ", end.Opened.Select(a => a.Id))}]");
 		end.ClimbOn += () =>
 		{
 			CloseEnd();
@@ -408,8 +421,17 @@ public partial class Main : Node
 		backdrop.To(t, mood, 400);
 	}
 
+	public override void _Notification(int what)
+	{
+		if (what == NotificationWMCloseRequest && audio is not null)
+			Quit();
+	}
+
 	async void Quit()
 	{
+		if (quitting)
+			return;
+		quitting = true;
 		await audio.StopOutput();
 		GetTree().Quit();
 	}
