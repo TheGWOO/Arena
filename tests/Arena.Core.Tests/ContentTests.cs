@@ -71,6 +71,15 @@ public class ContentTests
 		Assert.Empty(GameContent.Load(new MemorySource(Valid)).Problems);
 	}
 
+	[Fact]
+	public void A_shop_rejects_bad_engraving_rules()
+	{
+		var engraving = """ "engraving": { "from_stage": 0, "price": -1, "push": 0, "bonus": 4 }, """;
+		var shop = Valid[GameContent.ShopFile].Insert(1, engraving);
+		var errors = ProblemsWith(GameContent.ShopFile, shop);
+		Assert.Equal(["bonus", "from_stage", "price", "push"], errors.Select(e => e.Field).Order());
+	}
+
 	[Theory]
 	[InlineData(0)]
 	[InlineData(100)]

@@ -113,6 +113,8 @@ sealed partial class Overlay
 			Line("Portes suivantes · " + string.Join(" ou ", doors.Select(StageRoute.Label)));
 		foreach (var door in doors.Where(d => d.Challenge != Challenge.None))
 			Line($"Défi · {StageRoute.Label(door)} · {StageRoute.Feat(door.Challenge)} · {{teal:Relance offerte}}");
+		foreach (var service in doors.Select(run.EngravingFor).OfType<Offer>())
+			Line($"Porte Relique · {{gold:Gravure}} · {CardText.Engraving(service)}");
 
 		if (route.BossHp > 0)
 		{

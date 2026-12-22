@@ -22,7 +22,7 @@
     { "boards": ["s2a"], "alternatives": [{ "boards": ["goulet"] }] },
     { "boards": ["s2h"], "alternatives": [{ "boards": ["meche"] }] },
     { "boards": ["s3a"], "alternatives": [{ "boards": ["faille"] }] },
-    { "boards": ["s3h"], "alternatives": [{ "boards": ["tenaille"] }] }
+    { "boards": ["s3h", "boss3"], "alternatives": [{ "boards": ["tenaille", "breche"] }] }
   ],
   "endless": { "hp_percent": 130, "damage_percent": 175 },
   "heart": 30

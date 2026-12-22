@@ -152,11 +152,14 @@ sealed partial class HudFx : Node2D
 			DrawLine(p - dir * 3, p + dir * 3, Hud.Ink, 4);
 			DrawLine(p - dir * 2, p + dir * 2, Hud.Amber, 2);
 		}
-		DrawColoredPolygon([front + dir * 6, front - dir * 3 + lateral * 5, front - dir * 3 - lateral * 5], Hud.Ink);
-		DrawColoredPolygon([front + dir * 4, front - dir + lateral * 3, front - dir - lateral * 3], Hud.Paper);
+		// Keep a shaft visible on the narrow rim so the front reads as an arrow at 1×.
+		DrawLine(front - dir * 7, front, Hud.Ink, 6);
+		DrawColoredPolygon([front + dir * 6, front - dir * 4 + lateral * 5, front - dir * 4 - lateral * 5], Hud.Ink);
+		DrawLine(front - dir * 6, front, Hud.Paper, 3);
+		DrawColoredPolygon([front + dir * 4, front - dir * 2 + lateral * 4, front - dir * 2 - lateral * 4], Hud.Paper);
 		if (guard)
 		{
-			var shield = front - dir * 6;
+			var shield = front - dir * 7;
 			Hud.Stamp(this, shield.X - 4, shield.Y - 4, 9, 9, Hud.Ink);
 			Ui.Glyph(this, "shield", shield.X - 3, shield.Y - 3, Ui.Blue);
 		}
@@ -193,45 +196,51 @@ sealed partial class HudFx : Node2D
 	{
 		var hint = S.AimHint();
 		var loss = S.Preview?.SelfDamage ?? 0;
-		if (hint is null && loss == 0)
+		// An angle describes the hit on this unit. Never print it on a neighbouring square.
+		var first = S.Preview?.Hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
+		var figure = S.PreviewFigure;
+		if (first is { Prey: true })
+			figure = figure is null ? "Proie" : $"Proie · {figure}";
+		if (figure is not null && first is not null && S.Fight.UnitById(first.UnitId) is { IsObject: false } target)
+			figure = $"{target.Def.Name} · {figure}";
+		if (hint is null && loss == 0 && figure is null)
 			return;
-		var cost = loss == 0 ? "" : $"Explosion · −{loss} PV";
-		float left = hint is null ? 0 : Hud.Detail.GetStringSize(hint, fontSize: 11).X + 16;
-		float right = loss == 0 ? 0 : Hud.Detail.GetStringSize(cost, fontSize: 11).X + 16;
-		float x = MathF.Round(355 - (left + right) / 2);
-		if (hint is not null)
+		var cost = loss == 0 ? null : $"Explosion · −{loss} PV";
+		var size = 11;
+		float Measure(string? text) => text is null ? 0 : Hud.Detail.GetStringSize(text, fontSize: size).X + 14;
+		float TotalWidth() => Measure(figure) + Measure(hint) + Measure(cost);
+		while (size > 9 && TotalWidth() > 390)
+			size--;
+		var x = MathF.Round(350 - TotalWidth() / 2);
+		Segment(figure, first is { Protection: not Protection.None } ? Ui.Blue : Hud.Amber, Hud.Ink);
+		Segment(hint, Hud.Mint, Hud.Ink);
+		Segment(cost, Ui.White, new Color("ac2037"));
+
+		void Segment(string? text, Color ink, Color background)
 		{
-			Hud.RoundBox(this, x, 342, left, 16, Hud.Ink);
-			Hud.Caption(this, hint, x + left / 2, 350, 11, Hud.Mint);
-		}
-		if (loss > 0)
-		{
-			Hud.RoundBox(this, x + left, 342, right, 16, new Color("ac2037"));
-			Hud.Caption(this, cost, x + left + right / 2, 350, 11, Ui.White);
+			if (text is null)
+				return;
+			var width = Measure(text);
+			Hud.RoundBox(this, x, 342, width, 16, background);
+			Hud.Caption(this, text, x + width / 2, 350, size, ink);
+			x += width;
 		}
 	}
 
 	/// <summary>While aiming: the spell's Base (teal) and the Mult its first hit will have (gold), small, on the aimed cell. Never the damage.</summary>
 	void AimTags()
 	{
-		if (S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0)
+		if (S.Preview is not { } p || S.Hovered is not { } cell || !S.ShowAimValues)
 			return;
-		var values = S.ShowAimValues;
-		var figure = S.PreviewFigure;
 		if (S.Crossings.TryGetValue(cell, out var struck))
 			cell = struck;
-		if (values && p.Hits.FirstOrDefault() is { Prey: true })
-			figure = figure is null ? "Proie" : $"Proie · {figure}";
-		if (!values && figure is null)
-			return;
 		var centre = Ui.CellCentre(cell.X, cell.Y);
 		var baseText = Ui.Badge(p.Base);
 		var mult = $"×{Ui.Badge(p.FirstMult)}";
-		var w = values ? Width(baseText) + Width(mult) + 12 : Width(figure!) + 8;
+		var w = Width(baseText) + Width(mult) + 12;
 		// Prefer the gap above the target. Keep units, rocks and all landing markers visible.
 		var x = centre.X;
 		var y = centre.Y - 31;
-		var beside = false;
 		var above = cell with { Y = cell.Y - 1 };
 		if (!Clear(above, x, y))
 		{
@@ -246,26 +255,11 @@ sealed partial class HudFx : Node2D
 			{
 				// A crowded board can leave no unoccupied neighbour. Use the seam below the HP bar.
 				(x, y) = (355, 39);
-				beside = true;
 			}
 		}
-		if (beside && values && figure is not null)
-			x -= Width(figure) / 2;
 		Hud.Stamp(this, x - w / 2, y - 6, w, 13, Hud.Ink);
-		if (!values)
-		{
-			Ui.Write(this, figure!, x, y, 10, Hud.Amber);
-			return;
-		}
 		Ui.Write(this, baseText, x - w / 2 + 4, y, 10, Hud.Mint, align: HorizontalAlignment.Left);
 		Ui.Write(this, mult, x + w / 2 - 4, y, 10, Hud.Amber, align: HorizontalAlignment.Right);
-		if (figure is not null)
-		{
-			var fx = beside ? x + (w + Width(figure)) / 2 + 3 : x;
-			var fy = beside ? y : y + (y < centre.Y ? -12 : 12);
-			var reduced = p.Hits.FirstOrDefault() is { Protection: not Protection.None };
-			Ui.Write(this, figure, fx, fy, 10, reduced ? Ui.Blue : Hud.Amber, Hud.Ink);
-		}
 
 		bool Clear(Arena.Core.Grid.Cell c, float cx, float cy)
 		{
@@ -275,8 +269,7 @@ sealed partial class HudFx : Node2D
 				|| p.Pushes.Any(q => q.To == c) || p.Placed.Any(q => q.Cell == c))
 				return false;
 			// A second aim can coexist with the first hit and its rising labels.
-			var width = figure is null ? w : Math.Max(w, Width(figure) + 8);
-			var tag = new Rect2(cx - width / 2, cy - 19, width, 38);
+			var tag = new Rect2(cx - w / 2, cy - 7, w, 15);
 			if (S.TotalAt() is { Y: > 21 } total && tag.Intersects(new Rect2(total - new Vector2(58, 35), new Vector2(116, 61))))
 				return false;
 			return !S.Fx.Pops.Any(pop => S.Clock.Now < pop.T0 + pop.Life && pop.Bounds().Intersects(tag));

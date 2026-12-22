@@ -95,7 +95,15 @@ public sealed partial class FightScreen
 				var details = new List<string> { gain, string.Join(" · ", foes), $"{{red:{Ui.Number(Route.DoorHp[door])} PV}} au total",
 					$"Victoire · {{gold:+{run.NextGold} or}}" };
 				if (behind.Challenge != Challenge.None)
-					details.Add($"Défi · {StageRoute.Feat(behind.Challenge)} · {{teal:Relance offerte}}");
+				{
+					details.Add($"Défi · {StageRoute.Feat(behind.Challenge)}");
+					details.Add("{teal:Relance offerte en cas de réussite}");
+				}
+				if (run.EngravingFor(behind) is { } service)
+				{
+					details.Add($"{{gold:Gravure · {service.Price} or}}");
+					details.Add($"{service.Name} · {CardText.EngravingEffect(service)}");
+				}
 				if (run.Reserved is { } held && Shortfall(held) is { } missing)
 					details.Add(missing);
 				return details;
@@ -272,7 +280,8 @@ public sealed partial class FightScreen
 
 	/// <summary>An upgrade's glance line: only what changes, before › after, in gold.</summary>
 	static string UpgradeLine(SpellDef was, SpellDef now) =>
-		was.Base != now.Base ? $"{{gold:Base {was.Base} › {now.Base}}}"
+		CardText.EngravedAction(was, now) is { } action ? $"{{gold:Gravure · {action}}}"
+		: was.Base != now.Base ? $"{{gold:Base {was.Base} › {now.Base}}}"
 		: was.Uses != now.Uses ? $"{{gold:{was.Uses}×/tour › {now.Uses}×/tour}}"
 		: was.Cost != now.Cost ? $"{{gold:{was.Cost} PA › {now.Cost} PA}}"
 		: was.RangeMax != now.RangeMax ? $"{{gold:Portée {was.RangeMax} › {now.RangeMax}}}"
@@ -321,6 +330,8 @@ public sealed partial class FightScreen
 				var now = BarReading(Run.Upgraded(sp, up));
 				info = SpellInfo(now);
 				info.Insert(1, UpgradeLine(from, now));
+				if (up.Kind == UpgradeKind.Cross)
+					info.Add("Tu peux viser une case vide.");
 			}
 			// A replacement shows the incoming spell on a compact plate.
 			else if (Pending is null && run.Status is RunStatus.Reward or RunStatus.Pack && run.Offers.Count <= 3)

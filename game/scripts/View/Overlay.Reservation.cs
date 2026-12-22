@@ -101,6 +101,8 @@ sealed partial class Overlay
 		var vacated = run.VacatedCards(offer, slot);
 		if (vacated.Count > 0)
 			lines.Add("Offre de forge retirée · " + string.Join(", ", vacated.Select(i => $"n°{i + 1}")));
+		if (run.VacatesEngraving(offer, slot))
+			lines.Add("Gravure retirée de la vente");
 		caution.Text = string.Join("\n", lines);
 		caution.Visible = lines.Count > 0;
 	}

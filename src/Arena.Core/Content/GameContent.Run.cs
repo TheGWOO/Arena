@@ -131,9 +131,17 @@ public sealed partial class GameContent
 			f.Int("upgrade_price", 0, 100, fallback: 0))
 		{
 			SharedActions = ReadActions(f),
+			Engraving = f.Has("engraving") ? ReadEngraving(f.Object("engraving")) : null,
 		};
 		f.RejectUnknown();
 		return shop;
+	}
+
+	static EngravingRules ReadEngraving(Fields f)
+	{
+		var rules = new EngravingRules(f.Int("from_stage", 1, 100), f.Int("price", 1, 100), f.Int("push", 1, 50));
+		f.RejectUnknown();
+		return rules;
 	}
 
 	static Dictionary<string, string> ReadActions(Fields f)

@@ -234,6 +234,12 @@ sealed partial class Overlay
 			Card(ShopHeight).Setup(run.Cards.Count + (run.Pack is null ? 0 : 1), pact, run.CanTakePact);
 			lastCard.Pressed += () => s.Choose(run.Cards.Count + 1);
 		}
+		if (run.Engraving is { } engraving)
+		{
+			var index = s.EngravingIndex;
+			Card(ShopHeight).Setup(index, engraving, run.CanEngrave, run.Loadout.RangeBonus, run.Loadout.PushBonus);
+			lastCard.Pressed += () => s.Choose(index);
+		}
 		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
 		rest.Disabled = !run.CanRest;
 		ServicePlate.Dress(rest, ServicePlate.Kind.Rest, heal, run.ShopRules.RestPrice);
@@ -364,15 +370,15 @@ sealed partial class Overlay
 		if (shop)
 			foreach (var card in under)
 			{
-				var pack = card.GetMeta("tip").AsString() == "pack";
+				var tip = card.GetMeta("tip").AsString();
 				// The legend folds behind the print, like the tag at its foot.
 				var x = card.Position.X + (card.Width - 52) / 2;
 				var tab = new Control { Position = new Vector2(x, 158), MouseFilter = MouseFilterEnum.Ignore };
 				tab.Draw += () => Hud.RoundBox(tab, 0, 0, 52, 26, Ui.Ink);
 				shelves.AddChild(tab);
 				var caption = Header(tab, 0, 1, 52);
-				caption.Text = pack ? "Paquet" : "Pacte";
-				caption.AddThemeColorOverride("font_color", pack ? Ui.Text : Ui.Gold);
+				caption.Text = tip switch { "pack" => "Paquet", "pact" => "Pacte", _ => "Gravure" };
+				caption.AddThemeColorOverride("font_color", tip == "pack" ? Ui.Text : Ui.Gold);
 			}
 	}
 
@@ -423,8 +429,16 @@ sealed partial class Overlay
 	// Anchor services to the hand, leaving the offer and tooltip planes untouched.
 	void DrawCounter()
 	{
-		if (rest.Visible)
-			Hud.RoundBox(reward, 468, 90, 168, 102 + counter.Size.Y, Hud.Ink, 4);
+		if (!rest.Visible)
+			return;
+		Hud.RoundBox(reward, 468, 90, 168, 102 + counter.Size.Y, Hud.Ink, 4);
+		var run = s.Run;
+		if (run.NextDoors.Select(run.EngravingFor).FirstOrDefault(o => o is not null) is not { } service)
+			return;
+		Hud.RoundBox(reward, 468, 28, 168, 56, Hud.Ink, 4);
+		Hud.Caption(reward, "PORTE RELIQUE", 552, 39, 9, Ui.Gold);
+		Hud.Caption(reward, $"Gravure · {service.Name} · {service.Price} or", 552, 55, 10, Ui.Text);
+		Hud.Caption(reward, CardText.EngravingEffect(service), 552, 70, 10, Ui.Teal);
 	}
 
 	void Headings(Run run, bool rebuild)
@@ -452,7 +466,14 @@ sealed partial class Overlay
 		if (s.DoorsOpen)
 		{
 			heading.Text = "Choisis ton combat";
-			if (run.Reserved is { } held)
+			if (run.Doors.Select(run.EngravingFor).FirstOrDefault(o => o is not null) is { } service)
+			{
+				detail.Text = $"Porte Relique · Gravure · {CardText.Engraving(service)}";
+				if (run.Reserved is { } saved)
+					detail.Text += "\n" + ReservationLine(run, saved);
+				detail.Modulate = Ui.Gold;
+			}
+			else if (run.Reserved is { } held)
 			{
 				detail.Text = ReservationLine(run, held);
 				detail.Modulate = Ui.Teal;
@@ -487,7 +508,7 @@ sealed partial class Overlay
 				_ => "Boutique · Reliques",
 			};
 			sideTitle.Text = "Services";
-			if (run.Cards.All(c => c is null))
+			if (run.Engraving is null && run.Cards.All(c => c is null))
 				detail.Text = run.CanReroll ? "ÉTAL VIDE · R POUR RELANCER" : "ÉTAL VIDE";
 			return;
 		}

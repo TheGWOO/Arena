@@ -81,4 +81,5 @@ sweeps on the Scarabée covered 32, 30 and 34 tips, including a nine-relic stres
 `dotnet run --project tools/sound -c Release -- build/recordings 44` renders the six-second
 listening sketch of a marked shot and a shell opening. Stereo 44.1 kHz PCM sample peak
 −7.30 dBFS, RMS −25.58 dBFS, no clipped samples. The gesture checks exercise muted playback
-and a dense mix. No listening test or graphical capture was run on this branch.
+and a dense mix. The integration review captured the hit, five relic pulses, queued
+aim and guard break on the private desktop. A listening test is still needed.

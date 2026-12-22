@@ -61,6 +61,12 @@ public enum UpgradeKind
 
 	/// <summary>Pushes or pulls one cell further.</summary>
 	Amount,
+
+	// Engravings add a verb to a compatible spell without replacing its other properties.
+	Cross,
+	Mark,
+	Turn,
+	Push,
 }
 
 /// <summary>An improvement of the spell in one slot of the bar.</summary>
@@ -581,6 +587,7 @@ public sealed partial class Run
 		Status = RunStatus.Shop;
 		rerolls = 0;
 		Rested = false;
+		Engraving = DrawEngraving(tableau, FightIndex);
 		packContents = [];
 		returned = Reserved;
 		cards = ShopCards();
@@ -597,7 +604,10 @@ public sealed partial class Run
 			throw new InvalidOperationException("Not for sale, or too dear.");
 		var card = cards[index]!;
 		var vacated = VacatedCards(card, replace);
+		var losesEngraving = VacatesEngraving(card, replace);
 		Take(card, replace);
+		if (losesEngraving)
+			Engraving = null;
 		foreach (var stale in vacated)
 			cards[stale] = null;
 		Gold -= card.Price;
@@ -694,13 +704,12 @@ public sealed partial class Run
 		if (Reserved is { } held && IsLastChance(held))
 			Reserved = null;
 		returned = null;
-		if (Phase == Phase.Spells)
-			lastSpellVisit = seen.Keys.Select(k => k.Id).Where(content.Spells.ContainsKey).ToHashSet();
 		cards = [];
 		packContents = [];
 		Pack = null;
 		Pact = null;
 		FreeReroll = false;
+		Engraving = null;
 		FightIndex++;
 		var doors = DoorsAt(FightIndex);
 		if (doors.Count == 1)
@@ -725,7 +734,12 @@ public sealed partial class Run
 		UpgradeKind.Cost => spell with { Cost = Math.Max(1, spell.Cost - upgrade.Amount) },
 		UpgradeKind.Uses => spell with { Uses = spell.Uses + upgrade.Amount },
 		UpgradeKind.Range => spell with { RangeMax = spell.RangeMax + upgrade.Amount },
-		_ => spell with { Amount = spell.Amount + upgrade.Amount },
+		UpgradeKind.Amount => spell with { Amount = spell.Amount + upgrade.Amount },
+		UpgradeKind.Cross => spell with { Area = Area.Cross, Aim = Aim.Cell },
+		UpgradeKind.Mark => spell with { Status = SpellStatus.Prey },
+		UpgradeKind.Turn => spell with { Turns = true },
+		UpgradeKind.Push => spell with { Effect = SpellEffect.Push, Amount = upgrade.Amount },
+		_ => throw new ArgumentOutOfRangeException(nameof(upgrade)),
 	};
 
 	// ---- What is offered ----
@@ -743,7 +757,7 @@ public sealed partial class Run
 
 	IEnumerable<RelicDef> RelicPool(Func<RelicDef, bool> tier, string zone = "") => content.Relics.Values
 		.Where(r => !relics.Contains(r) && tier(r) && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones))
-		.Where(r => HasSource(Needs(r)) && (!r.Effects.Any(e => e.Kind == EffectKind.ImpactBlast) || CanBlastObstacles()));
+		.Where(r => HasSource(Needs(r)) && r.Effects.Any(CanTrigger));
 
 	IEnumerable<Offer> RelicOffers(Func<RelicDef, bool> tier, string zone = "") => RelicPool(tier, zone)
 		.Select(r => new Offer(null, r, Price: content.Shop.PriceOf(spell: false, r.Rarity)));
@@ -843,7 +857,7 @@ public sealed partial class Run
 
 	/// <summary>
 	/// Fresh offers first. One for the build, one outside it, the rest free (docs/design/pool.md §11).
-	/// A small pool may cycle, oldest offers first.
+	/// Keep the first pick for the build. Else favour IDs from the oldest visit, then missing moves.
 	/// </summary>
 	List<Offer> ZoneOffers(IEnumerable<Offer> candidates, int count, IReadOnlyList<Offer>? taken = null)
 	{
@@ -864,8 +878,10 @@ public sealed partial class Run
 				return;
 			var oldest = pool.Min(LastSeen);
 			var fresh = pool.Where(o => LastSeen(o) == oldest).ToList();
+			if (picks.Count > 0)
+				fresh = NewActions(LeastRecent(fresh), picks);
 			var choices = fresh.Where(wanted).ToList();
-			var pick = Weighted(choices.Count > 0 ? choices : fresh);
+			var pick = Weighted(LeastRecent(choices.Count > 0 ? choices : fresh));
 			picks.Add(pick);
 			pool.Remove(pick);
 		}

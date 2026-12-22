@@ -20,6 +20,8 @@ The next aim uses the real cast on a copy, including refunds. Show AP remaining 
 the proposed spell, the first Base and Mult, the angle at each end of a ricochet and
 any immediate blast loss separately from end-of-turn danger. Add no delay or target step.
 Use one ivory point, two gold cuts and an individual blue shield on the occupied tile.
+Read the enemy name and the side being struck together on the bottom strip. Keep the
+arithmetic by the target. An angle label on the next cell made it look like a destination.
 Show the new orientation in dots until the pivot lands. The current side-view strips get
 fixed raised and lowered poses for north and south. Horizontal poses mirror. Moving the
 hero can never turn an enemy portrait. Review the vertical silhouettes in play.

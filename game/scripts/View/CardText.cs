@@ -1,4 +1,5 @@
 using Arena.Core.Content;
+using Arena.Core.Runs;
 
 namespace Arena.Game.View;
 
@@ -32,6 +33,21 @@ static class CardText
 	public static string Uses(SpellDef s) => s.Unlimited ? "À volonté" : s.Uses == 1 ? "1 lancer/tour" : $"{s.Uses} lancers/tour";
 
 	public static string Cells(int count) => count == 1 ? "1 case" : $"{count} cases";
+
+	public static string Engraving(Offer offer) => $"{offer.Name} · {EngravingEffect(offer)} · {offer.Price} or";
+
+	public static string EngravingEffect(Offer offer)
+	{
+		var spell = offer.Spell!;
+		return EngravedAction(spell, Run.Upgraded(spell, offer.Upgrade!)) ?? throw new ArgumentException("Expected a spell engraving.");
+	}
+
+	public static string? EngravedAction(SpellDef was, SpellDef now) =>
+		was.Area != now.Area ? "Frappe en croix"
+		: was.Status != now.Status ? "Marque la proie"
+		: was.Turns != now.Turns ? "Expose le dos"
+		: was.Effect != now.Effect ? "Ajoute une poussée"
+		: null;
 
 	public static string Effect(SpellDef s, Rules rules)
 	{
@@ -75,13 +91,18 @@ static class CardText
 		var cells = $"{{blue:{Cells(s.Amount).Replace(' ', '\u00a0')}}}";
 		var action = s.Effect switch
 		{
+			SpellEffect.Pull when s.Turns => $"Attire de {cells} max. Expose le {{dos}}."
+				+ (s.Status == SpellStatus.Prey ? " Marque la {proie}." : ""),
 			SpellEffect.Pull when s.Status == SpellStatus.Prey => $"Attire de {cells} max. Marque la {{proie}}.",
 			SpellEffect.Pull => $"Attire de {cells} max.",
+			SpellEffect.Push when s.Status == SpellStatus.Prey => $"Repousse de {cells} puis marque la {{proie}}.",
+			SpellEffect.Push when s.Turns && s.IsArea => $"Repousse de {cells} depuis le centre puis expose les {{dos}}.",
 			SpellEffect.Push when s.Turns => $"Repousse de {cells} puis expose le {{dos}}.",
 			SpellEffect.Push when s.IsArea => $"Repousse de {cells} depuis le centre.",
 			SpellEffect.Push => $"Repousse de {cells}.",
 			SpellEffect.None when s.Turns => "L’ennemi te tourne le {dos}.",
 			SpellEffect.None when s.Status == SpellStatus.Slowed => "{entrave|Entrave} un ennemi.",
+			SpellEffect.None when s.Status == SpellStatus.Prey && s.Base > 0 => "Après le coup, la cible devient la {proie}.",
 			SpellEffect.None when s.Status == SpellStatus.Prey => "Marque un ennemi comme {proie}.",
 			SpellEffect.None when s.Delay => "Frappe au début de ton prochain tour.",
 			SpellEffect.None when s.Area == Area.Line => $"Frappe {Cells(s.RangeMax)} en ligne.",

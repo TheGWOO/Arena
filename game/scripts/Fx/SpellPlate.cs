@@ -211,13 +211,20 @@ public sealed partial class SpellPlate : Plate
 	/// <summary>The forge keeps the spell's name and shows just the changed property and its values.</summary>
 	void Upgrade(SpellDef s, SpellDef b)
 	{
-		Frame(Bronze, false);
+		var engraving = CardText.EngravedAction(b, s);
+		Frame(engraving is null ? Bronze : Teal, false);
 		var mid = Width / 2;
 		Glyphs.Draw(this, "upgrade", 6, 7, Gold);
 		Letter(s.Name, 17, 11, Width - 22, 12, Text, true);
 		var foot = Height - 44;
 		PrintIn(new Rect2(5, 19, Width - 10, foot - 21));
 		RuleBelowPrint(s, foot);
+		if (engraving is not null)
+		{
+			Caption("Effet ajouté", foot + 9, Dim);
+			Letter(engraving, 4, Height - 18, Width - 8, 11, Gold, true, Hud.Detail);
+			return;
+		}
 		var (stat, was, now) = b.Base != s.Base ? ("Dégâts de base", b.Base, s.Base)
 			: b.Cost != s.Cost ? ("Coût en PA", b.Cost, s.Cost)
 			: b.RangeMax != s.RangeMax ? ("Portée max.", b.RangeMax, s.RangeMax)
@@ -265,7 +272,8 @@ public sealed partial class SpellPlate : Plate
 		return s.Effect switch
 		{
 			SpellEffect.Push => (Wide ? $"Repousse de {CardText.Cells(n)}" : $"Pousse de {CardText.Cells(n)}",
-				s.Turns ? "Dos exposé" : ""),
+				s.Turns ? "Dos exposé" : status),
+			SpellEffect.Pull when s.Turns => ($"Attire de {CardText.Cells(n)}", status == "" ? "Dos exposé" : "Proie + dos"),
 			SpellEffect.Pull when s.Status == SpellStatus.Prey => (Wide ? $"Attire de {CardText.Cells(n)} max." : $"Attire de {CardText.Cells(n)}", status),
 			SpellEffect.Pull => ("Attire la cible", $"{CardText.Cells(n)} max."),
 			SpellEffect.Teleport => ("Téléportation", "Case libre"),

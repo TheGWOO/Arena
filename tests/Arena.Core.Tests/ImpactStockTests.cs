@@ -84,6 +84,9 @@ public class ImpactStockTests
 				continue;
 			run.ToggleReservation(0);
 			run.Leave();
+			// The Goulet variant has a rock and can offer the reserved relic for free.
+			if (run.NextDoors.Single().Layout.Any(row => row.Contains('#') || row.Contains('X')))
+				continue;
 			run.Win();
 			Assert.DoesNotContain(run.Offers, o => o.Id == Chain);
 			run.Skip();

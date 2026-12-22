@@ -10,7 +10,7 @@ public class DifficultySim(ITestOutputHelper output)
 {
 	enum Policy { Hit, Cover, Plan, Setup }
 	sealed record Trial(string Hero, string Focus, ulong Seed, Policy Policy);
-	sealed record Row(Trial Trial, int Step, string Board, FightBot.Result Result, string? Opening = null);
+	sealed record Row(Trial Trial, int Step, string Board, FightBot.Result Result, string? Opening = null, bool Engraved = false);
 
 	[SimFact]
 	public void Compare_combat_policies()
@@ -22,6 +22,8 @@ public class DifficultySim(ITestOutputHelper output)
 		var open = Unlocks.Archetypes(content, bosses);
 		var snapshots = Environment.GetEnvironmentVariable("ARENA_SIM_SNAPSHOTS") == "1";
 		var openings = Environment.GetEnvironmentVariable("ARENA_SIM_OPENINGS");
+		var engraveAt = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_ENGRAVE_AT"), out var shop) ? shop : 0;
+		Assert.InRange(engraveAt, 0, content.Run.Stages.Sum(s => s.Steps.Count) - 1);
 		int? alternate = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_ALTERNATE_AT"), out var stepNumber) ? stepNumber : null;
 		if (alternate is { } number)
 		{
@@ -40,6 +42,19 @@ public class DifficultySim(ITestOutputHelper output)
 		{
 			var rows = new List<Row>();
 			var step = 0;
+			void Visit(Run run, string source, IReadOnlyList<Offer> offers)
+			{
+				if (source != "shop" || step != engraveAt || !run.CanEngrave)
+					return;
+				// Pay the usual rest first. The ordinary shop policy still handles cards and packs.
+				if (run.Hp < run.MaxHp / 2 && run.CanRest)
+					run.Rest();
+				if (!run.CanEngrave)
+					return;
+				run.Engrave();
+				rows[^1] = rows[^1] with { Engraved = true };
+			}
+
 			FightBot.Result Combat(Fight f, List<FightEvent>? log)
 			{
 				step++;
@@ -61,7 +76,8 @@ public class DifficultySim(ITestOutputHelper output)
 				return result;
 			}
 			var hero = content.Heroes.Single(h => h.Id == trial.Hero);
-			var run = RunBot.Play(content, trial.Seed, trial.Focus, hero: hero, open: open, combat: Combat, alternateAt: alternate);
+			var run = RunBot.Play(content, trial.Seed, trial.Focus, hero: hero, open: open, combat: Combat,
+				alternateAt: alternate, seen: engraveAt > 0 ? Visit : null);
 			Assert.Equal(run.Victory, step == content.Run.Stages.Sum(s => s.Steps.Count) && Won(rows[^1]));
 			return rows;
 		}
@@ -74,6 +90,9 @@ public class DifficultySim(ITestOutputHelper output)
 			output.WriteLine("Individual fights copied from Plan. Only Plan plays a continuous run.");
 		if (alternate is not null)
 			output.WriteLine($"Alternate door at step {alternate}");
+		if (engraveAt > 0)
+			foreach (var group in all.Where(r => r.Step == engraveAt).GroupBy(r => r.Trial.Policy))
+				output.WriteLine($"{group.Key} bought an engraving at shop {engraveAt}: {group.Count(r => r.Engraved)}");
 		output.WriteLine("hero policy step entered cleared lost stalled total_turns");
 		foreach (var group in all.GroupBy(r => (r.Trial.Hero, r.Trial.Policy, r.Step)).OrderBy(g => g.Key))
 		{

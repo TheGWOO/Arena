@@ -16,12 +16,14 @@
 | 5. Prepare a stage | Make the next fight matter to the decisions made now. | Integrated for playtest (2026-12-21) |
 | 6. Change the next turn | Make the heroes play differently, build a chain and save for a purchase. | Played with Le Masque and accepted as a baseline (2026-12-22) |
 | 7. After Le Masque | Read the next hit, compare routes and measure where skill matters. | [Study and review](design/next-turn.md) complete. Playable trials proposed. |
-| 8. Reliefs | Preserve each hero’s play when a build comes together. | [Playable trial](design/reliefs.md) under the autonomy mandate. |
+| 8. Reliefs | Preserve each hero’s play when a build comes together. | [Playable trial and measurements](design/reliefs.md) on `codex/reliefs`. Awaiting playtest. |
 
 The validated Windows executable is `build/Arena-Angles/Arena.exe`. Keep the folder together.
 It uses the same [profile](design/flow.md#progress-between-runs) as Arena Convergence.
 Both heroes are available immediately. The first three boss victories
 open Artificier, Géomancien and Horloger for future runs.
+The separate Reliefs candidate is `build/Arena-Reliefs/Arena.exe` in the main checkout.
+It shares the same player profile. The test tools use isolated settings.
 
 ## Prepare a stage (2026-12-21)
 

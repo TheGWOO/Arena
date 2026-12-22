@@ -22,7 +22,11 @@ public class ReliefTests(ITestOutputHelper output)
 			Assert.Equal(first.StageBossHp, last.Fight.StartEnemyHp);
 			Assert.Same(first.StageBoss, Run.Start(Content, seed, 11).Fight.Tableau);
 			Assert.Same(next.StageBoss, Run.Start(Content, seed, 14).Fight.Tableau);
-			Assert.Equal("boss3", Run.Start(Content, seed, 8).Fight.Tableau.Id);
+			var final = Run.Start(Content, seed, 7, door: 1);
+			var boss = Run.Start(Content, seed, 8);
+			Assert.True(boss.Fight.Tableau.Crumble);
+			Assert.Equal(final.Fight.Tableau.Id == "tenaille" ? "breche" : "boss3", boss.Fight.Tableau.Id);
+			Assert.Equal(final.StageBossHp, boss.Fight.StartEnemyHp);
 			pairs.Add((last.Fight.Tableau.Id, next.Fight.Tableau.Id));
 		}
 		Assert.True(pairs.SetEquals([("boss1", "boss2"), ("boss1", "nid"), ("coque", "rempart")]));
@@ -89,16 +93,19 @@ public class ReliefTests(ITestOutputHelper output)
 		Assert.True(run.CanReroll);
 		Assert.True(run.FreeReroll);
 		Assert.Equal(0, run.RerollCost);
+		var engraving = Assert.IsType<Offer>(run.Engraving);
 		if (use)
 		{
 			var gold = run.Gold;
 			run.Reroll();
 			Assert.Equal(gold, run.Gold);
+			Assert.Equal(engraving, run.Engraving);
 			Assert.False(run.FreeReroll);
 			Assert.Equal(Content.Shop.RerollPrice, run.RerollCost);
 		}
 		run.Leave();
 		Assert.False(run.FreeReroll);
+		Assert.Null(run.Engraving);
 	}
 
 	[Fact]

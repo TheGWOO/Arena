@@ -147,6 +147,10 @@ Run in a fresh PowerShell process. The optional CSV includes every attempted fig
 `Playing` means the bot ran out of turns. Negative HP loss can result from healing.
 The default check skips these longer comparisons. The [interactive charts](../art/angles.html#data)
 show the saved counts for this revision.
+For the [Reliefs comparison](reliefs.md#what-survived-integration), save Plan's first
+turns with `ARENA_SIM_OPENINGS` set to a new CSV path for each run. After the two
+fresh trials replay them with `ARENA_SIM_ENGRAVE_AT=8` and different filenames.
+Clear the variable before testing snapshots or the full pool.
 
 ```powershell
 New-Item -ItemType Directory -Force build | Out-Null
