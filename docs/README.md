@@ -9,6 +9,8 @@ The [accepted playable](playtests/2026-12-22.md) is Arena Angles. The [design re
 links the [offline comparison](art/angles.html), [combat reading](design/combat-reading.md),
 [build transitions](design/build-transitions.md), [branching routes](design/branching-stage.md)
 and [difficulty measurements](design/difficulty.md). The proposed changes remain experiments.
+The [relic study](research/relics-and-surprises.md) and [interactive shot](art/sequence.html)
+explore visible synergies, ordering, quests and unexpected rewards.
 
 ## Integrated playable (2026-12-22)
 

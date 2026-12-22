@@ -7,6 +7,10 @@ The [playtest](../playtests/2026-12-22.md) records the experience. The compariso
 [Open the offline comparison](../art/angles.html) · [Combat](combat-reading.md) ·
 [Equipment](build-transitions.md) · [Routes](branching-stage.md) · [Difficulty](difficulty.md)
 
+**Further references, 2026-12-22.** [The contribution of each relic](../art/sequence.html)
+and [what can surprise a player](../research/relics-and-surprises.md) extend the study.
+The owner reopened ordering as a question. The current rule and trial priorities still stand.
+
 ## Reading the session
 
 Le Masque found an effective turn. That is a success worth protecting. A problem appeared when

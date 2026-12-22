@@ -5,6 +5,14 @@ it here. Format: a short title and a line or two, with the date if it helps.
 
 ---
 
+## Seeing a build play out (2026-12-22)
+
+The owner wants to see each contributing relic act, including effects that set up the next
+impact. Could choosing their order reward mastery? Explore unusual rooms with objectives,
+temporary and lasting gains, quest items, changing the offer pool and a rare chance to risk
+the whole kit for higher tiers. [Reference notes](research/relics-and-surprises.md) and a
+[sequence to try](art/sequence.html). Inspiration only.
+
 ## Challenges per fight (2026-12-20)
 
 Dofus-style « défis » for bonus gold: only hits from behind, no movement, a given enemy first, within N turns. Left

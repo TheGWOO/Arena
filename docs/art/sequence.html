@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena · Les cinq reliques</title>
+<style>
+@font-face{font-family:Ambre;src:url(../../game/art/fonts/ambre.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--p:#fddfa8;--gold:#ffbf47;--jade:#6fe4b5;--dim:#d2b6b4;--line:#654450}
+body{margin:0;color:var(--p);background:radial-gradient(ellipse at 60% 0,#452434,transparent 65%),#130f1b;font:16px/1.45 system-ui,sans-serif;min-height:100vh}
+main{width:min(1060px,96%);margin:auto;padding:20px 10px 32px}
+header,.row,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
+h1,h2,.num,.logo,.equation{font:normal 30px/1.1 Ambre,monospace;margin:0}
+.logo,.num,h2{color:var(--gold)}
+h1{font-size:clamp(32px,5vw,47px);margin-top:17px}
+p{margin:5px 0 12px;color:var(--dim)}
+small,.over{font:700 12px/1.5 system-ui;letter-spacing:1.6px;text-transform:uppercase;color:var(--dim)}
+button,select{font:600 15px system-ui;border:1px solid #845a66;background:#311e2e;color:var(--p);padding:10px 14px;border-radius:6px;cursor:pointer}
+button:hover,select:hover{border-color:var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--gold);color:#251220;min-width:132px}
+.panel,article{background:#251727;border:1px solid var(--line);border-radius:11px;padding:15px 20px}
+.scene{display:grid;grid-template-columns:1fr 1.65fr 1fr;gap:12px;margin:17px 0 12px}
+article{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:7px;position:relative;overflow:hidden}
+article img{width:82px;height:68px;object-fit:contain;image-rendering:pixelated}
+article b{color:var(--jade)}
+article.turn{background:#35222d;border-color:var(--gold)}
+article.out img{opacity:.3}
+.num{font-size:34px}
+.panel{display:flex;flex-direction:column;gap:9px;justify-content:center}
+.panel>div:last-child{min-height:48px;color:var(--dim)}
+.equation{color:var(--jade);font-size:clamp(25px,3vw,34px)}
+#rack{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.piece{border-radius:9px;border:1px solid var(--line);background:#241927;color:var(--p);padding:11px 3px;text-align:center;display:grid;justify-items:center;align-content:center;gap:5px}
+.piece img{width:52px;height:52px;image-rendering:pixelated}
+.piece span{font-size:14px;color:var(--jade)}
+.piece.on{border-color:var(--gold);background:#543529;box-shadow:0 0 22px #ffc14c2b inset}
+.piece.on img{transform:translateY(-3px) scale(1.09)}
+.piece.off{opacity:.45}
+.piece[aria-pressed=true]{outline:3px solid var(--jade)}
+.controls{padding:12px 0}
+input[type=range]{accent-color:var(--jade);flex:1;min-width:88px;cursor:pointer}
+label{color:var(--dim);font-size:14px}
+.box{border-top:1px solid var(--line);padding-top:13px;margin-top:3px}
+#comparison{background:#163235;border-left:3px solid var(--jade);padding:9px 14px;margin:10px 0;color:#e1fff5}
+footer{color:var(--dim);font-size:13px;margin-top:12px}
+#hint{font-size:14px;margin:0 0 6px}
+@media(max-width:740px){
+main{padding:12px 5px}header{gap:4px}.scene{grid-template-columns:1fr 1fr;gap:7px}
+.panel{grid-column:1/3;grid-row:2;min-height:176px;padding:11px}.panel>div:last-child{min-height:44px}
+article{padding:6px;gap:2px}article img{width:58px;height:45px}.num{font-size:24px}
+#rack{gap:4px}.piece{font-size:12px;overflow-wrap:anywhere;align-content:start}.piece span{font-size:11px}
+.piece img{width:34px;height:34px}.piece b{min-height:34px}
+.controls{gap:7px}.controls input{order:5;flex-basis:100%}button,select{font-size:14px;padding:8px}.row{gap:7px}
+}
+</style>
+<main>
+<header><div class="logo">ARENA</div><small>Étude interactive · 22.12.26</small></header>
+<h1>Pourquoi le rebond fait si mal</h1>
+<p>Silence a marqué le Corbeau avec Flair. Son Javelot part de D7. Observe les reliques entre les deux impacts.</p>
+<div class="scene">
+ <article id="bird"><small>C3 · Corbeau</small><img alt="" src="../../game/art/sprites/corbeau.png"><div class="num" id="birdHp"></div><b id="birdTag"></b></article>
+ <div class="panel"><div class="over" id="step"></div><h2 id="title"></h2><div class="equation" id="eq"></div><div id="why"></div></div>
+ <article id="boss"><small>D3 · Scarabée</small><img alt="" src="../../game/art/sprites/scarabee.png"><div class="num" id="bossHp"></div><b id="bossTag"></b></article>
+</div>
+<div id="rack"></div>
+<div class="controls">
+ <button class="primary" id="play">Voir le tir</button>
+ <button id="prev" aria-label="Étape précédente">◀</button><button id="next" aria-label="Étape suivante">▶</button>
+ <input type="range" min="0" value="0" id="scrub" aria-label="Étape du tir">
+ <select aria-label="Vitesse de lecture" id="speed"><option value="800">Ralenti</option><option value="195">Enchaîné</option></select>
+ <label><input type="checkbox" id="audio"> Son</label>
+</div>
+<div class="box">
+ <div class="row"><label>Calcul <select id="rule"><option value="normal">Arena Angles</option><option value="order">Hypothèse · de gauche à droite</option></select></label>
+ <label>Retirer <select id="mute"><option value="">Aucune relique</option></select></label><button id="reset">Réinitialiser</button></div>
+ <div id="comparison" aria-live="polite"></div><p id="hint">Sélectionne deux reliques pour échanger leurs places. Essaie aussi de retirer Meute.</p>
+</div>
+<footer>Cas construit sur le plateau C · Les 120 ordres ont été vérifiés dans le moteur de combat. Le calcul libre est une expérience sur les bonus de Mult. Les sons sont des repères de rythme provisoires. Aucun effet sur ta sauvegarde.</footer>
+</main>
+<script src="sequence.js"></script>
+</html>

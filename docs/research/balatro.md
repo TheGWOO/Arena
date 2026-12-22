@@ -93,8 +93,9 @@ Marked **(unverified)**: things known from play or secondary sources that no pag
   3. Cards **held** in hand, left to right (some give ×Mult while held).
   4. Jokers' own effects, **left to right** (joker editions included).
 - **Order matters**: +Mult before ×Mult is better. The guide's example: 40 × ((4+4)×2) = 640 vs 40 × ((4×2)+4) = 480
-  [AS]. Players can drag jokers to reorder them **(unverified: from play; positional jokers on [JK], which copy "the
-  joker to the right" or "the leftmost joker", show that position matters)**.
+  [AS]. Players can [drag Jokers into a different order](https://www.destructoid.com/how-to-order-jokers-in-balatro/).
+  [Blueprint and Brainstorm](https://games.gg/balatro/guides/blueprint-brainstorm-combo-balatro/)
+  use different positions to select a compatible effect. See the [Arena comparison](relics-and-surprises.md).
 - **Hidden preview, on purpose.** The game does not show the hand's score before it is played. LocalThunk's view, as
   reported: the fun is building the engine and watching it resolve; he declined even an optional preview because
   players would always click it [GMTK]. The deck view was added because playtesters tracked the deck by hand [GMTK].
