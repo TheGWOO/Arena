@@ -74,6 +74,28 @@ public class BuildContentTests
 	}
 
 	[Fact]
+	public void Signature_attacks_are_exclusive_to_the_hero_slot()
+	{
+		var problems = ProblemsWith(GameContent.RelicsFile, """
+			{ "relics": [ { "id": "x", "name": "X", "text": "x", "effects": [ { "kind": "crossing" } ] } ] }
+			""");
+		Assert.Contains(problems, p => p.Record == "x" && p.Field == "effects");
+	}
+
+	[Theory]
+	[InlineData("""{ "kind": "crossing" }, { "kind": "ricochet" }""", "effects")]
+	[InlineData("""{ "kind": "ricochet", "amount": 2 }""", "amount")]
+	[InlineData("""{ "kind": "impact_blast", "amount": 5 }""", "amount")]
+	public void A_hero_has_at_most_one_signature_and_the_new_rules_have_no_amount(string effects, string field)
+	{
+		var problems = ProblemsWith(GameContent.HeroesFile, $$"""
+			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille"],
+			  "trait": { "name": "T", "text": "T", "effects": [ {{effects}} ] } } ] }
+			""");
+		Assert.Contains(problems, p => p.Record.StartsWith("h.trait", StringComparison.Ordinal) && p.Field == field);
+	}
+
+	[Fact]
 	public void A_traits_text_and_effects_are_checked()
 	{
 		var problems = ProblemsWith(GameContent.HeroesFile, """

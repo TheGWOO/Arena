@@ -114,12 +114,20 @@ public class ShopStockTests
 	[Fact]
 	public void A_full_relic_rack_gets_a_rare_for_its_focus()
 	{
-		var run = Run.Start(Content, 12, Run.StageStart(Content, 2) + 1, door: 1);
-		foreach (var id in new[] { "elan", "mur_porteur", "quilles", "recul", "bousculade" })
-			Assert.True(run.Grant(id));
-		run.Win();
-		Assert.True(run.NeedsReplace(run.Offers[0]));
-		Assert.Equal("masse_critique", run.Offers[0].Id);
+		var shown = new HashSet<string>();
+		for (ulong seed = 1; seed <= 32; seed++)
+		{
+			var run = Run.Start(Content, seed, Run.StageStart(Content, 2) + 1, door: 1);
+			foreach (var id in new[] { "elan", "mur_porteur", "quilles", "recul", "bousculade" })
+				Assert.True(run.Grant(id));
+			run.Win();
+			var first = run.Offers[0];
+			Assert.True(run.NeedsReplace(first));
+			Assert.Equal(Rarity.Rare, first.Rarity);
+			Assert.Contains("choc", first.Zones);
+			shown.Add(first.Id);
+		}
+		Assert.Equal(["masse_critique", "reaction_en_chaine"], shown.Order());
 	}
 
 	[Fact]

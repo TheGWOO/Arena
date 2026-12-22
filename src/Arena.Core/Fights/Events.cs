@@ -17,8 +17,8 @@ public sealed record SpellCast(int Slot, SpellDef Spell, Cell Target, Direction 
 
 /// <summary>
 /// One damage instance. <see cref="Mult"/> is the Mult it used; <see cref="Figures"/> the figures it formed;
-/// <see cref="Total"/> the running total: the turn's, in the hero's turn (<see cref="HeroTurn"/>), else the enemy
-/// phase's.
+/// <see cref="Total"/> the running total against enemies: the turn's, in the hero's turn
+/// (<see cref="HeroTurn"/>), else the enemy phase's. A hit on an object leaves this total unchanged.
 /// </summary>
 public sealed record Hit(
 	int UnitId,

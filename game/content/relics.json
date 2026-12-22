@@ -128,8 +128,8 @@
       "effects": [ { "kind": "blast_safe" } ]
     },
     {
-      "id": "reaction_en_chaine", "name": "Réaction en chaîne", "rarity": "rare", "text": "×2 Mult aux {explosion|explosions}.",
-      "zones": ["artificier"], "effects": [ { "kind": "times", "amount": 2, "tags": ["explosion"] } ]
+      "id": "reaction_en_chaine", "name": "Réaction en chaîne", "rarity": "rare", "text": "Les {rocher|rochers} et caisses percutés {explosion|explosent}.",
+      "zones": ["choc", "artificier"], "effects": [ { "kind": "impact_blast" } ]
     },
     {
       "id": "recul", "name": "Recul", "rarity": "uncommon", "text": "Tes coups à distance {poussee|repoussent} de 1.", "zones": ["tireur", "choc"],
