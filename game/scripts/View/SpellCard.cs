@@ -12,7 +12,7 @@ sealed partial class SpellCard : Button
 
 	Texture2D? print;
 	SpellDef? spell;
-	bool selected, affordable, pulse;
+	bool selected, affordable, pulse, queueable;
 	int remaining;
 	bool showUses, showShortcut = true;
 	bool? echoed;
@@ -89,14 +89,15 @@ sealed partial class SpellCard : Button
 			QueueRedraw();
 	}
 
-	public void Show(bool usable, bool selected, int usesLeft, bool unlimited, bool affordable)
+	public void Show(bool usable, bool selected, int usesLeft, bool unlimited, bool affordable, bool queueable = false)
 	{
 		if (spell is null)
 			return;
 		Disabled = !usable;
 		SetPressedNoSignal(selected);
-		if ((this.selected, this.affordable, remaining, showUses) != (selected, affordable, usesLeft, !unlimited))
+		if ((this.selected, this.affordable, remaining, showUses, this.queueable) != (selected, affordable, usesLeft, !unlimited, queueable))
 			QueueRedraw();
+		this.queueable = queueable;
 		(this.selected, this.affordable, remaining, showUses) = (selected, affordable, usesLeft, !unlimited);
 	}
 
@@ -117,7 +118,9 @@ sealed partial class SpellCard : Button
 			return;
 		}
 
-		var hover = !Disabled && IsHovered();
+		// The screen intercepts queueable presses during playback. Keep the button disabled.
+		var dim = Disabled && !queueable && !selected;
+		var hover = (!Disabled || queueable) && IsHovered();
 		var y = selected ? -2 : hover ? -1 : 0;
 		var tier = Tactile.TierOf(spell.Rarity);
 		var metal = tier switch
@@ -137,11 +140,11 @@ sealed partial class SpellCard : Button
 		if (selected)
 			DrawColoredPolygon([new(17, y - 5), new(23, y - 5), new(20, y - 2)], Hud.Amber);
 		Tactile.SmallSeal(this, 20, y + 39, tier);
-		if (Disabled && !selected)
+		if (dim)
 			Hud.RoundBox(this, 0, y, 40, 40, Ui.A(Hud.Ink, 0.48f));
 
 		// The footer keeps remaining casts and key off the illustration.
-		var cost = !affordable ? Hud.Hot : Disabled && !selected ? Hud.Quiet : Hud.Amber;
+		var cost = !affordable ? Hud.Hot : dim ? Hud.Quiet : Hud.Amber;
 		Hud.RoundBox(this, -1, y - 1, 13, 13, Hud.Ink, 2);
 		Hud.RoundBox(this, -1, y - 1, 12, 12, cost, 2);
 		Ui.Write(this, spell.Cost.ToString(), 5, y + 5, 11, Hud.Ink);

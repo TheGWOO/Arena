@@ -1,3 +1,4 @@
+using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
@@ -21,6 +22,12 @@ public sealed partial class FightScreen
 		var at = where ?? new Vector2(-1, -1);
 		var inside = at.X >= 0 && at.Y >= 0 && at.X < Ui.W && at.Y < Ui.H;
 		Mouse = inside ? at : null;
+		// Moving the pointer off a committed cast must never move its path, numbers or landing.
+		if (Busy && buffered is not null)
+		{
+			Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+			return;
+		}
 		Cell? cell = null;
 		int? unit = null;
 		string? ui = null;
@@ -68,13 +75,14 @@ public sealed partial class FightScreen
 		else if (unit is null && HoveredUnit is not null && ui is null)
 			audio.Unhover();
 		HoveredUnit = unit;
-		if (Hovered != cell || uiChanged || unitChanged)
+		var changed = ShowNext && ReadObstructions();
+		if (Hovered != cell || uiChanged || unitChanged || changed)
 		{
 			Hovered = cell;
-			if (!Busy)
+			if (!Busy || ShowNext)
 				Refresh();
 		}
-		var aimed = Planning && Selected is not null && cell is { } a && Targets.Contains(a) ? cell : null;
+		var aimed = Selected is not null && cell is { } a && Targets.Contains(a) ? cell : null;
 		var victim = aimed is { } on ? crossings.GetValueOrDefault(on, on) : (Cell?)null;
 		int? aimedUnit = victim is { } tile ? (tile == Fight.Hero ? HeroId : Fight.UnitAt(tile)?.Id) : null;
 		if (aimed != Aimed || aimedUnit != AimedUnit)
@@ -90,8 +98,8 @@ public sealed partial class FightScreen
 					audio.Cue("aim_lock", 0);
 			}
 		}
-		var pointer = Planning && cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
-		Input.SetDefaultCursorShape(pointer ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+		var active = (Planning || ShowNext) && cell is { } h && (Reach.ContainsKey(h) || Targets.Contains(h));
+		Input.SetDefaultCursorShape(active ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
 	}
 
 	// ---- The board answers the pointer (docs/design/feel.md) ----
@@ -150,7 +158,7 @@ public sealed partial class FightScreen
 			return;
 		if (RunOpen)
 		{
-			RunOpen = false;
+			ToggleRunPanel();
 			GetViewport().SetInputAsHandled();
 		}
 		else if (Busy)
@@ -160,10 +168,7 @@ public sealed partial class FightScreen
 			else if (click.ButtonIndex == MouseButton.Left && CanBuffer)
 				BufferClick();
 			else
-			{
-				CancelInput();
-				skipping = true;
-			}
+				SkipPlayback();
 			GetViewport().SetInputAsHandled();
 		}
 	}
@@ -177,11 +182,70 @@ public sealed partial class FightScreen
 	bool CanBuffer => !skipping && !enemyTurn && !Modal && !Flow.Between && !Flow.Covering
 		&& run.Status == RunStatus.Fighting && Fight.Status == FightStatus.Playing;
 
+	internal bool ShowNext => Busy && CanBuffer;
+	internal bool Locked => buffered is not null;
+
+	// Only the view that actually paints a dotted base can authorise its destination.
+	// Including the position rules out a second order before the first redraw of the new action.
+	readonly Dictionary<Cell, (Fight Fight, int Version, int Id)> drawn = [];
+	internal void DrewDestination(Cell at, int id) => drawn[at] = (Fight, Fight.Version, id);
+	internal bool CanDrawDestination(Cell at) => !vacated.Contains(at) && !shownRocks.Contains(at)
+		&& !AllViews().Any(v => !v.Gone && v.Tile == at);
+
+	readonly HashSet<Cell> blocked = [];
+	readonly HashSet<Cell> previous = [];
+
+	/// <summary>Take another look as the figures land, even with a stationary pointer.</summary>
+	bool ReadObstructions()
+	{
+		previous.Clear();
+		previous.UnionWith(blocked);
+		blocked.Clear();
+		blocked.UnionWith(vacated);
+		foreach (var cell in shownRocks)
+			if (!Fight.IsRock(cell))
+				blocked.Add(cell);
+		foreach (var cell in Fight.Rocks)
+			if (!shownRocks.Contains(cell))
+				blocked.Add(cell);
+		foreach (var v in AllViews())
+		{
+			if (v.Gone)
+				continue;
+			var on = v.Tile;
+			if (v.Id != (on == Fight.Hero ? HeroId : Fight.UnitAt(on)?.Id))
+				blocked.Add(on);
+		}
+		Check(hero, HeroId, Fight.Hero);
+		foreach (var u in Fight.Units)
+			Check(units.GetValueOrDefault(u.Id), u.Id, u.Cell);
+		return !blocked.SetEquals(previous);
+
+		void Check(UnitView? view, int id, Cell at)
+		{
+			if (view is not null && !view.Gone && view.Tile == at)
+				return;
+			// A bare cell spell cannot implicitly target a future occupant.
+			if (!drawn.TryGetValue(at, out var stamp) || stamp != (Fight, Fight.Version, id)
+				|| (Selected ?? HoverSlot) is not { } slot
+				|| !(Fight.Bar[slot].OnSelf || Fight.Bar[slot].Aim is Aim.Unit or Aim.Prey))
+				blocked.Add(at);
+		}
+	}
+
+	void SkipPlayback()
+	{
+		skipping = true;
+		CancelInput();
+	}
+
 	void CancelInput()
 	{
 		buffered = null;
 		Selected = null;
 		refusedSlot = false;
+		if (Busy)
+			Refresh();
 	}
 
 	void BufferClick()
@@ -198,26 +262,27 @@ public sealed partial class FightScreen
 		if (Hovered is not { } cell)
 		{
 			if (!HasInput)
-				skipping = true;
+				SkipPlayback();
 			return;
 		}
 
-		// An old target can still be on screen after a kill, swap or push. Never walk onto it by mistake.
-		var shown = units.Values.FirstOrDefault(u => !u.Gone && MathF.Round(u.X) == cell.X && MathF.Round(u.Y) == cell.Y);
-		if (refusedSlot || shown?.Id != Fight.UnitAt(cell)?.Id || Selected is null && vacated.Contains(cell)
-			|| shownRocks.Contains(cell) != Fight.IsRock(cell))
+		// Only lock the exact order underneath the current preview. No fallback to a walk.
+		if (refusedSlot || blocked.Contains(cell) || Selected is not null && !Targets.Contains(cell))
 		{
 			refusedSlot = false;
 			Refuse(cell);
+			Refresh();
 			return;
 		}
-		buffered = FightIntent.TryCreate(Fight, Selected, cell);
-		if (buffered is not null)
-			Pressed(cell, cast: Selected is not null);
+		if (candidate is { } order && order.Target == cell && order.Slot == Selected && order.CanPlay(Fight))
+		{
+			buffered = order;
+			Pressed(cell, cast: order.Slot is not null);
+		}
 		else if (Selected is not null)
 			Refuse(cell);
 		else
-			skipping = true;
+			SkipPlayback();
 	}
 
 	/// <summary>After the pieces have landed. A selection without a target stays in hand.</summary>
@@ -235,6 +300,7 @@ public sealed partial class FightScreen
 		if (!order.CanPlay(Fight))
 		{
 			Refuse(order.Target);
+			Refresh();
 			return;
 		}
 		if (order.Slot is { } slot)
@@ -275,7 +341,7 @@ public sealed partial class FightScreen
 
 	async Task ClickBoard()
 	{
-		if (Busy || RewardOpen || DoorsOpen || Flow.Covering)
+		if (Busy || Modal || Flow.Between || Flow.Covering)
 			return;
 		if (Fight.Status != FightStatus.Playing)
 		{
@@ -289,6 +355,7 @@ public sealed partial class FightScreen
 		{
 			refusedSlot = false;
 			Refuse(cell);
+			Refresh();
 			return;
 		}
 		if (Selected is { } s && Targets.Contains(cell))
@@ -297,7 +364,7 @@ public sealed partial class FightScreen
 			await Cast(s, cell);
 		}
 		else if (Selected is not null)
-			Select(null);
+			Refuse(cell);
 		else if (Reach.ContainsKey(cell))
 		{
 			Pressed(cell, cast: false);
@@ -319,7 +386,7 @@ public sealed partial class FightScreen
 		if (RunOpen)
 		{
 			if (key.Keycode is Key.Tab or Key.Escape or Key.Space or Key.Enter or Key.KpEnter)
-				RunOpen = false;
+				ToggleRunPanel();
 			return;
 		}
 		if (SlotOf(key) is { } slot)
@@ -350,14 +417,12 @@ public sealed partial class FightScreen
 				audio.Cue("deselect");
 				return;
 			}
-			if (key.Keycode is Key.Space or Key.Enter or Key.KpEnter or Key.Tab)
-				CancelInput();
 		}
 		switch (key.Keycode)
 		{
 			case Key.Space or Key.Enter or Key.KpEnter:
 				if (Busy)
-					skipping = true;
+					SkipPlayback();
 				else if (RewardOpen)
 					Skip();
 				else

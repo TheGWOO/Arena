@@ -47,12 +47,25 @@ public sealed partial class FightScreen
 					GD.Print($"counter {run.Status}: hold {lockId}, fresh {run.FreshSlots}, last {run.Reserved is { } h && run.IsLastChance(h)}, "
 						+ $"cards [{string.Join(" ", stock.Select(o => o?.Id ?? "-"))}]");
 				}
-				if (Preview is { } preview && !Busy)
+				if (Busy && (ShowNext || HasInput))
+				{
+					var cell = candidate?.Target;
+					var through = candidate?.Crossing;
+					var here = through ?? cell;
+					var drawnHere = here is { } c && drawn.TryGetValue(c, out var stamp)
+						&& stamp == (Fight, Fight.Version, Fight.UnitAt(c)?.Id ?? HeroId);
+					GD.Print($"next {Selected + 1 ?? 0}: target {cell?.ToString() ?? "-"}, through {through?.ToString() ?? "-"}, "
+						+ $"dotted {drawnHere}, locked {Locked}, refused {refusedSlot}, hint {AimHint() ?? "-"}");
+				}
+				if (Preview is { } preview)
 				{
 					GD.Print($"aim {preview.Spell.Id}: landing {preview.HeroTo?.ToString() ?? "-"} loss {LandingDanger}, "
 						+ $"blasts [{string.Join(" ", preview.BlastCentres)}], area {Blast.Count}, figure {PreviewFigure ?? "-"}, values {ShowAimValues}");
 					GD.Print($"path: cross {preview.Crossing}, bounce {preview.Ricochet?.To.ToString() ?? "-"}, "
 						+ $"self {preview.SelfDamage}, first {preview.Base} x {preview.FirstMult}, hint {AimHint() ?? "-"}");
+					if (Busy && AimedUnit is { } id && units.TryGetValue(id, out var view))
+						GD.Print($"facing {view.Face}, guard {view.GuardReady}, final {Fight.UnitById(id)?.Facing}, "
+							+ $"sides [{string.Join(" ", preview.Hits.Select(h => h.Side))}], AP after {preview.RemainingAp}");
 				}
 			}
 			switch (name)

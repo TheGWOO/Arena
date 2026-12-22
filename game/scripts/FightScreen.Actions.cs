@@ -29,10 +29,11 @@ public sealed partial class FightScreen
 		Selected = null;
 		Sleep();
 		Busy = true;
+		Refresh();
 		foreach (var step in path)
 		{
 			if (step.X != (int)hero.X)
-				hero.LookLeft = step.X < hero.X;
+				hero.Face = step.X < hero.X ? Direction.Left : Direction.Right;
 			await Hop(hero, step, 100, 3);
 			audio.Play("tap");
 		}
@@ -62,17 +63,22 @@ public sealed partial class FightScreen
 
 	public void Select(int? slot)
 	{
-		if (Busy && (!CanBuffer || buffered is not null) || RewardOpen || Fight.Status != FightStatus.Playing)
+		if (buffered is not null || Modal || Fight.Status != FightStatus.Playing)
 			return;
+		// A spell pressed just before the enemy beat or fast-forward ends has no order.
+		// If its click lands just after that boundary it must not become a walk.
+		if (Busy && !CanBuffer)
+		{
+			refusedSlot = slot is not null;
+			return;
+		}
 		refusedSlot = false;
 		if (slot is { } i && (i >= Fight.Bar.Count || !Fight.CanCast(i)))
 		{
-			if (Busy)
-			{
-				Selected = null;
-				refusedSlot = true;
-			}
+			Selected = null;
+			refusedSlot = true;
 			audio.Play("nope");
+			Refresh();
 			return;
 		}
 		var before = Selected;
@@ -87,8 +93,7 @@ public sealed partial class FightScreen
 		}
 		else if (before is not null)
 			audio.Cue("deselect");
-		if (!Busy)
-			Refresh();
+		Refresh();
 	}
 
 	/// <summary>A bar slot pressed: in a fight it takes the spell in hand; with a spell waiting for a slot, it is replaced.</summary>
@@ -116,6 +121,7 @@ public sealed partial class FightScreen
 				case UnitMoved moved: vacated.Add(moved.From); break;
 				case UnitDefeated dead: vacated.Add(dead.Cell); break;
 				case CellChanged changed: vacated.Add(changed.Cell); break;
+				case RockBurst burst: vacated.Add(burst.Cell); break;
 			}
 		}
 		castSpell = Fight.Bar[slot];
@@ -153,9 +159,11 @@ public sealed partial class FightScreen
 
 	public void ToggleRunPanel()
 	{
-		if (Busy || refusedSlot)
-			CancelInput();
 		RunOpen = !RunOpen;
+		if (Busy)
+			CancelInput();
+		else if (!RunOpen)
+			Refresh();
 	}
 
 	/// <summary>Plays the current fight again from its first turn (a playtest key).</summary>

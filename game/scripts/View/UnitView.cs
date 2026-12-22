@@ -18,6 +18,7 @@ sealed class UnitView(int id, string kind, bool hero)
 	/// <summary>The cell it stands on, fractional while it moves.</summary>
 	public float X { get; set; }
 	public float Y { get; set; }
+	public Cell Tile => new((int)MathF.Round(X), (int)MathF.Round(Y));
 
 	/// <summary>A nudge in screen pixels (lean, bounce, hop).</summary>
 	public float Ox { get; set; }
@@ -46,7 +47,8 @@ sealed class UnitView(int id, string kind, bool hero)
 	public bool Prey { get; set; }
 	public bool Slowed { get; set; }
 	public Direction Face { get; set; } = Direction.Down;
-	public bool LookLeft { get; set; }
+	public bool GuardReady { get; set; }
+	public bool LookLeft => Face == Direction.Left;
 	public float Hpd { get; set; }
 	public long Max { get; set; }
 	public float Phase { get; } = Random.Shared.NextSingle() * 2;
