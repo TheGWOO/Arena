@@ -26,7 +26,7 @@ public sealed partial class SpellPlate : Plate
 	/// </summary>
 	public void Setup(SpellDef s, SpellDef? was = null, int bonus = 0, int push = 0)
 	{
-		print = Art.SpellPrint(s.Id);
+		print = Prints.Get(s.Id);
 		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		spell = CardText.Effective(s, bonus, push);
 		doubleAction = spell.Base > 0 && Summary(spell).Extra.Length != 0;
@@ -109,21 +109,27 @@ public sealed partial class SpellPlate : Plate
 	void Outcome(SpellDef s)
 	{
 		var (action, extra) = Summary(s);
+		// Give named rules the same accent as their definitions. Ordinary verbs stay in the body ink.
+		var rule = s.Status == SpellStatus.Prey || s.Aim == Core.Content.Aim.Prey ? Keywords.Colour("proie")
+			: s.Turns ? Keywords.Colour("dos")
+			: s.Status == SpellStatus.Slowed ? Keywords.Colour("entrave")
+			: Text;
 		if (s.Base > 0 && extra != "")
 		{
 			Damage(s.Base, Foot + (Wide ? 11 : 7));
 			Letter(action, 5, Foot + (Wide ? 25 : 19), Width - 10, Wide ? 11 : 10, Text, true, Hud.Detail);
-			Letter(extra, 5, Foot + (Wide ? 36 : 29), Width - 10, Wide ? 11 : 10, Text, true, Hud.Detail);
+			Letter(extra, 5, Foot + (Wide ? 36 : 29), Width - 10, Wide ? 11 : 10, rule, true, Hud.Detail);
 			return;
 		}
 		var y = Foot + (Wide ? 14 : 9);
 		var trade = s.Effect is SpellEffect.Bleed or SpellEffect.Rage;
+		var main = s.Effect == SpellEffect.Burst ? Keywords.Colour("explosion") : Teal;
 		if (s.Base > 0)
 			Damage(s.Base, y);
 		else
-			Letter(action, 5, y, Width - 10, Wide ? 15 : 11, Teal, true);
+			Letter(action, 5, y, Width - 10, Wide ? 15 : 11, main, true);
 		Letter(s.Base > 0 ? action : extra, 5, y + (Wide ? 18 : 12), Width - 10,
-			Wide ? 12 : 10, trade ? Loss : Text, true, Hud.Detail);
+			Wide ? 12 : 10, trade ? Loss : rule, true, Hud.Detail);
 	}
 
 	// Align the baseline of the smaller words with the large number.
@@ -199,9 +205,7 @@ public sealed partial class SpellPlate : Plate
 	{
 		if (print is null)
 			return;
-		var source = print.GetSize();
-		var size = (source * MathF.Min(box.Size.X / source.X, box.Size.Y / source.Y)).Round();
-		DrawTextureRect(print, new Rect2((box.GetCenter() - size / 2).Round(), size), false);
+		Prints.Draw(this, print, box.Grow(Wide ? -2 : -1));
 	}
 
 	/// <summary>The forge keeps the spell's name and shows just the changed property and its values.</summary>
@@ -254,18 +258,18 @@ public sealed partial class SpellPlate : Plate
 		var status = s.Status switch
 		{
 			SpellStatus.Prey => "Marque la proie",
-			SpellStatus.Slowed => "Immobilise",
+			SpellStatus.Slowed => "Entrave 1 tour",
 			SpellStatus.None => "",
 			_ => Missed($"spell status {s.Status}", ""),
 		};
 		return s.Effect switch
 		{
-			SpellEffect.Push when s.Turns => ($"Repousse de {n}", Wide ? "La cible te tourne le dos" : "Retourne la cible"),
-			SpellEffect.Push => (Wide ? $"Repousse de {n} {(n == 1 ? "case" : "cases")}" : $"Repousse de {n}", ""),
-			SpellEffect.Pull when s.Status == SpellStatus.Prey => ($"Attire de {n} max.", status),
-			SpellEffect.Pull => ("Attire la cible", n == 1 ? "1 case max." : $"{n} cases max."),
+			SpellEffect.Push => (Wide ? $"Repousse de {CardText.Cells(n)}" : $"Pousse de {CardText.Cells(n)}",
+				s.Turns ? "Dos exposé" : ""),
+			SpellEffect.Pull when s.Status == SpellStatus.Prey => (Wide ? $"Attire de {CardText.Cells(n)} max." : $"Attire de {CardText.Cells(n)}", status),
+			SpellEffect.Pull => ("Attire la cible", $"{CardText.Cells(n)} max."),
 			SpellEffect.Teleport => ("Téléportation", "Case libre"),
-			SpellEffect.Swap => ("Échange de place", "Dans son dos"),
+			SpellEffect.Swap => ("Échange de place", "Avec une unité"),
 			SpellEffect.PlaceBomb => ("Pose une bombe", "Explose au choc"),
 			SpellEffect.PlaceRock => ("Pose un rocher", "Case libre"),
 			SpellEffect.Detonate => ("Détonation", "Immédiate"),
@@ -273,7 +277,7 @@ public sealed partial class SpellPlate : Plate
 			SpellEffect.Drain => ($"+{n} PV / ennemi", ""),
 			SpellEffect.Rage => ($"+{s.Mult} Mult", $"-{n} PV"),
 			SpellEffect.Bleed => ($"+{Rules.BleedAp} PA", $"-{n} PV"),
-			SpellEffect.Rewind => ("Retour", "Case de départ"),
+			SpellEffect.Rewind => ("Retour", "Début du tour"),
 			SpellEffect.None when s.Delay => ("Tour suivant", ""),
 			SpellEffect.None when s.Turns => ("Retourne la cible", "Dos exposé"),
 			SpellEffect.None when s.Status == SpellStatus.Prey && Rules.PreyMult > 0 => ($"+{Rules.PreyMult} Mult / coup", status),
@@ -297,7 +301,7 @@ public sealed partial class SpellPlate : Plate
 			|| Hud.Detail.GetStringSize(extra, fontSize: 8).X > 72
 			|| Hud.Detail.GetStringSize(Reach(s), fontSize: 8).X > 56)
 			Missed($"spell summary too wide on {s.Id}", false);
-		if (!ResourceLoader.Exists(Art.PrintPath(s.Id)))
+		if (Prints.Get(s.Id) is null)
 			Missed($"print {s.Id}", false);
 		if (!Enum.IsDefined(s.Aim))
 			Missed($"aim {s.Aim}", "");

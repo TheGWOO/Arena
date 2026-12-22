@@ -225,14 +225,13 @@ sealed partial class Hud : Control
 		box.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
 		box.SetMeta("tip", $"relic{index}");
 		box.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
-		var path = RelicPlate.PrintPath(relic.Id);
-		var printed = ResourceLoader.Exists(path);
-		var art = printed ? GD.Load<Texture2D>(path) : Art.RelicEmblem(relic);
+		var print = Prints.Get(relic.Id);
+		var art = print ?? Art.RelicEmblem(relic);
 		box.Draw += () =>
 		{
 			// It just grew: the medallion hops a pixel, gold for a beat.
 			var hop = grewAt.TryGetValue(relic.Id, out var at) && s.Clock.Now - at < GrewMs;
-			Medallion(box, relic.Zones, hop, TierOf(relic), art, printed);
+			Medallion(box, relic, hop, TierOf(relic), art, print is not null);
 			if (relic.Grows && GrownLabel(relic, Stacks(relic.Id)) is { } label)
 				Ui.Write(box, label, box.Size.X - 1, box.Size.Y - 4, 10, Ui.Gold, Ui.Ink, HorizontalAlignment.Right);
 		};
@@ -284,8 +283,9 @@ sealed partial class Hud : Control
 	/// A held relic's medallion; above common it wears its tier as its plate does, small: a rim (silver, then gold) and,
 	/// astride its foot, the plates' small seal (<see cref="Tactile.SmallSeal"/>: one to three gems, read in grey by their count).
 	/// </summary>
-	static void Medallion(Control box, IReadOnlyList<string> zones, bool hop, Tactile.Tier tier, Texture2D art, bool printed)
+	static void Medallion(Control box, RelicDef relic, bool hop, Tactile.Tier tier, Texture2D art, bool printed)
 	{
+		var zones = relic.Zones;
 		var centre = (box.Size / 2).Round() + (hop ? Vector2.Up : Vector2.Zero);
 		if (hop || tier != Tactile.Tier.Common)
 			box.DrawCircle(centre, 11, hop || tier >= Tactile.Tier.Rare ? Ui.Gold : new Color("8b9bb4"), true, -1, true);
@@ -295,7 +295,7 @@ sealed partial class Hud : Control
 			box.DrawArc(centre, 9.5f, -Mathf.Pi / 2, Mathf.Pi / 2, 32, Archetypes.Colour(zones[1]), 1, true);
 		box.DrawCircle(centre, 9, Ink);
 		if (printed)
-			RelicPlate.DrawPrint(box, art, centre, 9);
+			RelicPlate.DrawPrint(box, relic.Id, art, centre, 9);
 		else
 			box.DrawTextureRect(art, new Rect2(centre - new Vector2(8, 8), new Vector2(16, 16)), false);
 		Tactile.SmallSeal(box, centre.X, centre.Y + 9, tier);
@@ -306,6 +306,7 @@ sealed partial class Hud : Control
 		var f = s.Fight;
 		// During the slide the flow owns the alpha. Once the offers open, remove hit targets too.
 		GoalPiece.Visible = QueuePanel.Visible = turns.Visible = !s.RewardOpen && !s.DoorsOpen;
+		climb.Visible = !s.Between;
 
 		Layout(s.RewardOpen || s.DoorsOpen);
 		Preview();
@@ -319,7 +320,7 @@ sealed partial class Hud : Control
 		par.Count = f.Par;
 		par.Full = Math.Min(f.Turn, f.Par);
 		fury.Colour = f.Fury > 0 ? Hot : new Color("894653");
-		Number(gold, (s.Run.Gold - s.GoldInFlight).ToString(), folded == true ? 20 : 39);
+		Number(gold, (s.Run.Gold - s.GoldInFlight).ToString(), folded == true ? 26 : 39);
 
 		var playing = f.Status == FightStatus.Playing;
 		end.Disabled = s.Busy || s.DoorsOpen;
@@ -378,7 +379,6 @@ sealed partial class Hud : Control
 			return;
 		folded = between;
 		side.QueueRedraw();
-		climb.Modulate = between ? Colors.White : new Color("d7c6ce");
 		static void Place(Control c, int x, int y, int w, int h)
 		{
 			c.Position = new Vector2(x, y);
@@ -397,10 +397,9 @@ sealed partial class Hud : Control
 			Place(stats, 72, 309, 132, 44);
 			Place(slots, 217, 312, 270, 40);
 			Place(end, 505, 311, 125, 41);
-			Place(purse, 7, 28, 40, 28);
-			Place(run, 47, 28, 22, 28);
-			Place(climb, 8, 2, 160, 24);
-			relics.Position = new Vector2(8, 62);
+			Place(purse, 7, 2, 46, 28);
+			Place(run, 53, 2, 63, 28);
+			relics.Position = new Vector2(8, 39);
 		}
 		else
 		{
@@ -555,7 +554,7 @@ sealed partial class Hud : Control
 			{
 				Ui.R(side, 0, 304, 640, 56, Ink);
 				Ui.R(side, 0, 304, 640, 1, Line);
-				Ui.R(side, 0, 27, 70, 31, new Color("38192c"));
+				Ui.R(side, 0, 0, 120, 32, Ink);
 				return;
 			}
 			Ui.R(side, 0, 0, 150, 360, Ink);
@@ -619,9 +618,8 @@ sealed partial class Hud : Control
 		{
 			var c = run.IsHovered() ? Amber : Quiet;
 			for (var i = 0; i < 3; i++)
-				Ui.R(run, folded == true ? 5 : 12, 9 + 4 * i, 10, 2, c);
-			if (folded != true)
-				Caption(run, "PARTIE", 44, 14, 9, c);
+				Ui.R(run, 12, 9 + 4 * i, 10, 2, c);
+			Caption(run, "PARTIE", 44, 14, 9, c);
 		};
 		undo.Draw += () =>
 		{

@@ -31,26 +31,72 @@ static class CardText
 
 	public static string Uses(SpellDef s) => s.Unlimited ? "À volonté" : s.Uses == 1 ? "1 lancer/tour" : $"{s.Uses} lancers/tour";
 
-	/// <summary>Quantities that change on an upgrade or with the build cannot come from the original flavour text.</summary>
+	public static string Cells(int count) => count == 1 ? "1 case" : $"{count} cases";
+
 	public static string Effect(SpellDef s, Rules rules)
 	{
-		var cells = s.Amount == 1 ? "1 case" : $"{s.Amount} cases";
+		var action = Action(s, rules);
+		return s.Base > 0 ? $"{{teal:{s.Base} Base}} · {action}" : action;
+	}
+
+	/// <summary>A large plate already gives the numbers and the footprint. Explain the missing conditions.</summary>
+	public static List<string> WideOffer(SpellDef s, Rules rules)
+	{
+		var detail = s.Effect switch
+		{
+			SpellEffect.Push when s.Turns => "Expose le {dos} après la poussée. {collision|Collision} si obstacle.",
+			SpellEffect.Push when s.IsArea => "Repousse depuis le centre. {collision|Collision} si obstacle.",
+			SpellEffect.Push => "Une poussée bloquée provoque une {collision}.",
+			SpellEffect.Pull when s.Status == SpellStatus.Prey => "L’ennemi devient la {proie} après le coup.",
+			SpellEffect.Pull => "À ton contact, la cible s’arrête sans choc.",
+			SpellEffect.Bleed => "Tu dois garder au moins 1 PV.",
+			SpellEffect.Rage => "Tu dois garder au moins 1 PV. Le gain de {mult|Mult du tour} est immédiat.",
+			SpellEffect.Rewind => "Reviens où tu as commencé le tour si la case est libre.",
+			SpellEffect.PlaceRock => "Pose le {rocher} sur une case libre.",
+			SpellEffect.Drain => "Seul un ennemi touché te rend des PV.",
+			SpellEffect.None when s.Aim == Aim.Prey => "Seule la {proie} peut être visée.",
+			SpellEffect.None when s.Delay => "La zone frappe au début de ton prochain tour.",
+			SpellEffect.None when s.Area == Area.Line => "Traverse les unités. Un rocher ou une caisse arrête le tir.",
+			SpellEffect.None when s.OnSelf && s.IsArea => "Frappe les ennemis et les objets sans te toucher.",
+			SpellEffect.None when s.IsArea => "Tu peux viser une case vide.",
+			SpellEffect.None when s.Aim == Aim.Unit && !s.Turns && s.Status == SpellStatus.None => "Vise un ennemi ou un objet.",
+			_ => Action(s, rules),
+		};
+		var lines = new List<string> { s.Name, detail };
+		if (s.RangeMax > 1)
+			lines.Add(s.LineOfSight ? "Ligne de vue requise." : "Sans ligne de vue.");
+		return lines;
+	}
+
+	/// <summary>Quantities that change on an upgrade or with the build cannot come from the original flavour text.</summary>
+	static string Action(SpellDef s, Rules rules)
+	{
+		// Movement is an amount. The rule worth explaining is what happens if the push is blocked.
+		var cells = $"{{blue:{Cells(s.Amount).Replace(' ', '\u00a0')}}}";
 		var action = s.Effect switch
 		{
 			SpellEffect.Pull when s.Status == SpellStatus.Prey => $"Attire de {cells} max. Marque la {{proie}}.",
-			SpellEffect.Pull => $"Attire la cible de {cells} max.",
-			SpellEffect.Push when s.Turns => $"Repousse de {cells}. La cible te tourne le dos.",
-			SpellEffect.None when s.Turns => "La cible te tourne le dos.",
+			SpellEffect.Pull => $"Attire de {cells} max.",
+			SpellEffect.Push when s.Turns => $"Repousse de {cells} puis expose le {{dos}}.",
 			SpellEffect.Push when s.IsArea => $"Repousse de {cells} depuis le centre.",
 			SpellEffect.Push => $"Repousse de {cells}.",
+			SpellEffect.None when s.Turns => "L’ennemi te tourne le {dos}.",
+			SpellEffect.None when s.Status == SpellStatus.Slowed => "{entrave|Entrave} un ennemi.",
+			SpellEffect.None when s.Status == SpellStatus.Prey => "Marque un ennemi comme {proie}.",
+			SpellEffect.None when s.Delay => "Frappe au début de ton prochain tour.",
+			SpellEffect.None when s.Area == Area.Line => $"Frappe {Cells(s.RangeMax)} en ligne.",
+			SpellEffect.None when s.IsArea => s.Text.Replace("{zone}", "zone"),
 			SpellEffect.Bleed => $"Paie {s.Amount} PV pour gagner {rules.BleedAp} PA.",
 			SpellEffect.Rage => $"Paie {s.Amount} PV pour gagner +{s.Mult} {{mult|Mult du tour}}.",
 			SpellEffect.Drain => $"Rend {s.Amount} PV par ennemi touché.",
-			SpellEffect.Swap => "Échange ta place avec une unité. Elle te tourne le dos.",
+			SpellEffect.Swap => "Échange ta place avec une unité. Elle garde son orientation.",
 			SpellEffect.Teleport => "Téléporte-toi sur une case libre.",
+			SpellEffect.PlaceBomb => "Pose une bombe à {meche|mèche}. Frappée ou heurtée, elle {explosion|explose}.",
 			_ => s.Text,
 		};
-		return s.Base > 0 ? $"{{teal:{s.Base} Base}} · {action}" : action;
+		if (s.Effect == SpellEffect.Push)
+			action += " {collision|Collision} si obstacle.";
+		return action;
 	}
 
 	// Use the very same spell test for the hand highlight and the accompanying sentence.

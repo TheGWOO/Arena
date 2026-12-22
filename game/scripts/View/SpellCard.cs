@@ -30,7 +30,7 @@ sealed partial class SpellCard : Button
 		Slot = slot;
 		this.spell = spell;
 		SetMeta("tip", $"spell{slot}");
-		print = Art.SpellPrint(spell.Id);
+		print = Prints.Get(spell.Id);
 		Echoed = null;
 		Show(true, false, spell.Uses, spell.Unlimited, true);
 		QueueRedraw();
@@ -132,7 +132,7 @@ sealed partial class SpellCard : Button
 			Hud.RoundBox(this, -1, y - 1, 42, 42, Ui.A(edge, .57f), 4);
 		Hud.RoundBox(this, 0, y, 40, 40, edge);
 		Hud.RoundBox(this, 1, y + 1, 38, 38, selected ? new Color("402536") : new Color("141121"), 2);
-		DrawTextureRect(print, new Rect2(2, y + 5, 37, 23), false);
+		Prints.Draw(this, print, new Rect2(3, y + 6, 35, 21));
 		Ui.R(this, 4, y + 28, 32, 1, new Color("3d2c40"));
 		if (selected)
 			DrawColoredPolygon([new(17, y - 5), new(23, y - 5), new(20, y - 2)], Hud.Amber);

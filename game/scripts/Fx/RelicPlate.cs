@@ -20,8 +20,6 @@ public sealed partial class RelicPlate : Plate
 	static readonly Color Coral = new("ff8974"), Ruby = new("e8322b"), Paper = new("fff1c1");
 	static readonly Color Mount = new("170f22"), Bronze = new("b76a65");
 
-	public static string PrintPath(string id) => $"res://art/motifs/relics/{id}.svg";
-
 	internal override Vector2 PictureBand => new(0, shown switch
 	{
 		Shown.Pack => FanY + 22,
@@ -31,8 +29,7 @@ public sealed partial class RelicPlate : Plate
 
 	public void Setup(RelicDef r, int stacks = 0)
 	{
-		var path = PrintPath(r.Id);
-		print = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+		print = Prints.Get(r.Id);
 		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		(relic, this.stacks, shown) = (r, stacks, Shown.Relic);
 		Changed();
@@ -101,7 +98,7 @@ public sealed partial class RelicPlate : Plate
 		DrawCircle(c, Radius + 1, rim, true, -1, true);
 		DrawCircle(c, Radius, Mount, true, -1, true);
 		if (print is not null)
-			DrawPrint(this, print, c, Radius - 1);
+			DrawPrint(this, r.Id, print, c, Radius - 1);
 		else
 			Emblem(this, Art.RelicEmblem(r), c - new Vector2(9, 9), 1);
 
@@ -147,26 +144,19 @@ public sealed partial class RelicPlate : Plate
 		}
 	}
 
-	internal static void DrawPrint(CanvasItem canvas, Texture2D print, Vector2 centre, float radius)
+	internal static void DrawPrint(CanvasItem canvas, string id, Texture2D print, Vector2 centre, float radius)
 	{
-		// Crop legacy square prints to the same disc. New marks have a transparent ground.
-		if (print.ResourcePath.EndsWith(".svg", StringComparison.Ordinal))
+		// Diagonal blades and square silhouettes need more air at the corners of a round mount.
+		var fit = id switch
 		{
-			var edge = Vector2.One * radius;
-			canvas.DrawTextureRect(print, new Rect2(centre - edge, edge * 2), false);
-			return;
-		}
-
-		const int steps = 64;
-		var points = new Vector2[steps];
-		var uv = new Vector2[steps];
-		for (var i = 0; i < steps; i++)
-		{
-			var axis = Vector2.Right.Rotated(MathF.Tau * i / steps);
-			points[i] = centre + axis * radius;
-			uv[i] = (Vector2.One + axis) / 2;
-		}
-		canvas.DrawColoredPolygon(points, Colors.White, uv, print);
+			"quilles" or "dague" or "execution" or "frenesie" or "pas_leger" or "tellurique"
+				or "ossuaire" or "affutage" => .77f,
+			"elan" or "curee" or "crescendo" or "lame_lourde" or "meche_courte" or "detonateur"
+				or "sol_vivant" or "patience" or "sablier" or "tableau_de_chasse" or "colosse" => .83f,
+			_ => .90f,
+		};
+		var edge = Vector2.One * (radius * fit);
+		Prints.Draw(canvas, print, new Rect2(centre - edge, edge * 2));
 	}
 
 	void Banner(PactDef p)
