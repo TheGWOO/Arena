@@ -140,6 +140,12 @@ The owner delegates the full visual overhaul through an isolated playable and it
 iteration on UX, UI, art, feedback and coherence. Follow [Ambre](docs/design/ambre.md) on this branch.
 Keep the core and the integrated run intact. Do not publish, replace another build or change main.
 
+## Design study (owner mandate, 2026-12-22)
+
+The owner delegates the [design study](docs/design/builds.md) through research, paper trials and critique.
+Record the team's recommendations as dated, revisable experiments. Implementation waits until after the art
+passes. This study leaves the playable and the visual work in progress untouched.
+
 ## Unattended checks and captures (owner, 2026-12-21)
 
 Never start a graphical Godot or Arena process on the input desktop during automation, including

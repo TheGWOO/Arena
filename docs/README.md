@@ -3,7 +3,13 @@
 Everything about what the game is and how it is built. These docs are the source of truth for the design: code
 follows them, not the other way around.
 
-## Current state (2026-12-21)
+## Design study (2026-12-22)
+
+Start with [How a build changes a turn](design/builds.md). The paper trials cover [hero attacks](design/signature-plays.md),
+[chain reactions](design/chain-reactions.md), [shop holds and variety](design/shop-hold.md) and
+[learning across runs](design/first-runs.md). The playable still follows the rules below.
+
+## Playable (2026-12-21)
 
 **Ambre branch · team decision (2026-12-21).** The [visual overhaul](design/ambre.md) covers the
 whole integrated prototype, including [combat and HUD](design/ambre-hud.md), the [cast](design/ambre-cast.md)
