@@ -10,16 +10,9 @@ sealed partial class SpellCard : Button
 	public const int Spacing = 46;
 	public int Slot { get; private set; }
 
-	readonly ShaderMaterial wash = new() { Shader = GD.Load<Shader>("res://shaders/hand_ink.gdshader") };
-	readonly TextureRect print = new()
-	{
-		ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-		TextureFilter = TextureFilterEnum.LinearWithMipmaps,
-		MouseFilter = MouseFilterEnum.Ignore,
-		ShowBehindParent = true,
-	};
+	Texture2D? print;
 	SpellDef? spell;
-	bool fullBleed, selected, affordable, pulse;
+	bool selected, affordable, pulse;
 	int remaining;
 	bool showUses, showShortcut = true;
 	bool? echoed;
@@ -27,7 +20,7 @@ sealed partial class SpellCard : Button
 	public override void _Ready()
 	{
 		Hud.Bare(this);
-		AddChild(print);
+		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		MouseEntered += QueueRedraw;
 		MouseExited += QueueRedraw;
 	}
@@ -37,13 +30,7 @@ sealed partial class SpellCard : Button
 		Slot = slot;
 		this.spell = spell;
 		SetMeta("tip", $"spell{slot}");
-		var path = $"res://art/prints/{spell.Id}.png";
-		fullBleed = ResourceLoader.Exists(path);
-		print.Texture = fullBleed ? GD.Load<Texture2D>(path) : Art.SpellEmblem(spell.Id);
-		print.Material = fullBleed ? wash : null;
-		print.Size = fullBleed ? new Vector2(38, 26) : new Vector2(20, 20);
-		var enamel = spell.Zones.Count > 0 ? Archetypes.Colour(spell.Zones[0]) : Hud.Quiet;
-		wash.SetShaderParameter("family", Color.FromHsv(enamel.H, .72f, .8f));
+		print = Art.SpellPrint(spell.Id);
 		Echoed = null;
 		Show(true, false, spell.Uses, spell.Unlimited, true);
 		QueueRedraw();
@@ -53,7 +40,7 @@ sealed partial class SpellCard : Button
 	{
 		Slot = slot;
 		spell = null;
-		print.Texture = null;
+		print = null;
 		if (HasMeta("tip"))
 			RemoveMeta("tip");
 		Disabled = true;
@@ -117,12 +104,12 @@ sealed partial class SpellCard : Button
 	{
 		var key = (Slot + 1).ToString();
 		var lit = pulse ? Hud.Amber.Lerp(Hud.Paper, 0.5f + 0.5f * MathF.Sin(Time.GetTicksMsec() * 0.009f)) : Hud.Line;
-		if (spell is null)
+		if (spell is null || print is null)
 		{
-			Hud.Stamp(this, 0, 0, 40, 40, pulse ? lit : new Color("180f20"), 3);
+			Hud.RoundBox(this, 0, 0, 40, 40, pulse ? lit : new Color("180f20"));
 			if (!pulse)
 				return;
-			Hud.Stamp(this, 1, 1, 38, 38, new Color("703c32"), 3);
+			Hud.RoundBox(this, 1, 1, 38, 38, new Color("3b2330"), 2);
 			if (showShortcut)
 				Hud.Caption(this, key, 33, 33, 9, Hud.Paper);
 			Ui.R(this, 17, 20, 7, 1, lit);
@@ -132,34 +119,35 @@ sealed partial class SpellCard : Button
 
 		var hover = !Disabled && IsHovered();
 		var y = selected ? -2 : hover ? -1 : 0;
-		var edge = selected ? Hud.Amber : hover ? Hud.Paper : echoed == true ? Hud.Mint : lit;
-		print.Position = fullBleed ? new Vector2(1, y + 1) : new Vector2(10, y + 4);
-		Hud.Stamp(this, 0, 30, 40, 12, new Color("100a16"));
-		Ui.R(this, 1, y + 27, 38, 12, new Color("160f23"));
-		DrawRect(new Rect2(.5f, y + .5f, 39, 39), edge, false, 1);
-		if (selected || hover || pulse)
-			DrawRect(new Rect2(-1, y - 1, 42, 42), Ui.A(edge, .58f), false, 2);
-		if (selected)
-			DrawColoredPolygon([new(15, y - 6), new(25, y - 6), new(20, y - 1)], Hud.Amber);
-		if (!fullBleed)
-			Archetypes.Enamel(this, spell.Zones, new Rect2(2, y + 2, 36, 24));
 		var tier = Tactile.TierOf(spell.Rarity);
-		Tactile.Fillet(this, new Rect2(1, y + 1, 38, 38), tier, 1);
+		var metal = tier switch
+		{
+			Tactile.Tier.Common => new Color("744653"),
+			Tactile.Tier.Uncommon => new Color("82b9c9"),
+			_ => new Color("e6a542"),
+		};
+		var edge = selected ? Hud.Amber : hover ? Hud.Paper : echoed == true ? Hud.Mint : pulse ? lit : metal;
+		Hud.RoundBox(this, 0, 2, 40, 40, new Color("100a16"));
+		if (selected || hover || pulse)
+			Hud.RoundBox(this, -1, y - 1, 42, 42, Ui.A(edge, .57f), 4);
+		Hud.RoundBox(this, 0, y, 40, 40, edge);
+		Hud.RoundBox(this, 1, y + 1, 38, 38, selected ? new Color("402536") : new Color("141121"), 2);
+		DrawTextureRect(print, new Rect2(2, y + 5, 37, 23), false);
+		Ui.R(this, 4, y + 28, 32, 1, new Color("3d2c40"));
+		if (selected)
+			DrawColoredPolygon([new(17, y - 5), new(23, y - 5), new(20, y - 2)], Hud.Amber);
 		Tactile.SmallSeal(this, 20, y + 39, tier);
 		if (Disabled && !selected)
-			Hud.Stamp(this, 0, y, 40, 40, Ui.A(Hud.Ink, 0.48f));
+			Hud.RoundBox(this, 0, y, 40, 40, Ui.A(Hud.Ink, 0.48f));
 
 		// The footer keeps remaining casts and key off the illustration.
 		var cost = !affordable ? Hud.Hot : Disabled && !selected ? Hud.Quiet : Hud.Amber;
-		DrawColoredPolygon([new(-1, y - 1), new(14, y - 1), new(11, y + 13), new(-1, y + 13)], Hud.Ink);
-		DrawColoredPolygon([new(-1, y - 1), new(13, y - 1), new(10, y + 12), new(-1, y + 12)], cost);
+		Hud.RoundBox(this, -1, y - 1, 13, 13, Hud.Ink, 2);
+		Hud.RoundBox(this, -1, y - 1, 12, 12, cost, 2);
 		Ui.Write(this, spell.Cost.ToString(), 5, y + 5, 11, Hud.Ink);
 		if (showShortcut)
-		{
-			Hud.Stamp(this, 28, y + 28, 10, 10, new Color("382338"), 1);
-			Hud.Caption(this, key, 33, y + 33, 9, new Color("dec0b3"));
-		}
+			Hud.Caption(this, key, 33, y + 34, 9, new Color("d0abb4"));
 		if (showUses)
-			Hud.Caption(this, $"×{remaining}", 4, y + 33, 10, remaining > 0 ? Hud.Paper : Hud.Hot, HorizontalAlignment.Left);
+			Hud.Caption(this, $"{remaining}/{spell.Uses}", 4, y + 34, 9, remaining > 0 ? Hud.Paper : Hud.Hot, HorizontalAlignment.Left);
 	}
 }

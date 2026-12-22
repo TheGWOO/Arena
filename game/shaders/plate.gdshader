@@ -93,7 +93,15 @@ void fragment() {
 		float corner = rim * (1.0 - smoothstep(10.0, 34.0, max(inset.x, inset.y)));
 		float picture = smoothstep(picture_band.x, picture_band.x + 7.0, e.y)
 			* (1.0 - smoothstep(picture_band.y - 7.0, picture_band.y, e.y));
+		// Keep the cost and name out of the rim glint, even in a short plate's small top corners.
 		float polish = max(picture, rim);
+		float etch = picture * (1.0 - rim) * smoothstep(122.0, 170.0, picture_band.y - picture_band.x);
+		if (etch > 0.0) {
+			// A fixed screen in the shadow ink of large prints. The smallest marks are two texels apart.
+			float spot = step(mod(s.x + s.y, 4.0), 0.6) * step(mod(s.y, 2.0), 0.6);
+			float shade = smoothstep(0.13, 0.28, lum) * (1.0 - smoothstep(0.45, 0.78, lum));
+			rgb *= 1.0 - etch * shade * (spot * 0.24 + 0.08 * (hash(s) - 0.5));
+		}
 		// along the slant, shifted by the lean: the light slides as the plate turns
 		float along = q.x * 0.75 + q.y * 0.25 - tilt.x * 0.12 * hover;
 		float r = reveal >= 0.0 ? reveal : -1.0;
@@ -161,7 +169,7 @@ void fragment() {
 			add += rest;
 		}
 		glazeA *= mix(0.05, 1.0, polish);
-		add *= polish;
+		add *= max(picture, 1.0 - smoothstep(3.0, 7.0, min(inset.x, inset.y)));
 		// Only the legendary landing flash covers the whole face, peaking at 120 ms of 900.
 		if (tier == 3 && r >= 0.0)
 			add += smoothstep(0.0, 0.133, r) * (1.0 - smoothstep(0.133, 0.4, r)) * 0.85;

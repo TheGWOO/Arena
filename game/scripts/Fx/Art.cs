@@ -46,6 +46,9 @@ static class Art
 	/// </summary>
 	public static Texture2D SpellEmblem(string spellId) => Emblem("spells", spellId);
 
+	internal static string PrintPath(string id) => $"res://art/motifs/{id}.svg";
+	public static Texture2D SpellPrint(string id) => Held(PrintPath(id));
+
 	/// <summary>A relic's emblem in colour (game/art/emblems/relics), as <see cref="SpellEmblem"/>.</summary>
 	public static Texture2D RelicEmblem(Arena.Core.Content.RelicDef relic) => Emblem("relics", relic.Id);
 

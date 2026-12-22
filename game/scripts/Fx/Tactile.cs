@@ -129,75 +129,29 @@ public sealed partial class Tactile : Control
 		AddChild(picture);
 	}
 
-	/// <summary>
-	/// A plate's rarity mark, read in grey and as a thumbnail by its size and its count: a seal astride the frame's
-	/// foot, centred on <paramref name="x"/>, hanging under <paramref name="foot"/> (it breaks the silhouette), holding
-	/// one gem for an uncommon (silver), two for a rare (gold), three under a crown for a legendary (prism). A common
-	/// has none.
-	/// </summary>
+	/// <summary>One, two or three stones set into the lower edge. Keep clear of the price to the right.</summary>
 	public static void Seal(CanvasItem g, float x, float foot, Tier tier)
 	{
-		if (tier == Tier.Common)
-			return;
 		var n = (int)tier;
-		var w = n * 10 + 3;
-		var left = MathF.Round(x - w / 2f);
-		var top = foot - 6;
-		var ink = new Color("1a1420");
-		var rim = MetalOf(tier);
-		if (tier == Tier.Legendary)
+		for (var i = 0; i < n; i++)
 		{
-			// a crown: three points rising from the seal, the middle one higher
-			foreach (var (px, ph) in new[] { (left + 3f, 4f), (left + w / 2f - 2, 6f), (left + w - 7f, 4f) })
-			{
-				var cx = MathF.Round(px);
-				g.DrawRect(new Rect2(cx - 1, top - ph - 1, 6, ph + 2), ink);
-				g.DrawRect(new Rect2(cx, top - ph, 4, ph + 1), rim);
-				g.DrawRect(new Rect2(cx + 1, top - ph, 2, 1), Colors.White);
-			}
+			var cx = MathF.Round(x + (i - (n - 1) / 2f) * 8);
+			var cy = foot - (tier == Tier.Legendary && i == 1 ? 2 : 1);
+			Gem(g, cx, cy, tier, 3);
 		}
-		g.DrawRect(new Rect2(left, top, w, 13), ink);
-		g.DrawRect(new Rect2(left + 1, top + 1, w - 2, 11), rim);
-		g.DrawRect(new Rect2(left + 2, top + 2, w - 4, 9), ink);
-		for (var k = 0; k < n; k++)
-			Gem(g, left + 2 + k * 10, top + 2, tier);
 	}
 
-	/// <summary>
-	/// The seal in small, for a thumbnail (a bar's slot): a plaque astride <paramref name="foot"/>, hanging 4 pixels
-	/// under it, holding one 3×3 gem a tier, in its metal.
-	/// </summary>
 	public static void SmallSeal(CanvasItem g, float x, float foot, Tier tier)
 	{
-		if (tier == Tier.Common)
-			return;
 		var n = (int)tier;
-		var w = n * 4 + 3;
-		var left = MathF.Round(x - w / 2f);
-		var top = foot - 3;
-		var (hi, lo) = tier switch
-		{
-			Tier.Uncommon => (new Color("ffffff"), new Color("5fa8c8")),
-			Tier.Rare => (new Color("ffe9a0"), new Color("e08a0c")),
-			_ => (new Color("2ce8f5"), new Color("f6757a")),
-		};
-		g.DrawRect(new Rect2(left, top, w, 7), new Color("1a1420"));
-		g.DrawRect(new Rect2(left + 1, top + 1, w - 2, 5), MetalOf(tier));
-		g.DrawRect(new Rect2(left + 2, top + 2, w - 4, 3), new Color("1a1420"));
-		for (var k = 0; k < n; k++)
-		{
-			var gx = left + 2 + k * 4;
-			g.DrawRect(new Rect2(gx + 1, top + 1, 1, 1), hi);
-			g.DrawRect(new Rect2(gx, top + 2, 3, 1), Colors.White);
-			g.DrawRect(new Rect2(gx + 1, top + 3, 1, 1), lo);
-		}
+		for (var i = 0; i < n; i++)
+			Gem(g, MathF.Round(x + (i - (n - 1) / 2f) * 4), foot, tier, 1);
 	}
 
 	/// <summary>A tier's metal, the colour of its fillet, corners and seal: ice silver, cold against the warm enamels; gold (a legendary's too).</summary>
 	static Color MetalOf(Tier tier) => tier == Tier.Uncommon ? new Color("9cdcf0") : new Color("ffb81c");
 
-	/// <summary>A 9×9 diamond, its colours the tier's: silver, gold, or the prism's cyan above and rose below; a lit heart.</summary>
-	static void Gem(CanvasItem g, float x, float y, Tier tier)
+	static void Gem(CanvasItem g, float x, float y, Tier tier, int radius)
 	{
 		var (hi, lo, heart) = tier switch
 		{
@@ -205,13 +159,14 @@ public sealed partial class Tactile : Control
 			Tier.Rare => (new Color("ffe9a0"), new Color("e08a0c"), new Color("ffd75e")),
 			_ => (new Color("2ce8f5"), new Color("f6757a"), Colors.White),
 		};
-		for (var row = 0; row < 9; row++)
+		for (var row = -radius - 1; row <= radius + 1; row++)
 		{
-			var half = row <= 4 ? row : 8 - row;
-			g.DrawRect(new Rect2(x + 4 - half, y + row, half * 2 + 1, 1), row < 4 ? hi : row > 4 ? lo : heart);
+			var half = radius - Math.Abs(row);
+			g.DrawRect(new Rect2(x - half - 1, y + row, half * 2 + 3, 1), new Color("160f20"));
+			if (half >= 0)
+				g.DrawRect(new Rect2(x - half, y + row, half * 2 + 1, 1), row < 0 ? hi : row > 0 ? lo : heart);
 		}
-		g.DrawRect(new Rect2(x + 4, y + 4, 1, 1), Colors.White);
-		g.DrawRect(new Rect2(x + 3, y + 2, 1, 1), Colors.White);
+		g.DrawRect(new Rect2(x, y, 1, 1), Colors.White);
 	}
 
 	/// <summary>
