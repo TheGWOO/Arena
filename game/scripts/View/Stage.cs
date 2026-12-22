@@ -10,6 +10,8 @@ sealed partial class Stage : Node2D
 {
 	public FightScreen Screen { get; set; } = null!;
 	FightScreen S => Screen;
+	bool HeroExposed => S.ShowStandingRisk && S.IncomingDamage > 0;
+	Color HeroRing => !S.ShowStandingRisk ? Ice : HeroExposed ? Coral : Mint;
 	static readonly Color Gold = new("ffbc50"), Mint = new("6ef8c6"), Coral = new("ff7060"), Ice = new("ffefb0");
 	readonly ColorRect[] blocks = new ColorRect[Ui.N * Ui.N];
 	readonly ShaderMaterial jade = new();
@@ -150,7 +152,7 @@ sealed partial class Stage : Node2D
 			if (u.Gone) continue;
 			Vector2 p = Foot(u);
 			var beat = u.IsHero ? S.LaunchBeat : 0;
-			Contact(ContactPoint(u), u.IsHero ? Mint.Lerp(Gold, beat) : u.Id == S.AimedUnit ? Gold : null);
+			Contact(ContactPoint(u), u.IsHero ? HeroRing.Lerp(Gold, beat) : u.Id == S.AimedUnit ? Gold : null);
 			if (beat > 0)
 				Launch(u, beat);
 			if (u.IsHero || u.Inert || u.Dead || u.Dis >= 0.5f) continue;
@@ -237,7 +239,12 @@ sealed partial class Stage : Node2D
 		bool shade = inspected is { } order
 			? S.DangerOrders.TryGetValue(c, out var sources) && sources.Contains(order)
 			: danger && walk && !aiming;
-		var col = shade ? Risk : Jade;
+		// Staying put has a cost too. Keep this mark paired with the loss at the hero's
+		// feet even while hovering the hero, inspecting one attacker or choosing a spell.
+		if (hero)
+			shade = HeroExposed;
+		var ground = shade ? Risk : Jade;
+		var col = ground;
 		bool bracket = target && (focus || S.Fight.UnitAt(c) is not null || hero);
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
 			col = col.Lerp(Gold, .086f);
@@ -245,12 +252,13 @@ sealed partial class Stage : Node2D
 		if (target) col = col.Lerp(new Color("b58933"), bracket ? .4f : .30f);
 		if (S.Blast.Contains(c)) col = col.Lerp(new Color("db5c25"), .46f);
 		if (preview || S.StrikeFlashes.Any(p => p.Cell == c && S.Clock.Now - p.Start < 160)) col = col.Lerp(new Color("e77735"), .5f);
-		if (focus) col = col.Lerp(target ? Gold : walk && !danger ? Mint : Ice, .2f);
+		var hoverInk = target ? Gold : walk && !danger ? Mint : Ice;
+		var rim = hero ? HeroRing : focus ? hoverInk : bracket ? Gold : Colors.Transparent;
+		if (focus) col = col.Lerp(rim, .2f);
 		if (bracket && (hero || S.Fight.UnitAt(c) is not null))
-			col = col.Lerp(Jade, .68f);
+			col = col.Lerp(ground, .68f);
 		// A travelling highlight leaves the colour of the stone intact.
 		col = col.Lerp(new Color("489786"), hot * .36f);
-		var rim = focus ? (target ? Gold : walk && !danger ? Mint : Ice) : hero ? (danger ? Coral : Mint) : bracket ? Gold : Colors.Transparent;
 		block.SelfModulate = col;
 		block.SetInstanceShaderParameter(Hatch, shade ? 1f : 0f);
 		block.SetInstanceShaderParameter(Rim, new Vector4(rim.R, rim.G, rim.B, rim.A));

@@ -48,12 +48,17 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 	Test-ArenaScript 'key:4;hovercell:2,5;wait:0.4;key:1;hovercell:3,5;wait:0.4;key:2;hovercell:3,5;wait:0.4;idle' @(
 		'aim bombe: .*area 8, figure -'
 		'aim entaille: .*blasts \[\(3,5\)\], area 8, figure -'
-		'aim bourrade: .*blasts \[\(3,4\) \(2,3\) \(4,3\)\], area 15, figure Explosion \+1'
+		'aim bourrade: .*blasts \[\(3,4\) \(2,3\) \(4,3\)\], area 15, figure Explosion \+1, values False'
 	) @('--tableau', '6', '--kit', 'bombe')
-	Test-ArenaScript 'key:3;cell:3,1;key:3;cell:3,1;idle;wait:0.5' @(
-		'step cell:3,1: .*busy True, .*AP 3,'
+	Test-ArenaScript 'key:3;hovercell:3,1;wait:0.15;cell:3,1;key:3;cell:3,1;idle;wait:0.5' @(
+		'aim javelot: .*values True'
+		'step cell:3,1: .*busy True, .*AP 3, .*standing loss 20'
 		'turn 1, .*busy False, .*AP 0,'
 	)
+	# Don't promise a hit when Onde only pushes two barrels away.
+	Test-ArenaScript 'key:4;hovercell:3,4;wait:0.3' @(
+		'aim onde: .*figure -, values False'
+	) @('--tableau', '9', '--kit', 'onde')
 	# A hurried space protects the reward. A paid pack asks again even after the deal has settled.
 	Test-ArenaScript 'win;wait:0.1;keyname:Space;wait:0.6;key:2;wait:0.7;pack;wait:0.7;keyname:Space;wait:0.3;key:1;wait:0.4' @(
 		'offer Reward: gold 6, .*confirm skip True'

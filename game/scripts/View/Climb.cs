@@ -39,14 +39,9 @@ sealed partial class Climb : Control
 	{
 		if (route is null)
 			return;
-		// In the folded layout the purse occupies the notch below this strip.
+		// In the folded layout the purse sits beneath this strip.
 		if (Size.X >= 150)
-		{
-			if (route.Plan is null)
-				DrawColoredPolygon([new(-8, -2), new(166, -2), new(166, 19), new(160, 25), new(-8, 25)], Hud.Ink);
-			else
-				Ui.R(this, -8, -2, 174, 27, Hud.Ink);
-		}
+			Ui.R(this, -8, -2, 174, 27, Hud.Ink);
 		var stage = route.Stage + 1;
 		var endless = route.Stage >= Stages;
 		var number = endless ? stage.ToString() : Size.X < 150 ? $"ÉT. {stage}/{Stages}" : $"Étage {stage}/{Stages}";
@@ -76,8 +71,7 @@ sealed partial class Climb : Control
 	{
 		var fork = plan.Forge is not null || plan.RarePack is not null;
 		int bottom = fork ? 94 : 56;
-		DrawColoredPolygon([new(66, 25), new(166, 25), new(166, bottom - 6),
-			new(160, bottom), new(58, bottom), new(58, 55)], Hud.Ink);
+		Ui.R(this, 62, 25, 104, bottom - 25, Hud.Ink);
 		Line("Victoire", 34, $"+{plan.Win}");
 		if (plan.Clean > 0)
 			Line("Sans perte", 46, $"+{plan.Clean}");

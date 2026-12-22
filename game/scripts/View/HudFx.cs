@@ -55,7 +55,7 @@ sealed partial class HudFx : Node2D
 			var hp = u.IsHero ? (long)MathF.Round(S.HeroHpShown) : (long)MathF.Round(u.Hpd);
 			var text = Ui.Badge(hp);
 			var w = Width(text) + 13;
-			var loss = u.IsHero && S.ShowDanger ? S.IncomingDamage : 0;
+			var loss = u.IsHero && S.ShowStandingRisk ? S.IncomingDamage : 0;
 			var lossText = $"-{Ui.Badge(loss)}";
 			var extra = loss > 0 ? Width(lossText) + 4 : 0;
 			var left = MathF.Round(x - (w + extra) / 2);
@@ -78,7 +78,7 @@ sealed partial class HudFx : Node2D
 			}
 			if (u.IsHero || u.Order <= 0)
 				continue;
-			var threat = S.ShowDanger && S.Strikers.Contains(u.Id);
+			var threat = S.ShowStandingRisk && S.Strikers.Contains(u.Id);
 			var tx = x + (u.Kind == "lanceur" && u.LookLeft ? 17 : -17);
 			var ty = foot.Y - 22 - (threat ? MathF.Round(pulse) : 0);
 			ThreatInk.Badge(this, u.Order, tx, ty);
@@ -116,14 +116,16 @@ sealed partial class HudFx : Node2D
 	/// <summary>While aiming: the spell's Base (teal) and the Mult its first hit will have (gold), small, on the aimed cell. Never the damage.</summary>
 	void AimTags()
 	{
-		if (!S.Planning || S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0
-			|| !p.Hits.Any(hit => hit.Kind == Arena.Core.Fights.HitKind.Spell))
+		if (!S.Planning || S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0)
+			return;
+		var values = S.ShowAimValues;
+		var figure = S.PreviewFigure;
+		if (!values && figure is null)
 			return;
 		var centre = Ui.CellCentre(cell.X, cell.Y);
 		var baseText = Ui.Badge(p.Base);
 		var mult = $"×{Ui.Badge(p.FirstMult)}";
-		var w = Width(baseText) + Width(mult) + 12;
-		var figure = S.PreviewFigure;
+		var w = values ? Width(baseText) + Width(mult) + 12 : Width(figure!) + 8;
 		// Prefer the gap above the target. Keep units, rocks and all landing markers visible.
 		var x = centre.X;
 		var y = centre.Y - 31;
@@ -140,9 +142,14 @@ sealed partial class HudFx : Node2D
 			else
 				y = 348;
 		}
-		if (figure is not null && y == 348)
+		if (values && figure is not null && y == 348)
 			x = Math.Clamp(x - Width(figure) / 2, 158 + w / 2, 542 - w / 2 - Width(figure));
 		Hud.Stamp(this, x - w / 2, y - 6, w, 13, Hud.Ink);
+		if (!values)
+		{
+			Ui.Write(this, figure!, x, y, 10, Hud.Amber);
+			return;
+		}
 		Ui.Write(this, baseText, x - w / 2 + 4, y, 10, Hud.Mint, align: HorizontalAlignment.Left);
 		Ui.Write(this, mult, x + w / 2 - 4, y, 10, Hud.Amber, align: HorizontalAlignment.Right);
 		if (figure is not null)

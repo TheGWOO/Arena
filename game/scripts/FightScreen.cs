@@ -146,6 +146,10 @@ public sealed partial class FightScreen : Node2D
 	internal bool DoorsOpen => run.Status == RunStatus.Doors;
 	internal bool ShowDanger => Planning && Fight.Status == FightStatus.Playing;
 
+	// A stationary cast keeps the standing loss on screen. The walking map still belongs to planning.
+	bool holdThreat;
+	internal bool ShowStandingRisk => ShowDanger || (Busy && holdThreat);
+
 	/// <summary>The offers between two fights are on screen.</summary>
 	internal bool RewardOpen { get; private set; }
 

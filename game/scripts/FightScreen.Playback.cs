@@ -35,6 +35,7 @@ public sealed partial class FightScreen
 	async Task PlayCast(IReadOnlyList<FightEvent> events)
 	{
 		Busy = true;
+		holdThreat = Fight.Status == FightStatus.Playing && !events.Any(e => e is HeroMoved);
 		Refresh();
 		Meter.Done = false;
 		Meter.Label = "";
@@ -171,6 +172,10 @@ public sealed partial class FightScreen
 					break;
 			}
 		}
+		// Once the last event has landed, the board and the core agree again, even if the score is still flying.
+		holdThreat = Fight.Status == FightStatus.Playing;
+		if (holdThreat)
+			RefreshThreats();
 		heatTarget = Math.Min(heatTarget, 0.1f + 0.08f * (Fight.TurnMult - 1));
 		await ScoreWait(150);
 		if (buffered is null && Meter.Cast > 0)
@@ -321,6 +326,7 @@ public sealed partial class FightScreen
 
 	void Done()
 	{
+		holdThreat = false;
 		Busy = false;
 		skipping = false;
 		audio.Quiet = false;

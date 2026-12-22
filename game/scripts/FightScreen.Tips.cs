@@ -193,11 +193,32 @@ public sealed partial class FightScreen
 		: $"{{gold:{was.Amount} › {now.Amount} PV}}";
 
 	/// <summary>Separate the Mult of a single hit from the one kept for the rest of the turn.</summary>
-	static List<string> RelicInfo(RelicDef relic)
+	List<string> RelicInfo(RelicDef relic)
 	{
 		var info = new List<string> { relic.Name, CardText.Relic(relic) };
-		if (relic.Effects is [{ Kind: EffectKind.Times, Tags: ["collision"], Per: Per.None, Grow: null } e])
+		if (relic.Effects is not [var e])
+			return info;
+
+		if (CardText.Source(relic) is { } source)
+		{
+			var names = string.Join(", ", run.Bar.Where(source).Select(s => s.Name).Distinct());
+			info.Add(e switch
+			{
+				{ Per: Per.Distance } => names.Length == 0 ? "Aucun sort de dégâts à distance dans ta barre."
+					: $"À 4 cases, ce bonus donne +{4 * e.Amount} Base.",
+				{ Event: TriggerEvent.Teleported } => names.Length == 0 ? "Aucun téléport dans ta barre."
+					: $"Téléport · {names}",
+				_ => names.Length == 0 ? "Aucun sort de ta barre ne marque de proie." : $"Marquage · {names}",
+			});
+		}
+		else if (e is { Kind: EffectKind.Times, Tags: ["collision"], Per: Per.None, Grow: null })
 			info.Add($"Exemple · Si la collision porte le tour à ×2, ce seul coup passe à ×{2 * e.Amount}.");
+		else if (e.Kind == EffectKind.CollisionFigure)
+			info.Add("Une case perdue est une case de poussée bloquée.");
+		else if (e is { Kind: EffectKind.On, Event: TriggerEvent.Exploded } or { Grow.Event: TriggerEvent.Exploded })
+			info.Add("L’explosion doit toucher un ennemi.");
+		else if (e.Grow is { Event: TriggerEvent.Collided })
+			info.Add("Seul le choc entre deux unités compte.");
 		return info;
 	}
 

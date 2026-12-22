@@ -114,11 +114,9 @@ public partial class Menu : Control
 					area.DrawLine(centre + new Vector2(-dx, dy), centre + new Vector2(dx, dy),
 						Ui.A(Ui.Ink, .28f), i > 0 ? 2 : 1);
 				}
-			Vector2[] strip = [new(cx - 65, 218), new(cx + 68, 218), new(cx + 59, 244), new(cx - 68, 244)];
-			area.DrawColoredPolygon(strip, lit ? accent : Ui.Ink);
+			Hud.RoundBox(area, cx - 65, 218, 130, 26, lit ? accent : Ui.Ink, 4);
 			if (!lit) return;
-			area.DrawColoredPolygon([new(cx - 62, 246), new(cx + 57, 246), new(cx - 66, 249)], accent);
-			area.DrawColoredPolygon([new(cx - 6, 252), new(cx + 6, 252), new(cx, 258)], accent);
+			area.DrawColoredPolygon([new(cx - 5, 249), new(cx + 5, 249), new(cx, 254)], accent);
 		};
 		if (locked)
 		{

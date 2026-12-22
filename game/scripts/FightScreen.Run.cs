@@ -63,6 +63,7 @@ public sealed partial class FightScreen
 		recordBefore = run.BestTurn;
 		castSpell = null;
 		Selected = null;
+		holdThreat = false;
 		Busy = false;
 		skipping = false;
 		RunOpen = false;

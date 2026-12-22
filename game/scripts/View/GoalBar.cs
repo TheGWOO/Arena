@@ -18,7 +18,7 @@ sealed partial class GoalBar : Control
 		set
 		{
 			value = Math.Clamp(value, 0, 1);
-			if (Math.Abs(ratio - value) < 0.0005f)
+			if (ratio == value)
 				return;
 			if (value < ratio)
 				flashAt = Time.GetTicksMsec();
@@ -40,21 +40,24 @@ sealed partial class GoalBar : Control
 
 	public override void _Draw()
 	{
-		var w = Size.X;
-		var h = 8f;
-		DrawSetTransform(new Vector2(0, (Size.Y - h) / 2));
+		// Draw the whole gauge in one sheared frame. Its marks, current HP and afterimage
+		// then have exactly the same slope, including at the first and last point.
+		const float h = 8, lean = 4;
+		var w = Size.X - lean;
+		DrawSetTransformMatrix(new Transform2D(Vector2.Right, new Vector2(-lean / h, 1),
+			new Vector2(lean, (Size.Y - h) / 2)));
 		Ui.R(this, 0, 0, w, h, new Color("3a1c20"));
-		var lit = MathF.Round(w * ratio);
-		var trail = MathF.Round(w * ghost);
+		float Extent(float hp) => hp > 0 ? Math.Max(1f, w * hp) : 0;
+		var lit = Extent(ratio);
+		var trail = Extent(ghost);
 		var fresh = Time.GetTicksMsec() - flashAt < 160;
 		Ui.R(this, lit, 0, trail - lit, h, fresh ? Ui.White : new Color("ffd56b"));
 		Ui.R(this, 0, 0, lit, h, Hud.Hot);
 		Ui.R(this, 0, 0, lit, 1, new Color("ff9766"));
-		// Thin slanted cuts across a continuous fill. Even the last point stays visible.
 		for (var i = 1; i < 5; i++)
 		{
-			var x = MathF.Round(w * i / 5);
-			DrawLine(new Vector2(x + 2, 0), new Vector2(x - 2, h), Hud.Ink, 1.5f, true);
+			var x = w * i / 5;
+			DrawLine(new Vector2(x, 0), new Vector2(x, h), Hud.Ink, 1, true);
 		}
 	}
 }

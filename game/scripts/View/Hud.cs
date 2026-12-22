@@ -198,7 +198,10 @@ sealed partial class Hud : Control
 	{
 		var hover = s.HoverOffer;
 		next = hover is { } h ? s.Run.LoadoutWith(h.Offer, h.Replace) : null;
-		echo = hover is { } e ? s.Run.Echo(e.Offer) : null;
+		echo = hover is not { } e ? null
+			: CardText.Source(e.Offer.Relic) is { } source
+				? new BuildEcho(Enumerable.Range(0, s.Run.Bar.Count).Where(i => source(s.Run.Bar[i])).ToList())
+				: s.Run.Echo(e.Offer);
 		var slot = pulse;
 		if (hover is { Offer: var offer, Replace: var replace })
 		{
@@ -359,7 +362,7 @@ sealed partial class Hud : Control
 	void DrawScore()
 	{
 		var (mult, total) = displayed;
-		score.DrawColoredPolygon([new(5, 0), new(90, 0), new(90, 71), new(0, 71), new(0, 9)], Ink);
+		Ui.R(score, 0, 0, 90, 71, Ink);
 		Caption(score, "MULT DU TOUR", 43, 11, 9, Quiet);
 		var value = $"×{Ui.Number(mult)}";
 		Ui.Write(score, value, 43, 27, value.Length > 6 ? 10 : 18, Amber);
@@ -446,6 +449,24 @@ sealed partial class Hud : Control
 		}
 	}
 
+	/// <summary>Rounded paper edges in whole canvas pixels. At radius three the first two insets are three and one.</summary>
+	public static void RoundBox(CanvasItem g, float x, float y, float w, float h, Color fill, int radius = 3)
+	{
+		// Separate rows keep a translucent wash even at the corners.
+		var r = Math.Min(radius, (int)(Math.Min(w, h) / 2));
+		var row = 0;
+		while (row < r)
+		{
+			var inset = MathF.Round(r - MathF.Sqrt(row * (2 * r - row)));
+			if (inset == 0)
+				break;
+			Ui.R(g, x + inset, y + row, w - 2 * inset, 1, fill);
+			Ui.R(g, x + inset, y + h - 1 - row, w - 2 * inset, 1, fill);
+			row++;
+		}
+		Ui.R(g, x, y + row, w, h - 2 * row, fill);
+	}
+
 	/// <summary>The hero: in a fight what is left this turn; between fights the build as the run holds it.</summary>
 	void Hero(Fight f)
 	{
@@ -509,11 +530,11 @@ sealed partial class Hud : Control
 		{
 			var v = foes[i].View;
 			var health = v.IsHero ? s.HeroHpShown / Math.Max(1, s.Fight.MaxHp) : v.Max <= 0 ? 0 : Math.Max(0, v.Hpd) / v.Max;
-			rows[i].Show(v, health, foes[i].Damage, s.ShowDanger && foes[i].Threat, s.HoveredUnit == v.Id);
+			rows[i].Show(v, health, foes[i].Damage, s.ShowStandingRisk && foes[i].Threat, s.HoveredUnit == v.Id);
 		}
 
-		incomingIcon.Visible = s.ShowDanger;
-		if (!s.ShowDanger)
+		incomingIcon.Visible = s.ShowStandingRisk;
+		if (!s.ShowStandingRisk)
 		{
 			Number(incoming, "—", 44);
 			incoming.Modulate = Quiet;
@@ -534,21 +555,25 @@ sealed partial class Hud : Control
 			{
 				Ui.R(side, 0, 304, 640, 56, Ink);
 				Ui.R(side, 0, 304, 640, 1, Line);
-				// The purse tucks under the route. Its slanted edge meets the next fight's budget.
-				side.DrawColoredPolygon([new(0, 27), new(74, 27), new(66, 58), new(0, 58)], new Color("38192c"));
+				Ui.R(side, 0, 27, 70, 31, new Color("38192c"));
 				return;
 			}
-			// A bias cut behind the portrait, carried into the resource band and the turn strip.
-			side.DrawColoredPolygon([new(0, 0), new(145, 0), new(152, 72), new(146, 117),
-				new(150, 163), new(150, 360), new(0, 360)], Ink);
-			side.DrawColoredPolygon([new(0, 0), new(118, 0), new(79, 85), new(0, 85)], new Color("561b36"));
-			side.DrawColoredPolygon([new(0, 32), new(100, 0), new(56, 85), new(0, 85)], new Color("8c2c37"));
-			side.DrawColoredPolygon([new(0, 85), new(150, 79), new(145, 130), new(0, 134)], new Color("2c162d"));
+			Ui.R(side, 0, 0, 150, 360, Ink);
+			// Echo the menu's engraved sun behind the portrait. The band below clips its foot.
+			var sun = new Vector2(48, 48);
+			var dye = s.Fight.Loadout.Hero.Id == "rodeur" ? new Color("145458") : new Color("982e2b");
+			side.DrawCircle(sun, 43, dye, true, -1, true);
+			for (int dy = -35; dy < 35; dy += 5)
+			{
+				float dx = MathF.Round(MathF.Sqrt(43 * 43 - dy * dy));
+				Ui.R(side, sun.X - dx, sun.Y + dy, 2 * dx, 1, Ui.A(Ink, .28f));
+			}
+			Ui.R(side, 0, 85, 150, 48, new Color("2c162d"));
 			Ui.R(side, 9, 329, 132, 1, Line);
 		};
 		turns.Draw += () =>
 		{
-			turns.DrawColoredPolygon([new(6, 0), new(96, 0), new(84, 28), new(0, 28), new(0, 6)], Ink);
+			RoundBox(turns, 0, 0, 86, 28, Ink);
 			Caption(turns, "TOUR", 23, 10, 9, Paper);
 		};
 		foreach (var label in new[] { turn, poolValue, gold, incoming })
@@ -563,21 +588,20 @@ sealed partial class Hud : Control
 		var goal = GoalPiece;
 		goal.Draw += () =>
 		{
-			goal.DrawColoredPolygon([new(6, 0), new(277, 0), new(277, 22), new(271, 28), new(-6, 28)], Ink);
+			RoundBox(goal, 0, 0, 277, 28, Ink);
 			Ui.Glyph(goal, "skull", 10, 8, Hot, 2);
 		};
 		var panel = QueuePanel;
 		panel.Draw += () =>
 		{
-			var h = panel.Size.Y;
-			panel.DrawColoredPolygon([new(5, 0), new(90, 0), new(90, h), new(0, h), new(0, 9)], Ink);
+			Ui.R(panel, 0, 0, 90, panel.Size.Y, Ink);
 			Caption(panel, "INITIATIVE", 43, 11, 9, Quiet);
 		};
 		panel.Resized += panel.QueueRedraw;
 		var danger = incoming.GetParent<Control>();
 		danger.Draw += () =>
 		{
-			danger.DrawColoredPolygon([new(0, 3), new(90, 0), new(90, 42), new(0, 42)], new Color("38192c"));
+			Ui.R(danger, 0, 0, 90, 42, new Color("38192c"));
 			Caption(danger, "SI TU RESTES", 43, 10, 9, Paper);
 		};
 		incoming.AddThemeColorOverride("font_color", Colors.White);
@@ -602,7 +626,7 @@ sealed partial class Hud : Control
 		undo.Draw += () =>
 		{
 			var c = undo.Disabled ? new Color("815764") : undo.IsHovered() ? Amber : Paper;
-			Stamp(undo, 0, 0, 32, 41, undo.ButtonPressed ? Line : new Color("381b31"), 3);
+			RoundBox(undo, 0, 0, 32, 41, undo.ButtonPressed ? Line : new Color("381b31"));
 			undo.DrawArc(new Vector2(17, 15), 5, -Mathf.Pi / 2, Mathf.Pi * .68f, 20, c, 1.55f, true);
 			undo.DrawLine(new Vector2(10, 10), new Vector2(17, 10), c, 1.55f, true);
 			undo.DrawPolyline([new(14, 6), new(10, 10), new(14, 14)], c, 1.55f, true);
@@ -624,9 +648,8 @@ sealed partial class Hud : Control
 		var rim = lit ? new Color("a13f25") : end.Disabled ? Line : new Color("995048");
 		var text = lit ? Ink : end.Disabled ? Quiet : Paper;
 		var w = end.Size.X;
-		end.DrawColoredPolygon([new(6, y), new(w, y), new(w, 35), new(w - 6, 41), new(0, 41), new(0, y + 6)], rim);
-		end.DrawColoredPolygon([new(7, y + 1), new(w - 1, y + 1), new(w - 1, y + 32),
-			new(w - 7, y + 38), new(1, y + 38), new(1, y + 7)], face);
+		RoundBox(end, 0, y, w, 41 - y, rim);
+		RoundBox(end, 1, y + 1, w - 2, 37, face, 2);
 		Ui.Write(end, end.Text, w / 2, y + (s.DoorsOpen ? 19 : 13), s.DoorsOpen ? 10 : 11, text);
 		if (!s.DoorsOpen)
 			Caption(end, s.Pending is not null ? "ÉCHAP" : "ESPACE", w / 2, y + 27, 9, lit ? new Color("6b341c") : Quiet);

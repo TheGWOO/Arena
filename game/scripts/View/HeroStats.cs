@@ -63,7 +63,7 @@ sealed partial class HeroStats : Control
 		Ui.R(this, 100, 66, 38, 2, Hud.Line);
 		Ui.R(this, 100, 66, MathF.Round(38 * Math.Clamp(Hp / Math.Max(1, MaxHp), 0, 1)), 2, Hud.Hot);
 
-		DrawLine(new Vector2(79, 94), new Vector2(71, 125), Hud.Line, 1, true);
+		Ui.R(this, 75, 94, 1, 31, Hud.Line);
 		ResourceRow(40, "PA", Ap, ApMax, ApBlink, ApNext, Hud.Amber, true);
 		ResourceRow(110, "PM", Mp, MpMax, MpBlink, MpNext, Hud.Mint, false);
 	}

@@ -15,14 +15,16 @@ static class CardText
 
 	public static string Reach(SpellDef s)
 	{
-		var parts = new List<string> { s.OnSelf ? "Portée 0 (sur toi)" : $"Portée {Range(s)}" };
+		var target = s.Effect == SpellEffect.Detonate ? "Tes bombes"
+			: !s.OnSelf ? $"Portée {Range(s)}" : s.IsArea ? "Autour de toi" : "Sur toi";
+		var parts = new List<string> { target };
 		if (s.Pattern == Pattern.Line)
 			parts.Add("en ligne");
 		if (s.Pattern == Pattern.Diagonal)
 			parts.Add("en diagonale");
 		if (s.RangeMax > 1)
 			parts.Add(s.LineOfSight ? "en vue" : "sans ligne de vue");
-		if (s.Area is Area.Cross or Area.Circle)
+		if (!s.OnSelf && s.Area is Area.Cross or Area.Circle)
 			parts.Add(s.Area == Area.Cross ? "en croix" : "en cercle");
 		return string.Join(" · ", parts);
 	}
@@ -50,6 +52,18 @@ static class CardText
 		};
 		return s.Base > 0 ? $"{{teal:{s.Base} Base}} · {action}" : action;
 	}
+
+	// Use the very same spell test for the hand highlight and the accompanying sentence.
+	// The other offers keep the build's broader archetype hint.
+	public static Func<SpellDef, bool>? Source(RelicDef? relic) => relic?.Effects switch
+	{
+		[{ Kind: EffectKind.On, Event: TriggerEvent.Teleported }] =>
+			s => s.Effect is SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.Rewind,
+		[{ Kind: EffectKind.Base, Per: Per.Distance, Tags: ["ranged"] }] => s => s.Base > 0 && !s.IsMelee,
+		[{ Tags: ["proie"] } or { Kind: EffectKind.PreyExposed or EffectKind.PreyPasses }
+			or { Kind: EffectKind.On, Event: TriggerEvent.KilledPrey }] => s => s.Status == SpellStatus.Prey,
+		_ => null,
+	};
 
 	public static string Relic(RelicDef relic) => relic.Effects switch
 	{

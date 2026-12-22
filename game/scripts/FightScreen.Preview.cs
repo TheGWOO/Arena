@@ -28,11 +28,18 @@ public sealed partial class FightScreen
 			? Fight.DangerAfterCast(Selected!.Value, Hovered!.Value) : 0;
 		if (!playing)
 		{
+			if (ShowStandingRisk)
+				return;
 			(DangerMap, Strikers, IncomingDamage) = (new Dictionary<Cell, int>(), new HashSet<int>(), 0);
 			DangerOrders = new Dictionary<Cell, int[]>();
 			dangerFight = null;
 			return;
 		}
+		RefreshThreats();
+	}
+
+	void RefreshThreats()
+	{
 		if (dangerFight != Fight || dangerVersion != Fight.Version)
 		{
 			(dangerFight, dangerVersion) = (Fight, Fight.Version);
@@ -73,6 +80,11 @@ public sealed partial class FightScreen
 		return centres.SelectMany(c => Enumerable.Range(0, 9).Select(i => new Cell(c.X + i % 3 - 1, c.Y + i / 3 - 1)))
 			.Where(c => Fight.InBounds(c) && !centres.Contains(c)).Distinct().ToList();
 	}
+
+	// The first hit supplies the displayed Base and Mult. An object does not deplete the enemy HP bar.
+	internal bool ShowAimValues => Preview is { Spell.Base: > 0 } p
+		&& p.Hits.FirstOrDefault(hit => hit.Kind == HitKind.Spell) is { } first
+		&& Fight.UnitById(first.UnitId) is { IsObject: false };
 
 	string? Figure(CastPreview? preview)
 	{

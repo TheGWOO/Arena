@@ -50,3 +50,26 @@ forecast at the foot. Preserve the dealing positions, buttons, hover areas and t
 survived until the animation finished while the board already showed 24. Advance the sidebar
 on the same hit and Mult events as the board. A hit-specific modifier stays local to the hit.
 Do not expose the outcome of an entire chain before it plays. Say that the mark pays per hit.
+
+## Estampe
+
+**Team decision (2026-12-22), after the owner's Patine review.** Use the same coral
+hatching under an exposed hero as on an unsafe step. The contact ring and rim follow the
+loss beside the hero's HP even when inspecting a foe or selecting a spell. Keep a safe
+hero on jade. Preserve targeting brackets, movement dots and the underlying input plane.
+
+Restore the broad curling folds and dark return strokes of Jade 2. Temper the highlights at
+rest, let heat brighten them during a chain and keep the shop quiet. Compare the same stretch
+of the margin on seed 4440 at opening, in a chain and behind a reward.
+
+The enemy HP fill, its white and amber trail, and every fifth of the track share a single
+slope. Preserve the final point of life. Check a full bar and the first Javelot from 79 to 67.
+Keep panel edges straight, with small soft corners on the controls. Repeat the engraved disc
+of the class portrait from the menu. Leave the existing layout and clocks intact.
+
+**Team decision (2026-12-22), after stepping through the release.** When casting in
+place, keep the standing loss, the ring and the initiative threats until the last
+event lands. Recompute them together as the score flies. During transit the ring is
+ivory. Never show a spell's Base and Mult for a first hit on a barrel. Keep a predicted
+figure if there is one, such as a chain explosion. Test the Javelot, a pushed barrel
+on tableau 6 and the two barrels on tableau 9 through the actual input path.

@@ -37,9 +37,9 @@ sealed partial class QueueRow : PanelContainer
 			return;
 		var tint = unit.IsHero ? Hud.Amber : ThreatInk.For(unit.Order);
 		if (hovered && !unit.Dead)
-			Hud.Stamp(this, 3, 0, 80, 38, Hud.Ink.Lerp(tint, .22f));
+			Hud.RoundBox(this, 3, 0, 80, 38, Hud.Ink.Lerp(tint, .22f));
 		else if (threat)
-			DrawColoredPolygon([new(48, 5), new(90, 5), new(90, 29), new(42, 29)], Hud.Ink.Lerp(tint, .12f));
+			Hud.RoundBox(this, 47, 5, 36, 24, Hud.Ink.Lerp(tint, .12f));
 
 		if (unit.IsHero)
 			DrawColoredPolygon([new(9, 13), new(14, 17), new(9, 21)], tint);
