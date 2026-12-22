@@ -8,7 +8,7 @@ namespace Arena.Core.Tests;
 /// <summary>Paired combat policies on the same offer seeds. See docs/design/difficulty.md.</summary>
 public class DifficultySim(ITestOutputHelper output)
 {
-	enum Policy { Hit, Cover, Plan }
+	enum Policy { Hit, Cover, Plan, Setup }
 	sealed record Trial(string Hero, string Focus, ulong Seed, Policy Policy);
 	sealed record Row(Trial Trial, int Step, string Board, FightBot.Result Result);
 
@@ -20,6 +20,7 @@ public class DifficultySim(ITestOutputHelper output)
 		var bosses = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_BOSSES"), out var b) ? b : 0;
 		Assert.True(seeds > 0 && bosses >= 0);
 		var open = Unlocks.Archetypes(content, bosses);
+		var snapshots = Environment.GetEnvironmentVariable("ARENA_SIM_SNAPSHOTS") == "1";
 		int? alternate = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_ALTERNATE_AT"), out var stepNumber) ? stepNumber : null;
 		if (alternate is { } number)
 		{
@@ -30,23 +31,35 @@ public class DifficultySim(ITestOutputHelper output)
 		var trials = from hero in Unlocks.Heroes(content, bosses)
 			from focus in open.Order(StringComparer.Ordinal)
 			from seed in Enumerable.Range(1, seeds)
-			from policy in Enum.GetValues<Policy>()
+			from policy in new[] { Policy.Hit, Policy.Cover, Policy.Plan }
+			where !snapshots || policy == Policy.Plan
 			select new Trial(hero.Id, focus, (ulong)seed, policy);
 
 		List<Row> Play(Trial trial)
 		{
 			var rows = new List<Row>();
+			var step = 0;
 			FightBot.Result Combat(Fight f, List<FightEvent>? log)
 			{
+				step++;
+				// Only Plan carries its result into the next fight. Compare the others on identical starts.
+				if (snapshots)
+				{
+					foreach (var policy in new[] { Policy.Hit, Policy.Cover, Policy.Setup })
+					{
+						var copy = f.Clone();
+						rows.Add(new Row(trial with { Policy = policy }, step, f.Tableau.Id, PlayGreedy(copy, policy)));
+					}
+				}
 				var result = trial.Policy == Policy.Plan
 					? FightBot.Play(f, log: log)
-					: PlayOneCastAtATime(f, trial.Policy == Policy.Cover);
-				rows.Add(new Row(trial, rows.Count + 1, f.Tableau.Id, result));
+					: PlayGreedy(f, trial.Policy);
+				rows.Add(new Row(trial, step, f.Tableau.Id, result));
 				return result;
 			}
 			var hero = content.Heroes.Single(h => h.Id == trial.Hero);
 			var run = RunBot.Play(content, trial.Seed, trial.Focus, hero: hero, open: open, combat: Combat, alternateAt: alternate);
-			Assert.Equal(run.Victory, rows.Count == content.Run.Stages.Sum(s => s.Steps.Count) && Won(rows[^1]));
+			Assert.Equal(run.Victory, step == content.Run.Stages.Sum(s => s.Steps.Count) && Won(rows[^1]));
 			return rows;
 		}
 
@@ -54,6 +67,8 @@ public class DifficultySim(ITestOutputHelper output)
 		var all = trials.AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Min(4, Environment.ProcessorCount))
 			.Select(Play).SelectMany(rows => rows).ToList();
 		output.WriteLine($"bosses beaten {bosses}, seeds 1–{seeds}, focuses {string.Join(" ", open.Order(StringComparer.Ordinal))}");
+		if (snapshots)
+			output.WriteLine("Individual fights copied from Plan. Only Plan plays a continuous run.");
 		if (alternate is not null)
 			output.WriteLine($"Alternate door at step {alternate}");
 		output.WriteLine("hero policy step entered cleared lost stalled total_turns");
@@ -72,17 +87,33 @@ public class DifficultySim(ITestOutputHelper output)
 	static bool Won(Row row) => row.Result.Status == FightStatus.Won;
 	static int Turns(Row row) => row.Result.Status == FightStatus.Playing ? row.Result.Turns - 1 : row.Result.Turns;
 
-	// Both policies can inspect every legal cast. Only Cover prices retaliation before committing.
-	static FightBot.Result PlayOneCastAtATime(Fight f, bool cover)
+	// Only Cover prices retaliation before committing. Setup also tries a mark or turn before the hit.
+	static FightBot.Result PlayGreedy(Fight f, Policy policy)
 	{
 		var hp = f.Hp;
+		var cover = policy == Policy.Cover;
 		while (f.Status == FightStatus.Playing && f.Turn <= 15)
 		{
 			for (var i = 0; i < 24 && f.Status == FightStatus.Playing; i++)
 			{
 				var before = Value(f);
-				var best = BotMoves.Casts(f).MaxBy(c => Score(c.After, before, cover));
-				if (best is null || Score(best.After, before, cover) <= 0)
+				var casts = BotMoves.Casts(f).ToList();
+				var best = casts.MaxBy(c => Score(c.After, before, cover));
+				if (best is null)
+					break;
+				var value = Score(best.After, before, cover);
+				if (policy == Policy.Setup && value < long.MaxValue)
+				{
+					foreach (var first in casts.Where(c => c.Move is null && f.Bar[c.Slot].Id is "flair" or "feinte"))
+					{
+						if (first.After.Status != FightStatus.Playing)
+							continue;
+						var next = BotMoves.Casts(first.After).Select(c => Score(c.After, before, false)).DefaultIfEmpty().Max();
+						if (next > value)
+							(best, value) = (first, next);
+					}
+				}
+				if (value <= 0)
 					break;
 				if (best.Move is { } move)
 					f.Move(move);
