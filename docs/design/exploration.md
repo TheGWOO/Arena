@@ -57,6 +57,33 @@ what failed, and what remains for a person to judge. Keep the original reference
 headless checks. Verify any packaged trial before recommending it. Only use the [isolated
 desktop](desktop.md) for GPU stills.
 
+## Running one experiment
+
+**Team decision, 2026-12-23.** Select one of `--trial builds`, `--trial tactics` or
+`--trial route`. Use the usual seed, hero, tableau, kit and scripted input options. The game
+reads the same catalogue as Silence except for files prefixed with that trial's name in
+`game/content/`. A collection such as `builds.relics.json` replaces **whole records** by
+id in their original positions and appends new ids in file order. A rules, shop or run file
+replaces its whole counterpart. Validate the result through the ordinary content loader.
+An unknown or unavailable trial must fail visibly. Use a separate Arena-Exploration profile.
+
+The exploration menu offers three separate starts and the ordinary rules as a control.
+It remembers the chosen hero and experiment during this session. Switching trials always
+reloads from the original catalogue. Retry the same setup from the end card. The three
+menu starts use seed 1 and the full catalogue. The control uses the same seed and no
+extra gear. A starts with both trial pieces and the missing displacement spell for that
+hero. Compare individual pieces and the old pair through the command line. B and C start
+with the ordinary bar. The menu and `--sample <id>` read the same test setups from
+`exploration.json`. Direct `--trial` launches stay bare unless supplied with `--kit`.
+No experiment carries unlocks into another or writes to Silence's save.
+
+| Branch | Responsibility |
+|---|---|
+| `codex/arena-exploration` | Scope, trial selection, control runs, combined verification and separate build |
+| `codex/arena-builds` | A, relic interactions and their feedback |
+| `codex/arena-tactics` | B, terrain, movement and spatial feedback |
+| `codex/arena-route` | C, the route, economy and decision displays |
+
 ## Fresh eyes before convergence
 
 Invite three to five people unfamiliar with Arena when the owner arranges access. Give them

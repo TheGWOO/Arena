@@ -15,7 +15,8 @@ namespace Arena.Game;
 /// <see cref="Settings"/>. F11 toggles full screen, M the music.
 /// <para>
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
-/// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>); <c>--tableau N</c>
+/// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>).
+/// <c>--trial builds|tactics|route</c> selects one experimental catalogue. <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
 /// it); <c>--hero rodeur</c> with that hero (for this launch); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
@@ -33,7 +34,7 @@ namespace Arena.Game;
 public partial class Main : Node
 {
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
-	static readonly string[] DevOptions = ["--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock", "--tiers"];
+	static readonly string[] DevOptions = ["--trial", "--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock", "--tiers"];
 
 	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
@@ -79,8 +80,29 @@ public partial class Main : Node
 		GD.Print($"{CoreInfo.Name} {CoreInfo.Version}");
 		ProcessMode = ProcessModeEnum.Always;
 		AddChild(new Display());
-		content = GameContent.Load(new GodotContent());
 		var args = OS.GetCmdlineUserArgs();
+		var source = new GodotContent();
+		if (args.Contains("--trial"))
+		{
+			var id = Arg(args, "--trial");
+			if (!TrialSource.IsKnown(id) || args.Count(a => a == "--trial") != 1)
+			{
+				GD.PrintErr("Expected one --trial builds|tactics|route.");
+				GetTree().Quit(1);
+				return;
+			}
+			var trial = new TrialSource(source, id!);
+			content = GameContent.Load(trial);
+			if (!trial.Found)
+			{
+				GD.PrintErr($"Missing content for trial '{id}'.");
+				GetTree().Quit(1);
+				return;
+			}
+			GD.Print($"trial: {id}");
+		}
+		else
+			content = GameContent.Load(source);
 		foreach (var problem in content.Problems)
 			GD.PrintErr(problem.ToString());
 
