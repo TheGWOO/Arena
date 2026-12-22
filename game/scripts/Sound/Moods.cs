@@ -33,78 +33,53 @@ sealed class SoundContext
 /// <summary>The music's effect settings for one moment.</summary>
 readonly record struct MoodFx(double Cutoff, double Drive, double Crush, double Wow, double Room, double Gain);
 
-/// <summary>Which parts of the theme play; read on each bar line.</summary>
-readonly record struct Layers(bool Lead, bool Bass, bool Drum, bool Shaker, bool MusicBox, bool Heartbeat, bool Heavy, bool LuteTune = false);
+/// <summary>Instrumentation changes with the room. Keep danger on the same downbeat.</summary>
+readonly record struct Layers(bool Lead = false, bool Bass = false, bool Drum = false, bool Shaker = false,
+	bool Keys = false, bool Heartbeat = false, bool Heavy = false);
 
-/// <summary>
-/// One theme, many moods (sound design, Rules): the same notes through other effects and layers. All numbers are
-/// prototype defaults, to tune by ear.
-/// </summary>
 static class Moods
 {
-	public static readonly MoodFx Calm = new(Cutoff: 1600, Drive: 0, Crush: 0, Wow: 0.0012, Room: 0.28, Gain: 1);
-	public static readonly MoodFx Boss = new(Cutoff: 2000, Drive: 0.35, Crush: 0.08, Wow: 0.0012, Room: 0.3, Gain: 0.8);
-	public static readonly MoodFx BackRoom = new(Cutoff: 750, Drive: 0, Crush: 0, Wow: 0.002, Room: 0.5, Gain: 1.15);
-	/// <summary>
-	/// The antechamber between fights (team decision, 2026-12-21, on look's room): warm and close, the filter open, a
-	/// small room, a touch of tape warmth. Loot, pack, shop and doors all happen there.
-	/// </summary>
-	public static readonly MoodFx Antechamber = new(Cutoff: 4200, Drive: 0.06, Crush: 0, Wow: 0.0022, Room: 0.2, Gain: 0.95);
-	/// <summary>The menu is the antechamber before the first fight (look): the same warm, close room.</summary>
-	public static readonly MoodFx Title = Antechamber;
-	public static readonly MoodFx Pause = new(Cutoff: 650, Drive: 0, Crush: 0, Wow: 0.002, Room: 0.45, Gain: 0.6);
-	public static readonly MoodFx Bright = new(Cutoff: 12000, Drive: 0, Crush: 0, Wow: 0.001, Room: 0.32, Gain: 1);
+	static readonly MoodFx Calm = new(Cutoff: 4300, Drive: 0.06, Crush: 0, Wow: 0.0007, Room: 0.23, Gain: 1);
+	static readonly MoodFx Boss = new(Cutoff: 3650, Drive: 0.25, Crush: 0, Wow: 0.001, Room: 0.29, Gain: 0.92);
+	static readonly MoodFx Antechamber = new(Cutoff: 4900, Drive: 0.07, Crush: 0, Wow: 0.0013, Room: 0.31, Gain: 1.07);
+	static readonly MoodFx Title = new(Cutoff: 5700, Drive: 0.05, Crush: 0, Wow: 0.0008, Room: 0.29, Gain: 1);
+	static readonly MoodFx Pause = new(Cutoff: 770, Drive: 0, Crush: 0, Wow: 0.001, Room: 0.52, Gain: 0.63);
+	static readonly MoodFx Bright = new(Cutoff: 9200, Drive: 0, Crush: 0, Wow: 0.0007, Room: 0.34, Gain: 1);
 
-	/// <summary>The settings the music glides toward, before transients (breath, stamp, tape stop).</summary>
 	public static MoodFx Target(SoundContext c)
 	{
 		var room = c.Heard;
-		var m = c.Won ? Bright : room switch
-		{
-			Room.Doors or Room.Choice or Room.Shop => Antechamber,
-			Room.Title => Title,
-			Room.Pause => Pause,
-			_ => c.Boss ? Boss : Calm,
-		};
-		if (room != Room.Fight || c.Won)
-			return m;
-		var cutoff = m.Cutoff;
-		var drive = m.Drive;
-		var crush = m.Crush;
-		var wow = m.Wow;
-		if (c.EnemyTurn)
-		{
-			cutoff *= 0.7;
-			drive += 0.3;
-		}
+		if (room == Room.Pause)
+			return Pause;
+		if (c.Won)
+			return Bright;
+		if (room == Room.Title)
+			return Title;
+		if (room != Room.Fight)
+			return Antechamber;
+
+		var m = c.Boss ? Boss : Calm;
 		var d = Math.Clamp(c.Danger, 0, 1);
-		cutoff *= 1 - 0.45 * d;
-		wow += 0.006 * d;
-		crush += 0.15 * d;
 		var heat = Math.Clamp(c.Heat, 0, 1);
-		cutoff += (9000 - cutoff) * Math.Pow(heat, 1.5);
-		return m with { Cutoff = cutoff, Drive = Math.Min(1, drive), Crush = Math.Min(1, crush), Wow = wow };
+		var cutoff = m.Cutoff * (1 - 0.53 * d) * (c.EnemyTurn ? 0.62 : 1);
+		return m with
+		{
+			Cutoff = cutoff + (8800 - cutoff) * heat * heat,
+			Drive = m.Drive + 0.13 * d + (c.EnemyTurn ? 0.11 : 0),
+			Wow = m.Wow + 0.001 * d,
+		};
 	}
 
 	public static Layers LayersOf(SoundContext c)
 	{
-		switch (c.Heard)
-		{
-			case Room.Pause:
-				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: false, MusicBox: true, Heartbeat: false, Heavy: false);
-			case Room.Choice:
-			case Room.Doors:
-				// The band takes a breather in the antechamber: the tune on the lute alone over the pad; no drum, no bass.
-				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: false, MusicBox: false, Heartbeat: false, Heavy: false, LuteTune: true);
-			case Room.Title:
-				// The antechamber before the first fight: the flute alone plays the tune over pad and lute (a welcome);
-				// no bass, no pulse.
-				return new Layers(Lead: true, Bass: false, Drum: false, Shaker: false, MusicBox: false, Heartbeat: false, Heavy: false);
-			case Room.Shop:
-				// The same, with the shaker ticking softly like a counter's busy hands.
-				return new Layers(Lead: false, Bass: false, Drum: false, Shaker: true, MusicBox: false, Heartbeat: false, Heavy: false, LuteTune: true);
-		}
 		var danger = c.Danger > 0.3f && !c.Won;
-		return new Layers(Lead: !danger, Bass: true, Drum: true, Shaker: true, MusicBox: false, Heartbeat: danger, Heavy: c.Boss && !c.Won);
+		return c.Heard switch
+		{
+			Room.Pause => new(Keys: true),
+			Room.Choice or Room.Doors => new(Keys: true),
+			Room.Title => new(Lead: true, Bass: true, Shaker: true),
+			Room.Shop => new(Bass: true, Shaker: true, Keys: true),
+			_ => new(Lead: !danger, Bass: true, Drum: true, Shaker: true, Heartbeat: danger, Heavy: c.Boss && !c.Won),
+		};
 	}
 }
