@@ -150,3 +150,70 @@ shows beside a solid neighbour. Adjacent holes still have a lit bottom edge per 
 **Team decision (2026-12-22).** Recede the projected bed and its shadow as outside rows or
 columns vanish. Keep a continuous opening under interior holes and the last surviving tile
 on a partly collapsed edge. Keep input fixed.
+
+## Patine
+
+**Team decision (2026-12-22).** Compare the same seed and actions against Jade 2. Use the
+four selected concept studies for the organisation of light, printed cuts, lettering and stance.
+Check the silhouette of the first action in miniature, then read the whole screen in play order.
+Preserve the solid floor, the walk and targeting rules, the existing hand, the roster and input timing.
+
+- Let the hands and the main choices win over passing a turn or leaving an offer. The brightest
+  ink should move to the action and the result. Keep the amber alive in the margins.
+- Cut a display face for the name and the important numbers. Echo the woodcuts with broad stems,
+  open counters and clipped ends. Keep the text face at reading sizes. Mark selection on the
+  portrait itself, with a different shape and value from an unavailable hero.
+- Keep the flash, the struck silhouette and the damage visible together. The number can use air
+  on the board. A tall hit near the top edge needs a different position. Review compression,
+  crest, hit and return in the actual game. Do not extend the sequence.
+- Check claims about brightness in linear light on matching regions and frames. Look for large
+  highlights outside play, broken spacing, flat shapes and places where the eye stops before
+  reaching the next action. Review on the packaged build too.
+
+**Team decision (2026-12-22), second review.** Preserve the deep jade behind an aimed
+silhouette. Put the amber light on the cut, the lifted seam and the rim instead. Give cracked
+slabs a split with a dark core, a short vein and a varied outline that clears the movement dot.
+Keep their shape fixed across selection and movement. A slanted service button, its cost measured
+in display type and the same stamped coin as the shelf connect the shop to the combat controls.
+
+**Team decision (2026-12-22), blind review.** Frame the opponents in each wide door as a
+small print. A low sun and ink horizon give a single row of figures a ground line and depth.
+Retain reward, enemies, relative health and rarity. Leave a two-unit gap at the base of each
+fighter so the health label does not hide the feet. Preserve the position used by gameplay.
+
+**Team decision (2026-12-22), fourth review.** On an upward throw, brace in high guard
+and let the light leave the weapon on the visible side of the silhouette. Compress a broken
+ring of gold into the jade at the caster's feet, then open it on release. Keep the sum in the
+same free space between hits. Lift the horizon behind the door silhouettes. Use the spare line
+on the mark spell for its Mult, and quote the following reroll price under the current price.
+
+### Comparing two cuts
+
+Review the [hand](ambre-hud.md), [prints](ambre-prints.md) and [ink](ambre-ink.md) on the same
+seed, hero, clock and hover. Work from full frames. Use a fresh profile for each build. Follow
+the [desktop rules](desktop.md) for all rendered checks.
+
+```powershell
+$play = 'idle;hover:159,212;wait:1;shot:@/ouverture.png;hovercell:3,5;wait:0.4;shot:@/marche.png;hovercell:2,4;wait:0.35;shot:@/brute.png;hover:159,212;wait:0.25;key:3;wait:0.2;hovercell:3,1;wait:0.4;shot:@/visee.png;cell:3,1;wait:0.075;shot:@/appui.png;wait:0.045;shot:@/onde.png;wait:0.065;shot:@/impact.png;wait:0.06;shot:@/total.png;idle;hover:159,212;wait:0.5;shot:@/suite.png;auto;idle;wait:1.2;shot:@/butin.png;hover:398,160;wait:0.45;shot:@/offre.png;key:2;wait:1.2;hover:159,212;wait:0.5'
+& ./tools/capture.ps1 -Folder build/final -Name boutique -Play $play
+& ./tools/capture.ps1 -Folder build/final -Name forge -Options @('--screen','forge','--hero','bretteur','--seed','7') -Play 'idle;hover:159,212;wait:0.75'
+python tools/art/read_light.py build/initial build/final
+```
+
+For a packaged run add `-Exe` and the executable path to both captures. Keep the 1280×720
+default for measurements, then inspect other scales by eye. Recreate the display font with
+`python tools/art/ambre_type.py` (fontTools). The measurement script needs Pillow.
+
+1. Give a new reader the frames without a change list. Ask for the next action, its price,
+   the HP loss and where a new spell will land. Record misreadings before explaining.
+2. Reduce the frame to a quarter width. In linear greyscale look for distinct shapes, a
+   planted figure, aim and price. Restore colour and check overlapping danger, selected
+   objects, affordability and tier. Keep information available by shape too.
+3. Measure matching rectangles. Median and 90th percentile describe relative luminance.
+   Count pixels above 0.4, and horizontal or vertical changes above 0.12 one logical pixel
+   apart. Count amber and jade highlights separately. Use the fractions to locate changes.
+   They cannot tell whether a sentence reads well or the player understands a sign.
+4. Step through the release and the score. Check the first hit, a second cast in one turn,
+   a chain on tableau 6, full equipment, a broken floor and a replacement. Look for letters
+   clipped at small sizes, accidental tangents and numbers crossing the subject. Stills can
+   diagnose contact and placement. Judge pacing, input feel and sound in a live playtest.
