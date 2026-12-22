@@ -24,8 +24,11 @@ static class RunBot
 	/// <param name="hero">The hero (the first by default).</param>
 	/// <param name="open">The archetypes open to the offers (<see cref="Unlocks"/>); all by default.</param>
 	/// <param name="seen">Told what the run shows: a source ("loot", "shop", "pack") and its offers, with the run.</param>
+	/// <param name="combat">Optional alternative combat policy for the paired difficulty study.</param>
+	/// <param name="alternateAt">Take the next door instead at this one-based fight number.</param>
 	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0,
-		HeroDef? hero = null, IReadOnlySet<string>? open = null, Action<Run, string, IReadOnlyList<Offer>>? seen = null)
+		HeroDef? hero = null, IReadOnlySet<string>? open = null, Action<Run, string, IReadOnlyList<Offer>>? seen = null,
+		Func<Fight, List<FightEvent>?, FightBot.Result>? combat = null, int? alternateAt = null)
 	{
 		var run = Run.Start(content, seed, hero: hero, open: open);
 		var fights = new List<string>();
@@ -44,12 +47,14 @@ static class RunBot
 					// Doors: alternate by seed and step, so the bot plays every tableau across seeds.
 					var doors = run.Doors;
 					var door = (int)((seed + (ulong)run.FightIndex) % (ulong)doors.Count);
+					if (run.FightIndex + 1 == alternateAt)
+						door = (door + 1) % doors.Count;
 					picks.Add($"door:{doors[door].Id}");
 					run.ChooseDoor(door);
 					break;
 				case RunStatus.Fighting:
 					log?.Add(new FightMarker(run.FightIndex, run.Fight.Enemies.Sum(u => u.Hp)));
-					var result = FightBot.Play(run.Fight, log: log);
+					var result = combat?.Invoke(run.Fight, log) ?? FightBot.Play(run.Fight, log: log);
 					fights.Add($"{run.Fight.Tableau.Id}:{result.Turns}t/-{result.HpLost}/{result.BestCast}");
 					if (run.Fight.Status == FightStatus.Playing)
 					{

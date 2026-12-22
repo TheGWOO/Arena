@@ -1,0 +1,109 @@
+using Arena.Core.Content;
+using Arena.Core.Fights;
+using Arena.Core.Runs;
+using Xunit.Abstractions;
+
+namespace Arena.Core.Tests;
+
+/// <summary>Paired combat policies on the same offer seeds. See docs/design/difficulty.md.</summary>
+public class DifficultySim(ITestOutputHelper output)
+{
+	enum Policy { Hit, Cover, Plan }
+	sealed record Trial(string Hero, string Focus, ulong Seed, Policy Policy);
+	sealed record Row(Trial Trial, int Step, string Board, FightBot.Result Result);
+
+	[SimFact]
+	public void Compare_combat_policies()
+	{
+		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
+		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 6;
+		var bosses = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_BOSSES"), out var b) ? b : 0;
+		Assert.True(seeds > 0 && bosses >= 0);
+		var open = Unlocks.Archetypes(content, bosses);
+		int? alternate = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_ALTERNATE_AT"), out var stepNumber) ? stepNumber : null;
+		if (alternate is { } number)
+		{
+			var steps = content.Run.Stages.SelectMany(stage => stage.Steps).ToArray();
+			Assert.InRange(number, 1, steps.Length);
+			Assert.True(steps[number - 1].Count > 1, "The selected step must have alternative doors.");
+		}
+		var trials = from hero in Unlocks.Heroes(content, bosses)
+			from focus in open.Order(StringComparer.Ordinal)
+			from seed in Enumerable.Range(1, seeds)
+			from policy in Enum.GetValues<Policy>()
+			select new Trial(hero.Id, focus, (ulong)seed, policy);
+
+		List<Row> Play(Trial trial)
+		{
+			var rows = new List<Row>();
+			FightBot.Result Combat(Fight f, List<FightEvent>? log)
+			{
+				var result = trial.Policy == Policy.Plan
+					? FightBot.Play(f, log: log)
+					: PlayOneCastAtATime(f, trial.Policy == Policy.Cover);
+				rows.Add(new Row(trial, rows.Count + 1, f.Tableau.Id, result));
+				return result;
+			}
+			var hero = content.Heroes.Single(h => h.Id == trial.Hero);
+			var run = RunBot.Play(content, trial.Seed, trial.Focus, hero: hero, open: open, combat: Combat, alternateAt: alternate);
+			Assert.Equal(run.Victory, rows.Count == content.Run.Stages.Sum(s => s.Steps.Count) && Won(rows[^1]));
+			return rows;
+		}
+
+		// Keep the report deterministic even if long-running trials complete in a different order.
+		var all = trials.AsParallel().AsOrdered().WithDegreeOfParallelism(Math.Min(4, Environment.ProcessorCount))
+			.Select(Play).SelectMany(rows => rows).ToList();
+		output.WriteLine($"bosses beaten {bosses}, seeds 1–{seeds}, focuses {string.Join(" ", open.Order(StringComparer.Ordinal))}");
+		if (alternate is not null)
+			output.WriteLine($"Alternate door at step {alternate}");
+		output.WriteLine("hero policy step entered cleared lost stalled total_turns");
+		foreach (var group in all.GroupBy(r => (r.Trial.Hero, r.Trial.Policy, r.Step)).OrderBy(g => g.Key))
+		{
+			var (hero, policy, step) = group.Key;
+			var lost = group.Count(r => r.Result.Status == FightStatus.Lost);
+			var stalled = group.Count(r => r.Result.Status == FightStatus.Playing);
+			output.WriteLine($"{hero} {policy} {step} {group.Count()} {group.Count(Won)} {lost} {stalled} {group.Sum(Turns)}");
+		}
+		if (Environment.GetEnvironmentVariable("ARENA_SIM_CSV") is { Length: > 0 } path)
+			File.WriteAllLines(path, all.Select(r => $"{r.Trial.Hero},{r.Trial.Focus},{r.Trial.Seed},{r.Trial.Policy},{r.Step},{r.Board},{r.Result.Status},{Turns(r)},{r.Result.HpLost}")
+				.Prepend("hero,focus,seed,policy,step,board,status,turns,hp_lost"));
+	}
+
+	static bool Won(Row row) => row.Result.Status == FightStatus.Won;
+	static int Turns(Row row) => row.Result.Status == FightStatus.Playing ? row.Result.Turns - 1 : row.Result.Turns;
+
+	// Both policies can inspect every legal cast. Only Cover prices retaliation before committing.
+	static FightBot.Result PlayOneCastAtATime(Fight f, bool cover)
+	{
+		var hp = f.Hp;
+		while (f.Status == FightStatus.Playing && f.Turn <= 15)
+		{
+			for (var i = 0; i < 24 && f.Status == FightStatus.Playing; i++)
+			{
+				var before = Value(f);
+				var best = BotMoves.Casts(f).MaxBy(c => Score(c.After, before, cover));
+				if (best is null || Score(best.After, before, cover) <= 0)
+					break;
+				if (best.Move is { } move)
+					f.Move(move);
+				f.Cast(best.Slot, best.Target);
+			}
+			if (f.Status != FightStatus.Playing)
+				break;
+			var retreat = f.ReachableCells().Keys.Prepend(f.Hero).MinBy(f.Danger);
+			if (retreat != f.Hero)
+				f.Move(retreat);
+			f.EndTurn();
+		}
+		return new FightBot.Result(f.Status, f.Turn, hp - f.Hp, f.BestTurn);
+	}
+
+	static long Value(Fight f) => f.Enemies.Sum(u => u.Hp + 12) - 2L * f.Hp;
+
+	static long Score(Fight after, long before, bool cover) => after.Status switch
+	{
+		FightStatus.Won => long.MaxValue,
+		FightStatus.Lost => long.MinValue,
+		_ => before - Value(after) - (cover ? after.Danger(after.Hero) : 0),
+	};
+}
