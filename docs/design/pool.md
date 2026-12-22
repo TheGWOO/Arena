@@ -1,6 +1,7 @@
 # The pool, phase 4: archetypes, spells, relics
 
-> Status: **built, team decision (2026-12-21)**, phase 4 « content », the build session. Numbers are
+> Status: **built, team decision (2026-12-21)**, phase 4 « content », updated 2026-12-22 for
+> [reserved cards and alternative draws](shop-hold.md) and [the opening pool](#92-archetypes-that-open-across-runs). Numbers are
 > **prototype defaults**, tuned by the climb's simulations (§8). Extends [mechanics.md](mechanics.md) §5 (the synergy
 > map); its rules (§3.4 of [foundations](foundations.md): canonical order, one generation of echoes, events never
 > feed themselves) still hold.
@@ -204,8 +205,8 @@ small shop; content opened in batches across runs.
 
 ### 9.1 A phase per won fight
 
-A won fight opens **one kind of thing**, from its loot to leaving the shop: its **phase** (`Run.Phase`), the door's
-reward kind, shown on the door before the fight.
+A won fight opens **one kind of thing** in the fresh draws, its **phase** (`Run.Phase`). The door shows the
+reward kind before the fight. A [reservation](shop-hold.md) from the previous visit can take one paid slot.
 
 | Step of a stage | Phase | Loot (free, 1 of 3) | Shop |
 |-----------------|-------|---------------------|------|
@@ -218,25 +219,27 @@ A stage reads *spells → forge or relics → relics*. The door to step 2 is the
 fight that sharpens what you hold, or a hard one for a rare relic. Relics are earned (hard doors, bosses), as Slay the
 Spire's elites and bosses give theirs. Data: the tableaux' `reward`; the rhythm is content.
 
-- The shop of a phase: 3 cards of its kind, a pack of its kind (an archetype's pack holds that kind only), reroll,
+- The shop of a phase: up to 3 cards including any return, a pack of its kind (an archetype's pack holds that kind only), reroll,
   rest. The forge has no pack; the **pact** is the forge's only.
 - `upgrade_price` (`shop.json`): an upgrade at the forge, 4 gold.
 
 ### 9.2 Archetypes that open across runs
 
-- A first run opens five archetypes: **Choc, Ombre, Rafale, Tireur, Sang**, the simplest loops.
-- Each boss beaten, across all runs, opens the next: **Traque** (1), **Artificier** (2), **Géomancien** (3),
-  **Horloger** (4) (`archetypes.json`, `unlock`). A won run opens three; everything is open within two runs.
+**Team decision (2026-12-22), prototype defaults.** A defeat before the first boss still leaves a second
+way to play. See [the first runs](first-runs.md).
+
+- A first run opens **Choc, Ombre, Rafale, Tireur, Sang, Traque**.
+- Each boss beaten, across all runs, opens the next family on the next run: **Artificier** (1),
+  **Géomancien** (2), **Horloger** (3) (`archetypes.json`, `unlock`). Continuing into endless preserves
+  the current run's opening pool.
 - A spell or a relic is offered only when **all** its zones are open: a bridge to a closed archetype waits for it, and
   the *Couronne* (all nine) comes last.
-- A hero opens when every spell of its bar does: the Rôdeur (Harpon, Traque) after the first boss.
+- A hero opens when every spell of its bar does. Both heroes are available immediately. New offers
+  that need a prey or bomb require a source on the bar. See [the draw rules](shop-hold.md).
 - In the core: `Unlocks` (`Archetypes`, `Heroes`, `Opened`, `All`), `Run.Start(…, open)`, `Run.BossesBeaten`. The game
   keeps one number, the bosses beaten (the screen's save).
 
-Why bosses, not runs: a boss is progress the player feels; the first boss is near certain (the bots win it 69 times in
-72), so no one stays locked. Why five, not three: the Bretteur's bar already spans four.
-
-### 9.3 Measured
+### 9.3 Measured in phase 5, before opening Traque at the start
 
 `ClimbSim`, 9 archetypes × 8 seeds a hero (first run: the five open ones). Runs won, turns to the final boss's end
 p50/p90:

@@ -209,6 +209,18 @@ public class ContentTests
 	}
 
 	[Fact]
+	public void A_spell_action_names_at_least_two_known_spells_and_each_spell_once()
+	{
+		const string groups = """
+			"same_action": [{"spells":["strike"]},{"spells":["strike","missing"]}],
+			""";
+		var problems = ProblemsWith(GameContent.ShopFile, Shop("[]").Insert(1, groups));
+		Assert.Contains(problems, p => p.Reason.Contains("at least two"));
+		Assert.Contains(problems, p => p.Reason.Contains("already belongs"));
+		Assert.Contains(problems, p => p.Field == "same_action" && p.Reason.Contains("unknown spell"));
+	}
+
+	[Fact]
 	public void Two_packs_with_one_id_are_an_error()
 	{
 		var pack = """{ "id": "p", "name": "P", "price": 3, "kind": "spell", "size": 3 }""";

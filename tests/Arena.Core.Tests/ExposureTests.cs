@@ -68,20 +68,21 @@ public class ExposureTests
 	}
 
 	[Fact]
-	public void The_first_runs_open_five_archetypes_and_each_boss_beaten_opens_one_more()
+	public void The_first_runs_open_six_archetypes_and_each_boss_beaten_opens_one_more()
 	{
 		var start = Unlocks.Archetypes(Shipped, 0);
-		Assert.Equal(["choc", "ombre", "rafale", "tireur", "sang"], start.OrderBy(a => Shipped.Archetypes.Keys.ToList().IndexOf(a)));
-		Assert.Equal(["traque"], Unlocks.Opened(Shipped, 0, 1).Select(a => a.Id));
-		Assert.Equal(["artificier", "geomancien"], Unlocks.Opened(Shipped, 1, 3).Select(a => a.Id));
+		Assert.Equal(["choc", "ombre", "rafale", "tireur", "sang", "traque"], start.OrderBy(a => Shipped.Archetypes.Keys.ToList().IndexOf(a)));
+		Assert.Equal(["artificier"], Unlocks.Opened(Shipped, 0, 1).Select(a => a.Id));
+		Assert.Equal(["geomancien", "horloger"], Unlocks.Opened(Shipped, 1, 3).Select(a => a.Id));
+		Assert.Equal(3, Unlocks.All(Shipped));
 		Assert.Equal(Shipped.Archetypes.Count, Unlocks.Archetypes(Shipped, Unlocks.All(Shipped)).Count);
 		Assert.Empty(Unlocks.Opened(Shipped, Unlocks.All(Shipped), 100));
 	}
 
 	[Fact]
-	public void A_hero_opens_with_the_archetypes_of_its_bar()
+	public void Both_heroes_are_open_from_the_start()
 	{
-		Assert.Equal(["bretteur"], Unlocks.Heroes(Shipped, 0).Select(h => h.Id));
+		Assert.Equal(["bretteur", "rodeur"], Unlocks.Heroes(Shipped, 0).Select(h => h.Id));
 		Assert.Equal(["bretteur", "rodeur"], Unlocks.Heroes(Shipped, 1).Select(h => h.Id));
 	}
 

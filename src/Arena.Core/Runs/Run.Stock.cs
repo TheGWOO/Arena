@@ -8,6 +8,7 @@ public sealed partial class Run
 	readonly Dictionary<(string Id, UpgradeKind? Kind), int> seen = [];
 	int batch;
 	List<Offer> packContents = [];
+	HashSet<string> lastSpellVisit = [];
 
 	void Remember(IEnumerable<Offer> shown)
 	{
@@ -19,7 +20,30 @@ public sealed partial class Run
 	int LastSeen(Offer offer) => seen.GetValueOrDefault((offer.Id, offer.Upgrade?.Kind));
 
 	IEnumerable<Offer> ForSale(IEnumerable<Offer> pool) =>
-		pool.Where(o => packContents.All(p => p.Id != o.Id));
+		pool.Where(o => !IsReserved(o) && packContents.All(p => p.Id != o.Id));
+
+	/// <summary>At a later stage opener, trade at most one repeated action for a missing one (shop-hold.md).</summary>
+	void OfferAlternative(List<Offer> spells)
+	{
+		var held = bar.Select(ShopRules.ActionOf).ToHashSet();
+		var actions = spells.Select(o => ShopRules.ActionOf(o.Spell!)).ToList();
+		// The first pick belongs to the build. Never remove the only copy of a new action.
+		var slots = Enumerable.Range(0, spells.Count).Skip(1)
+			.Where(i => held.Contains(actions[i]) || actions.Count(a => a == actions[i]) > 1).ToList();
+		if (slots.Count == 0)
+			return;
+
+		var options = SpellPool().OrderBy(o => o.Id, StringComparer.Ordinal)
+			.Where(o => slots.Any(i => spells[i].Rarity == o.Rarity))
+			.Where(o => !held.Contains(ShopRules.ActionOf(o.Spell!)) && !actions.Contains(ShopRules.ActionOf(o.Spell!))).ToList();
+		if (options.Count == 0)
+			return;
+
+		var fresh = options.Where(o => !lastSpellVisit.Contains(o.Id)).ToList();
+		var pick = Weighted(fresh.Count > 0 ? fresh : options);
+		var matching = slots.Where(i => spells[i].Rarity == pick.Rarity).ToList();
+		spells[matching[random.NextBelow(matching.Count)]] = pick;
+	}
 
 	// All-zone relics require all zones unlocked, but should not make every card a match.
 	IEnumerable<string> RelicZones() => relics.Where(r => r.Zones.Count != content.Archetypes.Count).SelectMany(r => r.Zones);
