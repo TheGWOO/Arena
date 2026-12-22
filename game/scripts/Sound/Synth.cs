@@ -30,8 +30,11 @@ sealed class Param(double initial)
 	public void FadeOut(double t, double tau)
 	{
 		var v = At(t);
+		var cut = events.FindIndex(e => e.T >= t);
+		var ramp = cut >= 0 && events[cut].Kind == 1;
 		events.RemoveAll(e => e.T >= t);
-		events.Add((t, v, 0, 0));
+		// Exp describes the interval *before* its time. Preserve that interval on handoff.
+		events.Add((t, v, ramp ? 1 : 0, 0));
 		events.Add((t, 0, 2, tau));
 	}
 

@@ -58,7 +58,8 @@ sealed partial class SoundEngine
 		{
 			case Rarity.Uncommon:
 				// The silver sweep (350 ms): one tine, a breath of air along it.
-				Glint(Rarity.Uncommon, 1.18, 0.012, 0.28);
+				Glint(Rarity.Uncommon, 1.48, 0.012, 0.28);
+				Tone(tones, 0.092, f: LadderF(5) / 2, a: 0.019, d: 0.23, v: 0.057);
 				break;
 			case Rarity.Rare:
 				// The gold sweep (520 ms) after its ring: a soft thump, a bell, three tines along it.
@@ -138,15 +139,17 @@ sealed partial class SoundEngine
 		Strum(5, p + 0.022, 0.119, 0.016, into: shine);
 		Swell(p + 0.02, end - p - 0.5);
 		// On the pulse: the leap up the chord, the last bell held in a roll.
-		var notes = Climb(ChordAt(tape.Time + first), 3);
-		for (var i = 0; i < notes.Count; i++)
+		var held = 0.0;
+		for (var i = 0; i < 3; i++)
 		{
+			// A pickup can straddle a bar or the second pulse of a split chord.
+			var notes = Climb(ChordAt(tape.Time + first + i * Eighth), 3);
 			var f = St(D4, notes[i]);
+			held = f * 2;
 			var last = i == notes.Count - 1;
 			Glock(f, last ? 0.088 : 0.072, first + i * Eighth, last ? 1 : 0.8, shine);
 			MusicBoxTone(f * 2, 0.018, first + i * Eighth + 0.004, shine);
 		}
-		var held = St(D4, notes[^1]) * 2;
 		for (var r = 1; r <= 4; r++)
 			MusicBoxTone(r % 2 == 0 ? held : held / 2, 0.019 * (1 - r / 5.0), first + 2 * Eighth + 0.073 * r, shine);
 		// The music bows to the light, then opens with the leap; its tune rests meanwhile.
@@ -188,7 +191,7 @@ sealed partial class SoundEngine
 		foreach (var c in chord.Voicing)
 			classes.Add(Mod(c));
 		var picked = new List<int>();
-		for (var n = 17; n >= 5 && picked.Count < count; n--)
+		for (var n = 17; n >= 0 && picked.Count < count; n--)
 		{
 			if (classes.Contains(Mod(n)) && (picked.Count == 0 || picked[^1] - n >= 3))
 				picked.Add(n);

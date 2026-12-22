@@ -12,6 +12,7 @@
 
 	<ItemGroup>
 		<Compile Include="..\..\game\scripts\Sound\*.cs" Link="Sound\%(Filename)%(Extension)" />
+		<EmbeddedResource Include="voices\duo.pcm" LogicalName="Arena.Duo" />
 	</ItemGroup>
 
 </Project>

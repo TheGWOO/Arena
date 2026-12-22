@@ -72,6 +72,10 @@ The owner owns the vision. Agents help shape it, they don't decide it.
 
 ## Autonomy mandate (owner, 2026-12-21)
 
+**Audio, owner mandate 2026-12-22.** The same autonomy covers composition, effects, mix,
+game feel and integration on the isolated audio branch. Coordinate shared playback events
+with art and design. Keep the principal renders for listening and distinguish audition from measurement.
+
 The owner renewed the mandate after the full prototype's playtest. It covers **all design and implementation
 decisions through the next integrated playable**, including tuning and verification. The owner judges the result
 through play. The [roadmap](docs/roadmap.md) records the current scope.

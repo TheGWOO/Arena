@@ -3,6 +3,7 @@ namespace Arena.Game.Sound;
 sealed partial class SoundEngine
 {
 	int bossBar;
+	readonly Glide hornSpace = new(1);
 
 	/// <summary>Nothing rewinds the score. Screen changes replace players on the same downbeat.</summary>
 	void Sequence(double now, double length)
@@ -231,7 +232,7 @@ sealed partial class SoundEngine
 		}
 		else if (e == 0 && bossBar % 2 == 1)
 			Brass(root, 0, cut ? 0.85 : 1.56, 0.8);
-		else if (e == 4 && !cut && (heat > 0.48 || bossBar == 3))
+		else if (e == 4 && !cut && heat < 0.4 && bossBar == 3)
 		{
 			Brass(3, 0, 0.42, 0.55);
 			Brass(0, 0.68, 0.7, 0.75);
@@ -243,9 +244,9 @@ sealed partial class SoundEngine
 			var at = t + Eighth * after + 0.008;
 			var v = (call ? 0.131 : 0.101) * weight * (cut ? 0.77 : 1);
 			var duration = gate * Eighth;
-			music.Add(new HornVoice(hz, duration, v, heat) { Start = at, End = at + duration + 0.16 });
-			if (call || heat > 0.42)
-				music.Add(new HornVoice(hz * 1.997, duration * 0.91, v * 0.38, heat) { Start = at + 0.013, End = at + duration + 0.18 });
+			music.Add(new HornVoice(hz, duration, v, heat, hornSpace) { Start = at, End = at + duration + 0.16 });
+			if (call && heat < 0.42)
+				music.Add(new HornVoice(hz * 1.997, duration * 0.91, v * 0.29, heat, hornSpace) { Start = at + 0.013, End = at + duration + 0.18 });
 			music.Add(NoiseV(at, "bandpass", 1580, 570, 0.86, 0.026, 0.19, v * 0.42));
 		}
 	}
@@ -291,12 +292,31 @@ sealed partial class SoundEngine
 			var v = 0.082 * note.Weight * Rnd(0.95, 1.04);
 			if (soft || solo)
 			{
+				// Let the breath carry a short reply among the cards, with no sharp attack.
+				if (sectionRoom == Room.Choice && note.Length >= 1.8)
+				{
+					Reed(music, f, on + 0.016, length * 0.84, null, v * 0.76, presence: 0);
+					lastLead = null;
+					continue;
+				}
 				Key(music, f, on + 0.012, length, v * (soft ? 0.67 : 1.46), -0.04, 0.89, !soft);
 				lastLead = null;
 				continue;
 			}
 			double? from = lastLead is { } prev && Math.Abs(prev.End - on) < 0.034 ? prev.F : null;
-			Reed(music, f, on + 0.012, length * 0.93, from, v, note.Length > 2.3);
+			// Give the hook a clear silhouette. Between returns, keep the same fingering in a
+			// softer register. Avoid spotlighting the same high note on every pass.
+			var presence = sectionRoom == Room.Title ? 1 : (pass, part) switch
+			{
+				(0, 0) or (1, 4) or (2, 5) => 0.94,
+				(0, 2) or (1, 6) or (2, 0) => 0.52,
+				_ => 0.1,
+			};
+			presence = Math.Max(presence, heat * 0.86);
+			if (layers.Heavy)
+				presence *= 0.55;
+			var touch = note.Note >= 12 ? 0.84 : 1;
+			Reed(music, f, on + 0.012, length * 0.93, from, v * touch, note.Length > 2.3, presence);
 			lastLead = (f, on + length);
 			if (heat > 0.56 || part == 5 || sectionRoom == Room.Title)
 				Key(music, f / 2, on + 0.004, length * 0.77, v * 0.47, -0.3, 0.71);
@@ -321,8 +341,21 @@ sealed partial class SoundEngine
 			Start = t, End = t + duration + 0.24,
 		});
 
-	void Reed(Synth bus, double hz, double t, double duration, double? from, double level, bool echo = false)
+	void Reed(Synth bus, double hz, double t, double duration, double? from, double level, bool echo = false, double presence = 1)
 	{
+		// Let a new stroke speak quite differently from a note joined to the previous one.
+		var colour = layers.Heavy ? 0.88 : from.HasValue ? 0.71 : sectionRoom == Room.Title ? 0.23 : 0.39;
+		var accent = level * (from.HasValue ? 2.45 : 3.55) * presence;
+		if (accent > 0)
+		{
+			var attack = new Param(0.0001).Set(0.0001, t)
+				.Exp(accent, t + (from.HasValue ? 0.018 : 0.004))
+				.Exp(accent * 0.92, t + duration).Exp(0.0001, t + duration + 0.14);
+			bus.Add(new Duo(hz, colour, attack) { Start = t, End = t + duration + 0.15, Lute = echo });
+			if (bus == music)
+				leads.Add((t + duration + 0.15, attack));
+		}
+		level *= 1 - (from.HasValue ? 0.32 : 0.48) * presence;
 		var start = from.HasValue ? Math.Clamp(from.Value, hz * 0.904, hz * 1.09) : hz * 0.972;
 		var gain = new Param(0.0001).Set(0.0001, t)
 			.Exp(level, t + (from.HasValue ? 0.012 : 0.023))

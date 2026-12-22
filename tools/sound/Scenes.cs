@@ -30,8 +30,8 @@ sealed class Score
 		var gap = 0.3;
 		var heat = 0.15f;
 		t += 0.14;
-		Play(t, "tap");
-		t += 0.25;
+		Play(t, "cast", 85, who: impact ? "bourrade" : "entaille", other: impact ? "Push" : "None");
+		t += 0.085;
 		var m = 1L;
 		for (var i = 0; i < hits; i++)
 		{
@@ -74,7 +74,7 @@ static class Scenes
 {
 	const int Rate = 44100;
 
-	/// <summary>The theme's intro, eight bars of pad and lute, skipped where the full band matters.</summary>
+	/// <summary>Start most tests near the first answer, eight bars into the theme.</summary>
 	const double Intro = 8 * 6 * (60.0 / 76 / 3);
 
 	public static readonly Scene[] All =
@@ -564,6 +564,82 @@ static class Scenes
 			s.Play(t + 1.75, "arrive");
 			Row(s, t + 2.3, 2, Rarity.Legendary);
 		}),
+		new("30-control.wav", 9, s =>
+		{
+			s.At(0, e => e.MusicOn = false);
+			s.Play(0.35, "pass");
+			s.Play(0.94, "turn", 1);
+			s.Play(2.5, "pass");
+			s.Play(2.62, "tally", 1);
+			s.Play(3.54, "turn");
+			s.Play(5.1, "warn");
+			s.Play(5.6, "drum", who: "brute");
+			s.Play(5.72, "hurt");
+			s.Play(6.11, "turn");
+			s.Play(7.5, "pass");
+			s.Play(7.98, "turn", 1);
+		}, SkipIntro: false),
+		new("31-gestures.wav", 16, s =>
+		{
+			s.At(0, e => e.MusicOn = false);
+			s.Play(0.15, "tap");
+			s.Play(0.26, "tap");
+			s.Play(0.37, "tap");
+			s.Play(1.37, "pass");
+			s.Play(1.84, "turn", 1);
+			s.Play(2.8, "cast", 85, who: "entaille");
+			s.At(2.89, e => e.Hit(0, false, "brute"));
+			s.Play(4.1, "slide", 195);
+			s.Play(4.3, "impact", who: "brute", other: "wall");
+			s.Play(5.45, "hurt");
+			s.Play(6.82, "kill", who: "garde");
+			s.Play(8.15, "relic");
+			s.At(8.17, e => e.Mult(2));
+			s.Play(9.49, "block", who: "garde");
+			s.Play(10.85, "blink");
+			s.Play(12.12, "coin");
+			s.Play(13.45, "pay");
+			s.Play(14.79, "explode");
+		}, SkipIntro: false),
+		new("32-cascade.wav", 19, s =>
+		{
+			s.Set(0, c => c.Boss = true);
+			s.Cast(1.2, 1);
+			s.Cast(3.3, 5, [0, 2], turn: 1, impact: true);
+			s.Cast(7.5, 13, [0, 2, 3, 5, 6, 8, 10], turn: 3, who: "colosse",
+				impact: true, kill: true, record: true, raiseBy: 2);
+			s.Play(8.6, "relic");
+			s.Play(9.6, "explode");
+			s.Play(12.7, "run_won");
+			s.Set(12.7, c => c.Won = true);
+		}),
+		new("33-spells.wav", 16, s =>
+		{
+			s.At(0, e => e.MusicOn = false);
+			string[] spells = ["entaille", "tourbillon", "grappin", "harpon", "javelot", "carreau",
+				"bourrade", "onde", "flair", "glas", "retour", "echange", "mortier", "bombe", "fracas"];
+			for (var i = 0; i < spells.Length; i++)
+				s.Play(0.32 + i, "cast", 85, who: spells[i], other: i is 6 or 7 ? "Push" : "None");
+		}, SkipIntro: false),
+		new("34-title.wav", 25, s =>
+		{
+			s.Set(0, c => c.Room = Room.Title);
+			s.Play(0, "splash");
+		}, SkipIntro: false),
+		new("35-crossing.wav", 38, s =>
+		{
+			s.Set(0, c => c.Room = Room.Title);
+			s.Set(5.5, c => c.Room = Room.Fight);
+			s.Heat.Add((9, 1));
+			s.Heat.Add((12, 0));
+			s.Set(12.9, c => c.Room = Room.Choice);
+			s.Set(17.5, c => c.Room = Room.Shop);
+			s.Set(23, c => { c.Room = Room.Fight; c.Boss = true; });
+			s.Set(28, c => c.Danger = 0.85f);
+			s.Play(32.4, "lose");
+			s.Set(32.5, c => c.Room = Room.Doors);
+		}, SkipIntro: false),
+		new("36-la-fosse.wav", 112, SoundEngine.Album, SkipIntro: false),
 	];
 
 	/// <summary>The rarities' arrivals, common to legendary, each in a row of three where it comes last (the flow deals by rising tier).</summary>
@@ -627,6 +703,11 @@ static class Scenes
 			for (var t = 0.0; t < Intro - 1; t += (double)block / Rate)
 				engine.Render(left, right);
 		}
+		// Reproduce a dry start even after the warm-up used to reach a particular harmony.
+		foreach (var cue in events.Where(e => e.At == 0))
+			cue.Do(engine);
+		engine.PrimeVolumes();
+		events.RemoveAll(e => e.At == 0);
 		var frames = (int)(scene.Seconds * Rate);
 		var pcm = new short[frames * 2];
 		var start = engine.Now;

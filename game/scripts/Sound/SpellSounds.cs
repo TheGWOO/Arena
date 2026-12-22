@@ -48,10 +48,10 @@ sealed partial class SoundEngine
 				for (var i = 0; i < 3; i++)
 				{
 					var k = spell == "retour" ? 2 - i : i;
-					Tone(sfx, i * span * 0.34, f: 2200 - k * 430, a: 0.001, d: 0.042, v: 0.043);
-					Noise(sfx, i * span * 0.34, f: 3200, d: 0.01, v: 0.117);
+					Tone(sfx, i * span * 0.34, f: 2200 - k * 430, a: 0.001, d: 0.042, v: 0.067);
+					Noise(sfx, i * span * 0.34, f: 3200, d: 0.01, v: 0.166);
 				}
-				BrushStroke(2250, 400, span, 0.085, crest: 0.67, spread: -0.34);
+				BrushStroke(2250, 400, span, 0.132, crest: 0.67, spread: -0.34);
 				break;
 			case "feinte" or "echange" or "ombre":
 				Tone(tones, f: LadderF(2) / 2, a: span * 0.76, d: 0.117, v: 0.103);

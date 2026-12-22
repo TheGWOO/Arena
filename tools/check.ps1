@@ -9,6 +9,7 @@ $godot = Get-Godot
 
 Invoke-Step 'Build' { dotnet build $solution --nologo -v quiet }
 Invoke-Step 'Test' { dotnet test $solution --nologo --no-build -v quiet }
+Invoke-Step 'Sound and score' { dotnet run --project (Join-Path $RepoRoot 'tools/sound') -c Release -- --verify }
 Invoke-Step 'Godot import' { & $godot --headless --path $GameDir --import 2>&1 | Out-Null }
 
 Invoke-Step 'Godot boot' {

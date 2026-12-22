@@ -44,6 +44,12 @@ sealed partial class SoundEngine
 		BrushStroke(3400, 750, 0.045, 0.12 * level, at, 0.16, heel ? 0.2 : -0.2);
 		Tone(sfx, at + 0.005, f: 385 * pitch, f2: 295 * pitch, a: 0.001, d: 0.067, v: 0.093 * level);
 		Noise(sfx, at + 0.006, "lowpass", 1350 * pitch, a: 0.001, d: 0.084, v: 0.21 * level);
+		if (!running)
+		{
+			// A soft heel-to-toe weight shift, below the page's register.
+			Weight(128 * pitch, 0.101 * level, 0.069, at + 0.009);
+			Noise(sfx, at + 0.042, "lowpass", 1100 * pitch, a: 0.002, d: 0.048, v: 0.12 * level);
+		}
 		if (running)
 			Weight(102 * pitch, 0.18, 0.08, at + 0.006);
 	}
@@ -53,7 +59,7 @@ sealed partial class SoundEngine
 	{
 		passAt = Now;
 		pending = null;
-		BrushStroke(2000, 470, 0.21, 0.16, crest: 0.32, spread: 0.56, grain: 52);
+		BrushStroke(2000, 470, 0.27, 0.16, crest: 0.32, spread: 0.56, grain: 52);
 		BrushStroke(4400, 940, 0.13, 0.057, 0.021, 0.64, 0.4, 240);
 		if (!risk)
 			return;
@@ -78,7 +84,7 @@ sealed partial class SoundEngine
 		Foreground(0.35);
 		collisionAt = Now;
 		Knock(who, 0.23, hard: 0.7);
-		Knock(other ?? "wall", 0.35, 0.034, 1);
+		Knock(other ?? "wall", 0.35, 0.049, 1);
 		BrushStroke(1500, 350, 0.13, 0.29, 0.012, 0.25, -0.35);
 		BrushStroke(4300, 1800, 0.068, 0.21, 0.032, 0.14, 0.38, 228);
 		Weight(78, Now - hitAt < 0.085 ? 0.19 : 0.42, 0.22, 0.027);
@@ -89,11 +95,19 @@ sealed partial class SoundEngine
 	{
 		Foreground(0.45);
 		// A collapsing, two-stage pressure. Keep a rough midrange layer for small speakers.
-		Weight(93, 0.52, 0.22);
-		Weight(65, 0.34, 0.28, 0.082);
-		BrushStroke(1780, 220, 0.26, 0.57, crest: 0.07, grain: 37, q: 1.6);
-		BrushStroke(830, 160, 0.28, 0.39, 0.045, 0.22, grain: 45, q: 2);
-		Tone(sfx, 0.008, "triangle", 264, 90, 0.009, 0.42, 0.17);
+		Weight(98, 0.41, 0.17);
+		Weight(69, 0.28, 0.24, 0.137);
+		BrushStroke(1780, 220, 0.18, 0.41, crest: 0.09, grain: 37, q: 1.6);
+		BrushStroke(830, 160, 0.28, 0.28, 0.045, 0.22, grain: 45, q: 2);
+		// The hero loses breath. A short voiced exhale closes from an open vowel into the chest.
+		var pitch = Rnd(144, 179);
+		for (var i = 1; i <= 9; i++)
+		{
+			var v = i switch { 1 => 0.108, 2 => 0.077, 3 or 4 => 0.105, 7 => 0.051, _ => 0.022 };
+			Tone(sfx, 0.035, f: pitch * i, f2: pitch * i * 0.53, a: 0.033, d: 0.39, v: v);
+		}
+		BrushStroke(1300, 640, 0.21, 0.147, 0.045, 0.17, grain: 121, q: 3.9);
+		BrushStroke(3200, 970, 0.29, 0.049, 0.06, 0.19, grain: 78);
 		Breath(3);
 	}
 
@@ -130,7 +144,10 @@ sealed partial class SoundEngine
 			Tone(sfx, at, f: 1520 + i * 260, a: 0.001, d: 0.042, v: 0.047);
 			at += (0.046 - i * 0.013) * Rnd(0.91, 1.09);
 		}
-		BrushStroke(1150, 3500, 0.108, 0.072, crest: 0.52, spread: 0.25, q: 3.2);
+		BrushStroke(1150, 3500, 0.108, 0.094, crest: 0.52, spread: 0.25, q: 3.2);
+		var ring = LadderF(3);
+		Tone(tones, 0.032, f: ring * 2.01, a: 0.009, d: 0.21, v: 0.049);
+		Tone(tones, 0.082, f: ring, a: 0.014, d: 0.42, v: 0.079);
 		if (growth > 0)
 		{
 			var f = LadderF(3 + growth);

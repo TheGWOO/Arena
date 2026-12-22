@@ -5,15 +5,18 @@ using Godot;
 namespace Arena.Game.View;
 
 /// <summary>
-/// Feeds the engine-free <see cref="SoundEngine"/> (sound design) to Godot through one generator on the master bus,
-/// which compresses. One sound lives above the whole game, so the theme plays from the splash on and never cuts:
+/// Feeds the engine-free <see cref="SoundEngine"/> (sound design) to Godot through one generator on the master bus.
+/// One sound lives above the whole game, so the theme plays from the splash on and never cuts:
 /// the first <c>Audio</c> to enter the tree (an autoload, or the shell's) is <see cref="Instance"/>; any later one
 /// (the fight scene's own node) only forwards to it. It keeps running while the game is paused.
 /// </summary>
 sealed partial class Audio : Node
 {
 	const int Rate = 44100;
-	const float Latency = 0.06f;
+	// The headless mixer drains 4096 frames in one go. Keep interactive playback much closer
+	// to the playhead. BufferLength is capacity, the high-water mark sets the actual queue.
+	readonly int queue = AudioServer.GetDriverName() == "Dummy" ? 4608 : 2304;
+	float Latency => (float)queue / Rate;
 	static SoundEngine? shared;
 	readonly SoundEngine engine = shared ??= new(Rate, (int)(Time.GetTicksUsec() & 0x7fffffff));
 
@@ -21,7 +24,13 @@ sealed partial class Audio : Node
 	public static Audio? Instance { get; private set; }
 	AudioStreamPlayer? player;
 	AudioStreamGeneratorPlayback? output;
-	float[] left = [], right = [];
+	AudioEffectRecord? recorder;
+	string? recordingPath;
+	const int Block = 256;
+	readonly Vector2[] frames = new Vector2[Block];
+	readonly float[] left = new float[Block], right = new float[Block];
+	bool starting = true;
+	int capacity;
 	readonly List<(ulong At, string Name, int N)> later = [];
 
 	/// <summary>What the sound follows: heat, danger, the enemy beat, the boss, the run's screen.</summary>
@@ -31,7 +40,12 @@ sealed partial class Audio : Node
 	public bool Quiet
 	{
 		get => engine.Quiet;
-		set => engine.Quiet = value;
+		set
+		{
+			if (value && !engine.Quiet)
+				(Instance ?? this).later.RemoveAll(c => c.Name == "slowmo");
+			engine.Quiet = value;
+		}
 	}
 
 	/// <summary>The player's volumes, 0 to 1 as sliders read them (sound design, Volumes).</summary>
@@ -61,21 +75,43 @@ sealed partial class Audio : Node
 		Instance = this;
 		Tactile.Touched += Touched;
 		var master = AudioServer.GetBusIndex("Master");
-		if (AudioServer.GetBusEffectCount(master) == 0)
-			AudioServer.AddBusEffect(master, new AudioEffectCompressor { Threshold = -14, Ratio = 4 });
-		player = new AudioStreamPlayer { Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = Latency }, Bus = "Master" };
+		// Headroom, ducking and limiting live in SoundEngine, as in the offline renderer.
+		// Record only an explicit scripted playtest. This taps the game bus, never the microphone.
+		var args = OS.GetCmdlineUserArgs();
+		var index = Array.IndexOf(args, "--record-mix");
+		if (index >= 0 && index + 1 < args.Length && args.Contains("--play"))
+		{
+			recordingPath = args[index + 1];
+			recorder = new AudioEffectRecord { Format = AudioStreamWav.FormatEnum.Format16Bits };
+			AudioServer.AddBusEffect(master, recorder);
+		}
+		player = new AudioStreamPlayer { Stream = new AudioStreamGenerator { MixRate = Rate, BufferLength = 0.12f }, Bus = "Master" };
 		AddChild(player);
-		player.Play();
-		output = player.GetStreamPlayback() as AudioStreamGeneratorPlayback;
 	}
 
 	/// <summary>Let the mixer drain its last buffer before the tree shuts down.</summary>
 	public async Task StopOutput()
 	{
+		if (Instance is { } owner && owner != this)
+		{
+			await owner.StopOutput();
+			return;
+		}
+		if (recorder is not null && output is not null)
+		{
+			recorder.SetRecordingActive(false);
+			var result = recorder.GetRecording().SaveToWav(recordingPath!);
+			GD.Print($"Recorded master: {recordingPath} ({result}), generator skips: {output?.GetSkips()}");
+			recorder = null;
+		}
+		starting = false;
 		player?.Stop();
-		output?.Dispose();
+		var playback = output;
 		output = null;
-		await ToSignal(GetTree().CreateTimer(Latency * 2), SceneTreeTimer.SignalName.Timeout);
+		// A fixed-fps script can run many times faster than the mixer. Drain on real time
+		// and keep the playback alive until the mixer has seen Stop.
+		await Task.Delay((int)Math.Ceiling(1000 * Latency * 2));
+		playback?.Dispose();
 	}
 
 	public override void _ExitTree()
@@ -91,21 +127,51 @@ sealed partial class Audio : Node
 		if (Instance != this)
 			return;
 		Due();
+		// Prime once the room and user volumes are known. Compile and render the first notes
+		// before starting the player so booting the scene cannot starve the device.
+		if (starting && player is not null)
+		{
+			starting = false;
+			engine.PrimeVolumes();
+			var first = new Vector2[queue];
+			for (var i = 0; i < first.Length; i += Block)
+			{
+				FillBlock();
+				frames.CopyTo(first, i);
+			}
+			// Publish a full queue atomically. The driver can otherwise pull its first packet
+			// halfway through the fill, leaving a gap right after the opening gesture.
+			AudioServer.Lock();
+			try
+			{
+				recorder?.SetRecordingActive(true);
+				player.Play();
+				output = (AudioStreamGeneratorPlayback)player.GetStreamPlayback();
+				capacity = output.GetFramesAvailable();
+				output.PushBuffer(first);
+			}
+			finally
+			{
+				AudioServer.Unlock();
+			}
+			if (recorder is not null)
+				GD.Print($"Audio: {AudioServer.GetDriverName()}, capacity {capacity}, queue {queue}");
+		}
 		if (output is null)
 			return;
-		var n = Math.Min(output.GetFramesAvailable(), 8192);
-		if (n <= 0)
-			return;
-		if (left.Length < n)
+		var count = (queue - (capacity - output.GetFramesAvailable())) / Block;
+		for (var i = 0; i < count; i++)
 		{
-			left = new float[n];
-			right = new float[n];
+			FillBlock();
+			output.PushBuffer(frames);
 		}
-		engine.Render(left.AsSpan(0, n), right.AsSpan(0, n));
-		var frames = new Vector2[n];
-		for (var i = 0; i < n; i++)
+	}
+
+	void FillBlock()
+	{
+		engine.Render(left, right);
+		for (var i = 0; i < Block; i++)
 			frames[i] = new Vector2(left[i], right[i]);
-		output.PushBuffer(frames);
 	}
 
 	/// <inheritdoc cref="SoundEngine.Play"/>
@@ -179,6 +245,8 @@ sealed partial class Audio : Node
 	/// </summary>
 	public void Cue(string name, int n = 0, int delayMs = 0)
 	{
+		if (Quiet)
+			return;
 		if (delayMs <= 0)
 		{
 			engine.Cue(name, n);

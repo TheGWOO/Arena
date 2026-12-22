@@ -9,6 +9,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\src\Arena.Core\Arena.Core.csproj" />
+		<EmbeddedResource Include="..\tools\sound\voices\duo.pcm" LogicalName="Arena.Duo" />
 	</ItemGroup>
 
 </Project>

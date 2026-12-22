@@ -39,6 +39,7 @@ sealed partial class SoundEngine
 
 	/// <summary>The effects' level as the music hears it (a sidechain follower): the music makes room under them.</summary>
 	double duck;
+	readonly Biquad subL = new("highpass", 0.707), subR = new("highpass", 0.707);
 
 	/// <summary>A level on every effect voice being added: lowered when the same cue repeats close together.</summary>
 	double voiceGain = 1;
@@ -96,6 +97,16 @@ sealed partial class SoundEngine
 
 	readonly Glide masterVol = new(1), musicVol = new(1), effectsVol = new(1);
 
+	/// <summary>Start at the requested mix. During play the sliders glide.</summary>
+	public void PrimeVolumes()
+	{
+		masterVol.Snap(Curve(MasterVolume));
+		musicVol.Snap(Curve(MusicVolume));
+		effectsVol.Snap(Curve(EffectsVolume));
+		if (!MusicOn)
+			level.Snap(0);
+	}
+
 	/// <summary>Until when the music stays silent (the splash's signature plays alone, then the theme fades in).</summary>
 	double hushUntil = -1;
 
@@ -109,7 +120,11 @@ sealed partial class SoundEngine
 	/// Silences the effects (a run abandoned, a screen left mid-cast): what rings fades out in 80 ms and nothing
 	/// scheduled plays. The music goes on.
 	/// </summary>
-	public void Silence() => silencedAt = Now;
+	public void Silence()
+	{
+		pending = null;
+		silencedAt = Now;
+	}
 
 	static double Curve(double v) => Math.Clamp(v, 0, 1) * Math.Clamp(v, 0, 1);
 
@@ -139,16 +154,32 @@ sealed partial class SoundEngine
 		var n = left.Length;
 		var t = Now;
 		var dt = (double)n / Rate;
+		var sinceSilence = t - silencedAt;
+		if (sinceSilence >= 0.08 && silencedAt > -9)
+		{
+			sfx.Clear();
+			tones.Clear();
+			shine.Clear();
+			sfxRoom.Clear();
+			tonesRoom.Clear();
+			silencedAt = -9;
+		}
 		TouchDue();
 		sfx.Render(sfxL.AsSpan(0, n), sfxR.AsSpan(0, n));
 		tones.Render(tonesL.AsSpan(0, n), tonesR.AsSpan(0, n));
 		MixShine(n);
+		// Follow both channels. A muted effects bus must not pump the music.
+		var fxVol = effectsVol.Step(Curve(EffectsVolume), dt, 0.05);
 		var energy = 0.0;
 		for (var i = 0; i < n; i++)
-			energy += sfxL[i] * sfxL[i] + tonesL[i] * tonesL[i] * 2;
-		var fxLevel = Math.Sqrt(energy / n);
-		duck += (fxLevel - duck) * Math.Min(1, dt / (fxLevel > duck ? 0.01 : 0.3));
-		var side = 1 / (1 + 2.2 * duck);
+			energy += (sfxL[i] * sfxL[i] + sfxR[i] * sfxR[i]) * 0.5
+				+ tonesL[i] * tonesL[i] + tonesR[i] * tonesR[i];
+		var fxLevel = Math.Sqrt(energy / n) * fxVol;
+		duck += (fxLevel - duck) * Math.Min(1, dt / (fxLevel > duck ? 0.007 : 0.2));
+		var side = 1 / (1 + 2.7 * Math.Max(0, duck - 0.011));
+		// The boss can answer between casts. Get the horn out of the way of the actual blows.
+		var striking = t - Math.Max(hitAt, collisionAt) < 0.22 || t - breathAt < 0.26;
+		hornSpace.Step(striking ? 0.18 : 1 - 0.44 * Math.Clamp(Context.Heat, 0, 1), dt, striking ? 0.012 : 0.27);
 
 		Lamp(t, dt);
 		var target = Moods.Target(Context);
@@ -164,17 +195,8 @@ sealed partial class SoundEngine
 		var rm = room.Step(target.Room, dt, 0.5);
 		var g = gain.Step(target.Gain, dt, 0.4) * (1 - 0.35 * breath) * (1 - 0.35 * hold) * (1 - stamp) * (1 + 0.1 * lift) * Math.Max(0.6, side)
 			* level.Step(MusicOn && t >= hushUntil ? 1 : 0, dt, 0.8) * musicVol.Step(Curve(MusicVolume), dt, 0.05);
-		var fxVol = effectsVol.Step(Curve(EffectsVolume), dt, 0.05);
-		var sinceSilence = t - silencedAt;
 		if (sinceSilence >= 0 && sinceSilence < 0.08)
 			fxVol *= 1 - sinceSilence / 0.08;
-		else if (sinceSilence >= 0.08 && silencedAt > -9)
-		{
-			sfx.Clear();
-			tones.Clear();
-			shine.Clear();
-			silencedAt = -9;
-		}
 		var mainVol = masterVol.Step(Curve(MasterVolume), dt, 0.05);
 		// The tape never sags under an effect: a bent music under in-tune notes sounds out of tune. Only a defeat stops it.
 		var speed = 1.0;
@@ -189,6 +211,7 @@ sealed partial class SoundEngine
 			{
 				tapeStopAt = -1;
 				level.Snap(0);
+				g = 0; // The gain for this block was calculated before the restart.
 			}
 		}
 		g *= Math.Min(1, speed * 4);
@@ -207,7 +230,7 @@ sealed partial class SoundEngine
 			var (tl, tr) = tonesRoom.Next(tonesL[i], tonesR[i], 0.78, 0.55);
 			var sl = (sfxL[i] + el * 0.2 + tonesL[i] + tl * 0.6) * SfxLevel;
 			var sr = (sfxR[i] + er * 0.2 + tonesR[i] + tr * 0.6) * SfxLevel;
-			var (ol, or) = limiter.Next(ml + sl * fxVol, mr + sr * fxVol);
+			var (ol, or) = limiter.Next(subL.Next(ml + sl * fxVol, 28, Rate), subR.Next(mr + sr * fxVol, 28, Rate));
 			left[i] = (float)(ol * mainVol);
 			right[i] = (float)(or * mainVol);
 		}
@@ -372,12 +395,24 @@ sealed partial class SoundEngine
 	{
 		BrushStroke(3500, 570, 0.21, 0.25, crest: 0.14, spread: 0.52, grain: 221);
 		var at = 0.014;
-		var gap = Rnd(0.092, 0.114);
+		var gap = Rnd(0.121, 0.145);
 		for (var i = 0; i < 4; i++)
 		{
-			Knock(who, 0.255 * Math.Pow(0.66, i) * Rnd(0.87, 1.14), at);
+			Knock(who, 0.197 * Math.Pow(0.72, i) * Rnd(0.87, 1.14), at);
 			at += gap;
 			gap *= 0.63;
+		}
+		// The body tips over, chips spray out and land after the base. Keep this
+		// fragment trail off the shield and collision so the removal reads through a hit.
+		Tone(sfx, 0.021, f: 431, f2: 96, a: 0.026, d: 0.246, v: 0.12);
+		Weight(116, 0.175, 0.16, 0.132);
+		for (var i = 0; i < 8; i++)
+		{
+			var start = 0.092 + i * 0.037 + Rnd(0, 0.032);
+			var hz = Rnd(1130, 3210);
+			var level = 0.076 * (1 - 0.091 * i);
+			Noise(sfx, start, f: hz * 1.6, q: 1.8, a: 0.0007, d: 0.044, v: level * 2);
+			Tone(sfx, start, f: hz, f2: hz * 0.92, a: 0.001, d: 0.064, v: level);
 		}
 		// Lower edge flutters away under the chips.
 		BrushStroke(840, 220, 0.242, 0.225, 0.025, 0.19, -0.37, 45, 1.8);
@@ -413,13 +448,16 @@ sealed partial class SoundEngine
 		var prev = ring[^1];
 		var filter = 0.0;
 		var body = 0.0;
-		var rollOff = 1 - Math.Exp(-Math.Tau * 3150 / Rate);
+		var rollOff = 1 - Math.Exp(-Math.Tau * 2050 / Rate);
+		var mute = Math.Exp(-1.0 / (0.214 * Rate));
+		var pressure = 0.84;
 		for (var i = 0; i < data.Length; i++)
 		{
 			var x = ring[p];
 			var fade = Math.Min(1, Math.Min(i / (0.0015 * Rate), (data.Length - i - 1) / (0.04 * Rate)));
 			body += (x - body) * rollOff;
-			data[i] = (float)(fade * body);
+			data[i] = (float)(fade * body * pressure);
+			pressure *= mute;
 			var damped = 0.4978 * (x + prev);
 			prev = x;
 			ring[p] = a * damped + filter;
@@ -500,11 +538,15 @@ sealed partial class SoundEngine
 				// Muted shield closing. No chain, low end or count.
 				BrushStroke(5100, 1400, 0.088, 0.27, crest: 0.13, q: 1.8);
 				Knock(who, 0.12);
-				Knock("garde", 0.11, 0.041);
+				Knock("garde", 0.17, 0.035);
+				Noise(sfx, 0.015, f: 1860, f2: 530, q: 2, d: 0.12, v: 0.27);
 				break;
 			case "blink":
 				BrushStroke(3600, 430, 0.105, 0.14, crest: 0.31, spread: -0.51);
 				BrushStroke(440, 2900, 0.136, 0.18, 0.088, 0.49, 0.45);
+				var air = LadderF(2);
+				Tone(tones, f: air, f2: air * 0.5, a: 0.053, d: 0.049, v: 0.059);
+				Tone(tones, 0.095, f: air * 0.5, f2: air * 2, a: 0.054, d: 0.102, v: 0.054);
 				break;
 			case "place":
 				Place(who);
@@ -551,7 +593,7 @@ sealed partial class SoundEngine
 				break;
 			case "explode":
 				Foreground(0.48);
-				Noise(sfx, ft: "lowpass", f: 2600, f2: 120, d: 0.56, v: 0.75);
+				Noise(sfx, ft: "lowpass", f: 2250, f2: 120, d: 0.46, v: 0.61);
 				BrushStroke(1400, 130, 0.47, 0.43, 0.014, 0.09, 0.48, 51);
 				BrushStroke(4200, 660, 0.26, 0.17, 0.04, 0.18, -0.53, 242);
 				Weight(62, 0.59, 0.42);
@@ -719,17 +761,20 @@ sealed partial class SoundEngine
 		var crowded = Now - collisionAt < 0.08 || Now - hitAt < 0.08;
 		hitAt = Now;
 		var level = crowded ? 0.66 : 1;
+		var roll = tier >= 2 && Context.Heat > 0.68 && !lethal;
+		if (roll)
+			level *= 0.87;
 		// The contact stays centred. The trailing ink widens with the multiplier.
 		Knock(who, (0.174 + 0.058 * w) * level, hard: w >= 3 || lethal ? 1 : 0.35);
 		BrushStroke(2600, 430, 0.068 + w * 0.009, (0.17 + w * 0.051) * level, crest: 0.085, spread: 0.085 * w);
 		Noise(sfx, 0.001, "lowpass", 1900, 610, a: 0.001, d: 0.089, v: 0.265 * level);
 		if (!crowded)
-			Weight(133 - w * 16, 0.205 + 0.063 * w, 0.084 + 0.032 * w);
+			Weight(133 - w * 16, (0.205 + 0.063 * w) * level, roll ? 0.108 : 0.084 + 0.032 * w);
 		if (lethal)
 			BrushStroke(4250, 1650, 0.09, 0.176, 0.013, 0.08, -0.39, 236);
 		if (w < 4)
 			return;
-		Weight(52, 0.35 * level, 0.31, 0.026);
+		Weight(52, (lethal ? 0.44 : 0.35) * level, roll ? 0.15 : 0.31, 0.026);
 		Breath(4);
 	}
 
@@ -751,7 +796,7 @@ sealed partial class SoundEngine
 		}
 		var step = (int)Math.Clamp(mult, 2, 10);
 		var end = 0.015 + notches * 0.021;
-		Lute(tones, LadderF(step) / 2, tones.Now + end, 0.127 * v, false);
+		Lute(tones, LadderF(step) / 2, tones.Now + end, 0.099 * v, false);
 		if (mult >= 4)
 			Lute(tones, LadderF(step + 2) / 2, tones.Now + end + 0.014, 0.08 * v, false);
 		if (mult >= 7)
@@ -778,7 +823,7 @@ sealed partial class SoundEngine
 		BrushStroke(1140, 340, 0.12 + 0.018 * w, 0.14 + 0.041 * w, crest: 0.18, spread: 0.29);
 		Knock("caisse", 0.066 + 0.027 * w, 0.008, 0.6);
 		if (w >= 2)
-			Strum(w + 1, 0.026, 0.05 + 0.032 * w, 0.018);
+			Strum(w + 1, 0.026, 0.038 + 0.022 * w, 0.018);
 		if (w >= 3)
 		{
 			var startAt = Grid(0.104);

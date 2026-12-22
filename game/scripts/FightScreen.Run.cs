@@ -218,7 +218,7 @@ public sealed partial class FightScreen
 				return;
 			}
 			overlay.Take(run.Pack is null ? run.Cards.Count : index, null);
-			audio.Play("hurt");
+			audio.Play("pay");
 			run.TakePact();
 			AfterReward();
 			return;

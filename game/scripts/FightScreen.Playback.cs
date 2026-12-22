@@ -63,7 +63,7 @@ public sealed partial class FightScreen
 					var d = cast.Direction.Offset();
 					if (d.X != 0)
 						hero.LookLeft = d.X < 0;
-					audio.Play("tap");
+					audio.Play("cast", WindupMs, who: cast.Spell.Id, other: cast.Spell.Effect.ToString());
 					hero.LungeUntil = Clock.Now + LungeMs;
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
 					await Clock.Wait(WindupMs);
@@ -85,8 +85,10 @@ public sealed partial class FightScreen
 					if (moved.Leap)
 						await Blink(hero, moved.To);
 					else
+					{
 						await Slide(hero, moved.To, 55);
-					audio.Play("tap");
+						audio.Play("tap");
+					}
 					break;
 				case Hit hit:
 					HitLands(hit, inCast: true);
@@ -98,7 +100,7 @@ public sealed partial class FightScreen
 						await Beat();
 					break;
 				case MultRaised raised:
-					Raised(raised);
+					Raised(raised, castSpell?.Effect == SpellEffect.Rage);
 					break;
 				case UnitMoved { Swapped: true } swap:
 					await Blink(units[swap.UnitId], swap.To);
@@ -312,7 +314,7 @@ public sealed partial class FightScreen
 					await Clock.Wait(150);
 					break;
 				case TurnStarted:
-					audio.Play("turn");
+					audio.Play("turn", events.Any(e => e is TurnEnded { Total: > 0 } or HeroHurt or Hit) ? 0 : 1);
 					stampMult = 0;
 					Meter = new MeterState();
 					heatTarget = 0;
@@ -386,7 +388,11 @@ public sealed partial class FightScreen
 			Clock.Slow(PeakSlowMs, PeakSlowRate);
 			audio.Cue("slowmo", 0, after);
 		}
-		audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
+		var landed = !hit.Blocked && hit.Damage > 0;
+		if (landed)
+			audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
+		else
+			audio.Play("block", who: u.Kind);
 
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
 			: hit.Figures.Contains(Arena.Core.Fights.Figure.Collision) ? "Collision" : hit.Kind switch
@@ -405,7 +411,6 @@ public sealed partial class FightScreen
 			return;
 		if (stamp)
 			stampMult = 0;
-		ladder++;
 		if (hit.Total > Meter.Cast)
 			Meter.Chain++;
 		Meter.Cast = hit.Total;
@@ -413,7 +418,8 @@ public sealed partial class FightScreen
 		if (Meter.Chain >= 2)
 			Meter.Home = TotalPosition();
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
-		audio.Chain(ladder, (int)Fight.TierOf(hit), hit.Figures.Count > 0);
+		if (landed)
+			audio.Chain(++ladder, (int)tier, hit.Figures.Count > 0);
 	}
 
 	/// <summary>Keep the amount, figure and Mult together, clear of the flash and the HP plate.</summary>
@@ -512,7 +518,7 @@ public sealed partial class FightScreen
 	long stampMult;
 
 	/// <summary>The Mult climbs: it stamps where the next hit lands, and the total names what raised it.</summary>
-	void Raised(MultRaised raised)
+	void Raised(MultRaised raised, bool rage = false)
 	{
 		stampMult = raised.Mult;
 		Meter.TurnMult = raised.Mult;
@@ -525,6 +531,8 @@ public sealed partial class FightScreen
 			_ => $"Relique +{raised.By}",
 		};
 		heatTarget = Math.Min(1, heatTarget + 0.12f);
+		if (raised.Source == Arena.Core.Fights.Figure.Modifier && !rage)
+			audio.Play("relic");
 		audio.Mult(raised.Mult);
 	}
 
@@ -553,7 +561,12 @@ public sealed partial class FightScreen
 		Meter.Home = TotalPosition();
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
 		var record = Significance.IsRecord(Fight.Rules, ended.Total, recordBefore);
-		audio.Stamp((int)Fight.TierOfTurn(ended.Total), record);
+		// The last cast already landed. Only a record gets a second musical answer.
+		var tier = (int)Fight.TierOfTurn(ended.Total);
+		if (record)
+			audio.Stamp(tier, true);
+		else
+			audio.Play("tally", tier);
 		Fx.Shake(0.3f);
 		if (ended.Total > recordBefore)
 			recordBefore = ended.Total;
@@ -860,7 +873,7 @@ public sealed partial class FightScreen
 	/// <summary>A teleport: the figurine dissolves, then forms again on its new cell.</summary>
 	async Task Blink(UnitView v, Cell to)
 	{
-		audio.Play("pick");
+		audio.Play("blink");
 		var p = Pos(v);
 		Fx.Dust(p.X, p.Y, 8, new Color("b08cff"), Clock.Now);
 		Clock.Animate(t => v.Dis = t, 0, 0.9f, 90, Clock.Linear);
@@ -882,20 +895,19 @@ public sealed partial class FightScreen
 				shownRocks.Add(placed.Cell);
 				Fx.Dust(c.X, c.Y + 8, 12, new Color("918a96"), Clock.Now);
 				Fx.Shake(0.15f);
-				audio.Play("tap", who: "rock");
-				audio.Play("tap", who: "rock");
+				audio.Play("place", who: "rock");
 				break;
 			case Placement.Bomb when placed.UnitId is { } id && Fight.UnitById(id) is { } bomb:
 				var view = ViewOf(bomb);
 				units[id] = view;
 				view.Put(placed.Cell);
 				Clock.Animate(t => view.Oy = -12 * (1 - t) * Ui.PX, 0, 1, 160, Clock.In);
-				audio.Play("tap", who: "bomb");
+				audio.Play("place", who: "bomb");
 				break;
 			case Placement.Rune:
 				shownRunes.Add(placed.Cell);
 				Fx.Ring(c.X, c.Y, Ui.Teal, Clock.Now);
-				audio.Play("note", 1, false);
+				audio.Play("place", who: "rune");
 				break;
 		}
 		await Clock.Wait(110);
@@ -903,6 +915,7 @@ public sealed partial class FightScreen
 
 	void RuneFires(Cell cell)
 	{
+		audio.Play("rune");
 		shownRunes.Remove(cell);
 		var c = Ui.CellCentre(cell.X, cell.Y);
 		Fx.Ring(c.X, c.Y, Ui.Teal, Clock.Now);
@@ -922,7 +935,7 @@ public sealed partial class FightScreen
 		Fx.PopAt(p.X, p.Y - 30, $"+{gained.Amount} {name}", colour, Clock.Now, size: 10, rise: 10);
 		if (gained.Stat == HeroStat.Hp)
 			HeroHpShown = Fight.Hp;
-		audio.Play("coin");
+		audio.Play("resource", who: gained.Stat.ToString());
 	}
 
 	void Pay(HeroPaid paid)
@@ -934,7 +947,7 @@ public sealed partial class FightScreen
 		DamageNumber(hero, $"-{paid.Amount}", Ui.Red, 10);
 		hero.PlateAt = Clock.Now;
 		Fx.Chips(p.X, p.Y, 6, Ui.Red, Clock.Now);
-		audio.Play("hurt");
+		audio.Play("pay");
 	}
 
 	async Task Hop(UnitView v, Cell to, double ms, float height)

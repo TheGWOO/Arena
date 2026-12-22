@@ -1,8 +1,8 @@
 # La fosse · Ambre arrangement
 
-> **Team decision (2026-12-22).** Audio mandate. An arrangement to audition alongside the previous
-> version and a separate composition study. All pitches, timings, balances and orchestrations below
-> are **prototype defaults**. This supersedes the musical arrangement in [sound](sound.md).
+> **Team decision (2026-12-22).** Audio mandate. The live arrangement of [La fosse](sound.md),
+> selected in the [listening study](../research/audio.md). All pitches, timings, balances and
+> orchestrations below are **prototype defaults**.
 
 ## Purpose
 

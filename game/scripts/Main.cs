@@ -21,7 +21,8 @@ namespace Arena.Game;
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
 /// through the real input path (steps listed on <see cref="FightScreen.RunScript"/>); <c>--screen loot|shop|doors|pack|forge|relics</c>
 /// plays the first fight out (the forge and the relics: the second, through its normal or hard door, won at once) and goes to that screen (before any <c>--play</c>); <c>--trace</c> prints the fight's
-/// state at each step; <c>--shot FILE</c> saves a screenshot once the script is done (or shortly after start) and
+/// state at each step. With <c>--play</c>, <c>--record-mix FILE.wav</c> records the master until scripted quit.
+/// <c>--shot FILE</c> saves a screenshot once the script is done (or shortly after start) and
 /// quits; <c>--window 1920x1200</c> sets the window's size (<c>full</c>: full screen), to check another ratio;
 /// <c>--open menu|settings|pause|end|won</c> opens a screen of the shell instead (<c>menu</c> with its splash; the end
 /// card with made-up figures, <c>won</c> with what the last boss of <c>--unlock</c> opened); <c>--unlock N|all</c> opens what N bosses beaten

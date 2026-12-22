@@ -54,7 +54,7 @@ A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.
 | [design/pool.md](design/pool.md) | Team decision: phase 4's archetypes (Traque, Horloger), spells, relics that grow, the second hero and its trait; one kind of offer per fight; the four tiers of rarity and how often each shows. |
 | [design/art-direction.md](design/art-direction.md) | Art direction (Figurines; flat, minimal pixel art decided by the owner 2026-12-21), sound and game feel, with a [mock-up](art/mockup.html). |
 | [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html); the antechamber between fights ([art/between.html](art/between.html)) and the shell's screens; the plates and how each tier of rarity looks. |
-| [design/sound.md](design/sound.md) | Agreed for the prototype: the sound as game feel; one theme, many moods; toy foley by material. |
+| [design/sound.md](design/sound.md) | One evolving [score](design/score.md), [gestures](design/gestures.md) by material and [listening study](research/audio.md). |
 | [design/keywords.md](design/keywords.md) | Team decision: the keyword grammar (pictogram, family colour, definitions beside the tooltip) and its closed vocabulary. |
 | [design/feel.md](design/feel.md) | Team decision: how the game answers the player (hover, aim, hits that escalate with significance), with its timings. |
 | [art/style.md](art/style.md) | The flat pixel style sheet (owner's words decided, the rest team decision): palette, figurines and their poses, emblems, with contact sheets. |

@@ -62,6 +62,14 @@ sealed class Reverb
 	readonly Comb[] combL, combR;
 	readonly AllPass[] allL, allR;
 
+	public void Clear()
+	{
+		foreach (var filter in combL.Concat(combR))
+			filter.Clear();
+		foreach (var filter in allL.Concat(allR))
+			filter.Clear();
+	}
+
 	public Reverb(int rate)
 	{
 		var k = rate / 44100.0;
@@ -94,6 +102,12 @@ sealed class Reverb
 		int i;
 		double store;
 
+		public void Clear()
+		{
+			Array.Clear(buffer);
+			store = 0;
+		}
+
 		public double Next(double x, double feedback, double damp)
 		{
 			var y = buffer[i];
@@ -109,6 +123,8 @@ sealed class Reverb
 	{
 		readonly double[] buffer = new double[Math.Max(1, length)];
 		int i;
+
+		public void Clear() => Array.Clear(buffer);
 
 		public double Next(double x)
 		{
