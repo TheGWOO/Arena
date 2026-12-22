@@ -115,15 +115,13 @@ sealed partial class SoundEngine
 		switch (thing)
 		{
 			case Thing.Card:
-				// A card's edge brushed: a papery flick, its brightness by variant, and a felt tick.
-				Noise(sfx, f: (2600 + 700 * v) * up, f2: (3800 + 500 * v) * up, q: 1.6, a: 0.003, d: 0.022, v: 0.08);
-				Tone(sfx, 0.004, f: (1500 + 120 * v) * up, a: 0.001, d: 0.018, v: 0.022);
+				// The face bends and the fingertips catch on a fibre.
+				BrushStroke((1600 + 300 * v) * up, 3620 * up, 0.039, 0.079, crest: 0.29, grain: 230);
+				Noise(sfx, 0.009, f: 1960 * up, a: 0.001, d: 0.015, v: 0.089);
 				break;
 			case Thing.Relic:
-				// A trinket touched: a small, bright clink.
-				Tone(sfx, f: (2350 + 160 * v) * up, a: 0.001, d: 0.12, v: 0.03);
-				Tone(sfx, f: (2350 + 160 * v) * up * 2.76, a: 0.001, d: 0.05, v: 0.012);
-				Noise(sfx, f: 7000, q: 2, a: 0.001, d: 0.006, v: 0.025);
+				Knock("bomb", 0.039, hard: 0.08 * v);
+				Noise(sfx, 0.015, f: 3880 * up, q: 1.8, a: 0.001, d: 0.018, v: 0.062);
 				break;
 			case Thing.Pack:
 				// A pouch of cards: a soft rustle.
@@ -152,13 +150,11 @@ sealed partial class SoundEngine
 		HoverShine(rare);
 	}
 
-	/// <summary>A figurine aimed at: its knock and a muted mallet on the chord; a lethal aim adds a low fifth.</summary>
+	/// <summary>The brackets close with a dry catch. Keep the target's full voice for a hit.</summary>
 	void AimNow(string? who, bool lethal)
 	{
-		Knock(who, 0.06, 0, 0.2);
-		Mallet(LadderF(2), 0.035, 0.008);
-		if (lethal)
-			Lute(tones, LadderF(0) / 2, tones.Now + 0.03, 0.1, false);
+		Knock(who, 0.044);
+		Noise(sfx, 0.021, f: lethal ? 850 : 1930, q: 1.3, a: 0.001, d: 0.037, v: lethal ? 0.132 : 0.087);
 	}
 
 	/// <summary>
@@ -171,9 +167,10 @@ sealed partial class SoundEngine
 			return;
 		pending = null;
 		voiceGain = Repeat("press") * TouchLevel();
-		var low = thing is Thing.Door ? 0.8 : 1;
-		Tone(sfx, f: 520 * low * Rnd(0.97, 1.03), f2: 380 * low, a: 0.001, d: 0.035, v: 0.07);
-		Noise(sfx, ft: "lowpass", f: 1500, a: 0.001, d: 0.012, v: 0.06);
+		if (thing is Thing.Card or Thing.Pack)
+			BrushStroke(3140, 1200, 0.039, 0.091, crest: 0.25, grain: 205);
+		Knock(thing switch { Thing.Door => "caisse", Thing.Relic => "bomb", _ => "hero" }, 0.077);
+		Noise(sfx, 0.006, ft: "lowpass", f: 1350, a: 0.001, d: 0.029, v: 0.162);
 		voiceGain = 1;
 	}
 
@@ -189,14 +186,11 @@ sealed partial class SoundEngine
 				Noise(sfx, ft: "lowpass", f: 800, a: 0.002, d: 0.025, v: 0.04);
 				break;
 			case "aim_lock":
-				// The gold brackets close on a cell (90 ms): a dry metal click; n = 1, a unit stands there: a muted mallet.
-				// Aim(who, lethal) is better: the figurine's own material.
+				// Do not ring the hit ladder over a preview.
 				pending = null;
 				voiceGain *= TouchLevel();
-				Tone(sfx, f: 3100 * Rnd(0.97, 1.03), a: 0.001, d: 0.03, v: 0.03);
-				Tone(sfx, 0.05, f: 4200 * Rnd(0.97, 1.03), a: 0.001, d: 0.025, v: 0.025);
-				if (n > 0)
-					Mallet(LadderF(2), 0.03, 0.06);
+				Noise(sfx, f: 3100 * Rnd(0.94, 1.06), a: 0.001, d: 0.017, v: 0.079);
+				Noise(sfx, 0.03, f: 1850, a: 0.001, d: 0.024, v: 0.059);
 				break;
 			case "cell_press":
 				// The cell sinks 1 px before the step or the cast, whose own sound follows at once: a stone's soft give only.
@@ -223,11 +217,8 @@ sealed partial class SoundEngine
 				Hurry();
 				break;
 			case "undo":
-				// The hero forms again on the key (140 ms, from a ghost): a reversed shimmer, two tines falling, a soft
-				// knock as it stands.
-				Noise(sfx, ft: "highpass", f: 5000, f2: 2000, a: 0.11, d: 0.03, v: 0.03);
-				MusicBoxTone(LadderF(9) * 2, 0.02, 0.0);
-				MusicBoxTone(LadderF(7) * 2, 0.02, 0.06);
+				// A reversed step under the reforming silhouette, 140 ms.
+				BrushStroke(2320, 500, 0.14, 0.139, crest: 0.82, spread: -0.36);
 				Knock("hero", 0.07, 0.14, 0.2);
 				break;
 		}

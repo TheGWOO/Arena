@@ -35,31 +35,31 @@ static class Foley
 	/// <summary>The lowest partial, in Hz, at size 1.</summary>
 	public static double Pitch(Material m) => m switch
 	{
-		Material.Wood => 820,
-		Material.Resin => 1250,
-		Material.Metal => 620,
-		Material.Stone => 330,
-		Material.Clay => 240,
+		Material.Wood => 485,
+		Material.Resin => 640,
+		Material.Metal => 530,
+		Material.Stone => 287,
+		Material.Clay => 226,
 		_ => 0,
 	};
 
 	/// <summary>The partials: a ratio to the lowest, a time to silence in seconds, a level.</summary>
 	public static (double Ratio, double Decay, double Level)[] Modes(Material m) => m switch
 	{
-		Material.Wood => [(1, 0.12, 1), (2.57, 0.07, 0.45), (4.21, 0.04, 0.25)],
-		Material.Resin => [(1, 0.09, 1), (2.24, 0.06, 0.5), (3.86, 0.035, 0.3)],
-		Material.Metal => [(1, 0.9, 1), (2.76, 0.55, 0.55), (5.4, 0.3, 0.35), (8.93, 0.16, 0.2)],
-		Material.Stone => [(1, 0.1, 1), (1.58, 0.08, 0.7), (2.32, 0.06, 0.5)],
-		Material.Clay => [(1, 0.18, 1), (1.48, 0.1, 0.35), (2.9, 0.05, 0.15)],
+		Material.Wood => [(1, 0.091, 0.77), (2.43, 0.046, 0.42), (4.11, 0.029, 0.29)],
+		Material.Resin => [(1, 0.068, 0.72), (1.84, 0.052, 0.46), (3.57, 0.029, 0.29)],
+		Material.Metal => [(1, 0.21, 0.53), (2.71, 0.106, 0.43), (5.31, 0.075, 0.32), (8.93, 0.041, 0.16)],
+		Material.Stone => [(1, 0.118, 0.68), (1.58, 0.082, 0.5), (2.32, 0.055, 0.42), (5.19, 0.031, 0.21)],
+		Material.Clay => [(1, 0.157, 0.77), (1.48, 0.1, 0.38), (2.9, 0.05, 0.24)],
 		_ => [],
 	};
 
 	/// <summary>The click's centre in Hz and its level: the contact itself.</summary>
 	public static (double Frequency, double Level) Click(Material m) => m switch
 	{
-		Material.Wood => (3000, 0.5),
-		Material.Resin => (5000, 0.45),
-		Material.Metal => (6500, 0.3),
+		Material.Wood => (2800, 0.91),
+		Material.Resin => (3500, 0.78),
+		Material.Metal => (4900, 0.61),
 		Material.Stone => (1800, 0.9),
 		Material.Clay => (1100, 0.7),
 		_ => (900, 1),
