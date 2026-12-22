@@ -64,6 +64,9 @@ public sealed record PactDef(string Id, string Name, int Hp, int MaxHp, int Enem
 /// </summary>
 public sealed record UpgradeRules(int Offers, int BaseMin, int BasePercent, int MaxUses, int MaxRange);
 
+/// <summary>One extra action on a held spell at a hard shop, starting at a one-based stage.</summary>
+public sealed record EngravingRules(int FromStage, int Price, int Push);
+
 /// <summary>The economy between fights (prototype defaults, in <c>game/content/shop.json</c>).</summary>
 /// <param name="GoldBoss">What a won boss pays, instead of <see cref="GoldPerFight"/>.</param>
 /// <param name="LootSize">How many free offers a won fight gives.</param>
@@ -93,6 +96,7 @@ public sealed record ShopDef(
 
 	/// <summary>Spells sharing a primary action map to the first spell in their group. Others stand alone.</summary>
 	public IReadOnlyDictionary<string, string> SharedActions { get; init; } = new Dictionary<string, string>();
+	public EngravingRules? Engraving { get; init; }
 
 	public string ActionOf(SpellDef spell) => SharedActions.GetValueOrDefault(spell.Id, spell.Id);
 

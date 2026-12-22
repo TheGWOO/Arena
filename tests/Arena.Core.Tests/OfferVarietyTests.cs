@@ -9,6 +9,99 @@ public class OfferVarietyTests
 	static readonly string[] PreyRelics = ["piste", "fauve", "trophee", "meute", "mise_a_nu", "tableau_de_chasse"];
 
 	[Fact]
+	public void Declined_spells_and_relics_stay_in_memory_on_the_next_visit()
+	{
+		for (ulong seed = 1; seed <= 20; seed++)
+		{
+			var run = Run.Start(Content, seed);
+			// A full, open catalogue leaves plenty of unseen spells for the second visit.
+			var first = Decline(run);
+			run.ChooseDoor(1);
+			var hard = Decline(run);
+			var boss = Decline(run);
+			Assert.Empty(hard.Where(o => o.Rarity < Rarity.Rare).IntersectBy(boss.Select(o => o.Id), o => o.Id));
+			var later = Decline(run);
+			Assert.Empty(first.Select(o => o.Id).Intersect(later.Select(o => o.Id)));
+		}
+
+		static List<Offer> Decline(Run run)
+		{
+			run.Win();
+			var all = run.Offers.ToList();
+			run.Skip();
+			all.AddRange(run.Cards.OfType<Offer>());
+			run.Leave();
+			return all;
+		}
+	}
+
+	[Fact]
+	public void A_relic_needs_a_trigger_on_the_bar_or_rack_before_the_draw()
+	{
+		string[] dependent = ["voile", "patience", "engrenage", "runes", "sol_vivant", "tellurique"];
+		var active = new HashSet<string>();
+		string[][] kits = [[], ["ombre", "glas", "entrave"], ["glas", "runes"]];
+		foreach (var extras in kits)
+		{
+			for (ulong seed = 1; seed <= 50; seed++)
+			{
+				var run = Run.Start(Content, seed, startAt: 1, door: 1);
+				foreach (var id in extras)
+					Assert.True(run.Grant(id));
+				run.Win();
+				Check(run.Offers);
+				run.Skip();
+				Check(run.Cards.OfType<Offer>());
+				run.Reroll();
+				Check(run.Cards.OfType<Offer>());
+			}
+
+			void Check(IEnumerable<Offer> offers)
+			{
+				var ids = offers.Select(o => o.Id).Intersect(dependent).ToList();
+				if (extras.Length == 0)
+					Assert.Empty(ids);
+				if (!extras.Contains("runes"))
+					Assert.DoesNotContain(ids, id => id is "sol_vivant" or "tellurique");
+				active.UnionWith(ids);
+			}
+		}
+		Assert.Equal(dependent.Order(), active.Order());
+	}
+
+	[Fact]
+	public void A_melee_bar_needs_a_blast_source_and_a_boss_left_to_cash_in_growth()
+	{
+		var hero = Content.Heroes[0] with { Bar = ["entaille"] };
+		var shown = new HashSet<string>();
+		for (ulong seed = 1; seed <= 30; seed++)
+		{
+			// A boss's loot looks at the next stage. The first boss leads to the bridge without barrels.
+			var bridge = Draw(2);
+			Assert.DoesNotContain(bridge, id => id is "detonateur" or "fragmentation" or "meche_courte" or "poudriere");
+			Assert.DoesNotContain(bridge, id => id is "recul" or "tir_tendu" or "longue_vue" or "oeil_de_faucon"
+				or "elan" or "quilles" or "masse_critique" or "belier");
+			shown.UnionWith(bridge);
+			shown.UnionWith(Draw(2, "bombe"));
+			Assert.DoesNotContain("veteran", Draw(5));
+
+			IEnumerable<string> Draw(int index, string? extra = null)
+			{
+				var run = Run.Start(Content, seed, index, hero);
+				if (extra is not null)
+					run.Grant(extra);
+				run.Win();
+				var ids = run.Offers.Select(o => o.Id).ToList();
+				run.Skip();
+				ids.AddRange(run.Cards.OfType<Offer>().Select(o => o.Id));
+				return ids;
+			}
+		}
+		Assert.Contains("veteran", shown);
+		Assert.Contains("detonateur", shown);
+	}
+
+	[Fact]
 	public void A_spell_swap_warns_when_it_would_leave_an_effect_without_a_source()
 	{
 		var run = Run.Start(Content, 1, hero: Content.Heroes[1]);

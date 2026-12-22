@@ -8,43 +8,111 @@ public sealed partial class Run
 	readonly Dictionary<(string Id, UpgradeKind? Kind), int> seen = [];
 	int batch;
 	List<Offer> packContents = [];
-	HashSet<string> lastSpellVisit = [];
+	readonly Dictionary<(bool Spell, string Id), int> visits = [];
 
 	void Remember(IEnumerable<Offer> shown)
 	{
 		batch++;
 		foreach (var offer in shown)
+		{
 			seen[(offer.Id, offer.Upgrade?.Kind)] = batch;
+			if (offer.Upgrade is null)
+				visits[(offer.IsSpell, offer.Id)] = FightIndex + 1;
+		}
 	}
 
 	int LastSeen(Offer offer) => seen.GetValueOrDefault((offer.Id, offer.Upgrade?.Kind));
 
+	// A lock can still pay off as free loot. A closed pack never entered the history.
+	int LastVisit(Offer offer) => IsReserved(offer) ? 0 : visits.GetValueOrDefault((offer.IsSpell, offer.Id));
+
+	List<Offer> LeastRecent(List<Offer> choices)
+	{
+		var oldest = choices.Min(LastVisit);
+		return choices.Where(o => LastVisit(o) == oldest).ToList();
+	}
+
+	// Keep the first card for the build. When there is a tie in freshness on a later
+	// spell counter, look for a move missing from the bar, loot and earlier deals here.
+	List<Offer> NewActions(List<Offer> choices, List<Offer> picks)
+	{
+		if (FightIndex == 0 || Status != RunStatus.Shop || Phase != Phase.Spells)
+			return choices;
+		var known = bar.Concat(picks.Select(o => o.Spell!))
+			.Concat(seen.Keys.Where(k => content.Spells.ContainsKey(k.Id)).Select(k => content.Spells[k.Id]))
+			.Select(ShopRules.ActionOf).ToHashSet();
+		var fresh = choices.Where(o => !known.Contains(ShopRules.ActionOf(o.Spell!))).ToList();
+		return fresh.Count > 0 ? fresh : choices;
+	}
+
 	IEnumerable<Offer> ForSale(IEnumerable<Offer> pool) =>
 		pool.Where(o => !IsReserved(o) && packContents.All(p => p.Id != o.Id));
+
+	// Check new draws only. Visible pieces, locks and sealed packs keep their identity.
+	bool CanTrigger(RelicEffect effect)
+	{
+		// A +0 that first grows *after* winning cannot help with the final stage.
+		if (effect is { Grow.On: GrowOn.Boss, Amount: 0 } && !Victory && Place(FightIndex + 1).Stage >= StageCount - 1)
+			return false;
+		if (effect.Kind == EffectKind.ImpactBlast)
+			return CanBlastObstacles();
+		if (effect.Kind is EffectKind.BlastPush or EffectKind.BlastSafe || effect.Tags.Contains("explosion")
+			|| On(TriggerEvent.Exploded))
+			return CanExplode();
+		if (effect.Kind is EffectKind.PushTurns or EffectKind.CollisionFigure || effect.Tags.Contains("collision")
+			|| effect is { Kind: EffectKind.Stat, Stat: Stat.Push } || On(TriggerEvent.Collided))
+			return bar.Any(s => s.Effect is SpellEffect.Push or SpellEffect.Pull)
+				|| HasEffect(EffectKind.RangedPush) && CanRecoil()
+				|| HasEffect(EffectKind.BlastPush) && CanExplode();
+		if (effect.Kind == EffectKind.Runes)
+			return bar.Any(s => s.IsArea);
+		if (On(TriggerEvent.Rune) || effect.Tags.Contains("rune"))
+			return bar.Any(s => s.IsArea) && HasEffect(EffectKind.Runes);
+		if (On(TriggerEvent.Teleported))
+			return bar.Any(s => s.Effect is SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.Rewind);
+		if (effect.Tags.Contains("delayed"))
+			return bar.Any(s => s.Delay);
+		if (effect.Tags.Contains("slowed"))
+			return bar.Any(s => s.Status == SpellStatus.Slowed);
+		if (effect.Tags.Contains("melee"))
+			return bar.Any(s => s.IsMelee && s.Base > 0);
+		if (effect.Tags.Contains("ranged") || effect.Tags.Contains("far"))
+			return bar.Any(s => !s.IsMelee && s.Base > 0 && HasSource(Needs(s)));
+		if (effect.Kind == EffectKind.RangedPush)
+			return CanRecoil();
+		if (effect is { Kind: EffectKind.Stat, Stat: Stat.Range })
+			return bar.Any(s => s.RangeBoostable && HasSource(Needs(s)));
+		return true;
+
+		bool On(TriggerEvent trigger) => effect.Kind == EffectKind.On && effect.Event == trigger
+			|| effect.Grow is { On: GrowOn.Event } growth && growth.Event == trigger;
+	}
+
+	bool HasEffect(EffectKind kind) => relics.Any(r => r.Effects.Any(e => e.Kind == kind));
+
+	bool CanRecoil() => bar.Any(s => s.TakesRecoil && HasSource(Needs(s)));
+
+	bool CanExplode() => NextDoors.Any(HasBlastSource) || HasEffect(EffectKind.ImpactBlast) && CanBlastObstacles();
+
+	bool HasBlastSource(TableauDef door) =>
+		bar.Any(s => s.Effect == SpellEffect.PlaceBomb || s is { Effect: SpellEffect.Burst, Aim: Aim.Empty })
+		|| bar.Any(s => s is { Effect: SpellEffect.Burst, Aim: Aim.Rock }) && HasRock(door)
+		|| door.Layout.Any(row => row.Any(glyph => content.EnemyByGlyph(glyph)?.Has(Quirk.Explodes) == true));
+
+	bool HasRock(TableauDef door) => door.Layout.Any(row => row.Contains(GameContent.Rock))
+		|| bar.Any(s => s.Effect == SpellEffect.PlaceRock)
+		|| relics.Any(r => r.Effects.Any(e => e is { Kind: EffectKind.On, Do: TriggerAction.PlaceRock }));
 
 	/// <summary>Only draw an impact blast if the hero can push into an obstacle on every immediate route.</summary>
 	bool CanBlastObstacles()
 	{
-		var effects = relics.SelectMany(r => r.Effects).ToList();
 		var push = bar.Any(s => s.Effect == SpellEffect.Push)
-			|| effects.Any(e => e.Kind == EffectKind.RangedPush) && bar.Any(s => s.TakesRecoil && HasSource(Needs(s)));
-		if (!push && !effects.Any(e => e.Kind == EffectKind.BlastPush))
+			|| HasEffect(EffectKind.RangedPush) && CanRecoil();
+		if (!push && !HasEffect(EffectKind.BlastPush))
 			return false;
 
-		var laysRock = bar.Any(s => s.Effect == SpellEffect.PlaceRock)
-			|| effects.Any(e => e is { Kind: EffectKind.On, Do: TriggerAction.PlaceRock });
-		var bomb = bar.Any(s => s.Effect == SpellEffect.PlaceBomb || s is { Effect: SpellEffect.Burst, Aim: Aim.Empty });
-		var burst = bar.Any(s => s is { Effect: SpellEffect.Burst, Aim: Aim.Rock });
-		return NextDoors is { Count: > 0 } doors && doors.All(CanUseOn);
-
-		bool CanUseOn(TableauDef door)
-		{
-			var rock = laysRock || door.Layout.Any(row => row.Contains(GameContent.Rock));
-			if (!rock && !door.Layout.Any(row => row.Contains(GameContent.Crate)))
-				return false;
-			return push || bomb || rock && burst
-				|| door.Layout.Any(row => row.Any(glyph => content.EnemyByGlyph(glyph)?.Has(Quirk.Explodes) == true));
-		}
+		return NextDoors is { Count: > 0 } doors && doors.All(door =>
+			(HasRock(door) || door.Layout.Any(row => row.Contains(GameContent.Crate))) && (push || HasBlastSource(door)));
 	}
 
 	/// <summary>At a later stage opener, trade at most one repeated action for a missing one (shop-hold.md).</summary>
@@ -64,8 +132,7 @@ public sealed partial class Run
 		if (options.Count == 0)
 			return;
 
-		var fresh = options.Where(o => !lastSpellVisit.Contains(o.Id)).ToList();
-		var pick = Weighted(fresh.Count > 0 ? fresh : options);
+		var pick = Weighted(LeastRecent(options));
 		var matching = slots.Where(i => spells[i].Rarity == pick.Rarity).ToList();
 		spells[matching[random.NextBelow(matching.Count)]] = pick;
 	}

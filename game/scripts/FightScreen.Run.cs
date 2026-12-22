@@ -166,7 +166,7 @@ public sealed partial class FightScreen
 
 	/// <summary>
 	/// Takes card <paramref name="index"/> of what is on screen: a free offer (after a fight or from a pack), or in the
-	/// shop a card (0–2), the pack (3) or the pact (4). An offer for a full bar first asks what it replaces.
+	/// shop a card, pack, pact or engraving. An offer for a full bar first asks what it replaces.
 	/// </summary>
 	public void Choose(int index)
 	{
@@ -192,8 +192,23 @@ public sealed partial class FightScreen
 		AfterReward();
 	}
 
+	internal int EngravingIndex => run.Cards.Count + (run.Pack is null ? 0 : 1);
+
 	void ShopPick(int index)
 	{
+		if (index == EngravingIndex && run.Engraving is { } engraving)
+		{
+			if (!run.CanEngrave)
+			{
+				audio.Play("nope");
+				return;
+			}
+			overlay.Take(index, Destination(engraving));
+			audio.Play("coin");
+			run.Engrave();
+			AfterReward();
+			return;
+		}
 		// With no pack (the forge), the pact takes the pack's key: the keys follow each other.
 		if (run.Pack is null && index == run.Cards.Count)
 			index = run.Cards.Count + 1;
@@ -474,7 +489,7 @@ public sealed partial class FightScreen
 	Offer? OfferAt(int index)
 	{
 		if (run.Status == RunStatus.Shop)
-			return index < run.Cards.Count ? run.Cards[index] : null;
+			return index < run.Cards.Count ? run.Cards[index] : index == EngravingIndex ? run.Engraving : null;
 		return index < run.Offers.Count ? run.Offers[index] : null;
 	}
 }

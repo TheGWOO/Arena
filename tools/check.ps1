@@ -150,6 +150,17 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'offer Reward: gold 6, pending 1, slot 6'
 		'step quit: .*\r?\noffer Reward: gold 6, pending 0, slot 0'
 	) @('--kit', 'grappin,bombe,feinte')
+	# Save through the second fork. Only the engraved shove can aim at the empty cell beside the barrel.
+	$hardShop = 'win;wait:0.8;keyname:Space;wait:0.8;keyname:Space;wait:0.8;key:2;idle;win;wait:0.8;keyname:Space;wait:0.8;'
+	$shove = 'keyname:Space;idle;cell:2,6;idle;key:2;hovercell:2,5;wait:0.3;cell:2,5;idle'
+	Test-ArenaScript ($hardShop + $shove) @(
+		'step quit: fight 6, .*AP 6, gold 10,'
+	) @('--tableau', '4')
+	Test-ArenaScript ($hardShop + 'key:5;wait:0.5;' + $shove) @(
+		'offer Shop: gold 1, pending 0'
+		'aim bourrade: .*blasts \[\(4,5\)\]'
+		'step quit: fight 6, .*AP 5, gold 1,'
+	) @('--tableau', '4')
 	# Force only the victories. Visit all eight counters, follow the normal doors and reach the real end card.
 	$visit = 'win;wait:0.85;keyname:Space;wait:0.85;keyname:Space;wait:0.9;'
 	$steps = foreach ($fight in 1..8) {

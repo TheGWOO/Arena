@@ -6,6 +6,7 @@
   "spell_price": 4,
   "relic_price": 6,
   "upgrade_price": 4,
+  "engraving": { "from_stage": 2, "price": 9, "push": 1 },
   "reroll_price": 1,
   "reroll_step": 1,
   "rest_price": 3,

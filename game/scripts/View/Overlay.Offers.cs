@@ -234,6 +234,12 @@ sealed partial class Overlay
 			Card(ShopHeight).Setup(run.Cards.Count + (run.Pack is null ? 0 : 1), pact, run.CanTakePact);
 			lastCard.Pressed += () => s.Choose(run.Cards.Count + 1);
 		}
+		if (run.Engraving is { } engraving)
+		{
+			var index = s.EngravingIndex;
+			Card(ShopHeight).Setup(index, engraving, run.CanEngrave, run.Loadout.RangeBonus, run.Loadout.PushBonus);
+			lastCard.Pressed += () => s.Choose(index);
+		}
 		var heal = Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal);
 		rest.Disabled = !run.CanRest;
 		ServicePlate.Dress(rest, ServicePlate.Kind.Rest, heal, run.ShopRules.RestPrice);
@@ -364,15 +370,15 @@ sealed partial class Overlay
 		if (shop)
 			foreach (var card in under)
 			{
-				var pack = card.GetMeta("tip").AsString() == "pack";
+				var tip = card.GetMeta("tip").AsString();
 				// The legend folds behind the print, like the tag at its foot.
 				var x = card.Position.X + (card.Width - 52) / 2;
 				var tab = new Control { Position = new Vector2(x, 158), MouseFilter = MouseFilterEnum.Ignore };
 				tab.Draw += () => Hud.RoundBox(tab, 0, 0, 52, 26, Ui.Ink);
 				shelves.AddChild(tab);
 				var caption = Header(tab, 0, 1, 52);
-				caption.Text = pack ? "Paquet" : "Pacte";
-				caption.AddThemeColorOverride("font_color", pack ? Ui.Text : Ui.Gold);
+				caption.Text = tip switch { "pack" => "Paquet", "pact" => "Pacte", _ => "Gravure" };
+				caption.AddThemeColorOverride("font_color", tip == "pack" ? Ui.Text : Ui.Gold);
 			}
 	}
 

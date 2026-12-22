@@ -1,10 +1,108 @@
 # When the bar fills up
 
 **Team decision (2026-12-22).** Compare the [middle fork](branching-stage.md) against Angles
-before changing damage. These are economy trials. All new rules and prices are **proposals**.
+before changing damage. The Reliefs trial below uses **prototype defaults**. The earlier
+study and its other proposals follow.
 The [playtest](../playtests/2026-12-22.md) supplies a sequence of actions, with no recorded seed.
 
-## How much choice is left?
+## Reliefs trial
+
+**Team decision (2026-12-22).** Keep the nine fights and the free reward. Apply the
+[Riot retrospective](../research/relics-and-surprises.md#where-the-unexpected-can-enter)
+to both kinds of purchase. An added action should work with the spell already in hand.
+No bonus counts how many pieces of a family the player owns.
+
+- Carry the history of spell and relic IDs across visits. Include opened packs, declined
+  loot and rerolls. Protect the current visit's rules first, including locked cards and
+  sealed packs. Among comparable candidates prefer the least recently seen, first looking
+  for actions missing from both the hand and this visit's spell choices. Keep a first
+  draw for the build. A small pool may cycle. Keep the first shop's spell deal intact.
+- Filter new relic draws by the triggers that can actually fire with this loadout.
+  A teleport reward needs a teleport, a rune multiplier needs a way to make runes, a
+  delayed hit bonus needs a delayed spell. Previously shown pieces keep their promises.
+- On the dangerous route from stage two onward, sell one **Gravure** for **9 gold**
+  beside the pack. Show the spell, action and price before taking the door. This is
+  an exception to the one-kind rule for a service, like the pact. The counter, rare
+  reward and pack remain available. No extra screen or automatic purchase.
+- Pick from compatible spells on the bar with a separate seeded draw. For instance,
+  Bourrade catches a cross of targets, Entaille marks its surviving victim, Harpon
+  exposes a back after pulling or Flair pushes before marking. Use the existing
+  cast, preview and reaction rules. Both hero attacks stay compatible. The engraving
+  belongs to the spell for as long as it stays equipped. A reroll leaves the offer
+  alone. Replacing the target removes the offer. If nothing fits, keep the ordinary
+  shop. A full rack never needs a sacrifice to buy this service.
+
+Check eligible deals, affordability, actual turns changed and the cost in combat time.
+Compare against the forced-win policy below separately from live boss fights. Watch
+whether the same mark and shot still win by default. Selling, loans, a stack cap and
+moving gear between slots remain proposals.
+
+### Playing the offer
+
+Use Le Masque on seed 1 with the first pool. Start at fight 4, win, take no offers
+and choose the hard door. After another clean win the purse holds 10. Compare keeping
+the money with buying the 9-gold engraving on Bourrade. In the [scripted
+check](../../tools/check.ps1), both copies walk to C7 on the Scarabée board. Only the
+engraved shove can aim at the empty C6, rolling the barrel from D6 to E6 and detonating
+it for 1 AP. The other copy still has 6 AP and the original barrel. This isolates a
+new legal aim. Try putting a different enemy next to that barrel before the push.
+
+The service draws from single-target spells. Poussée or Bourrade can aim a cross even
+on an empty cell. Estoc or Entaille mark after the hit. Harpon or Grappin expose the
+back after the pull. Feinte or Flair push one cell before turning or marking. Ordinary
+forge changes and relic bonuses still apply. The extra effect follows the cast's existing rules,
+so a mark on a melee strike affects a follow-up, and a ricochet copies neither pull nor
+turn. When comparing heroes, try crossing through a newly marked enemy or pulling a
+prey into ricochet range. Watch for pushes that break a setup the player wanted to keep.
+
+### Isolated results before integrating the new rooms
+
+**Team decision (2026-12-22).** Use 9 gold, the price of a rare pack. At 8, the
+forced clean policy below always paid for both engravings. At 9 gold, saving one coin
+can decide the middle visit. The final engraving remains affordable on every hard run
+in this trial. The two purchases are optional. A heal or a reroll competes with them.
+
+Run `TransitionSim` in Release with `ARENA_SIM=1`, `ARENA_SIM_SEEDS=48` and the detailed
+console logger. The first test uses 1,000 seeds per row and the original forced-win
+policy below. The last two columns replay that policy prioritising engravings over
+counter purchases whenever affordable. The spell repeat counts and first purse column
+use the policy without engravings. Every row below takes the dangerous doors.
+
+| Hero / pool | Repeats at fight 4 / 6,000 | At fight 7 / 6,000 | Gold after shop 8 | Engraved at shop 5 / 1,000 | Gold after shop 8 with engravings |
+|---|---:|---:|---:|---:|---:|
+| Le Masque, fresh | 85 | 3,451 | 23.37 | 662 | 8.90 |
+| Le Masque, full | 3 | 276 | 22.91 | 622 | 9.46 |
+| Silence, fresh | 46 | 2,969 | 23.25 | 646 | 9.06 |
+| Silence, full | 0 | 200 | 22.90 | 607 | 9.60 |
+
+Fresh Le Masque taking only the forge saw 78 then 3,446 repeats. A fresh catalogue
+still runs short of unseen actions on the final spell visit. Keep the focus draw,
+weighted tiers within eligible candidates, and old cards when stock runs out. The
+new filter checks several missing triggers, including area spells for Runes and
+a source of explosions on at least one upcoming board for blast bonuses. It cannot
+guarantee a useful target in the room. A held card or sealed pack can outlive its source.
+
+For the second test, use both heroes with the fresh pool on seeds 1–48. Force clean
+wins through each hard door separately with no previous engraving. Where affordable,
+start the next real boss twice with the exact same inventory except the engraving,
+no further shopping, and play with FightBot. Count a change when at least one of the
+first three casts differs in slot or target. Merely adding damage to a cast does not count.
+
+| Hero / shop | Pairs | Cast engraved spell | Changed opening | Wins before / after | Median turns before / after |
+|---|---:|---:|---:|---:|---:|
+| Le Masque, 5 | 33 | 27 | 13 | 33 / 33 | 2 / 1 |
+| Le Masque, 8 | 48 | 41 | 31 | 48 / 48 | 4 / 4 |
+| Silence, 5 | 28 | 21 | 12 | 28 / 28 | 2 / 2 |
+| Silence, 8 | 48 | 39 | 25 | 46 / 47 | 4 / 3 |
+
+These are comparisons against the rooms at `0a8c4a3`. They isolate the purchase from
+actually reaching that shop. They cannot establish the value of the risk, how long
+players spend reading, or how often someone wants to buy. The two full reference
+runs still win. Seed 1 first changes at the Colosse reward (Encerclé replaces Assassin).
+Seed 2 buys Pyromane at the first dangerous counter. Their total turns rise from 28
+to 30 and from 20 to 27 respectively. Follow the slower fights during integration.
+
+## Angles study before the Reliefs trial
 
 Replay Le Masque on seeds 1–1,000 per row with [Run](../../src/Arena.Core/Runs/Run.cs).
 Use `Unlocks.Archetypes` at zero or three bosses. Always take the same door difficulty.
