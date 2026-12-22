@@ -150,6 +150,61 @@ public class OfferVarietyTests
 	}
 
 	[Fact]
+	public void The_later_alternative_prefers_spells_absent_from_the_previous_loot_reroll_and_opened_pack()
+	{
+		// Collapse all actions into one in the control. That disables substitution without changing other draws.
+		var control = new GameContent
+		{
+			Rules = Content.Rules, Heroes = Content.Heroes, Spells = Content.Spells, Relics = Content.Relics,
+			Enemies = Content.Enemies, Tableaux = Content.Tableaux, Archetypes = Content.Archetypes, Run = Content.Run,
+			Shop = Content.Shop with { SharedActions = Content.Spells.Keys.ToDictionary(id => id, _ => "same") },
+		};
+		var checks = 0;
+		for (ulong seed = 1; seed <= 60; seed++)
+		{
+			var seen = new HashSet<string>();
+			var before = Loot(control, seed, seen);
+			var after = Loot(Content, seed, seen);
+			var change = after.Offers.Except(before.Offers).SingleOrDefault();
+			if (change is null)
+				continue;
+			var existing = before.Bar.Concat(before.Offers.Select(o => o.Spell!)).Select(Content.Shop.ActionOf).ToHashSet();
+			var eligible = Content.Spells.Values.Where(s => !existing.Contains(Content.Shop.ActionOf(s))
+				&& before.MissingRequirement(new Offer(s, null)) == Requirement.None);
+			if (eligible.Any(s => s.Rarity == change.Rarity && !seen.Contains(s.Id)))
+			{
+				Assert.DoesNotContain(change.Id, seen);
+				checks++;
+			}
+		}
+		Assert.True(checks > 0);
+
+		static Run Loot(GameContent content, ulong seed, HashSet<string> seen)
+		{
+			var run = Run.Start(content, seed);
+			run.Win();
+			seen.UnionWith(run.Offers.Select(o => o.Id));
+			run.Skip();
+			seen.UnionWith(run.Cards.Select(c => c!.Id));
+			run.Reroll();
+			seen.UnionWith(run.Cards.Select(c => c!.Id));
+			run.OpenPack();
+			seen.UnionWith(run.Offers.Select(o => o.Id));
+			run.Skip();
+			run.Leave();
+			run.ChooseDoor(0);
+			for (var step = 0; step < 2; step++)
+			{
+				run.Win();
+				run.Skip();
+				run.Leave();
+			}
+			run.Win();
+			return run;
+		}
+	}
+
+	[Fact]
 	public void Open_archetypes_are_frozen_at_run_start_even_in_endless()
 	{
 		var open = Unlocks.Archetypes(Content, 0).ToHashSet();

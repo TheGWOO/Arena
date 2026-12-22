@@ -109,6 +109,32 @@ public class ReservationTests
 	}
 
 	[Fact]
+	public void A_released_return_drawn_again_cannot_be_carried_twice()
+	{
+		// With only Choc open the four ordinary relics cycle quickly.
+		var run = Run.Start(Content, 1, startAt: 1, open: new HashSet<string> { "choc" }, door: 1);
+		run.Win();
+		run.Skip();
+		run.ToggleReservation(0);
+		var kept = run.Reserved!;
+		run.Leave();
+		run.Win();
+		run.Skip();
+		run.ToggleReservation(run.Cards.Count - 1);
+		while (run.CanReroll)
+		{
+			run.Reroll();
+			var again = run.Cards.ToList().IndexOf(kept);
+			if (again < 0)
+				continue;
+			Assert.True(run.IsLastChance(run.Cards[again]!));
+			Assert.False(run.CanToggleReservation(again));
+			return;
+		}
+		Assert.Fail("The small Choc stock never cycled.");
+	}
+
+	[Fact]
 	public void Taking_the_free_match_restores_a_full_ordinary_shop_and_passing_keeps_the_return()
 	{
 		static Run Loot(ulong seed)

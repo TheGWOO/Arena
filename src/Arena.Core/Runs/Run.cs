@@ -723,7 +723,8 @@ public sealed partial class Run
 	static bool LegendaryOnly(RelicDef r) => r.Rarity == Rarity.Legendary;
 
 	IEnumerable<RelicDef> RelicPool(Func<RelicDef, bool> tier, string zone = "") => content.Relics.Values
-		.Where(r => !relics.Contains(r) && tier(r) && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones) && HasSource(Needs(r)));
+		.Where(r => !relics.Contains(r) && tier(r) && (zone == "" || r.Zones.Contains(zone)) && IsOpen(r.Zones))
+		.Where(r => HasSource(Needs(r)) && (!r.Effects.Any(e => e.Kind == EffectKind.ImpactBlast) || CanBlastObstacles()));
 
 	IEnumerable<Offer> RelicOffers(Func<RelicDef, bool> tier, string zone = "") => RelicPool(tier, zone)
 		.Select(r => new Offer(null, r, Price: content.Shop.PriceOf(spell: false, r.Rarity)));

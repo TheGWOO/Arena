@@ -22,6 +22,31 @@ public sealed partial class Run
 	IEnumerable<Offer> ForSale(IEnumerable<Offer> pool) =>
 		pool.Where(o => !IsReserved(o) && packContents.All(p => p.Id != o.Id));
 
+	/// <summary>Only draw an impact blast if the hero can push into an obstacle on every immediate route.</summary>
+	bool CanBlastObstacles()
+	{
+		var effects = relics.SelectMany(r => r.Effects).ToList();
+		var push = bar.Any(s => s.Effect == SpellEffect.Push)
+			|| effects.Any(e => e.Kind == EffectKind.RangedPush) && bar.Any(s => s.TakesRecoil && HasSource(Needs(s)));
+		if (!push && !effects.Any(e => e.Kind == EffectKind.BlastPush))
+			return false;
+
+		var laysRock = bar.Any(s => s.Effect == SpellEffect.PlaceRock)
+			|| effects.Any(e => e is { Kind: EffectKind.On, Do: TriggerAction.PlaceRock });
+		var bomb = bar.Any(s => s.Effect == SpellEffect.PlaceBomb || s is { Effect: SpellEffect.Burst, Aim: Aim.Empty });
+		var burst = bar.Any(s => s is { Effect: SpellEffect.Burst, Aim: Aim.Rock });
+		return NextDoors is { Count: > 0 } doors && doors.All(CanUseOn);
+
+		bool CanUseOn(TableauDef door)
+		{
+			var rock = laysRock || door.Layout.Any(row => row.Contains(GameContent.Rock));
+			if (!rock && !door.Layout.Any(row => row.Contains(GameContent.Crate)))
+				return false;
+			return push || bomb || rock && burst
+				|| door.Layout.Any(row => row.Any(glyph => content.EnemyByGlyph(glyph)?.Has(Quirk.Explodes) == true));
+		}
+	}
+
 	/// <summary>At a later stage opener, trade at most one repeated action for a missing one (shop-hold.md).</summary>
 	void OfferAlternative(List<Offer> spells)
 	{

@@ -72,7 +72,7 @@ Fields as in `spells.json`. New words in **bold**.
 | **Rémanence** | horloger, rafale | rare | Le {mult\|Mult du tour} ne retombe qu'à moitié. | mult_carry 50 | **rule mult_carry** | a pendulum |
 | **Fragmentation** | artificier, choc | | Les {explosion\|explosions} {poussee\|repoussent} de 1. | blast_push 1 | **rule blast_push** | a grenade with arrows out |
 | **Pyromane** | artificier | | Tes {explosion\|explosions} ne te blessent plus. | blast_safe | **rule blast_safe** | a hand in flames |
-| **Réaction en chaîne** | artificier | rare | ×2 Mult aux {explosion\|explosions}. | times 2, tags explosion | — | three sparks linked |
+| **Réaction en chaîne** | choc, artificier | rare | Les {rocher\|rochers} et caisses percutés {explosion\|explosent}. | impact_blast | — | three sparks linked |
 | **Recul** | tireur, choc | | Tes coups à distance {poussee\|repoussent} de 1. | ranged_push 1 | **rule ranged_push** | an arrow with a push wave |
 | **Encerclé** | sang, choc | | +1 Mult par ennemi à ton contact. | mult 1, per adjacent_enemies | **per adjacent_enemies** | a figure ringed by spikes |
 | **Masse critique** | choc | rare | ×2 Mult aux {collision\|collisions}. | times 2, tags collision | — | a heavy maul |
@@ -119,12 +119,13 @@ Each is code in the core (`GameContent` word, rule, a test) and needs its render
 ## 7. A second hero: the Rôdeur
 
 *Team decision (2026-12-21).* Foundations §5.5: a character is a leaning over the shared game, never its own pool.
-The Bretteur leans to Choc and Ombre; the Rôdeur shows the new Traque from the first fight, and Tireur with it.
+The Bretteur leans to Choc and Ombre. The Rôdeur shows Traque and Tireur from the first fight.
+Their [distinct attacks](signature-plays.md) are a **team decision (2026-12-22)**.
 
 | Hero | PV | PA | PM | Bar | Trait |
 |------|----|----|----|-----|-------|
-| Bretteur | 60 | 6 | 3 | Entaille, Bourrade, Javelot | — |
-| **Rôdeur** | 50 | 6 | 4 | Entaille, Harpon, Javelot | **Instinct**: +1 Mult aux coups sur la {proie} (§11). |
+| Le Masque (Bretteur) | 60 | 6 | 3 | Entaille, Bourrade, Javelot | **Traversée**. Once per turn, strike through an enemy at contact. |
+| Silence (Rôdeur) | 50 | 6 | 4 | Entaille, Harpon, Javelot | **Ricochet**. Once per turn, bounce a shot off the prey to a neighbour. |
 
 - **The trait** is a relic built into the hero (`heroes.json`, `trait`: name, text, effects in the relic vocabulary):
   it never takes a slot, is never offered or sold, and stacks like any relic.
@@ -322,7 +323,7 @@ its full advertised choice. Opening one and then buying the same item used to be
   the run, prefer a legendary with an immediate effect to one that starts at ×1 and grows only *after* a boss.
   Keep the appointment even when there is just one candidate. A relic tagged with every zone unlocks last but
   does not make the entire pool a match for the next draw.
-- The Rôdeur's Instinct gives +1 on prey alongside the new pool. Its extra movement and Harpon stay.
+- The measurements below used the former Instinct bonus. Both heroes now use the same common prey bonus (§2).
 
 On the phase 6 build, across 9 focuses × seeds 1–8 per hero, 138 runs saw a legendary and **every first one was
 Couronne**. In 104 runs it arrived at the second boss. It neither grew nor multiplied a hit above ×1 before victory.
@@ -345,3 +346,34 @@ Across both heroes with all archetypes open, 90/136 runs that reached the last s
 now 57/127. A spell acquired after fight 7 was used before the end in 58/133 runs reaching fight 8, now 100/127.
 The bot saves 4 when buying a plain pack, so it never buys the opening pack on 6. Letting it spend that reserve
 at the opener still gave 85/127. See [the climb](climb.md#preparing-the-stage) for the difficulty checks.
+
+## 12. Offers that work on the next board
+
+**Team decision (2026-12-22), prototype defaults.** The [shop](shop-hold.md) checks an item's source
+on each new draw. A character can buy a reservation even after changing their bar. A sealed pack keeps
+its contents when a later purchase changes the kit.
+
+- Hallali and prey relics require a way to mark an enemy. Amorce requires Bombe.
+- [Réaction en chaîne](chain-reactions.md) requires both Choc and Artificier. Each immediate route must
+  have a rock or crate, unless the hero can supply a rock through Rempart or Éboulis. The hero needs a
+  push, Recul with a compatible attack, or Fragmentation with a blast source. A barrel or powder carrier
+  on the upcoming board can supply that blast. A pull alone cannot.
+- These checks cover loot, counter, rerolls, packs and random relic pacts. They also cover the first shop
+  after victory and the repeating stages of endless play. `ImpactStockTests` exercises the bridge after
+  the Colosse and the crates after the Scarabée.
+
+**Pace check (2026-12-22).** RunBot used seeds 1 and 2 for each available family, without manual
+reservations. The comparison covers 522 fights. A spell acquired at the second or third stage opener
+was cast within two fights on 96 of the 117 visits reached. This counts the entire shop visit, including
+packs. A small bot sample does not predict what a player will choose.
+
+| Hero | Profile | Runs won | Turns per fight, median / p90 | Opening fight |
+|---|---|---:|---:|---:|
+| Le Masque | New | 10/12 | 3 / 6 | 3 |
+| Le Masque | All open | 15/18 | 3 / 6 | 3 |
+| Silence | New | 10/12 | 3 / 6 | 2 |
+| Silence | All open | 12/18 | 4 / 7 | 2 |
+
+This check preceded the follow-up on Rempart. The 15-turn bot limit counted two runs as losses.
+With Le Masque and seed 2, the Géomancien bot stopped acting on `s3h` after closing both exits with
+rocks. The Sang bot on the same seed was still dealing damage to the final boss.
