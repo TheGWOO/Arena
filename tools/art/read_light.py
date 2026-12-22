@@ -23,9 +23,17 @@ REGIONS = {
         "end turn": (96, 522, 280, 598),
     },
     "onde": {"wave": (665, 250, 754, 581)},
+    "suite": {
+        "hp fill": (580, 30, 950, 54),
+        "hero corner": (668, 597, 691, 645),
+    },
     "butin": {
         "left margin": (18, 152, 306, 492),
         "offers": (356, 141, 1236, 522),
+        # Same inner window on both editions, below names and above the first line of text.
+        "palm": (380, 206, 620, 360),
+        "vortex": (676, 206, 916, 360),
+        "wave print": (974, 206, 1214, 360),
         "pass": (1013, 626, 1253, 696),
     },
     "boutique": {"shop margin": (18, 205, 310, 490)},
@@ -45,11 +53,15 @@ def measure(image, rect):
     left, top, right, bottom = rect
     pixels = image.load()
     values = []
-    edges = links = amber = jade = 0
+    edges = links = amber = jade = warm = cool = 0
     for y in range(top, bottom):
         for x in range(left, right):
             r, g, b = pixels[x, y][:3]
             light = .2126 * CHANNEL[r] + .7152 * CHANNEL[g] + .0722 * CHANNEL[b]
+            # Dark floor colours count too. Ignore near-neutral and outline pixels.
+            if max(r, g, b) - min(r, g, b) > 24:
+                warm += r > max(g, b)
+                cool += r < min(g, b)
             # Count visibly coloured highlights in the two action families. Ignore near-black ink.
             if light > .1 and max(r, g, b) - min(r, g, b) > 48:
                 hue = 360 * colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0]
@@ -66,7 +78,7 @@ def measure(image, rect):
     values.sort()
     n = len(values)
     return (median(values), values[int(.9 * n)], sum(v > .4 for v in values) / n, edges / links,
-            amber / n, jade / n)
+            amber / n, jade / n, warm / n, cool / n)
 
 
 if __name__ == "__main__":
@@ -74,7 +86,7 @@ if __name__ == "__main__":
     parser.add_argument("folders", type=Path, nargs="+")
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(["folder", "frame", "region", "median", "p90", "bright_fraction", "edge_fraction",
-                  "amber_fraction", "jade_fraction"])
+                  "amber_fraction", "jade_fraction", "red_dominant_fraction", "red_weak_fraction"])
     for folder in parser.parse_args().folders:
         for frame, regions in REGIONS.items():
             path = folder / f"{frame}.png"

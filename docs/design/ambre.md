@@ -217,3 +217,54 @@ default for measurements, then inspect other scales by eye. Recreate the display
    a chain on tableau 6, full equipment, a broken floor and a replacement. Look for letters
    clipped at small sizes, accidental tangents and numbers crossing the subject. Stills can
    diagnose contact and placement. Judge pacing, input feel and sound in a live playtest.
+
+## Estampe
+
+**Team decision (2026-12-22), following the owner's review of Patine.** Keep the warm curls
+of Jade 2, the cool stone and the legible cast. Use a single small corner treatment for the
+hand, controls and cards. Give a clear edge to the current HP. Use the same terrain language
+for a threatened step and a threatened hero. No changes to the timeline, rules or picking.
+
+Draw an action for each of the 30 spells. Keep one dominant silhouette, a supporting direction
+of motion and a few cuts in a limited palette. Use a palm driving a stroke forward for Poussée,
+a vortex for Tourbillon, a pulse radiating from a single point for Onde. The same source has to
+work as a thumbnail, as a purchase and in the forge. Use a quiet, common ground in the hand.
+Keep the gold cost distinct from the remaining uses and keys. Preserve rarity by the number of gems.
+Check the whole set at the shop size and in a full hand. Read an unfamiliar offer without a
+tooltip, then verify its wording against the exact rule and the tooltip.
+
+See [spell choices](ambre-prints.md#estampe), [passive choices](ambre-relics.md) and
+[standing danger](ambre-hud.md#estampe). Estampe supersedes the earlier illustration,
+card and corner treatments. The earlier prints remain in the repository.
+
+Each spell has an SVG in `game/art/motifs/<id>.svg` with a 160×100 view at 480×300.
+Each relic has a square in `game/art/motifs/relics/<id>.svg`, 64×64 at 216×216.
+Keep mipmaps enabled in each import. The same source shrinks into the hand. The plate
+shader adds stationary halftone to shadow ink on large prints only. A wider picture
+never buys space by covering the cost. The offer's bottom edge carries zero to three
+stones, leaving the price clear even when the plate lifts.
+
+## Checking a set
+
+On a development build, inspect each page of shop cards on the verified private desktop.
+The third page of relics includes every growing effect. Check the same items in the
+live offer and with a full hand. A sheet has no prices, key hints or other hands nearby.
+
+```powershell
+foreach ($page in 0..1) {
+    ./tools/capture.ps1 -Folder build/catalogue -Name "spells$page" -Plates -Options @('--catalog', "$page") -Play ''
+}
+foreach ($page in 0..2) {
+    ./tools/capture.ps1 -Folder build/catalogue -Name "relics$page" -Plates -Options @('--catalog', "$page", '--relics') -Play ''
+}
+python tools/art/read_light.py build/initial build/final
+```
+
+In the 4440 reward, compare the same 240×154 windows in Poussée, Tourbillon and Onde.
+Read the edge fraction alongside the bright area. Fewer high-contrast transitions can
+also mean a lost silhouette. Verify the gesture at hand size before accepting a change.
+For danger check the free corner of the hero's tile in `suite.png`, including the dark
+stone. Red dominance counts pixels where red is the largest channel and channel spread
+exceeds 24 out of 255. Inspect the hatching in greyscale as well. Sample again at impact
+to catch a disappearing threat. These are comparison tools for fixed compositions,
+not universal thresholds for a good frame.

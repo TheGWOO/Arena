@@ -3,6 +3,7 @@
 param(
 	[string]$VerifyDesktop,
 	[switch]$Probe,
+	[switch]$Plates,
 	[string]$Exe,
 	[string]$Project,
 	[string]$Folder,
@@ -45,6 +46,7 @@ if ($Options | Where-Object { $_ -match '^--(full|window|editor|display|audio|pa
 $arguments = @('--windowed','--audio-driver','Dummy','--fixed-fps',"$Fps",'--disable-vsync',
 	'--quit-after',"$Frames",'--log-file',$log)
 if ($Project) { $arguments += @('--path',(Resolve-Path -LiteralPath $Project).Path) }
+if ($Plates) { $arguments += @('--resolution', $Size, 'res://scripts/Fx/plates.tscn') }
 $arguments += @('--','--trace','--window',$Size) + $Options + @('--shot',$shot)
 if ($Play) { $arguments += @('--play',$Play.Replace('@/',($dir.Replace('\','/') + '/'))) }
 $old = $env:APPDATA, $env:LOCALAPPDATA

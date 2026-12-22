@@ -6,7 +6,8 @@ namespace Arena.Game.Fx;
 
 /// <summary>
 /// A sheet of every plate at the game's own scale, all at once, which no screen of the game shows:
-/// <c>godot --path game res://scripts/Fx/plates.tscn -- --shot FILE</c> saves it and quits. <c>--wide N</c> for page N of four prints (add <c>--relics</c> for medals). By default every spell, an
+/// <c>tools/capture.ps1 -Plates -Options @('--catalog','0')</c> saves a sheet of 18 shop plates.
+/// <c>--wide N</c> for page N of four prints (add <c>--relics</c> for medals). By default every spell, an
 /// upgrade and a range bonus; <c>--relics N</c> page N of the relics, pacts and packs; <c>--kinds</c> one of each kind; <c>--doors</c>;
 /// <c>--services</c>; <c>--tokens</c>; <c>--tactile</c> the hand; <c>--rarity</c> the tiers (rarity's bench). <c>--short</c> draws the shop's shorter plates.
 /// Not part of the game.
@@ -25,7 +26,29 @@ public partial class PlatePreview : Node2D
 		if (args.Contains("--short"))
 			height = 100;
 		var i = 0;
-		if (Array.IndexOf(args, "--wide") is var wide && wide >= 0)
+		if (Array.IndexOf(args, "--catalog") is var catalog && catalog >= 0)
+		{
+			var page = int.Parse(args[catalog + 1]);
+			bool relics = args.Contains("--relics");
+			var ids = relics ? content.Relics.Keys.AsEnumerable() : content.Spells.Keys.AsEnumerable();
+			foreach (var id in ids.Skip(18 * page).Take(18))
+			{
+				var hand = new Tactile { Position = new Vector2(12 + i % 6 * 106, 5 + i / 6 * 118) };
+				AddChild(hand);
+				if (relics)
+				{
+					hand.Rarity = Fx.Tactile.TierOf(content.Relics[id].Rarity);
+					hand.Hold(new RelicPlate { Height = 106, Rules = rules }).Setup(content.Relics[id]);
+				}
+				else
+				{
+					hand.Rarity = Fx.Tactile.TierOf(content.Spells[id].Rarity);
+					hand.Hold(new SpellPlate { Height = 106, Rules = rules }).Setup(content.Spells[id]);
+				}
+				i++;
+			}
+		}
+		else if (Array.IndexOf(args, "--wide") is var wide && wide >= 0)
 		{
 			var page = int.TryParse(args.ElementAtOrDefault(wide + 1), out var number) ? number : 0;
 			if (args.Contains("--relics"))
@@ -95,6 +118,7 @@ public partial class PlatePreview : Node2D
 		await ToSignal(GetTree().CreateTimer(wait), SceneTreeTimer.SignalName.Timeout);
 		await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		GetViewport().GetTexture().GetImage().SavePng(args[at + 1]);
+		GD.Print($"shot: {args[at + 1]}");
 		GetTree().Quit();
 	}
 
