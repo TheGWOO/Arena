@@ -348,7 +348,7 @@ sealed partial class Overlay
 				// The legend folds behind the print, like the tag at its foot.
 				var x = card.Position.X + (card.Width - 52) / 2;
 				var tab = new Control { Position = new Vector2(x, 158), MouseFilter = MouseFilterEnum.Ignore };
-				tab.Draw += () => tab.DrawColoredPolygon([new(5, 0), new(52, 0), new(52, 26), new(0, 26), new(0, 5)], Ui.Ink);
+				tab.Draw += () => Hud.RoundBox(tab, 0, 0, 52, 26, Ui.Ink);
 				shelves.AddChild(tab);
 				var caption = Header(tab, 0, 1, 52);
 				caption.Text = pack ? "Paquet" : "Pacte";
@@ -419,10 +419,9 @@ sealed partial class Overlay
 		if (!rest.Visible && nextFight.Text.Length == 0)
 			return;
 		int top = rest.Visible ? 90 : 251;
-		reward.DrawColoredPolygon([new(478, top), new(640, top), new(640, 304),
-			new(468, 304), new(468, top + 10)], Hud.Ink);
+		Ui.R(reward, 468, top, 172, 304 - top, Hud.Ink);
 		if (rest.Visible && nextFight.Text.Length > 0)
-			reward.DrawColoredPolygon([new(468, 224), new(640, 218), new(640, 304), new(468, 304)], new Color("2c162d"));
+			Ui.R(reward, 468, 221, 172, 83, new Color("2c162d"));
 	}
 
 	void Headings(Run run, bool rebuild)

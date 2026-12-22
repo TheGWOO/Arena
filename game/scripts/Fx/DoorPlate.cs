@@ -43,8 +43,8 @@ public sealed partial class DoorPlate : Plate
 		Arch(6, 6, w - 12, h - 6, rim);
 		Arch(7, 7, w - 14, h - 7, Doorway);
 
-		// the reward as a pack shows its contents: its kind's token (Plate.KindToken), the kind's silhouette in small
-		var c = new Vector2(MathF.Round(w / 2), 30);
+		// Leave space between the token and its name on the wide doors.
+		var c = new Vector2(MathF.Round(w / 2), Wide ? 26 : 30);
 		// a token stands upright, 11×14 at ×2 (art's), or the code's stand-in at that size
 		var upright = new Rect2(c.X - 11, c.Y - 14, 22, 28);
 		switch (d.Reward)
@@ -70,12 +70,12 @@ public sealed partial class DoorPlate : Plate
 
 		var gain = d.Reward switch
 		{
-			Reward.Relic or Reward.Rare => "RELIQUE",
-			Reward.Spell => "SORT",
-			Reward.Upgrade => "FORGE",
+			Reward.Relic or Reward.Rare => "Relique",
+			Reward.Spell => "Sort",
+			Reward.Upgrade => "Forge",
 			_ => "",
 		};
-		Caption(gain, 51, d.Reward == Reward.Rare ? Gold : Text, title: true);
+		Caption(gain, Wide ? 49 : 51, d.Reward == Reward.Rare ? Gold : Text, title: true);
 
 		// Keep full-size silhouettes on a roomy arch and a separate footprint for each foe in a crowd.
 		var panorama = Wide && foes.Count <= 4;

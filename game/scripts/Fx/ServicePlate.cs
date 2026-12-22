@@ -60,16 +60,9 @@ public sealed partial class ServicePlate : Control
 		if (w < 8 || h < 8)
 			return;
 		var shade = enabled ? Colors.White : new Color(0.6f, 0.6f, 0.6f);
-		// Two opposite corners share the cut of the action in the hand.
-		void Face(float inset, float top, Color ink)
-		{
-			float bottom = top + h - 3 - inset * 2;
-			DrawColoredPolygon([new(5 + inset, top), new(w - inset, top), new(w - inset, bottom - 5),
-				new(w - 5 - inset, bottom), new(inset, bottom), new(inset, top + 5)], ink);
-		}
-		Face(0, 2, Ui.Ink);
-		Face(0, -up, up > 0 ? Ui.Gold : enabled ? Ui.Line2 : Ui.Line);
-		Face(1, 1 - up, enabled ? Stone : Ui.Panel2);
+		Hud.RoundBox(this, 0, 2, w, h - 3, Ui.Ink);
+		Hud.RoundBox(this, 0, -up, w, h - 3, up > 0 ? Ui.Gold : enabled ? Ui.Line2 : Ui.Line);
+		Hud.RoundBox(this, 1, 1 - up, w - 2, h - 5, enabled ? Stone : Ui.Panel2, 2);
 		var y = MathF.Round((h - 3) / 2 - up);
 
 		// lay out from the centre: [token amount]  [coin price]  [key]

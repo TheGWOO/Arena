@@ -173,8 +173,7 @@ sealed partial class OfferCard : Button
 			return;
 		var ink = Disabled ? new Color("ff8470") : Ui.Gold;
 		var tag = width - 29;
-		DrawColoredPolygon([new(tag, height), new(width - 1, height), new(width - 1, height + 12),
-			new(width - 4, height + 15), new(tag + 3, height + 15), new(tag, height + 12)], Ui.Ink);
+		Hud.RoundBox(this, tag, height, 28, 15, Ui.Ink, 2);
 		Ui.Glyph(this, "coin", tag + 4, height + 5, ink);
 		Ui.Write(this, price.ToString(), tag + 19, height + 8, 11, ink);
 	}
