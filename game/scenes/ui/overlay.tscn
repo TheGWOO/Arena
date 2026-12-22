@@ -70,14 +70,11 @@ horizontal_alignment = 1
 [node name="Dim" type="ColorRect" parent="."]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 360.0
 mouse_filter = 2
-color = Color(0.031, 0.024, 0.039, 0.75)
+color = Color(0.071, 0.035, 0.075, 1)
 
 [node name="RunPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

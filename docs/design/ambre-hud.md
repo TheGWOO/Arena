@@ -73,3 +73,27 @@ event lands. Recompute them together as the score flies. During transit the ring
 ivory. Never show a spell's Base and Mult for a first hit on a barrel. Keep a predicted
 figure if there is one, such as a chain explosion. Test the Javelot, a pushed barrel
 on tableau 6 and the two barrels on tableau 9 through the actual input path.
+
+## Centring the choices
+
+**Team decision (2026-12-22), after the owner's Estampe review.** Centre the title,
+subtitle and each row of choices on the screen at x = 320. The stage, the purse and
+the paid pack sit outside the row. Preserve the cards' size, key order and lift.
+A purchased item still leaves its slot empty in the shop.
+
+**Team decision (2026-12-22).** Move the route and the upcoming enemy HP totals from
+the counter into Partie. Keep the purse and Partie together at the upper left and the
+shop's services on the right. Give the door itself the combined enemy HP with the
+same skull as the goal bar. A percentage of two different base totals makes the
+fork look deceptively close. Keep the current reroll price on the button and
+the next price and resulting balance on hover. In Partie, a slot number or R
+must leave the offer, hand and purse untouched.
+
+**Team decision (2026-12-22), after reviewing the first reward.** Three large rewards
+leave 104 pixels at either edge. Three choices in a pack leave 146. Wrap hover text
+to the nearer free margin so that Poussée on the left reads beside its own card.
+In a tie prefer the right to leave equipped relics visible. Keep the hand clear below
+the text. When several definitions cannot fit underneath, use the opposite margin.
+The paid pack occupies the right margin. Say there that it is non-refundable before
+the player presses Renoncer. Check the first, middle and last choices, the paid pack,
+long names and several keywords with `--play tips`.

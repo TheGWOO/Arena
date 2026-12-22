@@ -3,8 +3,8 @@ using Arena.Core.Runs;
 
 namespace Arena.Game.View;
 
-/// <summary>What the stage strip says. Reading it never opens a door or rolls an offer.</summary>
-sealed record StageRoute(int Stage, int Step, IReadOnlyList<string> Labels, string Boss, long BossHp, string Hint, bool Promised,
+/// <summary>The hand's progress and the run panel's forecast. Reading it never opens a door or rolls an offer.</summary>
+sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long BossHp, string Hint, bool Promised,
 	StageRoute.Budget? Plan, IReadOnlyList<long> DoorHp)
 {
 	/// <summary>Prices to plan for, independent of the actual stock drawn after the next fight.</summary>
@@ -14,38 +14,23 @@ sealed record StageRoute(int Stage, int Step, IReadOnlyList<string> Labels, stri
 	{
 		var (stage, step, boss, hp) = run.ForecastStage();
 		var steps = content.Run.Stages[stage % run.StageCount].Steps;
-		var next = run.NextDoors;
-		var nextStep = stage != run.Stage ? 0 : run.Status == RunStatus.Doors ? run.Step : run.Step + 1;
-		var labels = new List<string>();
-		for (var i = 0; i < steps.Count; i++)
-		{
-			// A choice still ahead shows both rewards. Once taken the fight keeps its own door.
-			if (stage == run.Stage && i == run.Step && run.Status != RunStatus.Doors)
-			{
-				labels.Add(Label(run.Fight.Tableau));
-				continue;
-			}
-			var doors = i == nextStep && next.Count > 0 ? next : steps[i].Select(content.Tableau).ToList();
-			labels.Add(string.Join("/", doors.Select(d => Label(d, doors.Count > 1)).Distinct()));
-		}
-
+		var next = run.Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors ? run.NextDoors : [];
 		var lead = boss is null ? null : Lead(content, boss);
 		var hint = HintFor(content, boss, lead);
-		return new StageRoute(stage, step, labels, lead?.Name ?? "Boss", hp, hint,
+		return new StageRoute(stage, step, steps.Count, lead?.Name ?? "Boss", hp, hint,
 			boss is not null && run.Status != RunStatus.Won && run.LegendaryPromised(boss),
-			run.Status is RunStatus.Shop or RunStatus.Doors ? Prices(run.ShopRules, next) : null,
-			run.Status is RunStatus.Shop or RunStatus.Pack or RunStatus.Doors
-				? next.Select(door => door.Boss ? hp : run.DoorHp(door)).ToList() : []);
+			Prices(run.ShopRules, next), next.Select(door => door.Boss ? hp : run.DoorHp(door)).ToList());
 	}
 
 	static string HintFor(GameContent content, TableauDef? boss, EnemyDef? lead)
 	{
 		if (boss?.Crumble == true)
-			return "Le bord cède";
+			return "Le bord du plateau s’effondre.";
 		if (boss is not null && lead?.Has(Quirk.Carapace) == true)
 			return string.Concat(boss.Layout).Any(c => content.EnemyByGlyph(c)?.Id == "tonneau")
-				? "Dos ou tonneau" : "Dos ou impact";
-		return lead?.Has(Quirk.FrontGuard) == true ? "Bloque de face" : "";
+				? "Brise sa carapace de dos ou avec un tonneau."
+				: "Brise sa carapace de dos ou par collision.";
+		return lead?.Has(Quirk.FrontGuard) == true ? "Il bloque les sorts de face. Frappe-le de dos." : "";
 	}
 
 	static Budget? Prices(ShopDef shop, IReadOnlyList<TableauDef> doors)
@@ -59,7 +44,7 @@ sealed record StageRoute(int Stage, int Step, IReadOnlyList<string> Labels, stri
 			forge ? shop.UpgradePrice : null, hard ? shop.Packs.FirstOrDefault(p => p.Rare)?.Price : null);
 	}
 
-	// The content marks the tableau as a boss. Its one heavy enemy is the figure shown on the strip.
+	// The boss tableau's one heavy enemy supplies its name.
 	static EnemyDef? Lead(GameContent content, TableauDef boss)
 	{
 		var heavy = string.Concat(boss.Layout).Select(content.EnemyByGlyph)
@@ -67,12 +52,11 @@ sealed record StageRoute(int Stage, int Step, IReadOnlyList<string> Labels, stri
 		return heavy.Count == 1 ? heavy[0] : null;
 	}
 
-	static string Label(TableauDef door, bool fork = false) => door.Boss ? "Boss" : door.Reward switch
+	public static string Label(TableauDef door) => door.Boss ? "Boss" : door.Reward switch
 	{
 		Reward.Spell => "Sort",
 		Reward.Upgrade => "Forge",
-		Reward.Relic => "Relique",
-		Reward.Rare => fork ? "Relique" : "Relique rare",
+		Reward.Relic or Reward.Rare => "Relique",
 		_ => "Combat",
 	};
 }
