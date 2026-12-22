@@ -40,6 +40,16 @@ shop, doors, combat and boss on one clock. Take the lead away for a record, a vi
 legendary reveal. Align the victory light to the scheduled answer. Leave a breath after a loss.
 Turning down the music must leave the effects on the same harmonic grid.
 
+## Boss and danger
+
+**Team decision (2026-12-22).** Give the boss its own answer to A–D–E–C, played low by
+a pair of breath-driven voices. A pair of clipped strokes leads to a drawn note. Keep the
+first bar of the riff recognisable wherever the fight starts by fitting its outline to the
+current chord. Let the solo and the low riff take turns. Tighten the rhythm as heat rises.
+At low HP, take away the top line, thin the kit and hang an uneasy, slow swell over a double
+pulse. Keep a little of the riff when both conditions apply. All changes follow the same
+bar and hit clocks, with no delay added to player input.
+
 ## Verification
 
 Render `1`, `2`, `3`, `4`, `6`, the menu, a room change, a record and `29` with

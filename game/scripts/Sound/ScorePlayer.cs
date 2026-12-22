@@ -2,6 +2,8 @@ namespace Arena.Game.Sound;
 
 sealed partial class SoundEngine
 {
+	int bossBar;
+
 	/// <summary>Nothing rewinds the score. Screen changes replace players on the same downbeat.</summary>
 	void Sequence(double now, double length)
 	{
@@ -25,7 +27,9 @@ sealed partial class SoundEngine
 		if (e == 0)
 		{
 			sectionRoom = Context.Heard;
+			var last = layers;
 			layers = Moods.LayersOf(Context);
+			bossBar = last.Heavy && layers.Heavy ? (bossBar + 1) % 8 : 0;
 			// Publish one bar in advance. A reward or a flourish can cross a bar line.
 			if (i == 0)
 				Publish(i, t);
@@ -42,8 +46,13 @@ sealed partial class SoundEngine
 		if (layers.Shaker || layers.Drum)
 			Pocket(t, e, measure, rhythm, spare, heat);
 		if (layers.Heavy)
-			BossLine(t, e, rhythm, root, voicing);
-		Melody(t, e, bar, part, pass, heat);
+			BossLine(t, e, root, voicing, heat);
+		if (layers.Heartbeat && (e == 0 || e == 3 && bar.Turn != null) && t >= phraseUntil)
+			OnEdge(t, rhythm, root, voicing, bar.Turn != null);
+		if (layers.Heavy && bossBar is 0 or 4)
+			lastLead = null;
+		else
+			Melody(t, e, bar, part, pass, heat);
 	}
 
 	void Publish(int i, double t)
@@ -68,7 +77,7 @@ sealed partial class SoundEngine
 			var at = t + (rhythm == 1 ? -0.024 : 0.008);
 			if (!layers.Bass)
 				Key(music, St(D3, root), t, 0.97, 0.079, -0.05, 0.38);
-			var sustain = quiet || spare ? 1.18 : rhythm == 2 ? 0.24 : 0.54;
+			var sustain = layers.Heavy || layers.Heartbeat ? 0.21 : quiet || spare ? 1.18 : rhythm == 2 ? 0.24 : 0.54;
 			for (var j = 0; j < keys.Length; j++)
 			{
 				var k = rhythm == 2 ? 3 - j : j;
@@ -77,7 +86,7 @@ sealed partial class SoundEngine
 			}
 		}
 
-		if (quiet || spare || split)
+		if (quiet || spare || split || layers.Heartbeat || layers.Heavy)
 			return;
 		// A second hand flicks the upper pair just before the snare or on the last upbeat.
 		if (e == (rhythm is 0 or 3 ? 2 : 4))
@@ -95,7 +104,16 @@ sealed partial class SoundEngine
 		var e = i % 6;
 		var light = sectionRoom == Room.Shop;
 		var v = (light ? 0.097 : sectionRoom == Room.Title ? 0.121 : 0.159) * (1 + heat * 0.12);
-		if (e == 0)
+		if (layers.Heavy || layers.Heartbeat)
+		{
+			if (e == 0 || e == 3 && BarAt(i).Turn != null)
+				Thumb(root, t + 0.013, Eighth * 2.03, v);
+			else if (e == 3 && layers.Heavy)
+				Thumb(root, t + 0.025, Eighth * 0.89, v * 0.62);
+			else if (e == 5 && rhythm % 2 == 1)
+				Thumb(ChangeAt(i + 1).Root - 1, t + Eighth * 0.5, 0.087, v * 0.56);
+		}
+		else if (e == 0)
 			Thumb(root, t + 0.021, Eighth * (rhythm is 0 or 2 ? 1.8 : 2.64), v);
 		else if (e == 3 && BarAt(i).Turn != null)
 			Thumb(root, t + 0.01, 1.75 * Eighth, v * 0.9);
@@ -129,6 +147,20 @@ sealed partial class SoundEngine
 		}
 		if (!drum)
 			return;
+		if (layers.Heartbeat)
+		{
+			if (e is 0 or 3)
+			{
+				var weight = e == 0 ? 1 : 0.63;
+				Kick(t, weight * 0.228);
+				if (e == 0 || rhythm == 3)
+				{
+					Kick(t + Eighth * 0.65, weight * 0.157);
+					music.Add(NoiseV(t + Eighth * 0.65, "lowpass", 830, a: 0.009, d: 0.21, v: 0.17 * weight));
+				}
+			}
+			return;
+		}
 
 		var power = (sectionRoom == Room.Title ? 0.72 : 1) * (thin ? 0.63 : 1) * (heavy ? 1.16 : 1);
 		if (e == 0)
@@ -142,8 +174,6 @@ sealed partial class SoundEngine
 			Brush(t + 0.026, power * (0.116 + heat * 0.038));
 		if (e == 5 && !thin && (rhythm == 3 || heat > 0.55))
 			Brush(t + Eighth * 0.47, 0.045 + heat * 0.025);
-		if (layers.Heartbeat && e == 0)
-			Kick(t + 0.174, 0.129);
 	}
 
 	void Kick(double t, double v)
@@ -160,15 +190,86 @@ sealed partial class SoundEngine
 		music.Add(NoiseV(t + 0.006, "bandpass", 5100, 3100, 1.2, 0.007, 0.23, v * 0.81));
 	}
 
-	void BossLine(double t, int e, int rhythm, int root, int[] keys)
+	// A2, D3, E3, C3 on the home chord. Fit the shape to the harmony under each stroke.
+	static int Near(int aim, int root, int[] keys)
 	{
-		// A low response in groups of two against the lilting six, like the blocks rising in a wave.
-		if (e % 2 != 0)
+		for (var d = 0; d <= 6; d++)
+		{
+			if (Has(aim - d))
+				return aim - d;
+			if (Has(aim + d))
+				return aim + d;
+		}
+		return root;
+
+		bool Has(int n)
+		{
+			if (Mod(root) == Mod(n))
+				return true;
+			foreach (var key in keys)
+				if (Mod(key) == Mod(n))
+					return true;
+			return false;
+		}
+	}
+
+	void BossLine(double t, int e, int root, int[] keys, double heat)
+	{
+		if (t < phraseUntil)
 			return;
-		var f = St(D3, e == 0 ? root : keys[(e + rhythm) % keys.Length] - 12);
-		var d = e == 0 ? 0.39 : 0.19;
-		Key(music, f, t, d, 0.087, -0.34, 1.29);
-		Key(music, f * 1.002, t + 0.006, d, 0.059, 0.36, 1.08);
+		var cut = layers.Heartbeat;
+		var call = bossBar is 0 or 4;
+		if (call || bossBar == 2 && !cut)
+		{
+			switch (e)
+			{
+				case 0: Brass(-5, 0, 0.8, 1); break;
+				case 1: Brass(0, 0.5, 0.55, 0.85); break;
+				case 2: Brass(2, 0.52, cut ? 0.75 : 1.47, 1); break;
+				case 4 when !cut: Brass(bossBar == 4 ? 3 : -2, 0.52, 0.9, 0.73); break;
+			}
+		}
+		else if (e == 0 && bossBar % 2 == 1)
+			Brass(root, 0, cut ? 0.85 : 1.56, 0.8);
+		else if (e == 4 && !cut && (heat > 0.48 || bossBar == 3))
+		{
+			Brass(3, 0, 0.42, 0.55);
+			Brass(0, 0.68, 0.7, 0.75);
+		}
+
+		void Brass(int target, double after, double gate, double weight)
+		{
+			var hz = St(D3, Near(target, root, keys));
+			var at = t + Eighth * after + 0.008;
+			var v = (call ? 0.131 : 0.101) * weight * (cut ? 0.77 : 1);
+			var duration = gate * Eighth;
+			music.Add(new HornVoice(hz, duration, v, heat) { Start = at, End = at + duration + 0.16 });
+			if (call || heat > 0.42)
+				music.Add(new HornVoice(hz * 1.997, duration * 0.91, v * 0.38, heat) { Start = at + 0.013, End = at + duration + 0.18 });
+			music.Add(NoiseV(at, "bandpass", 1580, 570, 0.86, 0.026, 0.19, v * 0.42));
+		}
+	}
+
+	// The sound of drawing breath. A close pair of notes collects in the space the solo left.
+	void OnEdge(double t, int rhythm, int root, int[] keys, bool split)
+	{
+		var high = Near(rhythm switch { 0 => 2, 1 => 3, 2 => -2, _ => -5 }, root, keys);
+		var v = 0.033 + 0.011 * Context.Danger;
+		var span = Eighth * (split ? 3 : 6);
+		var low = Near(high - (rhythm == 1 ? 5 : 8), root, keys);
+		Suspend(St(D4, low), t, v, span);
+		if (rhythm != 3 || split)
+			Suspend(St(D4, high), t + 0.08, v * 0.76, span);
+		if (rhythm == 1 && !split)
+			music.Add(NoiseV(t, "bandpass", 590, 1200, 1.4, 0.74, 0.74, v * 0.53));
+	}
+
+	void Suspend(double f, double t, double v, double span)
+	{
+		var gain = new Param(0.0001).Set(0.0001, t).Exp(v * 0.67, t + 0.16)
+			.Exp(v, t + span * 0.4).Exp(v * 0.53, t + span * 0.82).Exp(0.0001, t + span + 0.12);
+		music.Add(new ReedVoice(f, f, 0.66, 3.2, gain) { Start = t, End = t + span + 0.13 });
+		music.Add(new ReedVoice(f * 0.994, f, 1.12, 4.3, gain) { Start = t + 0.028, End = t + span + 0.13 });
 	}
 
 	void Melody(double t, int e, Bar bar, int part, int pass, float heat)

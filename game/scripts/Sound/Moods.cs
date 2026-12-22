@@ -79,7 +79,7 @@ static class Moods
 			Room.Choice or Room.Doors => new(Keys: true),
 			Room.Title => new(Lead: true, Bass: true, Shaker: true),
 			Room.Shop => new(Bass: true, Shaker: true, Keys: true),
-			_ => new(Lead: !danger, Bass: true, Drum: true, Shaker: true, Heartbeat: danger, Heavy: c.Boss && !c.Won),
+			_ => new(Lead: !danger, Bass: true, Drum: true, Shaker: !danger, Heartbeat: danger, Heavy: c.Boss && !c.Won),
 		};
 	}
 }
