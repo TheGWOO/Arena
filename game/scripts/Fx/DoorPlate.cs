@@ -7,18 +7,20 @@ namespace Arena.Game.Fx;
 /// <summary>
 /// A door to the next fight, a tall plate: an arch standing on the table, its reward at the top in its kind's
 /// shape (spell: a square plate; relic: a round medallion; upgrade: a plate and a gold chevron), the foes waiting on
-/// their red bases, and the extra HP in red. A boss's arch has a red rim.
+/// their red bases, and their combined starting HP. A boss's arch has a red rim.
 /// </summary>
 [GlobalClass]
 public sealed partial class DoorPlate : Plate
 {
 	TableauDef? door;
+	long? enemyHp;
 	readonly List<Texture2D> foes = [];
 	internal override Vector2 PictureBand => new(60, Height - 25);
 
-	public void Setup(TableauDef d, GameContent content)
+	public void Setup(TableauDef d, GameContent content, long? total = null)
 	{
 		door = d;
+		enemyHp = total;
 		foes.Clear();
 		foreach (var glyph in string.Concat(d.Layout))
 		{
@@ -98,14 +100,14 @@ public sealed partial class DoorPlate : Plate
 		// what it promises, read as a plate's tier: the seal at its foot (OfferCard sets it: a rare or a legendary reward)
 		Tactile.Seal(this, w / 2, h, Rarity ?? Tactile.Tier.Common);
 
-		// the extra HP
-		if (d.HpPercent > 100)
+		// Compare absolute totals on the same scale as the goal bar. The art preview has no run.
+		if (enemyHp is { } hp)
 		{
-			var label = $"+{d.HpPercent - 100}%";
+			var label = $"{Ui.Number(hp)} PV";
 			int size = Wide ? 13 : 10;
 			var tw = Ui.Display.GetStringSize(label, fontSize: size).X;
-			var x = (w - tw - 9) / 2;
-			Glyphs.Draw(this, "heart", x, h - 19, Red);
+			var x = MathF.Round((w - tw - 9) / 2);
+			Glyphs.Draw(this, "skull", x, h - 19, Red);
 			Ui.Write(this, label, x + 10, h - 16, size, new Color("ff8269"), align: HorizontalAlignment.Left);
 		}
 	}

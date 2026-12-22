@@ -237,8 +237,8 @@ See [spell choices](ambre-prints.md#estampe), [passive choices](ambre-relics.md)
 [standing danger](ambre-hud.md#estampe). Estampe supersedes the earlier illustration,
 card and corner treatments. The earlier prints remain in the repository.
 
-Each spell has an SVG in `game/art/motifs/<id>.svg` with a 160×100 view at 480×300.
-Each relic has a square in `game/art/motifs/relics/<id>.svg`, 64×64 at 216×216.
+Estampe used the SVGs in `game/art/motifs/`. [Taille](#taille) replaces their use on
+the cards and hand with transparent sheets in `game/art/blocks/`.
 Keep mipmaps enabled in each import. The same source shrinks into the hand. The plate
 shader adds stationary halftone to shadow ink on large prints only. A wider picture
 never buys space by covering the cost. The offer's bottom edge carries zero to three
@@ -257,7 +257,8 @@ foreach ($page in 0..1) {
 foreach ($page in 0..2) {
     ./tools/capture.ps1 -Folder build/catalogue -Name "relics$page" -Plates -Options @('--catalog', "$page", '--relics') -Play ''
 }
-python tools/art/read_light.py build/initial build/final
+python tools/art/read_light.py build/estampe
+python tools/art/read_light.py --centred build/taille
 ```
 
 In the 4440 reward, compare the same 240×154 windows in Poussée, Tourbillon and Onde.
@@ -268,3 +269,30 @@ stone. Red dominance counts pixels where red is the largest channel and channel 
 exceeds 24 out of 255. Inspect the hatching in greyscale as well. Sample again at impact
 to catch a disappearing threat. These are comparison tools for fixed compositions,
 not universal thresholds for a good frame.
+
+## Taille
+
+**Team decision (2026-12-22), following the owner's review of Estampe.** Keep progress
+at the foot of the combat hand. Group the fights by stage and finish each group with a
+skull. Fill completed marks, underline the current one and leave future marks hollow.
+Keep the prism on a promised legendary and the stage number in the endless climb.
+
+After combat, leave the top left to the purse and the same **Partie** button. Keep
+the doors' own enemies and loot with the choice. Put the [route](stage-route.md),
+boss rule, starting HP and next win's gold in Partie, available by click or Tab from
+the fight, reward, shop, pack and doors. Opening it must preserve the choice underneath.
+Check the transition from combat to loot, the fork, an accepted HP pact and the first
+reward after a boss. Keep the forecast separate from gold already in the purse.
+
+**Team decision (2026-12-22).** The six original transparent PNG sheets in
+`game/art/blocks/` were generated with ImageGen. `Fx/Prints.cs` indexes 30 spells
+and 51 relics by content ID. Each entry describes a source rectangle in pixels.
+The motion sheet supplies the six revised gestures. The art lookup, held card and
+offer all use the same cut. Check the alpha bounds at the tips, the clear gaps
+between neighbouring cuts and the full circle of the medallion. Include the
+`.png.import` file with mipmaps enabled whenever adding a sheet.
+
+For the [first reward](ambre-prints.md#taille), compare margins at rest. The row now
+has 208 physical pixels on each side at 1280×720. Translate the luminance samples
+156 pixels left with the row. Preserve their dimensions and the vertical placement.
+The [choice layout](ambre-hud.md#centring-the-choices) keeps inspection to the sides.

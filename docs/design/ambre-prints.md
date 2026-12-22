@@ -6,7 +6,7 @@ and zone diagrams live, outside the picture. Read across a row in three passes. 
 PA and names at the top, then the family of actions at centre, then the current Base,
 effect and reach at the foot. Spell diagrams describe the shape of the cast. The centre
 of a self-centred ring is empty. A remote circle includes its centre. Line diagrams are
-schematic, with the numeric reach alongside. See [Estampe](#estampe) for the current layout.
+schematic, with the numeric reach alongside. See [Taille](#taille) for the current treatment.
 
 OfferCard sets each plate's footprint before dealing. A spread of three can use 110–136
 by 158–184 canvas pixels. Dense racks retain 82 by 106 or 122, with the full description
@@ -18,8 +18,8 @@ prism and reveal duration. Render held cards at twice canvas density for fine li
 sharp French text. No extra delay before choosing.
 
 Verify with the full smoke check, a sheet of each spell and representative wide and
-compact choices at player resolution. A new spell needs a landscape motif in
-`game/art/motifs/<id>.svg` alongside its existing small emblem.
+compact choices at player resolution. A new spell needs a landscape cut in
+`game/scripts/Fx/Prints.cs` alongside its existing small emblem.
 
 **Team decision (2026-12-21), second pass, superseded by Estampe.** At reward scale the original 18-pixel relic
 emblems looked thin beside the spell prints. Match them with dedicated circular prints
@@ -89,3 +89,41 @@ remaining over total on the bar. Keep the key to their right and the PA cost abo
 Give two-action cards an extra five units below the drawing in the shop. Check that the
 gem count and any foil glint never run into the price or obscure the cost of Hallali.
 The [relic treatment](ambre-relics.md) shares this rim and has a shorter reading order.
+
+## Taille
+
+**Team decision (2026-12-22).** Use one action per silhouette. Return to the reference
+trio of a palm, an open rotation and a ringing fork. Close the wrist with the direction
+of the stroke. Keep the two prongs apart and the space between the rings open. An
+ochre rope and three hooks must read differently from the single ivory barb and
+turquoise loop of Harpon at hand size. Check the first reward and a full hand in
+greyscale and at thumbnail size, then inspect the angles of the contact edges at 1:1.
+
+The large reward's hover explains the missing condition or consequence. A free spot,
+line of sight or blocked push can matter more than repeating the PA and cast count.
+The short shop plate, forge and hand keep the full casting information. Transposition
+preserves the unit's facing. A back strike after the exchange depends on where it faced.
+
+**Team decision (2026-12-22).** Keep the action and its distance together. A wide card
+reads “Repousse de 2 cases”. On the shop's 72-pixel text line, “Pousse de 2 cases”
+keeps the unit at the same minimum type size. In the tooltip the distance and its unit
+share the movement colour. The verb alone needs no definition. Name the consequence
+conditionally so the player knows an obstacle can turn a push into a Collision.
+Onde specifies the push starts at the centre. Leave the targeting line and area diagram
+in place. A description that already gives the footprint needs no second Zone panel.
+
+Use the family accent on short labels for rules such as Dos, Proie, Entrave and
+Explosion. Give their consequence beside the tooltip. Separate the Mult on a hit against
+the prey from the Mult kept for the turn. Keep a second hover out of the interaction.
+
+The PC reference separates these readings. The [DOFUS 3.8 Iop spell data on Dofus
+Grimoire](https://dofus-grimoire.fr/classes/iop/) list the push distance as a measured
+effect for Intimidation. Souffle gives the origin of the push. Friction names a state
+alongside the action of pulling. The [3.7 combat interface study](https://www.dofuspourlesnoobs.com/mise-a-jour-307.html)
+shows a [state name with its description and source on hover](https://www.dofuspourlesnoobs.com/uploads/1/3/0/1/13010384/tuto3y16etatssurvol_orig.jpg)
+and a [glyph with a plain description and a separate numeric effect](https://www.dofuspourlesnoobs.com/uploads/1/3/0/1/13010384/tuto3y7terre-brulee3_orig.jpg).
+In the [3.4 Dream Fountain shop](https://www.dofuspourlesnoobs.com/mise-a-jour-304.html),
+[Présence Inquiétante](https://www.dofuspourlesnoobs.com/uploads/1/3/0/1/13010384/tuto3a15sort2_orig.jpg)
+sets the active tag and price apart while the verbs and push damage stay in plain text.
+These captures establish the state interaction and the effect hierarchy. The spell data
+alone cannot tell us whether the client makes a verb interactive.

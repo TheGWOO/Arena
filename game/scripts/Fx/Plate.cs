@@ -100,7 +100,7 @@ public abstract partial class Plate : Control
 			spell.Measure(s);
 		spell.Free();
 		foreach (var relic in content.Relics.Values)
-			if (!ResourceLoader.Exists(RelicPlate.PrintPath(relic.Id)))
+			if (Prints.Get(relic.Id) is null)
 				Missed($"relic print {relic.Id}", false);
 		foreach (var r in content.Relics.Values.Concat(content.Heroes.Select(h => h.Trait).OfType<RelicDef>()))
 			RelicPlate.Measure(r, content.Rules);

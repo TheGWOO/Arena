@@ -98,6 +98,7 @@ sealed partial class Overlay : Control
 		var dimmed = s.RunOpen;
 		dimA += ((dimmed ? 1 : 0) - dimA) * Math.Min(1, 16 * (float)delta);
 		dim.Visible = dimA > 0.01f;
+		dim.MouseFilter = dimmed ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
 		dim.Modulate = Ui.A(Colors.White, dimA);
 		RunPanel();
 		Tooltip();

@@ -60,6 +60,11 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 	Test-ArenaScript 'key:4;hovercell:3,4;wait:0.3' @(
 		'aim onde: .*figure -, values False'
 	) @('--tableau', '9', '--kit', 'onde')
+	# Reading Partie must leave the pick intact. Repeat with an affordable shop purchase and a reroll.
+	Test-ArenaScript 'win;wait:0.8;keyname:Tab;wait:0.3;key:2;keyname:Tab;wait:0.3;key:1;wait:0.9;keyname:Tab;wait:0.3;key:2;keyname:R;keyname:Tab;wait:0.3' @(
+		'step key:1: .*run Reward, .*gold 6,'
+		'step quit: .*run Shop, .*gold 6,'
+	)
 	# A hurried space protects the reward. A paid pack asks again even after the deal has settled.
 	Test-ArenaScript 'win;wait:0.1;keyname:Space;wait:0.6;key:2;wait:0.7;pack;wait:0.7;keyname:Space;wait:0.3;key:1;wait:0.4' @(
 		'offer Reward: gold 6, .*confirm skip True'

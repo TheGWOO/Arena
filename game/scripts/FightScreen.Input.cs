@@ -134,7 +134,7 @@ public sealed partial class FightScreen
 	/// <summary>The tips that stay alive under a menu: the build, and the menu's own cards.</summary>
 	static bool BuildTip(string tip) =>
 		tip.StartsWith("spell") || tip.StartsWith("relic") || tip.StartsWith("offer") || tip.StartsWith("door")
-		|| tip is "hp" or "ap" or "mp" or "gold" or "climb" or "pack" or "pact" or "opened" or "placing";
+		|| tip is "hp" or "ap" or "mp" or "gold" or "run" or "pack" or "pact" or "opened" or "placing" or "reroll";
 
 	/// <summary>Clicks that matter whatever is under the pointer: closing the run panel, skipping a resolution.</summary>
 	public override void _Input(InputEvent e)
@@ -148,8 +148,6 @@ public sealed partial class FightScreen
 			return;
 		if (RunOpen)
 		{
-			if (click.ButtonIndex == MouseButton.Left && HoverUi == "run")
-				return;
 			RunOpen = false;
 			GetViewport().SetInputAsHandled();
 		}
@@ -315,6 +313,13 @@ public sealed partial class FightScreen
 	{
 		if (Flow.Covering)
 			return;
+		// Looking up the route must never spend gold or pick a card underneath the panel.
+		if (RunOpen)
+		{
+			if (key.Keycode is Key.Tab or Key.Escape or Key.Space or Key.Enter or Key.KpEnter)
+				RunOpen = false;
+			return;
+		}
 		if (SlotOf(key) is { } slot)
 		{
 			if (DoorsOpen)
@@ -347,9 +352,7 @@ public sealed partial class FightScreen
 		switch (key.Keycode)
 		{
 			case Key.Space or Key.Enter or Key.KpEnter:
-				if (RunOpen)
-					RunOpen = false;
-				else if (Busy)
+				if (Busy)
 					skipping = true;
 				else if (RewardOpen)
 					Skip();
@@ -360,9 +363,7 @@ public sealed partial class FightScreen
 				ToggleRunPanel();
 				break;
 			case Key.Escape:
-				if (RunOpen)
-					RunOpen = false;
-				else if (Pending is not null)
+				if (Pending is not null)
 					CancelReplace();
 				else if (Selected is not null || refusedSlot)
 					Select(null);

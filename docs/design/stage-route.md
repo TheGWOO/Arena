@@ -1,5 +1,9 @@
 # The stage route
 
+> **Team decision (2026-12-22).** [Taille](ambre.md#taille) supersedes the positions and
+> persistent text below. The combat hand shows progress marks. The forecast, boss advice
+> and savings plan are available in Partie (Tab), including during rewards and purchases.
+
 > Team decision (2026-12-21), for the playable after the full prototype's playtest. This updates the HUD
 > presentation in [the climb](climb.md). Combat, shop rules, saves and the draw are unchanged by this view.
 

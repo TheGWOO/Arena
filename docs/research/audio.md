@@ -2,8 +2,9 @@
 
 **Team study, 2026-12-22.** The choices from this study are [team decisions](../design/sound.md).
 The listening room compares the work against 351133a, the live score alone, the hybrid, and a
-separate production. The playable uses the Estampe art at 9ff40ed and the combat rules on that
-branch. Future movement and spell proposals in design are outside this recording.
+separate production. Auditions started on Estampe at 9ff40ed. The playable includes the
+centred offers, route and spell silhouettes of [Taille](../design/ambre.md#taille) at fd69e1a.
+Future movement and spell proposals in design are outside this recording.
 
 ## Questions from other work
 

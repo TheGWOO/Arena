@@ -87,6 +87,11 @@ public sealed partial class FightScreen
 				return IncomingDamage > 0 ? [$"{{red:-{IncomingDamage} PV}} si tu finis ici"] : ["À l'abri ici"];
 			case "gold":
 				return [$"{run.Gold} or", $"Victoire +{content.Shop.GoldPerFight} or · Boss +{content.Shop.GoldBoss} or", $"Sans perte nette de PV · +{content.Shop.GoldClean} or"];
+			case "reroll" when run.Status == RunStatus.Shop:
+				var lines = new List<string> { "Relancer · R", Balance(run.RerollCost) };
+				if (run.ShopRules.RerollStep > 0)
+					lines.Add($"Relance suivante · {run.RerollCost + run.ShopRules.RerollStep} or");
+				return lines;
 			case "total":
 				return [$"Mult du tour ×{Ui.Number(Fight.TurnMult)}", "{teal:Base} × Mult = dégâts du coup.",
 					$"Dos, collision ou explosion : +{Fight.Rules.FigureMult} dès ce coup et pour le reste du tour.",
@@ -100,11 +105,10 @@ public sealed partial class FightScreen
 			case "undo":
 				return ["Annuler le pas · Z"];
 			case "run":
-				return ["La partie · Tab"];
+				return ["Partie · Tab", "Parcours, boss et équipement."];
 			case "climb":
 				var route = Route;
-				return [$"Étage {route.Stage + 1} · Combat {route.Step + 1}/{route.Labels.Count}",
-					$"{route.Boss} et alliés · {{red:{Ui.Number(route.BossHp)} PV}}"];
+				return [$"Étage {route.Stage + 1} · Combat {route.Step + 1}/{route.StepCount}", "Parcours et boss dans Partie · Tab"];
 		}
 		return null;
 	}
@@ -235,6 +239,9 @@ public sealed partial class FightScreen
 				info = SpellInfo(now);
 				info.Insert(1, UpgradeLine(from, now));
 			}
+			// A replacement shows the incoming spell on a compact plate.
+			else if (Pending is null && run.Status is RunStatus.Reward or RunStatus.Pack && run.Offers.Count <= 3)
+				info = CardText.WideOffer(from, content.Rules);
 			else
 				info = SpellInfo(from);
 		}

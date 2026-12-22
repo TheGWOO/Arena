@@ -30,7 +30,8 @@ sealed partial class Overlay
 			tipKey = null;
 			return;
 		}
-		var key = string.Join("\n", info);
+		var margin = s.Between ? dealMargin : 0;
+		var key = margin + "\n" + string.Join("\n", info);
 		if (key != tipKey)
 		{
 			tipKey = key;
@@ -42,9 +43,12 @@ sealed partial class Overlay
 			Mark(s.HoverKind(), s.HoverRare());
 			tipBody.Text = Ui.Rich(string.Join("\n", info.Skip(1)));
 			tipBody.Visible = info.Count > 1;
-			Wrap(tipBody);
+			// Leave room for the lifted print, the screen inset and the tooltip's own padding.
+			var room = margin == 0 ? DefinitionWidth : Math.Min(DefinitionWidth, margin - 8 - 4 - 12);
+			FitTipTitle(title, room);
+			Wrap(tipBody, Math.Min(TipWidth, room));
 			tooltip.ResetSize();
-			Define(info.SelectMany(Keywords.In).Distinct().ToList());
+			Define(info.SelectMany(Keywords.In).Distinct().ToList(), room);
 		}
 		tooltip.Visible = true;
 		// a tier above common names it in its colour (the legendary's turns with its prism)
@@ -80,15 +84,41 @@ sealed partial class Overlay
 		}
 		if (s.Between)
 			clear.AddRange(Choices().Select(Local));
-		// The wide deal leaves a reading column on the left. Keep the equipped hand and the skip button visible.
-		if (anchor.Size.X >= 110 && anchor.Size.Y >= 148 && s.Between)
+		// Read beside the nearest choice. The paid pack occupies the right, the purse and relics the top left.
+		if (s.Between && dealMargin > 0 && width <= dealMargin - 8)
 		{
-			if (width <= 166 && height <= 288)
+			float left = TipBounds.Position.X, right = TipBounds.End.X - width;
+			var leftTop = s.Run.Relics.Count == 0 ? 36 : s.Hud.RelicCentre(s.Run.Relics.Count - 1).Y - GetGlobalRect().Position.Y + 16;
+			var preferLeft = anchor.GetCenter().X < ChoiceCentre && leftTop + size.Y <= 300;
+			var (near, far) = preferLeft ? (left, right) : (right, left);
+			bool Fits(float x, float y, float h)
 			{
-				float y = Math.Min(96, 300 - height);
-				Stack(8, y);
-				if (neighbours.All(rect => !rect.Intersects(new Rect2(8, y, width, height))))
+				var rect = new Rect2(x, y, width, h);
+				return y >= TipBounds.Position.Y && !anchor.Intersects(rect) && clear.All(n => !n.Intersects(rect));
+			}
+			foreach (var x in new[] { near, far })
+			{
+				float y = Math.Min(82, 300 - height);
+				if (x == left && y < leftTop)
+				{
+					if (leftTop + height <= 300)
+						y = leftTop;
+					else if (Fits(right, y, height))
+						continue;
+				}
+				if (Fits(x, y, height))
+				{
+					Stack(x, y);
 					return;
+				}
+			}
+			// A reward with several keywords can use both margins.
+			var top = Math.Min(82, 300 - Math.Max(size.Y, defs.Y));
+			if (definitions is { Visible: true } && Fits(near, top, size.Y) && Fits(far, top, defs.Y))
+			{
+				tooltip.Position = new Vector2(near, top);
+				definitions.Position = new Vector2(far, top);
+				return;
 			}
 		}
 		var placed = TipPlace.Place(anchor, size, defs, TipBounds, clear);
@@ -140,7 +170,7 @@ sealed partial class Overlay
 			tipTitle.AddThemeFontOverride("font", Hud.Display);
 			tipTitle.AddThemeFontSizeOverride("font_size", 11);
 			tipTitle.AddThemeColorOverride("font_color", Hud.Paper);
-			var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+			var row = new BoxContainer { MouseFilter = MouseFilterEnum.Ignore };
 			row.AddThemeConstantOverride("separation", 4);
 			var column = tipTitle.GetParent();
 			column.AddChild(row);
@@ -161,6 +191,16 @@ sealed partial class Overlay
 		kindMark.QueueRedraw();
 	}
 
+	// A long single word (Transposition, Fragmentation) needs the whole line beside three rewards.
+	void FitTipTitle(string title, int width)
+	{
+		var row = tipTitle.GetParent<BoxContainer>();
+		var narrow = width < DefinitionWidth;
+		row.Vertical = narrow && kindMark!.Visible && title.Split(' ').Any(word => Hud.Display.GetStringSize(word, fontSize: 11).X > width - 15);
+		tipTitle.AutowrapMode = narrow ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+		tipTitle.CustomMinimumSize = narrow ? new Vector2(width - (kindMark!.Visible && !row.Vertical ? 15 : 0), 0) : Vector2.Zero;
+	}
+
 	/// <summary>Where tooltips may stand: the screen's 640×360, a margin in.</summary>
 	public static readonly Rect2 TipBounds = new(4, 4, Ui.W - 8, Ui.H - 8);
 
@@ -168,14 +208,16 @@ sealed partial class Overlay
 	const int TipWidth = 146;
 
 	/// <summary>A tooltip line at its own width up to <see cref="TipWidth"/>, wrapped past it.</summary>
-	static void Wrap(RichTextLabel label)
+	static void Wrap(RichTextLabel label, int width)
 	{
 		label.AutowrapMode = TextServer.AutowrapMode.Off;
 		label.CustomMinimumSize = Vector2.Zero;
-		if (label.GetContentWidth() <= TipWidth)
+		if (width == TipWidth && label.GetContentWidth() <= width)
 			return;
 		label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-		label.CustomMinimumSize = new Vector2(TipWidth, 0);
+		label.CustomMinimumSize = new Vector2(width, 0);
+		if (width < TipWidth)
+			label.Size = label.CustomMinimumSize;
 	}
 
 	/// <summary>
@@ -203,7 +245,7 @@ sealed partial class Overlay
 	List<Control> Choices()
 	{
 		var list = offers.GetChildren().OfType<Control>().Where(c => c.IsVisibleInTree()).ToList();
-		foreach (var c in new Control[] { shown, rest, reroll, confirm, nextFight, boss })
+		foreach (var c in new Control[] { shown, rest, reroll, confirm, sideTitle, sideNote })
 		{
 			if (c.IsVisibleInTree() && c is not Label { Text: "" })
 				list.Add(c);
@@ -244,7 +286,7 @@ sealed partial class Overlay
 	}
 
 	/// <summary>Fills the definitions' panel with the first keywords, each its pictogram, word and few words.</summary>
-	void Define(IReadOnlyList<string> keys)
+	void Define(IReadOnlyList<string> keys, int width)
 	{
 		if (definitions is null)
 		{
@@ -272,7 +314,8 @@ sealed partial class Overlay
 				Text = Ui.Rich(text),
 				FitContent = true,
 				AutowrapMode = TextServer.AutowrapMode.WordSmart,
-				CustomMinimumSize = new Vector2(DefinitionWidth, 0),
+				CustomMinimumSize = new Vector2(width, 0),
+				Size = new Vector2(width, 0),
 				ScrollActive = false,
 				MouseFilter = MouseFilterEnum.Ignore,
 			});
@@ -295,9 +338,25 @@ sealed partial class Overlay
 		var rects = new List<(string Name, Rect2 Rect)> { ("tooltip", tooltip.GetRect()) };
 		if (definitions is { Visible: true })
 			rects.Add(("definitions", definitions.GetRect()));
+		if (s.Between && dealMargin > 0)
+		{
+			// Check the actual edges at rest, including the gaps. A half pixel is just integer rounding.
+			var cards = offers.GetChildren().OfType<OfferCard>().ToArray();
+			var centre = (cards.Min(c => c.Position.X) + cards.Max(c => c.Position.X + c.Width)) / 2;
+			if (Math.Abs(centre - Ui.W / 2) > .5f || new[] { heading, detail }.Any(h => h.GetRect().GetCenter().X != Ui.W / 2))
+				return $"deal centred at {centre}, title at {heading.GetRect().GetCenter().X}, subtitle at {detail.GetRect().GetCenter().X}";
+			// With both margins free, an outer choice should read on its own side.
+			if (anchor.Size.X >= 110 && anchor.Size.Y >= 148 && !shown.Visible && s.Run.Relics.Count == 0
+				&& rects.Max(r => r.Rect.End.Y) - rects.Min(r => r.Rect.Position.Y) <= 300 - 36
+				&& (anchor.End.X <= centre && tooltip.Position.X > centre || anchor.Position.X >= centre && tooltip.Position.X < centre))
+				return $"tooltip across the deal from {anchor}";
+			neighbours.AddRange(Choices().Select(Local));
+		}
+		if (rects.Count == 2 && rects[0].Rect.Intersects(rects[1].Rect))
+			return "tooltip covers its keyword definitions";
 		foreach (var (name, rect) in rects)
 		{
-			if (s.Between && anchor.Size.X >= 110 && anchor.Size.Y >= 148 && rect.End.Y > 304)
+			if (s.Between && (dealMargin > 0 || anchor.Size.X >= 110 && anchor.Size.Y >= 148) && rect.End.Y > 304)
 				return $"{name} {rect} covers the hand during a wide deal";
 			if (BoardTip && rect.End.X > AmberGrid.At(0, Ui.N).X)
 				return $"{name} {rect} covers the board during inspection";
