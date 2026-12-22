@@ -1,9 +1,10 @@
 # Roadmap
 
-> **Team decision (2026-12-22).** The integrated playable combines [How a build changes a turn](design/builds.md),
-> the [Bestiaire cast](design/ambre-cast.md) on the [Ambre board](design/ambre-hud.md) and the [Sourdine score](design/score.md).
-> Try both heroes on the same board. Watch for the first time a purchase changes the next attack and the
-> first time a player plans a shop visit ahead. The owner judges the result through play.
+> **Accepted by the owner (2026-12-22).** Arena Angles (`225f203`) is the playable baseline on `main`.
+> It combines [the design study](design/builds.md), [Bestiaire](design/ambre-cast.md), [Ambre](design/ambre-hud.md),
+> [Sourdine](design/score.md) and the [shield revision](design/mechanics.md#reading-a-turn-and-getting-past-a-shield).
+> The [Le Masque session](playtests/2026-12-22.md) records what worked and which questions remain open.
+> [A branching stage](design/branching-stage.md) is a paper proposal for discussion.
 
 | Phase | Goal | Status |
 |-------|------|--------|
@@ -13,10 +14,11 @@
 | 3. P1 to a full prototype | The four phases below, one at a time, then phases 5 and 6. | Built and played (2026-12-21) |
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
 | 5. Prepare a stage | Make the next fight matter to the decisions made now. | Integrated for playtest (2026-12-21) |
-| 6. Change the next turn | Make the heroes play differently, build a chain and save for a purchase. | Integrated for playtest (2026-12-22) |
+| 6. Change the next turn | Make the heroes play differently, build a chain and save for a purchase. | Played with Le Masque and accepted as a baseline (2026-12-22) |
 
-The new Windows folder is `build/Arena-Convergence/`. Keep its contents together. Its [profile](design/flow.md#progress-between-runs)
-preserves the earlier playtests. Both heroes are available immediately. The first three boss victories
+The validated Windows executable is `build/Arena-Angles/Arena.exe`. Keep the folder together.
+It uses the same [profile](design/flow.md#progress-between-runs) as Arena Convergence.
+Both heroes are available immediately. The first three boss victories
 open Artificier, Géomancien and Horloger for future runs.
 
 ## Prepare a stage (2026-12-21)

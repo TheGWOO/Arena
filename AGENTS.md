@@ -10,9 +10,9 @@ small tactical grid. The hero spends action points (AP) on spells; where they st
 short, finite fights chain into a run with rewards and a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase (2026-12-22).** The owner delegates the implementation of the design study with
-the Bestiaire artwork and Sourdine score through an integrated, tested Windows playable. Read
-`docs/README.md`, `docs/vision.md`, `docs/roadmap.md` and [the design study](docs/design/builds.md).
+**Current phase (2026-12-22).** The owner played Le Masque and accepted Arena Angles (`225f203`)
+as the baseline on `main`. Read `docs/README.md`, `docs/vision.md`, `docs/roadmap.md` and the
+[playtest notes](docs/playtests/2026-12-22.md). The design questions in those notes remain open.
 
 **The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical
 battle; no tutorial screens or long expositions. When a proposal makes fights longer or slower, say so.
@@ -98,10 +98,10 @@ through play. The [roadmap](docs/roadmap.md) records the current scope.
 - Before starting, inspect the branch, HEAD and working-tree changes, and preserve work that is not yours. Commit
   only your own files. Concurrent agents never share a working directory.
 
-### Integration team (2026-12-22)
+### Integration team (completed 2026-12-22)
 
-Each worktree has one writer. Send changes to the integration branch after checks.
-The owner renewed the autonomy mandate for this pass, including iteration, tuning and verification.
+Each worktree had one writer. The team integrated and checked the following work before the owner
+approved the merge into `main`.
 
 | Branch | Responsibility |
 |---|---|
@@ -131,8 +131,8 @@ The owner renewed the autonomy mandate for this pass, including iteration, tunin
 ## Git
 
 - `main` is the integration branch. There is no remote yet: never create one or push unless the owner asks.
-- During a team phase, integrate on its own branch. The current delivery stops at a green integration branch and
-  a separate Windows build. Only the session holding `main` may later merge there on the owner's instruction.
+- During a team phase, integrate on its own branch. The Angles delivery passed checks and shipped as
+  a separate Windows build. Only the session holding `main` may merge there on the owner's instruction.
 - Commit messages: one imperative subject line (e.g. "Add the turn's Mult"), plus the attribution trailer.
 - Run `pwsh tools/check.ps1` before committing code. Remove a short-lived branch once merged.
 
