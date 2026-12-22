@@ -10,13 +10,11 @@ small tactical grid. The hero spends action points (AP) on spells; where they st
 short, finite fights chain into a run with rewards and a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase (2026-12-22).** The owner played Le Masque and accepted Arena Angles (`225f203`)
-as the baseline on `main`. Read `docs/README.md`, `docs/vision.md`, `docs/roadmap.md` and the
-[playtest notes](docs/playtests/2026-12-22.md). The [design review](docs/design/next-turn.md)
-combines the combat, equipment and route studies with paired simulations. The owner delegated
-the study, review and a playable iteration under the autonomy mandate. See
-[Reliefs](docs/design/reliefs.md). Work in separate worktrees for combat reading, relic playback,
-offers and integration. Keep the candidate off main until the owner accepts it.
+**Current phase (2026-12-22).** The owner requested integration of [Reliefs](docs/design/reliefs.md)
+and the [Silence revision](docs/design/signature-plays.md#silence-after-reliefs) on `main`.
+The current playable is Arena Silence (`0ee1577`). Read `docs/README.md`, `docs/vision.md` and
+`docs/roadmap.md`. The [playtest notes](docs/playtests/2026-12-22.md) and
+[design review](docs/design/next-turn.md) describe the earlier Angles baseline.
 
 **The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical
 battle; no tutorial screens or long expositions. When a proposal makes fights longer or slower, say so.

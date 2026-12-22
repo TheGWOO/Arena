@@ -1,8 +1,9 @@
 # Reliefs
 
 **Team decision (2026-12-22), prototype defaults.** The owner requested a playable iteration
-after [the study](next-turn.md). Angles remains the accepted game. Keep its nine fights,
-one buffered action, shield rules and two starting heroes.
+after [the study](next-turn.md). Reliefs kept the nine fights, one buffered action,
+shield rules and two starting heroes of Angles. The [Silence revision](signature-plays.md#silence-after-reliefs)
+followed the owner's playtest and is included with Reliefs on `main`.
 
 ## Can I still recognise the hero at the last boss?
 

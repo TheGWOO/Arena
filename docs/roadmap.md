@@ -1,6 +1,7 @@
 # Roadmap
 
-> **Accepted by the owner (2026-12-22).** Arena Angles (`225f203`) is the playable baseline on `main`.
+> **Integrated at the owner's request (2026-12-22).** Arena Silence (`0ee1577`) is the playable on `main`.
+> It includes Reliefs (`5aed784`) and the ranged ricochet revision, building on Arena Angles (`225f203`).
 > It combines [the design study](design/builds.md), [Bestiaire](design/ambre-cast.md), [Ambre](design/ambre-hud.md),
 > [Sourdine](design/score.md) and the [shield revision](design/mechanics.md#reading-a-turn-and-getting-past-a-shield).
 > The [Le Masque session](playtests/2026-12-22.md) records what worked and which questions remain open.
@@ -16,16 +17,14 @@
 | 5. Prepare a stage | Make the next fight matter to the decisions made now. | Integrated for playtest (2026-12-21) |
 | 6. Change the next turn | Make the heroes play differently, build a chain and save for a purchase. | Played with Le Masque and accepted as a baseline (2026-12-22) |
 | 7. After Le Masque | Read the next hit, compare routes and measure where skill matters. | [Study and review](design/next-turn.md) complete. Playable trials proposed. |
-| 8. Reliefs | Preserve each hero’s play when a build comes together. | [Played with Silence](design/reliefs.md) on `codex/reliefs`. |
-| 9. Silence | Let the shooter bounce a shot without pulling the victim closer. | [Return shot trial](design/signature-plays.md#silence-after-reliefs) on `codex/silence`. |
+| 8. Reliefs | Preserve each hero’s play when a build comes together. | [Played with Silence](design/reliefs.md) and integrated. |
+| 9. Silence | Let the shooter bounce a shot without pulling the victim closer. | [Return shot](design/signature-plays.md#silence-after-reliefs) integrated. Tuning remains a prototype default. |
 
-The validated Windows executable is `build/Arena-Angles/Arena.exe`. Keep the folder together.
+The current Windows executable is `build/Arena-Silence/Arena.exe`. Keep the folder together.
 It uses the same [profile](design/flow.md#progress-between-runs) as Arena Convergence.
 Both heroes are available immediately. The first three boss victories
 open Artificier, Géomancien and Horloger for future runs.
-The separate Reliefs candidate is `build/Arena-Reliefs/Arena.exe` in the main checkout.
-It shares the same player profile. The test tools use isolated settings.
-The Silence comparison build is `build/Arena-Silence/Arena.exe`, also on that profile.
+The earlier Angles and Reliefs builds share the same player profile. The test tools use isolated settings.
 
 ## Prepare a stage (2026-12-21)
 

@@ -3,18 +3,18 @@
 Everything about what the game is and how it is built. These docs are the source of truth for the design: code
 follows them, not the other way around.
 
-## After the Silence playtest (2026-12-22)
+## Current playable on main (2026-12-22)
 
-The [Silence trial](design/signature-plays.md#silence-after-reliefs) keeps the starting
+The [Silence revision](design/signature-plays.md#silence-after-reliefs) keeps the starting
 bar and lets a long shot reach a second enemy without a pull. See the first board
 for two different openings with the same equipment.
 
 ## After the Le Masque playtest (2026-12-22)
 
 The [Reliefs playable trial](design/reliefs.md) applies the study and measures whether the two
-heroes still find different ways to win. All changes on this branch are prototype defaults.
+heroes still find different ways to win. Its tuning remains a prototype default.
 
-The [accepted playable](playtests/2026-12-22.md) is Arena Angles. The [design review](design/next-turn.md)
+The [Le Masque playtest](playtests/2026-12-22.md) covered Arena Angles. The [design review](design/next-turn.md)
 links the [offline comparison](art/angles.html), [combat reading](design/combat-reading.md),
 [build transitions](design/build-transitions.md), [branching routes](design/branching-stage.md)
 and [difficulty measurements](design/difficulty.md). The proposed changes remain experiments.
