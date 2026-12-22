@@ -1,5 +1,28 @@
 # Roadmap
 
+## From proof of concept to production
+
+**Owner direction, 2026-12-23.** The proof of concept is promising and still very early.
+The owner asked us to record the full direction and start **phase 1 only**. The later milestones
+are a working plan. Mechanics, numbers and production scope remain open. The older numbered
+iterations further down this page all belong to the proof of concept.
+
+| Phase | Question | Evidence before moving on |
+|---|---|---|
+| 0. Proof of concept | Can AP, positioning, growing numbers and shopping carry short fights? | Played through the climb. Keep [Silence](design/signature-plays.md#silence-after-reliefs) available for comparison. |
+| **1. Creative exploration** | What would make a tenth run more tempting than the first? | [Independent playable experiments](design/exploration.md) on builds, tactics and a run's journey, counterexamples, timing checks and observations from fresh players. |
+| 2. Convergence | Which discoveries strengthen each other? | Select, combine and cut using the playtest evidence. Play one coherent run against the separate trials. Revisit the vision and record expensive commitments only then. |
+| 3. Vertical slice | Can a small portion represent the intended game at target quality? | A complete, replayable short run with distinct heroes, combinations, consequential paths, memorable bosses, escalating power and a coherent visual and musical identity. |
+| 4. Technical preproduction | What did creating that slice actually cost? | Check the cost of adding and testing a real encounter, an effect and its presentation. Consolidate architecture, content tools, validation and production estimates around demonstrated needs. |
+| 5. Production | Can that quality hold across the full game? | Build out content, progression and final features, tune across skill levels and verify the whole experience. Release remains a separate owner decision. |
+
+**Proposed slice scale.** Two polished classes, four to six deep, combinable archetypes, a few
+bosses and a 15–25 minute run. Revisit the name, world, personality and commercial potential
+at that milestone. Defer fine balance, a broad catalogue, new classes, achievements, large-scale
+metaprogression and another visual overhaul during exploration.
+
+## Proof of concept history
+
 > **Integrated at the owner's request (2026-12-22).** Arena Silence (`0ee1577`) is the playable on `main`.
 > It includes Reliefs (`5aed784`) and the ranged ricochet revision, building on Arena Angles (`225f203`).
 > It combines [the design study](design/builds.md), [Bestiaire](design/ambre-cast.md), [Ambre](design/ambre-hud.md),

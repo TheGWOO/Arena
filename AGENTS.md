@@ -10,11 +10,13 @@ small tactical grid. The hero spends action points (AP) on spells; where they st
 short, finite fights chain into a run with rewards and a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase (2026-12-22).** The owner requested integration of [Reliefs](docs/design/reliefs.md)
-and the [Silence revision](docs/design/signature-plays.md#silence-after-reliefs) on `main`.
-The current playable is Arena Silence (`0ee1577`). Read `docs/README.md`, `docs/vision.md` and
-`docs/roadmap.md`. The [playtest notes](docs/playtests/2026-12-22.md) and
-[design review](docs/design/next-turn.md) describe the earlier Angles baseline.
+**Current phase (2026-12-23).** The owner delegated phase 1, [creative exploration](docs/design/exploration.md),
+including design, experiments, implementation, checks and team coordination under the autonomy mandate below.
+Read `docs/README.md`, `docs/vision.md`, `docs/roadmap.md` and [the intentions](docs/design/foundations.md#0-the-foundations-intentions).
+Arena Silence (`0ee1577`, documented at `4b560be`) stays the playable reference on `main`.
+The [playtest notes](docs/playtests/2026-12-22.md) concern the earlier Angles build.
+Keep the trials separate. Convergence, release, merging into main and contacting playtesters
+are outside this mandate. Record experimental choices as dated team decisions.
 
 **The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical
 battle; no tutorial screens or long expositions. When a proposal makes fights longer or slower, say so.
