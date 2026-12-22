@@ -9,12 +9,12 @@ namespace Arena.Core.Tests;
 public class HuntSim(ITestOutputHelper output)
 {
 	[SimFact]
-	public void Compare_marked_kills_with_and_without_pairs()
+	public void Compare_marked_kills_with_and_without_a_distance_condition()
 	{
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
 		var hunt = content.Relics["tableau_de_chasse"];
 		var effect = hunt.Effects.Single();
-		var original = hunt with { Effects = [effect with { Grow = effect.Grow! with { PairAfter = 0 } }] };
+		var original = hunt with { Effects = [effect with { Grow = effect.Grow! with { CloseAfter = 0, Radius = 0 } }] };
 		foreach (var hero in content.Heroes)
 		foreach (var support in new[] { false, true })
 		foreach (var relic in new[] { original, hunt })

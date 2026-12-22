@@ -68,8 +68,33 @@ left every trial at +3. Le Masque took 300 turns over 72 fights (238 in Angles),
 267 (221 in Angles). All fights were won. Meute and Trophée restored growth, at the cost
 of encouraging the very recipe that prompted the trial.
 
-**Next trial.** After +3 keep the damage already earned at every range. Further charges
+**Team decision (2026-12-22).** After +3 keep the damage already earned at every range. Further charges
 require a kill within two cells of the hero. An isolated target remains an opportunity.
 The short throw, pull, crossing and melee all qualify. Compare the same equipment again.
 Check the interaction with indirect damage, clones and the tooltip. The distance is
-measured before any crossing lands.
+measured before any crossing lands. The [growth tests](../../tests/Arena.Core.Tests/GrowthTests.cs)
+cover the threshold, distance, carry and damage on a long throw.
+
+| Hero and loadout | Charges per nine fights, original → close | Total turns over 72 fights | Median turns |
+|---|---:|---:|---:|
+| Le Masque, hunt alone | 17.25 → 10.50 | 238 → 258 | 3 → 4 |
+| Silence, hunt alone | 14.88 → 11.38 | 221 → 235 | 3 → 3 |
+| Le Masque with Meute and Trophée | 20.50 → 11.75 | 157 → 183 | 2 → 2 |
+| Silence with Meute and Trophée | 20.50 → 13.13 | 131 → 157 | 2 → 2 |
+
+Both versions still cleared every fight in this favourable test. The mark is deliberately
+still strong. A ranged player can cash out a long shot, or spend movement on improving
+the next shot. This costs up to one more median turn in the restricted three-spell exercise.
+Monitor whether it changes decisions in a full run before adjusting the baseline enemies.
+The comparator restores the old growth rule on the new boards, not the complete former game.
+
+## What to try
+
+* With Silence, pull the Lanceuse on the opening board using Harpon, select Javelot during
+  the pull and aim for D4. Look for its dotted base, the target under the bounce arrow
+  and the cost left. [How aiming works](combat-reading.md).
+* With Le Masque, try the [different opening](branching-stage.md) on seed 2 in the fourth
+  fight. D6, Entaille on D4, Entaille on D5. Look at the right side before leaving.
+* Compare the full [relic playback](relic-playback.md) with skipping and casting again.
+  The last action's arithmetic is still available on the turn counter. On an immediate
+  follow-up, the new aim avoids floating captions and the previous formula is cleared.

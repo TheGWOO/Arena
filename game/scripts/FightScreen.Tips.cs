@@ -52,13 +52,9 @@ public sealed partial class FightScreen
 				var description = RelicInfo(relic);
 				if (Hud.GrownLabel(relic, hud.GrownStacks(relic.Id)) is { } now)
 					description.Add($"Actuel · {now}");
-				if (!Between && relic.Effects.Any(e => e.Grow is { PairAfter: > 0 } g && hud.GrownStacks(relic.Id) >= g.PairAfter))
-					description.Add(Fight.PreyKillsThisTurn switch
-					{
-						0 => "Ce tour · 0/2 proies",
-						1 => "{gold:Ce tour · encore une proie !}",
-						_ => "{teal:Ce tour · 2/2 proies}",
-					});
+				if (relic.Effects.FirstOrDefault(e => e.Grow?.CloseAfter > 0)?.Grow is { } growth
+					&& hud.GrownStacks(relic.Id) >= growth.CloseAfter)
+					description.Add($"{{teal:Bonus actif à toute distance.}} Prochain +{growth.By} à {growth.Radius} cases ou moins.");
 				return WithRequirement(description, new Offer(null, relic));
 			case "trait" when Fight.Loadout.Hero.Trait is { } heroTrait:
 				var usable = Bar.Where(Fight.Loadout.Hero.Supports).Select(spell => spell.Name).Distinct();
@@ -140,6 +136,7 @@ public sealed partial class FightScreen
 			case "total":
 				return [$"Mult du tour ×{Ui.Number(Fight.TurnMult)}", "{teal:Base} × Mult = dégâts du coup.",
 					$"Dos, collision ou explosion : +{Fight.Rules.FigureMult} dès ce coup et pour le reste du tour.",
+					.. hud.LastAction,
 					$"Record en un tour · {Ui.Number(Math.Max(run.BestTurn, Fight.BestTurn))}"];
 			case "turn":
 				return Fight.Fury > 0

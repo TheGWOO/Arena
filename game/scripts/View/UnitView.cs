@@ -48,6 +48,7 @@ sealed class UnitView(int id, string kind, bool hero)
 	public bool Slowed { get; set; }
 	public Direction Face { get; set; } = Direction.Down;
 	public bool GuardReady { get; set; }
+	public bool HasGuard { get; init; }
 	public bool LookLeft => Face == Direction.Left;
 	public float Hpd { get; set; }
 	public long Max { get; set; }

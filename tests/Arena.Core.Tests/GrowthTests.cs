@@ -75,38 +75,34 @@ public class GrowthTests
 	}
 
 	[Theory]
-	[InlineData(0, 1, 2, 3)]
-	[InlineData(2, 3, 4, 4)]
-	[InlineData(3, 3, 4, 4)]
-	[InlineData(6, 6, 7, 7)]
-	public void The_hunt_only_grows_on_the_second_marked_kill_after_its_threshold(int initial, int first, int second, int third)
+	[InlineData(0, 1, 2)]
+	[InlineData(2, 3, 4)]
+	[InlineData(3, 3, 4)]
+	[InlineData(6, 6, 7)]
+	public void The_hunt_needs_a_close_kill_after_its_threshold_but_still_boosts_far_hits(int initial, int far, int close)
 	{
 		var shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
 		var hunt = shipped.Relics["tableau_de_chasse"];
 		var content = TestFights.Content();
-		var mark = shipped.Spells["flair"] with { Uses = 0 };
-		var attack = Strike with { Uses = 0 };
-		var board = new TableauDef("t", [".......", ".......", "...W...", "..WHW..", "...W...", ".......", "......."]);
-		var kit = new Loadout(content.Heroes[0], [mark, attack], [hunt], 60, Stacks: new Dictionary<string, int> { [hunt.Id] = initial });
+		var attack = Throw with { Uses = 0, LineOfSight = false };
+		var board = new TableauDef("t", ["...W...", ".......", ".......", "...H.W.", ".......", ".......", "......."]);
+		var kit = new Loadout(content.Heroes[0], [shipped.Spells["flair"], attack], [hunt], 60,
+			Stacks: new Dictionary<string, int> { [hunt.Id] = initial });
 		var f = Fight.Start(content, board, kit);
-		void Kill(Fight fight, int x, int y, int count)
-		{
-			fight.CastAt(0, x, y);
-			fight.CastAt(1, x, y);
-			Assert.Equal(count, fight.Stacks[hunt.Id]);
-		}
-		Kill(f, 3, 2, first);
-		var same = f.Clone();
-		Kill(same, 2, 3, second);
-		Kill(same, 4, 3, third);
-		Assert.Equal(1, f.PreyKillsThisTurn);
-		f.EndTurn();
-		Assert.Equal(0, f.PreyKillsThisTurn);
-		Kill(f, 2, 3, first < 3 ? first + 1 : first);
+		f.CastAt(0, 3, 0);
+		var hit = Assert.Single(f.CastAt(1, 3, 0).Hits());
+		Assert.Equal(1 + content.Rules.PreyMult + initial, hit.Mult);
+		Assert.Equal(far, f.Stacks[hunt.Id]);
+		var copy = f.Clone();
+		copy.CastAt(0, 5, 3);
+		copy.CastAt(1, 5, 3);
+		Assert.Equal(close, copy.Stacks[hunt.Id]);
+		Assert.Equal(far, f.Stacks[hunt.Id]);
 	}
 
 	[Theory]
-	[InlineData("""{ "kind": "mult", "amount": 0, "grow": { "on": "boss", "pair_after": 3 } }""", "pair_after")]
+	[InlineData("""{ "kind": "mult", "amount": 0, "grow": { "on": "boss", "close_after": 3, "radius": 2 } }""", "close_after")]
+	[InlineData("""{ "kind": "mult", "amount": 0, "grow": { "on": "killed_prey", "close_after": 3 } }""", "radius")]
 	[InlineData("""{ "kind": "base", "amount": 0, "grow": { "on": "killed", "by": 1 } }""", null)]
 	[InlineData("""{ "kind": "times", "amount": 1, "grow": { "on": "boss", "by": 1 } }""", null)]
 	[InlineData("""{ "kind": "base", "amount": 0, "grow": { "on": "sunrise", "by": 1 } }""", "on")]

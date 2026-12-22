@@ -281,13 +281,16 @@ public sealed partial class GameContent
 		if (growth is null)
 			g.Error("on", $"unknown growth '{on}' (expected fight, boss or one of: {string.Join(", ", Events.Keys)})");
 		var by = g.Int("by", 1, 1000, fallback: 1);
-		var pairAfter = g.Int("pair_after", 1, 1000, fallback: 0);
-		if (pairAfter > 0 && growth is not { On: GrowOn.Event, Event: TriggerEvent.KilledPrey })
-			g.Error("pair_after", "only marked kills can require a second prey");
+		var after = g.Int("close_after", 1, 1000, fallback: 0);
+		var radius = g.Int("radius", 1, 12, fallback: 0);
+		if ((after > 0) != (radius > 0))
+			g.Error("radius", "use close_after and radius together");
+		if (after > 0 && growth is not { On: GrowOn.Event, Event: TriggerEvent.KilledPrey })
+			g.Error("close_after", "only marked kills support distance-based growth");
 		g.RejectUnknown();
 		if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times))
 			e.Error("grow", "only base, mult and times grow");
-		return (growth ?? new Growth(GrowOn.Fight, TriggerEvent.Killed, 0)) with { By = by, PairAfter = pairAfter };
+		return (growth ?? new Growth(GrowOn.Fight, TriggerEvent.Killed, 0)) with { By = by, CloseAfter = after, Radius = radius };
 	}
 
 	static void CheckBuild(GameContent content, List<ContentError> problems)
@@ -309,7 +312,7 @@ public sealed partial class GameContent
 		{
 			Zones(RelicsFile, relic.Id, "zones", relic.Zones);
 			// A relic's stacks count one thing: its growing effects grow on the same.
-			if (relic.Effects.Select(e => e.Grow).OfType<Growth>().Select(g => (g.On, g.Event, g.PairAfter)).Distinct().Count() > 1)
+			if (relic.Effects.Select(e => e.Grow).OfType<Growth>().Select(g => (g.On, g.Event, g.CloseAfter, g.Radius)).Distinct().Count() > 1)
 				problems.Add(new ContentError(RelicsFile, relic.Id, "effects", "a relic's effects grow on one same thing"));
 		}
 		foreach (var pack in content.Shop.Packs.Where(p => p.Zone != ""))

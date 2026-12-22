@@ -180,8 +180,8 @@
       "zones": ["artificier"], "effects": [ { "kind": "base", "amount": 0, "tags": ["explosion"], "grow": { "on": "exploded", "by": 3 } } ]
     },
     {
-      "id": "tableau_de_chasse", "name": "Tableau de chasse", "rarity": "uncommon", "text": "+1 Mult permanent sur la {proie} par proie tuée. Dès +3, seule la 2e du tour compte.",
-      "zones": ["traque"], "effects": [ { "kind": "mult", "amount": 0, "tags": ["proie"], "grow": { "on": "killed_prey", "by": 1, "pair_after": 3 } } ]
+      "id": "tableau_de_chasse", "name": "Tableau de chasse", "rarity": "uncommon", "text": "Chaque {proie} tuée donne +1 Mult sur la proie. Dès +3, tue à 2 cases ou moins pour progresser.",
+      "zones": ["traque"], "effects": [ { "kind": "mult", "amount": 0, "tags": ["proie"], "grow": { "on": "killed_prey", "by": 1, "close_after": 3, "radius": 2 } } ]
     },
     {
       "id": "veteran", "name": "Vétéran", "rarity": "uncommon", "text": "Chaque boss vaincu : +3 Mult, pour toute la run.", "zones": ["tireur", "geomancien", "horloger"],

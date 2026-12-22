@@ -55,6 +55,15 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		}
 	}
 
+	# All five relics can answer one shot. The falling mark and AP are already usable in a queued order.
+	Test-ArenaScript 'key:2;cell:3,1;idle;key:3;cell:3,3;idle' @(
+		'chain javelot: .*Piste .*Fauve .*Meute .*Tableau de chasse .*Troph.*PA.*Ricochet'
+		'step quit: .*AP 5, .*mult 2, total 268'
+	) @('--kit','piste,fauve,meute,tableau_de_chasse,trophee') 'rodeur' -MaxCastMs 2550
+	Test-ArenaScript 'key:4;cell:3,1;idle;key:3;cell:3,1;key:3;cell:2,4;idle' @(
+		'step cell:2,4: .*AP 4, .*total 108'
+		'step quit: .*AP 3, .*total 240'
+	) @('--kit','piste,fauve,meute,tableau_de_chasse,trophee,flair') 'rodeur'
 	# Both aims on the same enemy, then two back hits with one buffered while the first plays.
 	Test-ArenaScript 'cell:2,5;idle;key:1;hovercell:2,4;wait:0.15;hovercell:2,3;wait:0.2;cell:2,3;idle;key:1;cell:2,4;key:1;cell:2,4;idle' @(
 		'path: cross False, .*hint Frappe sur place'

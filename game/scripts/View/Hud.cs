@@ -96,6 +96,8 @@ sealed partial class Hud : Control
 		trait.Draw += () =>
 		{
 			// the hero's mint rim: the trait is the hero's own, not a relic found
+			if (traitUntil > s.Clock.Now)
+				trait.DrawCircle(new Vector2(10, 10), 12, Paper);
 			trait.DrawCircle(new Vector2(10, 10), 10, Mint);
 			trait.DrawCircle(new Vector2(10, 10), 9, Ui.Panel2);
 			if (traitEmblem is not null)
@@ -148,7 +150,7 @@ sealed partial class Hud : Control
 		foreach (var child in relics.GetChildren())
 			child.QueueFree();
 		grown.Clear();
-		grewAt.Clear();
+		ResetReactions();
 		relicCount = held.Count;
 		folded = null;
 		for (var i = 0; i < held.Count; i++)
@@ -232,20 +234,19 @@ sealed partial class Hud : Control
 		var art = print ?? Art.RelicEmblem(relic);
 		box.Draw += () =>
 		{
-			// It just grew: the medallion hops a pixel, gold for a beat.
-			var hop = grewAt.TryGetValue(relic.Id, out var at) && s.Clock.Now - at < GrewMs;
-			Medallion(box, relic, hop, TierOf(relic), art, print is not null);
-			if (relic.Grows && GrownLabel(relic, Stacks(relic.Id)) is { } label)
+			var pulse = active.GetValueOrDefault(relic.Id);
+			Medallion(box, relic, pulse is not null, TierOf(relic), art, print is not null);
+			if (pulse is not null)
+				DrawPulse(box, pulse);
+			else if (relic.Grows && GrownLabel(relic, Stacks(relic.Id)) is { } label)
 				Ui.Write(box, label, box.Size.X - 1, box.Size.Y - 4, 10, Ui.Gold, Ui.Ink, HorizontalAlignment.Right);
 		};
+		icons[relic.Id] = box;
 		return box;
 	}
 
-	/// <summary>Each held relic's growths as shown (the fight's, moved on by its Grew events), and when it last grew.</summary>
+	/// <summary>Each held relic's growths as shown, moved on by its Grew events.</summary>
 	readonly Dictionary<string, int> grown = [];
-	readonly Dictionary<string, double> grewAt = [];
-
-	const double GrewMs = 320;
 
 	int Stacks(string id) => grown.GetValueOrDefault(id);
 
@@ -256,20 +257,8 @@ sealed partial class Hud : Control
 	public void Grew(string relicId, int stacks)
 	{
 		grown[relicId] = stacks;
-		LightRelic(relicId);
-	}
-
-	public void LightRelic(string relicId)
-	{
-		grewAt[relicId] = s.Clock.Now;
-		Redraw();
-		GetTree().CreateTimer(GrewMs / 1000).Timeout += Redraw;
-
-		void Redraw()
-		{
-			foreach (var box in relics.GetChildren().OfType<Control>())
-				box.QueueRedraw();
-		}
+		if (s.Content.Relics.TryGetValue(relicId, out var relic))
+			LightRelic(relicId, GrownLabel(relic, stacks), Mint);
 	}
 
 	/// <summary>
@@ -291,10 +280,10 @@ sealed partial class Hud : Control
 	/// A held relic's medallion; above common it wears its tier as its plate does, small: a rim (silver, then gold) and,
 	/// astride its foot, the plates' small seal (<see cref="Tactile.SmallSeal"/>: one to three gems, read in grey by their count).
 	/// </summary>
-	static void Medallion(Control box, RelicDef relic, bool hop, Tactile.Tier tier, Texture2D art, bool printed)
+	void Medallion(Control box, RelicDef relic, bool hop, Tactile.Tier tier, Texture2D art, bool printed)
 	{
 		var zones = relic.Zones;
-		var centre = (box.Size / 2).Round() + (hop ? Vector2.Up : Vector2.Zero);
+		var centre = (box.Size / 2).Round() + (hop && s.ShakeScale > 0 ? Vector2.Up : Vector2.Zero);
 		if (hop || tier != Tactile.Tier.Common)
 			box.DrawCircle(centre, 11, hop || tier >= Tactile.Tier.Rare ? Ui.Gold : new Color("8b9bb4"), true, -1, true);
 		var ring = zones.Count > 0 ? Archetypes.Colour(zones[0]) : Ui.Line2;
@@ -314,6 +303,7 @@ sealed partial class Hud : Control
 	internal void UpdateDisplay()
 	{
 		var f = s.Fight;
+		UpdateReactions();
 		// During the slide the flow owns the alpha. Once the offers open, remove hit targets too.
 		GoalPiece.Visible = QueuePanel.Visible = turns.Visible = !s.RewardOpen && !s.DoorsOpen;
 		climb.Visible = !s.Between;
@@ -355,7 +345,7 @@ sealed partial class Hud : Control
 			: s.ConfirmSkip ? "OUI, RENONCER"
 			: s.RewardOpen ? "RENONCER"
 			: playing ? "FIN DU TOUR" : "CONTINUER";
-		score.Visible = !s.Between && playing && !s.Flow.Between;
+		score.Visible = !s.Between && (playing || s.Busy) && !s.Flow.Between;
 		// During playback the core already knows the whole chain. Follow the landed hits instead.
 		var current = s.Planning ? (f.TurnMult, f.TurnTotal, s.Meter.LastRaise) : (s.Meter.TurnMult, s.Meter.Cast, s.Meter.LastRaise);
 		if (displayed != current)
@@ -392,14 +382,20 @@ sealed partial class Hud : Control
 	{
 		var (mult, total, cause) = displayed;
 		Ui.R(score, 0, 0, 90, 71, Ink);
-		Caption(score, "MULT DU TOUR", 43, 11, 9, Quiet);
-		var value = $"×{Ui.Number(mult)}";
-		Ui.Write(score, value, 43, 26, value.Length > 6 ? 10 : 18, Amber);
+		Caption(score, step?.Header ?? "MULT DU TOUR", 43, 11, 9, step is null ? Quiet : Paper);
+		var value = step?.Value ?? $"×{Ui.Number(mult)}";
+		Ui.Write(score, value, 43, 26, value.Length > 6 ? 10 : 18, step?.Ink ?? Amber);
+		cause = step?.Cause ?? cause;
 		if (cause.Length > 0)
-			Caption(score, cause, 43, 41, Detail.GetStringSize(cause, fontSize: 10).X > 82 ? 8 : 10, Mint);
+		{
+			var size = 10;
+			while (size > 7 && Detail.GetStringSize(cause, fontSize: size).X > 82)
+				size--;
+			Caption(score, cause, 43, 41, size, Mint);
+		}
 		else
 			Ui.R(score, 8, 41, 70, 1, Line);
-		bool first = total == 0 && cause.Length == 0;
+		bool first = step is null && total == 0 && cause.Length == 0;
 		Caption(score, first ? "FRAPPE DE DOS" : "TOTAL DU TOUR", 43, 53, 9, Quiet);
 		Ui.Write(score, first ? $"+{s.Content.Rules.FigureMult} MULT" : Ui.Number(total), 43, 64, 10, first ? Amber : Paper);
 	}

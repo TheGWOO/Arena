@@ -233,14 +233,14 @@ sealed partial class HudFx : Node2D
 		var y = centre.Y - 31;
 		var beside = false;
 		var above = cell with { Y = cell.Y - 1 };
-		if (!Clear(above))
+		if (!Clear(above, x, y))
 		{
 			var below = cell with { Y = cell.Y + 1 };
-			if (Clear(below))
+			if (Clear(below, x, centre.Y + 32))
 				y = centre.Y + 32;
-			else if (Clear(cell with { X = cell.X + 1 }))
+			else if (Clear(cell with { X = cell.X + 1 }, centre.X + 48, centre.Y))
 				(x, y) = (centre.X + 48, centre.Y);
-			else if (Clear(cell with { X = cell.X - 1 }))
+			else if (Clear(cell with { X = cell.X - 1 }, centre.X - 48, centre.Y))
 				(x, y) = (centre.X - 48, centre.Y);
 			else
 			{
@@ -267,10 +267,20 @@ sealed partial class HudFx : Node2D
 			Ui.Write(this, figure, fx, fy, 10, reduced ? Ui.Blue : Hud.Amber, Hud.Ink);
 		}
 
-		bool Clear(Arena.Core.Grid.Cell c) => S.Fight.InBounds(c) && S.Fight.UnitAt(c) is null && c != S.Fight.Hero
-			&& c != p.HeroTo && !S.ShownRocks.Contains(c) && !S.Crossings.ContainsKey(c)
-			&& (!S.Busy || !S.AllViews().Any(v => !v.Gone && v.Tile == c))
-			&& !p.Pushes.Any(q => q.To == c) && !p.Placed.Any(q => q.Cell == c);
+		bool Clear(Arena.Core.Grid.Cell c, float cx, float cy)
+		{
+			if (!S.Fight.InBounds(c) || S.Fight.UnitAt(c) is not null || c == S.Fight.Hero
+				|| c == p.HeroTo || S.ShownRocks.Contains(c) || S.Crossings.ContainsKey(c)
+				|| S.Busy && S.AllViews().Any(v => !v.Gone && v.Tile == c)
+				|| p.Pushes.Any(q => q.To == c) || p.Placed.Any(q => q.Cell == c))
+				return false;
+			// A second aim can coexist with the first hit and its rising labels.
+			var width = figure is null ? w : Math.Max(w, Width(figure) + 8);
+			var tag = new Rect2(cx - width / 2, cy - 19, width, 38);
+			if (S.TotalAt() is { Y: > 21 } total && tag.Intersects(new Rect2(total - new Vector2(58, 35), new Vector2(116, 61))))
+				return false;
+			return !S.Fx.Pops.Any(pop => S.Clock.Now < pop.T0 + pop.Life && pop.Bounds().Intersects(tag));
+		}
 	}
 
 	/// <summary>Pulse the type over the exact sum. Intermediate counter values can read as damage.</summary>

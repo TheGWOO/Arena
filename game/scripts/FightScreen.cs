@@ -84,7 +84,6 @@ public sealed partial class FightScreen : Node2D
 	bool skipping;
 	float heatTarget;
 	float swirlT;
-	int ladder;
 
 	internal Run Run => run;
 
@@ -339,6 +338,7 @@ public sealed partial class FightScreen : Node2D
 	public override void _Process(double delta)
 	{
 		Clock.Speed = Busy && skipping ? 12 : 1;
+		audio.Quiet = skipping;
 		var before = Clock.Now;
 		Clock.Update(delta);
 		var dg = Clock.Now - before;
@@ -360,7 +360,6 @@ public sealed partial class FightScreen : Node2D
 		postRect.Visible = ScreenFx;
 		post.SetShaderParameter("canvas", seen.Size);
 		Listen();
-		audio.Quiet = skipping;
 
 		if (breathAt >= 0 && Clock.Real - breathAt > Kit.BreathEndMs)
 			breathAt = -1;

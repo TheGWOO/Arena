@@ -313,8 +313,9 @@ public enum GrowOn { Event, Fight, Boss }
 /// gains <see cref="By"/> each time, a ×Mult as a +Base or +Mult.
 /// </summary>
 /// <param name="Event">The event counted, when <see cref="On"/> is <see cref="GrowOn.Event"/>.</param>
-/// <param name="PairAfter">After this many stacks only the turn’s second marked kill grows the relic. Zero disables the condition.</param>
-public sealed record Growth(GrowOn On, TriggerEvent Event, int By, int PairAfter = 0);
+/// <param name="CloseAfter">After this many stacks, further growth requires a nearby kill.</param>
+/// <param name="Radius">Maximum distance to the hero at the moment of death.</param>
+public sealed record Growth(GrowOn On, TriggerEvent Event, int By, int CloseAfter = 0, int Radius = 0);
 
 /// <param name="Grow">How this effect grows while held, if it does.</param>
 public sealed record RelicEffect(

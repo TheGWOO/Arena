@@ -648,6 +648,30 @@ static class Scenes
 		new("41-colossus.wav", Intro + 0.1, s => s.Set(0, c => c.Boss = true), SkipIntro: false),
 		new("42-on-edge.wav", Intro + 0.1, s => s.Set(0, c => c.Danger = 0.92f), SkipIntro: false),
 		new("43-pause.wav", Intro + 0.1, s => s.Set(0, c => c.Room = Room.Pause), SkipIntro: false),
+		// Listening sketch from the relic study. First the ricochet on a closed shell, then a blast opens it.
+		new("44-relics.wav", 6, s =>
+		{
+			s.Set(0, c => c.Boss = true);
+			s.Play(0.35, "mark");
+			s.Play(1.0, "cast", 85, who: "javelot", other: "None");
+			s.Play(1.0, "bonus");
+			s.Play(1.09, "whoosh", 90);
+			s.At(1.18, e => { e.Hit(3, true, "corbeau"); e.Chain(1, 3, false); });
+			s.Play(1.36, "slowmo");
+			s.Play(1.72, "kill", who: "corbeau");
+			s.Play(1.92, "mark", 1);
+			s.Play(2.02, "grew", 1);
+			s.Play(2.02, "resource", who: "Ap");
+			s.Play(2.12, "whoosh", 120);
+			s.Play(2.12, "bonus");
+			s.Play(2.24, "block", who: "scarabee");
+			s.At(2.24, e => e.Chain(2, 2, false));
+			s.At(2.51, e => e.Stamp(1, false));
+			s.Play(3.55, "explode");
+			s.At(3.67, e => { e.Mult(2); e.Hit(1, false, "scarabee"); e.Chain(3, 1, true); });
+			s.Play(3.67, "shell_open", who: "scarabee");
+			s.At(4.1, e => e.Stamp(2, false));
+		}),
 	];
 
 	/// <summary>The rarities' arrivals, common to legendary, each in a row of three where it comes last (the flow deals by rising tier).</summary>

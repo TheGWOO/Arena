@@ -84,6 +84,7 @@ public sealed partial class FightScreen
 	static UnitView ViewOf(Unit u) => new(u.Id, Art.SpriteOf(u.Def.Id), hero: false)
 	{
 		Inert = u.IsObject,
+		HasGuard = u.Def.Has(Quirk.FrontGuard),
 		Order = u.Order,
 		Name = u.Def.Name,
 		Max = u.MaxHp,

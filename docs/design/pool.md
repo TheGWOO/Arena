@@ -155,7 +155,7 @@ relic is held, its amount gains N, and keeps it for the rest of the run. A ×Mul
 | **Ossuaire** | sang, rafale, ombre | | Chaque ennemi tué : +2 Base, pour toute la run. | base 0, grow killed 2 | a pile of skulls |
 | **Bélier** | choc | | Chaque {collision} : +3 Base aux collisions, pour toute la run. | base 0 collision, grow collided 3 | a ram's head |
 | **Poudrière** | artificier | | Chaque {explosion} : +3 Base aux explosions, pour toute la run. | base 0 explosion, grow exploded 3 | a hooped powder keg |
-| **Tableau de chasse** | traque | | Chaque {proie} tuée : +1 Mult sur la proie, pour toute la run. | mult 0 proie, grow killed_prey 1 | notches on a board |
+| **Tableau de chasse** | traque | | Chaque {proie} tuée donne +1 Mult sur la proie. Dès +3, tue à 2 cases ou moins pour progresser. | mult 0 proie, grow killed_prey 1, [close after 3](reliefs.md#tableau-de-chasse) | notches on a board |
 | **Vétéran** | tireur, geomancien, horloger | | Chaque boss vaincu : +3 Mult, pour toute la run. | mult 0, grow boss 3 | a dented helmet |
 | **Affûtage** | rafale | | Chaque sort lancé : +1 Base au corps à corps, pour toute la run. | base 0 melee, grow cast 1 | a whetstone on a blade |
 | **Couronne** | all nine | rare | ×1 Mult, et +1 à chaque boss vaincu, pour toute la run. | times 1, grow boss 1 | a crown |
