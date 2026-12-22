@@ -1,6 +1,8 @@
 # Roadmap
 
-> Updated 2026-12-21, after the owner's playtest of phase 6.
+> Updated 2026-12-22. [How a build changes a turn](design/builds.md) records the design trials for after the art
+> passes. The playtest plan separates the effects of hero attacks, new chains, offer variety and a shop hold.
+> No changes to the playable in this study.
 
 **Ambre branch · team decision (2026-12-21).** The [visual overhaul](design/ambre.md) covers the
 whole integrated prototype, including [combat and HUD](design/ambre-hud.md), the [cast](design/ambre-cast.md)

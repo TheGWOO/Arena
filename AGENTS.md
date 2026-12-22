@@ -10,11 +10,9 @@ small tactical grid. The hero spends action points (AP) on spells; where they st
 short, finite fights chain into a run with rewards and a shop. It is built with **Godot 4.7 (.NET)** and **C#**,
 with all game logic in an engine-free core library.
 
-**Current phase (2026-12-21): prepare a stage.** The owner played the full prototype after phases 1–6. The team
-integrated the changes and verified a separate playable Windows build under the
-[autonomy mandate](#autonomy-mandate-owner-2026-12-21). Priorities are a first turn the player can read and act
-on, distinct short fights and a build that keeps evolving **within a run**. Read
-`docs/README.md` first, then `docs/vision.md` and `docs/roadmap.md`. Load only the design docs the work needs.
+**Current phase (2026-12-22).** The owner delegates the implementation of the design study with
+the Bestiaire artwork and Sourdine score through an integrated, tested Windows playable. Read
+`docs/README.md`, `docs/vision.md`, `docs/roadmap.md` and [the design study](docs/design/builds.md).
 
 **The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical
 battle; no tutorial screens or long expositions. When a proposal makes fights longer or slower, say so.
@@ -100,17 +98,17 @@ through play. The [roadmap](docs/roadmap.md) records the current scope.
 - Before starting, inspect the branch, HEAD and working-tree changes, and preserve work that is not yours. Commit
   only your own files. Concurrent agents never share a working directory.
 
-For the current phase the coordinating session collects revisions and gives the integration session the go-ahead
-to merge. Each branch owns its focused tests as well as the files below. Keep cross-branch changes buildable on
-their own and describe the small connection needed at integration.
+### Integration team (2026-12-22)
+
+Each worktree has one writer. Send changes to the integration branch after checks.
+The owner renewed the autonomy mandate for this pass, including iteration, tuning and verification.
 
 | Branch | Responsibility |
 |---|---|
-| `codex/arena-combat` | Core fights, tableaux, input, actions and playback, board and feel docs |
-| `codex/arena-progression` | Core runs and content, economy, heroes, relics and spells, climb and pool docs |
-| `codex/arena-art` | Backdrop, scenery art and shaders, Stage, StageFx, fight preview and art direction |
-| `codex/arena-lecture` | Shell, plates, cards, overlay, HUD, tooltips, FightScreen.Run and Tips, graphic grammar, keywords and research |
-| `codex/arena-integration` | Stage route in View/Climb, shared connections, reference runs, overall docs, combined checks and Windows export |
+| `codex/arena-signatures` | Combat core, traits, board, combat content and tests |
+| `codex/arena-stock` | Run, unlocks, reservations, draws, progression data and tests |
+| `codex/arena-comptoir` | Shop, rewards and route UI, shop input and feedback |
+| `codex/arena-convergence` | Coordination, integration, combat presentation, shell, combined checks and Windows export |
 
 ## Code conventions
 
@@ -137,12 +135,6 @@ their own and describe the small connection needed at integration.
   a separate Windows build. Only the session holding `main` may later merge there on the owner's instruction.
 - Commit messages: one imperative subject line (e.g. "Add the turn's Mult"), plus the attribution trailer.
 - Run `pwsh tools/check.ps1` before committing code. Remove a short-lived branch once merged.
-
-## Ambre branch (owner mandate, 2026-12-21)
-
-The owner delegates the full visual overhaul through an isolated playable and its review, including
-iteration on UX, UI, art, feedback and coherence. Follow [Ambre](docs/design/ambre.md) on this branch.
-Keep the core and the integrated run intact. Do not publish, replace another build or change main.
 
 ## Unattended checks and captures (owner, 2026-12-21)
 
