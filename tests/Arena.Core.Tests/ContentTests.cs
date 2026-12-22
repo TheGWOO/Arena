@@ -13,7 +13,7 @@ public class ContentTests
 			  "explosion_hero_damage": 8, "heal_after_fight": 8, "max_spells": 5, "max_relics": 5,
 			  "par": 4, "fury_damage": 50, "chain_mult": 4, "blaze_mult": 7,
 			  "good_turn": 25, "big_turn": 50, "huge_turn": 100, "record_gain": 150,
-			  "bleed_ap": 2, "far_distance": 4, "missing_hp_step": 10, "protection_percent": 50 }
+			  "bleed_ap": 2, "far_distance": 4, "unmarked_ricochet_percent": 50, "missing_hp_step": 10, "protection_percent": 50 }
 			""",
 		[GameContent.SpellsFile] = """
 			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t" } ] }
@@ -78,6 +78,15 @@ public class ContentTests
 		var shop = Valid[GameContent.ShopFile].Insert(1, engraving);
 		var errors = ProblemsWith(GameContent.ShopFile, shop);
 		Assert.Equal(["bonus", "from_stage", "price", "push"], errors.Select(e => e.Field).Order());
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(101)]
+	public void A_return_shot_needs_a_valid_fraction_of_the_spells_base(int percent)
+	{
+		var rules = Valid[GameContent.RulesFile].Replace("\"unmarked_ricochet_percent\": 50", $"\"unmarked_ricochet_percent\": {percent}");
+		Assert.Contains(ProblemsWith(GameContent.RulesFile, rules), p => p.Field == "unmarked_ricochet_percent");
 	}
 
 	[Theory]

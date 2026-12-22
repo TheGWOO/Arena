@@ -57,6 +57,8 @@ public sealed partial class FightScreen
 					GD.Print($"next {Selected + 1 ?? 0}: target {cell?.ToString() ?? "-"}, through {through?.ToString() ?? "-"}, "
 						+ $"dotted {drawnHere}, locked {Locked}, refused {refusedSlot}, hint {AimHint() ?? "-"}");
 				}
+				if (Rebounds.Count > 0)
+					GD.Print($"bounce targets: {string.Join(" ", Rebounds)}");
 				if (Preview is { } preview)
 				{
 					GD.Print($"aim {preview.Spell.Id}: landing {preview.HeroTo?.ToString() ?? "-"} loss {LandingDanger}, "

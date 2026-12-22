@@ -20,6 +20,7 @@ public sealed record Rules(
 	int RecordGain,
 	int BleedAp,
 	int FarDistance,
+	int UnmarkedRicochetPercent,
 	int MissingHpStep,
 	int PreyMult,
 	int ProtectionPercent);

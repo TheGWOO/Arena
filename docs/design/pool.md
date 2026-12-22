@@ -125,7 +125,7 @@ Their [distinct attacks](signature-plays.md) are a **team decision (2026-12-22)*
 | Hero | PV | PA | PM | Bar | Trait |
 |------|----|----|----|-----|-------|
 | Le Masque (Bretteur) | 60 | 6 | 3 | Entaille, Bourrade, Javelot | **Traversée**. Once per turn, strike through an enemy at contact. |
-| Silence (Rôdeur) | 50 | 6 | 4 | Entaille, Harpon, Javelot | **Ricochet**. Once per turn, bounce a shot off the prey to a neighbour. |
+| Silence (Rôdeur) | 50 | 6 | 4 | Entaille, Harpon, Javelot | [**Ricochet**](signature-plays.md). Once per turn, bounce a long shot into an exposed back or a prey shot onto a neighbour. |
 
 - **The trait** is a relic built into the hero (`heroes.json`, `trait`: name, text, effects in the relic vocabulary):
   it never takes a slot, is never offered or sold, and stacks like any relic.

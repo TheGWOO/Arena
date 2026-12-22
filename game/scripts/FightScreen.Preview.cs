@@ -10,6 +10,10 @@ public sealed partial class FightScreen
 	// Each exit pairs with the ordinary strike on the other side. The core decides which pairs are legal.
 	internal IReadOnlyDictionary<Cell, Cell> Crossings => crossings;
 	readonly Dictionary<Cell, Cell> crossings = [];
+	internal IReadOnlySet<Cell> Rebounds => rebounds;
+	readonly HashSet<Cell> rebounds = [];
+	readonly Dictionary<Cell, bool> reboundPreview = [];
+	(Fight Fight, int Version, int Slot)? reboundState;
 
 	// A resolved aim belongs to one exact position. Movement on screen may update the list of
 	// unobstructed targets without changing this cast, so keep its trial until the aim changes.
@@ -29,9 +33,17 @@ public sealed partial class FightScreen
 		Targets = HoverTargets = [];
 		RangeView = [];
 		crossings.Clear();
+		rebounds.Clear();
 		if (playing && (Selected ?? HoverSlot) is { } hand)
 		{
 			RangeView = Fight.RangeCells(hand);
+			var canBounce = Fight.TraitReady && Fight.Loadout.Hero.Signature == EffectKind.Ricochet
+				&& Fight.Loadout.Hero.Supports(Fight.Bar[hand]);
+			if (canBounce && reboundState != (Fight, Fight.Version, hand))
+			{
+				reboundState = (Fight, Fight.Version, hand);
+				reboundPreview.Clear();
+			}
 			var targets = new List<Cell>();
 			foreach (var target in Fight.CastTargets(hand))
 			{
@@ -40,6 +52,14 @@ public sealed partial class FightScreen
 					continue;
 				if (victim is { } enemy)
 					crossings.Add(target, enemy);
+				// Test the real hit, including recoil and a neighbour lost during its resolution.
+				if (canBounce && Fight.UnitAt(target) is { IsObject: false })
+				{
+					if (!reboundPreview.ContainsKey(target))
+						reboundPreview[target] = Fight.Preview(hand, target).Ricochet is { Missed: false };
+					if (reboundPreview[target])
+						rebounds.Add(target);
+				}
 				targets.Add(target);
 			}
 			if (Selected is null)
@@ -133,6 +153,8 @@ public sealed partial class FightScreen
 		}
 		if (crossings.Count > 0 && Preview is null)
 			return "Vise la flèche pour traverser";
+		if (rebounds.Count > 0 && Preview is null)
+			return "Ricochet · vise une cible en vert";
 		return null;
 	}
 

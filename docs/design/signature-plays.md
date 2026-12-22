@@ -4,25 +4,83 @@
 > The Bretteur appears as Le Masque and the Rôdeur as Silence. The wall return, alternate spells and
 > third hero remain paper trials. The observations below come from automated play.
 
-## Two ways to open
+## Silence after Reliefs
 
-The Bretteur looks for **an exit behind an enemy**. The Rôdeur looks for **two enemies worth bringing
-together**. Start with the same six AP and the current three spells each. Columns A–G run left to right,
-rows 1–7 from the top. On `s1a` both start at D7, the Brute at C5 has 46 HP and the Lanceur at D2 has 33.
+**Playtest, 2026-12-22.** The owner played for about two hours, enjoyed Silence,
+switched to explosives and won. Bombs were the alternative they found. The friction
+already existed with the initial three spells. In Reliefs, Ricochet required a ranged
+attack on prey. The only starting mark pulls its victim towards the shooter. The mark and pull
+are useful together when the player actually wants that pull.
+
+**Team trial (2026-12-22), prototype defaults.** Test the triangle without a drop.
+Compare replacing Harpon or Entaille with Flair against changing what allows a bounce.
+Measure shots from range, useful ricochets between enemies on a bare bar, opening
+variety and the option to pull. Do not grant the prey bonus, transfer or hunt growth
+on an unmarked target. Retain the single use per turn and preview the real target.
+Keep the first board and hero speed. No changes to bombs or Le Masque.
+
+**Team trial (2026-12-22).** Try a return shot. A normal direct shot from far
+away can rebound on a visible enemy closer to the shooter. The existing prey
+rebound takes priority. A pull still prepares a shot and cannot spend the return
+on its own first mark. Use the existing far distance and impact preview.
+
+**Team trial (2026-12-22).** Compare a stricter angle instead of a distance ranking.
+From the first victim, can the shot actually hit an exposed back? Check visibility,
+compare the same encounters and keep the original mark-and-pull route intact.
+
+**Team trial (2026-12-22).** The free second hit doubled the opening multiplier and
+beat the prepared throw on the first board with two casts of Javelot. Try half the
+spell's Base on an unmarked rebound. A prey keeps the full Base. Snapshot the mark
+before the first hit can remove it. Compare again before choosing.
+
+**Team decision (2026-12-22), prototype default.** Keep Entaille, Harpon and Javelot.
+Use the back angle and half Base on an unmarked bounce. Keep the existing prey shot
+at full Base. The mark is now one way to play the signature. A player can keep
+fighting from range after giving up the last marking spell. Hallali and prey relics
+still need their setup. This trial changes neither the offers nor the initial room.
+
+**What the bots found.** On [21 boards without purchases](../../tests/Arena.Core.Tests/SilenceSim.cs),
+the starting Javelot can now bounce on 13 before any other cast, including walks.
+The planner chose a damaging rebound on a second enemy on nine boards, three before
+any pull and six after one. In Reliefs all three such openings required Harpon.
+Replacing it with Flair in Reliefs yielded five but lost the grouping play on `s1a`.
+
+For continuous runs, use the [difficulty protocol](difficulty.md) with `ARENA_SIM_OPENINGS`
+and the Plan policy. Compare against Reliefs (`5aed784`). Count first turns in fights
+2–9 with a successful bounce and no Harpon cast. This includes other marks and local
+bounces onto objects. It measures independence from Harpon.
+
+| Silence | Openings without Harpon that bounced / all openings | Runs won | Median fight |
+|---|---|---|---|
+| Fresh, 24 seeds × 6 focuses | 34/1,146 → 211/1,149 | 133/144 → 136/144 | 3 → 3 turns |
+| All unlocks, 12 seeds × 9 focuses | 7/855 → 133/855 | 95/108 → 96/108 | 3 → 3 turns |
+
+With full Base on the unmarked shot, the fresh median fell to two turns and every
+first room opened with two Javelots. At half Base the planner still chose Harpon
+in every first room. At least one opening spell sequence repeated in fights 4–9
+on 64/141 fresh runs reaching fight 9, previously 60/138. The new option is usable.
+Whether players notice it and vary their openings remains a playtest question.
+
+## Ways to open
+
+The Bretteur looks for **an exit behind an enemy**. The Rôdeur looks for **a second line of fire**
+or two enemies worth bringing together. Start with six AP and the current three spells each. Columns A–G run left to right,
+rows 1–7 from the top. On `s1a` both start at D7, the Brute at C5 has 46 HP and the Lanceuse at D2 has 33.
 Both lines work with the crate at B4 or B5.
 
 | Hero | Play it on paper | What remains to decide |
 |---|---|---|
 | Bretteur | Walk to C6 for 2 MP. Select Entaille and aim at **C4**. Cut the Brute for 8 on the way through. From C4, two ordinary Entailles into its back hit for 16 and 24. All 6 AP spent. | The Brute falls. The Lanceur can still hit for 8. Is that worth the kill, or would you rather keep your distance? |
-| Rôdeur | Stay at D7. Harpon the Lanceur for 2 AP and 4 damage. It lands at **D4**, marked. Javelot for 3 AP hits it for 24. The dart skips from D4 to C5, behind the south-facing Brute, for another 24. | Two wounded foes at 5 and 22 HP, 1 AP and all 4 MP left. Withdraw or set up the next shot. |
+| Silence, direct | Stay at D7. Aim Javelot at the Lanceuse on **D2**. The first hit deals 12. The Brute on C5 has its back to D2. The return hits for 6 × 2. | Keep 3 AP and 4 MP. Neither target moved. Another Javelot now hits for 24 and can finish the Lanceuse at range. |
+| Silence, prepared | Stay at D7. Harpon the Lanceuse for 2 AP and 4 damage. It lands at **D4**, marked. Javelot for 3 AP hits it for 24. The dart skips from D4 to C5, behind the south-facing Brute, for another 24. | Two wounded foes at 5 and 22 HP, 1 AP and all 4 MP left. Withdraw or set up the next shot. |
 
-The Rôdeur's two 24s mean different things. Prey adds one to that hit alone. The second shot comes from the
-Lanceur's cell, so *dos* raises the **turn** to ×2. Trace the bend before showing the second number.
+In the prepared line, the Rôdeur's two 24s mean different things. Prey adds one to that hit alone. The second shot comes from the
+Lanceuse's cell, so *dos* raises the **turn** to ×2. Trace the bend before showing the second number.
 
 ## Why make the attack itself different?
 
 Today both heroes can throw two Javelots or repeat Entaille. Two slots out of three match exactly.
-Instinct makes a prey worth attacking. A flat melee bonus would still leave both heroes with the same
+The prey bonus makes a mark worth attacking. A flat melee bonus would still leave both heroes with the same
 ways to use Entaille.
 
 In historical Dofus guides, a [Roublard](https://dofus.jeuxonline.info/article/9058/ruse-roublard)
@@ -46,18 +104,22 @@ actual landing risk. Automatic crossing would remove the choice to stay behind s
   Spend the spell's normal AP and use, no MP. This is part of the cast, outside walking, undo and teleport
   effects. If a reaction occupies the destination, stay put and spend the crossing.
 
-**Rôdeur · Ricochet.** Replaces Instinct. « Un tir sur la proie rebondit vers un voisin. Une fois par tour. »
-Keep Harpon and the common prey bonus. Harpon marks **after** it hits and pulls. The first shot at an
-unmarked enemy cannot bounce. Javelot, Carreau, Hallali and Entrave can all deliver the payoff.
-Harpon can too if the target already bears the mark. Its pull precedes the bounce.
+**Rôdeur · Ricochet.** Share one bounce each turn across direct, single-target ranged attacks
+against enemies. A hit for zero or a missing target leaves it ready. The first valid shot spends it.
 
-- Take the first damaging, direct, single-target ranged hit on an existing prey with a valid bounce.
-  A block or lack of a target saves it for later. At impact, pick one of the
-  prey's eight neighbours. Prefer another enemy, then an explosive object. Break ties in reading order
-  (top row first, then left to right). Show the actual target while aiming. No second click.
-- Record the impact cell and the neighbour. After the original strike, fire once from that cell even
-  if the prey died. If the neighbour moved or died, the dart misses. No retargeting. The dart uses the
-  spell's current Base including forge upgrades. Apply bonuses once. Resolve facing, distance, guard
+- If the victim was already prey, check the eight neighbours first. Prefer an enemy, then an
+  explosive object, in reading order. This also works up close. Harpon marks **after** pulling,
+  so a first pull on an unmarked target preserves the bounce. Pulling an existing prey can use it.
+- If there was no local bounce, a shot without attraction from at least `far_distance` (4) can
+  return to an enemy who has their back to the impact cell. Check line of sight from that cell.
+  Choose the nearest by Manhattan distance, then row and column. The target's own angle
+  relative to Silence does not matter. The long return never seeks an object.
+- Mark viable aims in green and draw the arc on hover. Use the actual preview on the resolved
+  board, including a queued cast. Never add another target click.
+- Record the impact cell, prey state and destination before the hit. Fire once from that cell even
+  if the victim died. If the destination moved or died, the dart misses. No retargeting. Inherit
+  the forged Base on prey. Otherwise use `unmarked_ricochet_percent` (50%) rounded down with
+  a minimum of 1. Apply bonuses once. Resolve facing, distance, guard
   and Recul from the bounce point. It is a ranged hit, with no second cast, copied status, native push,
   pull or further ricochet. A struck barrel can explode.
 - **Test separately against a lone target.** If there is no neighbour to hit, let an adjacent rock,
@@ -66,8 +128,8 @@ Harpon can too if the target already bears the mark. Its pull precedes the bounc
   boss hits its back and Recul pushes south. Cancel if the prey left the cell. Holes never reflect.
   Keep this variant only if players can set up the return deliberately.
 
-Traits belong to the hero. All six slots remain replaceable. Show which held spells work with a trait
-and flag a swap that would lose the last qualifying attack or last way to mark prey. Allow it.
+Traits belong to the hero. All six slots remain replaceable. Distinguish losing the last marking spell
+from losing access to Ricochet itself. Include range bonuses and diagonal reach when checking the bar.
 
 ## What changed in the opening
 

@@ -499,7 +499,7 @@ sealed partial class Hud : Control
 	void Hero(Fight f)
 	{
 		var between = s.Between;
-		var ready = (between || f.TraitReady) && f.Loadout.Hero.CanUseSignature(s.Bar);
+		var ready = (between || f.TraitReady) && s.HasSignature;
 		trait.Modulate = ready ? Colors.White : new Color("867789");
 		stats.Hp = between ? s.Run.Hp : s.HeroHpShown;
 		stats.MaxHp = between ? s.Run.MaxHp : f.MaxHp;

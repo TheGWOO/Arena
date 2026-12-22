@@ -72,7 +72,8 @@ The scripted actions are `wait:0.6;key:2;cell:3,1;idle;key:3;cell:3,3;idle;quit`
 leaves the Lanceuse next to the Brute. The bounce strikes the Brute's back for 12 × 13 and
 the second kill also pays out. This differs from the study's boss encounter.
 
-With Flair added to the same kit, use `wait:0.6;key:4;cell:3,1;idle;key:3;cell:3,1;key:3;cell:2,4;idle;quit`.
+With Flair added to the same kit, use `wait:0.6;key:4;cell:2,4;idle;key:3;cell:2,4;key:3;cell:3,1;idle;quit`.
+Start with the Brute at three cells. Opening on the distant Lanceuse now triggers a long ricochet.
 The mark passes without a bounce. The refund makes the queued Javelot legal. The two hits
 deal 108 and 132 with 3 AP left. Skipping the first throw at 400 ms and stopping there
 gave 108, 4 AP and 27 tooltip checks with zero placement errors. Three further tooltip

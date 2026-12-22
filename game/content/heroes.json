@@ -10,7 +10,7 @@
     {
       "id": "rodeur", "name": "Silence", "hp": 50, "action_points": 6, "movement_points": 4, "bar": ["entaille", "harpon", "javelot"],
       "trait": {
-        "name": "Ricochet", "text": "Un tir qui blesse la {proie} rebondit vers un voisin. Une fois par tour.",
+        "name": "Ricochet", "text": "Dès 4 cases, un tir sans attraction peut rebondir dans le dos d’un autre ennemi à 50 % de Base. Sur la {proie}, pleine Base et priorité à un voisin, même de près. Une fois par tour.",
         "effects": [ { "kind": "ricochet" } ]
       }
     }

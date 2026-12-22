@@ -122,7 +122,7 @@ public partial class Menu : Control
 			var promise = hero.Signature switch
 			{
 				EffectKind.Crossing => "Frappe et traverse",
-				EffectKind.Ricochet => "Marque et fais ricocher",
+				EffectKind.Ricochet => "Tire loin et fais ricocher",
 				_ => hero.Trait?.Name,
 			};
 			if (promise is not null)

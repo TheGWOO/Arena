@@ -57,7 +57,7 @@ public class EngravingTests
 		Assert.Equal(gold - offer.Price, run.Gold);
 		Assert.Equal(after.Bar, run.Bar);
 		Assert.NotNull(run.Reserved);
-		Assert.True(run.Hero.CanUseSignature(run.Bar));
+		Assert.True(run.Hero.CanUseSignature(run.Bar, Shipped.Rules));
 		Assert.Throws<InvalidOperationException>(run.Engrave);
 		run.Leave();
 		Assert.Equal(after.Bar, run.Fight.Bar);

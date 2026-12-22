@@ -29,6 +29,19 @@ public sealed partial class Fight
 		Hero = landing;
 	}
 
+	/// <summary>The prey keeps its local bounce. On a long shot, look for a visible back.</summary>
+	Unit? ReboundTarget(Unit target, SpellDef spell)
+	{
+		var from = target.Cell;
+		if (target.Prey && Neighbour(from) is { } neighbour)
+			return neighbour;
+		var distance = Hero.Manhattan(from);
+		if (distance < Rules.FarDistance || spell.Effect == SpellEffect.Pull)
+			return null;
+		return Enemies.Where(u => u != target && u.SideFrom(from) == AttackSide.Back && HasLineOfSight(from, u.Cell))
+			.MinBy(u => (from.Manhattan(u.Cell), u.Cell.Y, u.Cell.X));
+	}
+
 	/// <summary>Prefer a living enemy, then an explosive object. Around visits in reading order.</summary>
 	Unit? Neighbour(Cell from)
 	{
@@ -45,7 +58,7 @@ public sealed partial class Fight
 		return explosive;
 	}
 
-	void Bounce(Action action, SpellDef spell, Cell from, Cell to, Unit neighbour)
+	void Bounce(Action action, SpellDef spell, Cell from, Cell to, Unit neighbour, bool marked)
 	{
 		TraitReady = false;
 		var missed = UnitAt(to) != neighbour;
@@ -53,7 +66,8 @@ public sealed partial class Fight
 		if (missed)
 			return;
 		// Inherit the forged Base. No second cast, copied status, native push/pull or drain.
-		var dart = spell with { Effect = SpellEffect.None, Turns = false, Status = SpellStatus.None };
+		var power = marked ? spell.Base : Math.Max(1, (int)((long)spell.Base * Rules.UnmarkedRicochetPercent / 100));
+		var dart = spell with { Base = power, Effect = SpellEffect.None, Turns = false, Status = SpellStatus.None };
 		Strike(action, dart, neighbour, from.Toward(to)!.Value, ricochetFrom: from);
 	}
 }

@@ -60,8 +60,9 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'chain javelot: .*Piste .*Fauve .*Meute .*Tableau de chasse .*Troph.*PA.*Ricochet'
 		'step quit: .*AP 5, .*mult 2, total 268'
 	) @('--kit','piste,fauve,meute,tableau_de_chasse,trophee') 'rodeur' -MaxCastMs 2550
-	Test-ArenaScript 'key:4;cell:3,1;idle;key:3;cell:3,1;key:3;cell:2,4;idle' @(
-		'step cell:2,4: .*AP 4, .*total 108'
+	# Mark the nearer Brute so the refund still queues a second Javelot without a free return.
+	Test-ArenaScript 'key:4;cell:2,4;idle;key:3;cell:2,4;key:3;cell:3,1;idle' @(
+		'step cell:3,1: .*AP 4, .*total 108'
 		'step quit: .*AP 3, .*total 240'
 	) @('--kit','piste,fauve,meute,tableau_de_chasse,trophee,flair') 'rodeur'
 	# Both aims on the same enemy, then two back hits with one buffered while the first plays.
@@ -71,6 +72,12 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'path: cross True, .*hint Frappe et traverse'
 		'step quit: .*hero \(2,3\), AP 0, .*MP 1, trait False, mult 3, total 48'
 	)
+	# A first Javelot from D7 can already bounce off the Lanceuse. No mark, pull or gear.
+	Test-ArenaScript 'key:3;hovercell:3,1;wait:0.2;cell:3,1;idle' @(
+		'bounce targets: \(3,1\)'
+		'path: cross False, bounce \(2,4\), self 0, first 12 x 1, hint Ricochet'
+		'step quit: .*hero \(3,6\), AP 3, .*MP 4, trait False, mult 2, total 24'
+	) @() 'rodeur'
 	# The mark applies to one hit. The bounce into the second enemy's back raises the rest of the turn.
 	Test-ArenaScript 'key:2;cell:3,1;idle;key:3;hovercell:3,3;wait:0.2;cell:3,3;idle' @(
 		'path: cross False, bounce \(2,4\), self 0, first 12 x 2'

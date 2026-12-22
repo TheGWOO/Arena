@@ -18,7 +18,7 @@ an empty lane as the run develops. No new resource, class shop or compulsory ope
 
 | Question | First experiment | What would change our minds |
 |---|---|---|
-| Can I recognise the hero from the attack? | [Traversée and Ricochet](signature-plays.md). Aim through an enemy or shoot from the prey's cell. Once per turn each. | Both still open with the same two throws everywhere, or changing the starting bar erases the entire reason to pick that hero. |
+| Can I recognise the hero from the attack? | [Traversée and Ricochet](signature-plays.md). Aim through an enemy or shoot from the first impact. Once per turn each. | Both still open with the same two throws everywhere, or changing the starting bar erases the entire reason to pick that hero. |
 | Can one find change the next fight? | [Recul rolls barrels](chain-reactions.md). A ranged shot can start a physical chain with one uncommon relic. | Players cannot predict which way the barrel travels, or every shot turns into a long compulsory sequence. |
 | Can I save for something specific? | [One reservation](shop-hold.md) at the next paid counter. One familiar item and two new draws, even at the forge. | Locking becomes an automatic last click, or people mistake the reserved item for their free reward. |
 | Can I change course with a full bar? | [One alternative after fights 4 and 7](shop-hold.md#two-separate-trials-for-the-draw). Preserve the build offer and the rarity. | More different names appear while the same actions still win. |

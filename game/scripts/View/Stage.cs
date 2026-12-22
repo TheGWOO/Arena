@@ -221,6 +221,7 @@ sealed partial class Stage : Node2D
 		bool hero = c == S.Fight.Hero;
 		bool preview = S.PreviewArea.Contains(c);
 		bool exit = S.Crossings.ContainsKey(c);
+		bool rebound = S.Rebounds.Contains(c);
 		// At rest the only question on the floor is whether a step is safe.
 		// Inspecting one foe reveals its reach without the other attackers' fields.
 		bool shade = inspected is not null
@@ -238,11 +239,11 @@ sealed partial class Stage : Node2D
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
 			col = col.Lerp(Gold, .086f);
 		col = col.Darkened(.14f * MathF.Abs(x - 3) / 3f);
-		if (target) col = col.Lerp(exit ? Mint : new Color("b58933"), exit ? .16f : bracket ? .4f : .30f);
+		if (target) col = col.Lerp(exit || rebound ? Mint : new Color("b58933"), exit ? .16f : bracket ? .4f : .30f);
 		if (S.Blast.Contains(c)) col = col.Lerp(new Color("db5c25"), .46f);
 		if (preview || S.StrikeFlashes.Any(p => p.Cell == c && S.Clock.Now - p.Start < 160)) col = col.Lerp(new Color("e77735"), .5f);
-		var hoverInk = exit ? Mint : target ? Gold : walk && !danger ? Mint : Ice;
-		var rim = hero ? HeroRing : focus ? hoverInk : bracket ? Gold : Colors.Transparent;
+		var hoverInk = exit || rebound ? Mint : target ? Gold : walk && !danger ? Mint : Ice;
+		var rim = hero ? HeroRing : rebound ? Mint : focus ? hoverInk : bracket ? Gold : Colors.Transparent;
 		if (focus) col = col.Lerp(rim, .2f);
 		if (bracket && (hero || S.Fight.UnitAt(c) is not null))
 			col = col.Lerp(ground, .68f);
@@ -276,7 +277,7 @@ sealed partial class Stage : Node2D
 			{
 				var corner = j < 0 ? (k < 0 ? a : b) : (k < 0 ? d : e);
 				var p = corner - delta - new Vector2(k, j) * inset;
-				DrawPolyline([p - new Vector2(k * 5, 0), p, p - new Vector2(0, j * 5)], Ice, 1.5f, true);
+				DrawPolyline([p - new Vector2(k * 5, 0), p, p - new Vector2(0, j * 5)], rebound ? Mint : Ice, rebound ? 2 : 1.5f, true);
 			}
 		}
 	}
@@ -390,14 +391,18 @@ sealed partial class Stage : Node2D
 			outward = -outward;
 		var turn = mid + outward * 29;
 		Vector2 Point(float t) => a.Lerp(turn, t).Lerp(turn.Lerp(b, t), t);
+		// Stop at the destination's ring even if the return crosses most of the board.
+		var trim = Mathf.Min(.19f, 16 / a.DistanceTo(b));
 		var path = new Vector2[9];
 		for (var i = 0; i < path.Length; i++)
-			path[i] = Point(.15f + i * .07f);
+			path[i] = Point(Mathf.Lerp(trim, 1 - trim, i / 8f));
 		var colour = shot.Missed ? Coral : Mint;
 		DrawPolyline(path, Hud.Ink, 4, true);
 		DrawPolyline(path, colour, 2, true);
-		var side = (path[^1] - path[^2]).Normalized().Orthogonal() * 4;
-		DrawColoredPolygon([Point(.81f), path[^3] - side, path[^3] + side], colour);
+		var direction = (path[^1] - path[^2]).Normalized();
+		var side = direction.Orthogonal() * 4;
+		var tail = path[^1] - direction * 10;
+		DrawColoredPolygon([path[^1], tail - side, tail + side], colour);
 	}
 
 	void Arrow(Cell from, Cell to)

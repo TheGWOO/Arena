@@ -95,9 +95,12 @@ sealed partial class Overlay
 		if (need != Requirement.None)
 			lines.Add(need == Requirement.Prey ? "Proie requise" : "Bombe requise");
 		var hero = run.Hero;
-		if (hero.Trait is { } trait && hero.CanUseSignature(run.Bar)
-			&& !hero.CanUseSignature(run.LoadoutWith(offer, slot).Bar))
-			lines.Add($"{trait.Name} indisponible");
+		if (hero.Trait is { } trait && s.HasSignature)
+		{
+			var after = run.LoadoutWith(offer, slot);
+			if (!hero.CanUseSignature(after.Bar, s.Fight.Rules, after.RangeBonus))
+				lines.Add($"{trait.Name} indisponible");
+		}
 		var vacated = run.VacatedCards(offer, slot);
 		if (vacated.Count > 0)
 			lines.Add("Offre de forge retirée · " + string.Join(", ", vacated.Select(i => $"n°{i + 1}")));

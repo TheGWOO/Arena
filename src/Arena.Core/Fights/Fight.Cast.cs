@@ -381,8 +381,10 @@ public sealed partial class Fight
 			return;
 		var source = ricochetFrom ?? Hero;
 		var impact = unit.Cell;
-		var neighbour = unit.Prey && ricochetFrom is null && TraitReady && Loadout.Hero.Signature == EffectKind.Ricochet
-			&& Loadout.Hero.Supports(spell) ? Neighbour(impact) : null;
+		var marked = unit.Prey;
+		var neighbour = ricochetFrom is null && TraitReady && !unit.IsObject
+			&& Loadout.Hero.Signature == EffectKind.Ricochet && Loadout.Hero.Supports(spell)
+			? ReboundTarget(unit, spell) : null;
 		var destination = neighbour?.Cell;
 		var recoil = spell.Effect != SpellEffect.Push && spell.TakesRecoil;
 		var push = spell.Effect == SpellEffect.Push ? spell.Amount : recoil ? Sum(EffectKind.RangedPush) : 0;
@@ -442,7 +444,7 @@ public sealed partial class Fight
 			Mark(action, unit, spell.Status);
 		Explode(action);
 		if (neighbour is not null && destination is { } to)
-			Bounce(action, spell, impact, to, neighbour);
+			Bounce(action, spell, impact, to, neighbour, marked);
 	}
 
 	/// <summary>Leaves a state on a unit; there is one prey at most, so a new one clears the old.</summary>

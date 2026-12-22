@@ -3,6 +3,12 @@
 Everything about what the game is and how it is built. These docs are the source of truth for the design: code
 follows them, not the other way around.
 
+## After the Silence playtest (2026-12-22)
+
+The [Silence trial](design/signature-plays.md#silence-after-reliefs) keeps the starting
+bar and lets a long shot reach a second enemy without a pull. See the first board
+for two different openings with the same equipment.
+
 ## After the Le Masque playtest (2026-12-22)
 
 The [Reliefs playable trial](design/reliefs.md) applies the study and measures whether the two

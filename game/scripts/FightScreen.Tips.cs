@@ -61,7 +61,7 @@ public sealed partial class FightScreen
 				var names = string.Join(" · ", usable);
 				return [heroTrait.Name, CardText.Relic(heroTrait),
 					names.Length == 0 ? "Aucun sort compatible."
-						: !Fight.Loadout.Hero.CanUseSignature(Bar) ? "Il manque un sort de marquage." : $"{{teal:{names}}}",
+						: !HasSignature ? "Il manque un tir lointain ou un marquage." : $"{{teal:{names}}}",
 					.. Between || Fight.TraitReady ? Array.Empty<string>() : ["Déjà utilisé ce tour."]];
 			case "hp":
 				var stats = Between ? $"PV {run.Hp}/{run.MaxHp}" : $"PV {Fight.Hp}/{Fight.MaxHp}";
@@ -167,15 +167,28 @@ public sealed partial class FightScreen
 	internal SpellDef BarReading(SpellDef sp) =>
 		CardText.Effective(sp, Between ? run.Loadout.RangeBonus : 0, (Between ? run.Loadout : Fight.Loadout).PushBonus);
 
+	internal bool HasSignature => Fight.Loadout.Hero.CanUseSignature(Bar, Fight.Rules, Between ? run.Loadout.RangeBonus : 0);
+
+	string SignatureTip(SpellDef spell, RelicDef trait)
+	{
+		if (!Between && !Fight.TraitReady)
+			return $"{trait.Name} · déjà utilisé";
+		if (Fight.Loadout.Hero.CanReturnUnmarked(spell))
+			return $"{{teal:Ricochet}} · dès {Fight.Rules.FarDistance} cases vers un dos ({Fight.Rules.UnmarkedRicochetPercent} % de Base). Pleine Base sur la {{proie}}.";
+		if (Fight.Loadout.Hero.Signature == EffectKind.Ricochet)
+			return "{teal:Ricochet} · sur une cible déjà {proie}.";
+		return $"{{teal:{trait.Name}}} · 1 fois par tour";
+	}
+
 	List<string> SpellInfo(SpellDef sp, int? slot = null) =>
 	[
 		slot is null ? sp.Name : $"{sp.Name} · Touche {slot + 1}",
 		CardText.Effect(sp, content.Rules),
 		$"{{gold:{sp.Cost} PA}} · {CardText.Uses(sp)}",
 		CardText.Reach(sp),
-		.. slot is not null && Fight.Loadout.Hero.Supports(sp) && Fight.Loadout.Hero.CanUseSignature(Bar)
+		.. slot is not null && Fight.Loadout.Hero.Supports(sp) && HasSignature
 			&& Fight.Loadout.Hero.Trait is { } trait
-			? new[] { Between || Fight.TraitReady ? $"{{teal:{trait.Name}}} · 1 fois par tour" : $"{trait.Name} · déjà utilisé" }
+			? new[] { SignatureTip(sp, trait) }
 			: Array.Empty<string>(),
 	];
 

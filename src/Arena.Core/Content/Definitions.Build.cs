@@ -194,9 +194,18 @@ public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, i
 		};
 	}
 
-	/// <summary>Whether this bar can still deliver the attack, including the Rôdeur's need for a marking spell.</summary>
-	public bool CanUseSignature(IReadOnlyList<SpellDef> bar) =>
-		bar.Any(Supports) && (Signature != EffectKind.Ricochet || bar.Any(s => s.Status == SpellStatus.Prey));
+	/// <summary>A pull keeps its setup role. A prey-only spell still needs a source of marks.</summary>
+	public bool CanReturnUnmarked(SpellDef spell) => Signature == EffectKind.Ricochet && Supports(spell)
+		&& spell.Effect != SpellEffect.Pull && spell.Aim != Aim.Prey;
+
+	/// <summary>Is either route to the signature available on this bar, ignoring the current board?</summary>
+	public bool CanUseSignature(IReadOnlyList<SpellDef> bar, Rules rules, int rangeBonus = 0)
+	{
+		if (Signature != EffectKind.Ricochet || bar.Any(s => s.Status == SpellStatus.Prey))
+			return bar.Any(Supports);
+		return bar.Any(s => CanReturnUnmarked(s) && (s.RangeMax + (s.RangeBoostable ? rangeBonus : 0))
+			* (s.Pattern == Pattern.Diagonal ? 2 : 1) >= rules.FarDistance);
+	}
 }
 
 /// <summary>One modifier's effect, from a closed vocabulary (docs/design/mechanics.md, « Three shapes »).</summary>
@@ -250,7 +259,7 @@ public enum EffectKind
 	/// <summary>Once per turn, aim past an adjacent enemy to hit it and step through.</summary>
 	Crossing,
 
-	/// <summary>Once per turn, a shot on a marked prey skips to a neighbour.</summary>
+	/// <summary>Once per turn, bounce from prey to a neighbour or from a distant enemy to a visible back.</summary>
 	Ricochet,
 
 	/// <summary>A collision against a rock or crate spends the obstacle and adds its blast to the queue.</summary>

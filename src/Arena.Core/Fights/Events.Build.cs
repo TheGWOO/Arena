@@ -11,7 +11,7 @@ public sealed record RockBurst(Cell Cell) : FightEvent
 	public string? RelicId { get; init; }
 }
 
-/// <summary>A shot from the prey's impact cell, with its neighbour fixed before the original hit.</summary>
+/// <summary>A shot from the impact cell. The return target is fixed before the original hit.</summary>
 public sealed record Ricochet(Cell From, Cell To, bool Missed) : FightEvent;
 
 /// <summary>A spell left a state on a unit: it became the prey, or it is slowed.</summary>

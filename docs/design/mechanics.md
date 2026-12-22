@@ -92,7 +92,7 @@ straight lines only, diagonals only), **line of sight** or not, an **aim** (a un
 and losing without the right kit or enough MP. With the old rule neither hero could hurt the Colosse
 with a direct opening hit from any reachable cell. The Scarabée's different defence also read as a front block.
 
-- Use the attack's actual origin. A ricochet comes from the prey. Traversée hits before the hero moves.
+- Use the attack's actual origin. A ricochet comes from the first impact. Traversée hits before the hero moves.
   The arrow points forward. The same row or column ahead is the shield line. A step off that line
   reaches the flank. Every cell past the rear edge earns Dos, including both rear diagonals.
   The [French Wakfu positioning guide](https://methodwakfu.com/bien-debuter/informations-generales/)

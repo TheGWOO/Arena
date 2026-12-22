@@ -38,13 +38,19 @@ public class SignatureTests
 	}
 
 	[Fact]
-	public void A_signature_requires_both_a_qualifying_spell_and_its_setup()
+	public void A_long_shot_works_without_a_mark_but_a_prey_only_spell_does_not()
 	{
-		Assert.True(Mask.CanUseSignature([Strike]));
-		Assert.False(Mask.CanUseSignature([Shove, Throw]));
-		Assert.False(Silence.CanUseSignature([Throw]));
-		Assert.False(Silence.CanUseSignature([Shipped.Spells["flair"]]));
-		Assert.True(Silence.CanUseSignature([Throw, Shipped.Spells["flair"]]));
+		var rules = Shipped.Rules;
+		Assert.True(Mask.CanUseSignature([Strike], rules));
+		Assert.False(Mask.CanUseSignature([Shove, Throw], rules));
+		Assert.True(Silence.CanUseSignature([Throw], rules));
+		Assert.False(Silence.CanUseSignature([Throw with { RangeMax = 3 }], rules));
+		Assert.True(Silence.CanUseSignature([Throw with { RangeMax = 3 }], rules, 1));
+		Assert.True(Silence.CanUseSignature([Bolt], rules));
+		Assert.False(Silence.CanUseSignature([Shipped.Spells["flair"]], rules));
+		Assert.False(Silence.CanUseSignature([Shipped.Spells["hallali"]], rules));
+		Assert.True(Silence.CanUseSignature([Shipped.Spells["hallali"], Shipped.Spells["flair"]], rules));
+		Assert.True(Silence.CanUseSignature([Shipped.Spells["harpon"]], rules));
 	}
 
 	[Fact]
@@ -131,6 +137,74 @@ public class SignatureTests
 		Assert.Equal(24, Assert.Single(f.CastAt(0, 2, 4).Hits()).Damage);
 		Assert.Equal(36, Assert.Single(f.CastAt(2, 3, 1).Hits()).Damage);
 		Assert.Equal(8, Assert.Single(f.Enemies).Hp);
+	}
+
+	[Fact]
+	public void Silence_can_ricochet_on_the_opening_board_without_pulling_or_spending_a_mark()
+	{
+		var f = ShippedFight("s1a", "rodeur");
+		var far = new Cell(3, 1);
+		var near = new Cell(2, 4);
+		var preview = f.Preview(2, far);
+		Assert.Equal(new Ricochet(far, near, false), preview.Ricochet);
+		Assert.Equal(AttackSide.Back, preview.Hits[1].Side);
+		Assert.Equal(3, preview.RemainingAp);
+		Assert.True(f.TraitReady);
+		var events = f.Cast(2, far);
+		Assert.Equal(preview.Ricochet, Assert.Single(events.OfType<Ricochet>()));
+		Assert.Equal([12L, 6L], events.Hits().Select(hit => hit.Base));
+		Assert.Equal([12L, 12L], events.Hits().Select(hit => hit.Damage));
+		Assert.Empty(events.OfType<UnitMoved>());
+		Assert.Empty(events.OfType<StatusApplied>());
+		Assert.All(f.Enemies, enemy => Assert.False(enemy.Prey));
+		Assert.Equal((3, 4, 24L), (f.ActionPoints, f.MovementPoints, f.TurnTotal));
+		Assert.False(f.TraitReady);
+		Assert.Empty(f.Cast(2, far).OfType<Ricochet>());
+	}
+
+	[Fact]
+	public void Marking_at_range_keeps_the_full_base_on_a_distant_return_even_after_a_kill()
+	{
+		var f = Scene(Silence, [".......", ".......", "...W...", ".......", "..M....", ".......", "...H..."]);
+		f.CastAt(2, 3, 2);
+		var events = f.CastAt(1, 3, 2);
+		Assert.Single(events.OfType<UnitDefeated>());
+		Assert.Equal(new Cell(2, 4), Assert.Single(events.OfType<Ricochet>()).To);
+		Assert.Equal([10L, 10L], events.Hits().Select(hit => hit.Base));
+		Assert.False(f.At(2, 4).Prey);
+	}
+
+	[Fact]
+	public void Only_a_visible_back_is_eligible_for_the_long_shot_and_ties_use_reading_order()
+	{
+		string[] layout = [".......", ".......", "...M...", ".......", "..M.M..", ".......", "...H..."];
+		var at = new Cell(3, 2);
+		var open = Scene(Silence, layout);
+		Assert.Equal(new Cell(2, 4), open.Preview(1, at).Ricochet!.To);
+		layout[3] = "..#....";
+		Assert.Equal(new Cell(4, 4), Scene(Silence, layout).Preview(1, at).Ricochet!.To);
+		layout[3] = "..#.#..";
+		var blocked = Scene(Silence, layout);
+		Assert.Empty(blocked.Cast(1, at).OfType<Ricochet>());
+		Assert.True(blocked.TraitReady);
+		var flank = Scene(Silence, [".......", ".......", ".......", "..MM...", ".......", ".......", "...H..."]);
+		Assert.Empty(flank.CastAt(1, 2, 3).OfType<Ricochet>());
+		Assert.True(flank.TraitReady);
+	}
+
+	[Fact]
+	public void A_close_shot_needs_prey_and_a_long_shot_never_turns_a_barrel_into_a_free_bounce()
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", "...M...", "..M....", ".......", "...H..."]);
+		Assert.Empty(f.CastAt(1, 3, 3).OfType<Ricochet>());
+		Assert.True(f.TraitReady);
+		f.CastAt(2, 3, 3);
+		Assert.Single(f.CastAt(1, 3, 3).OfType<Ricochet>());
+		var barrel = Scene(Silence, [".......", ".......", "...K...", ".......", "..M....", ".......", "...H..."]);
+		Assert.Empty(barrel.CastAt(1, 3, 2).OfType<Ricochet>());
+		Assert.True(barrel.TraitReady);
+		var mask = ShippedFight("s1a", "bretteur");
+		Assert.Empty(mask.CastAt(2, 3, 1).OfType<Ricochet>());
 	}
 
 	[Fact]
