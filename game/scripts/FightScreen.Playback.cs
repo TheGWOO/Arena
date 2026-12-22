@@ -66,7 +66,7 @@ public sealed partial class FightScreen
 					SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target, flight: flight);
 					var d = cast.Direction.Offset();
 					if (d.X != 0)
-						hero.LookLeft = d.X < 0;
+						hero.Face = cast.Direction;
 					audio.Play("cast", WindupMs, who: cast.Spell.Id, other: cast.Spell.Effect.ToString());
 					hero.LungeUntil = Clock.Now + LungeMs;
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
@@ -245,8 +245,6 @@ public sealed partial class FightScreen
 					break;
 				case UnitMoved { Pushed: false } step:
 					var v = units[step.UnitId];
-					if (step.To.X != step.From.X)
-						v.LookLeft = step.To.X < step.From.X;
 					if (charges.TryGetValue(step, out var cells))
 					{
 						charging = step.UnitId;
@@ -392,6 +390,8 @@ public sealed partial class FightScreen
 	void HitLands(Hit hit, bool inCast, bool brief = false)
 	{
 		var u = units[hit.UnitId];
+		if (hit.Protection == Protection.Guard)
+			u.GuardReady = false;
 		// The juice climbs with the core's tier (the Mult the hit used), never with the damage's size
 		// (docs/design/graphic-grammar.md, "Escalation"); a kill is its own accent (Kill).
 		var tier = Fight.TierOf(hit);
@@ -613,8 +613,6 @@ public sealed partial class FightScreen
 	void Turned(UnitView v, Direction facing)
 	{
 		v.Face = facing;
-		if (facing is Direction.Left or Direction.Right)
-			v.LookLeft = facing == Direction.Left;
 		Clock.Animate(t => v.Oy = -MathF.Round(MathF.Sin(t * MathF.PI) * 3) * Ui.PX, 0, 1, 120, Clock.Linear);
 		audio.Play("tap", who: v.Kind);
 		if (Fight.UnitById(v.Id) is { } u && Fight.IsBehind(u))
@@ -888,8 +886,6 @@ public sealed partial class FightScreen
 		var u = units[strike.UnitId];
 		var target = strike.Cells.Count > 0 ? strike.Cells[0] : new Cell((int)u.X, (int)u.Y);
 		var d = new Vector2(Math.Sign(target.X - u.X), Math.Sign(target.Y - u.Y));
-		if (d.X != 0)
-			u.LookLeft = d.X < 0;
 		SendRipple(new Cell((int)u.X, (int)u.Y), target, true);
 		u.LungeUntil = Clock.Now + LungeMs;
 		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 6 * t, d.Y * 6 * t), 0, 1, 70);

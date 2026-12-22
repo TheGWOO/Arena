@@ -120,7 +120,7 @@ sealed partial class Stage : Node2D
 			var c = new Cell(x, y);
 			DrawTile(c, aiming, targets.Contains(c), inspected);
 		}
-		if (S.Planning)
+		if (S.Planning || S.ShowNext)
 		{
 			var from = S.Fight.Hero;
 			foreach (var step in S.HoverPath)
@@ -217,7 +217,7 @@ sealed partial class Stage : Node2D
 		float hot = Mathf.Clamp(h / 7, 0, 1);
 		bool walk = S.Reach.ContainsKey(c);
 		bool danger = S.ShowDanger && S.DangerMap.ContainsKey(c);
-		bool focus = S.Hovered == c && S.Planning;
+		bool focus = S.Hovered == c && (S.Planning || S.ShowNext && (aiming ? target : walk));
 		bool hero = c == S.Fight.Hero;
 		bool preview = S.PreviewArea.Contains(c);
 		bool exit = S.Crossings.ContainsKey(c);
@@ -234,27 +234,6 @@ sealed partial class Stage : Node2D
 			shade = S.LandingDanger > 0;
 		var ground = shade ? Risk : Jade;
 		var col = ground;
-		// Danger keeps its hatching. Only vacant origins show the inspected enemy's angle.
-		if (inspected is not null && !hero && !S.ShownRocks.Contains(c) && S.Fight.UnitAt(c) is null)
-		{
-			var side = inspected.SideFrom(c);
-			var rear = side == AttackSide.Back;
-			var guarded = side == AttackSide.Front && inspected.GuardReady;
-			var colour = rear ? Gold : guarded ? Ui.Blue : Ice;
-			if (rear || guarded)
-			{
-				col = col.Lerp(colour, shade ? .24f : .44f);
-				// Repeat the rear bar on the tiles. It remains legible over the red threat stripes.
-				var edge = m - new Vector2(0, 14);
-				var span = new Vector2(7, 0);
-				DrawLine(edge - span, edge + span, Ui.Ink, 4);
-				DrawLine(edge - span, edge + span, colour, 2);
-			}
-			if (side != AttackSide.Flank && c.IsAdjacent(inspected.Cell))
-				Ui.Write(this, rear ? "DOS" : guarded ? "GARDE" : "FACE", m.X, m.Y, 10, colour, Ui.Ink);
-			else if (walk)
-				DrawCircle(m, 2.7f, rear || guarded ? colour : danger ? Ice : Mint);
-		}
 		bool bracket = target && (exit || focus || S.Fight.UnitAt(c) is not null || hero);
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
 			col = col.Lerp(Gold, .086f);
@@ -280,9 +259,15 @@ sealed partial class Stage : Node2D
 			var u = new Vector2(0, 8);
 			DrawPolyline([m - r, m - u, m + r, m + u, m - r], new Color("bf9aff"), 1.6f, true);
 		}
-		if (!S.Planning) return;
-		if (walk && !aiming && inspected is null)
+		if (!(S.Planning || S.ShowNext)) return;
+		if (walk && !aiming && (S.Planning || focus))
 			DrawCircle(m, focus ? 3.3f : 2.55f, danger ? Ice : Mint, true, -1, true);
+		if (S.Locked && focus)
+		{
+			var top = (a + b) / 2 - delta;
+			DrawPolyline([a - delta, b - delta, e - delta, d - delta, a - delta], Mint, 2, true);
+			DrawPolyline([top + new Vector2(-4, 4), top + new Vector2(-1, 7), top + new Vector2(5, 1)], Mint, 2, true);
+		}
 		if (bracket)
 		{
 			float snap = S.Aimed == c ? 3f * (1 - Clock.Out((float)Math.Clamp((S.Clock.Real - S.AimAt) / FightScreen.AimMs, 0, 1))) : 0;
@@ -358,7 +343,7 @@ sealed partial class Stage : Node2D
 			DrawLine(at - new Vector2(5, 5), at + new Vector2(5, 5), Ui.Dim, 2);
 			DrawLine(at - new Vector2(-5, 5), at + new Vector2(-5, 5), Ui.Dim, 2);
 		}
-		if (!S.Planning || S.Preview is not { } preview) return;
+		if (S.Preview is not { } preview) return;
 		foreach (var hit in preview.Hits)
 			DrawArc(Centre(hit.Cell), 16, 0, Mathf.Tau, 48, Gold, 1.25f, true);
 		foreach (var placed in preview.Placed)

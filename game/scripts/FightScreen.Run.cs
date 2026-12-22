@@ -62,7 +62,9 @@ public sealed partial class FightScreen
 		ConfirmSkip = false;
 		recordBefore = run.BestTurn;
 		castSpell = null;
-		Selected = null;
+		CancelInput();
+		drawn.Clear();
+		vacated.Clear();
 		holdThreat = false;
 		Busy = false;
 		skipping = false;
@@ -116,13 +118,8 @@ public sealed partial class FightScreen
 			v.Put(u.Cell);
 			(v.Ox, v.Oy, v.Lift) = (0, 0, 0);
 			v.Face = u.Facing;
+			v.GuardReady = u.GuardReady;
 			v.Hpd = u.Hp;
-			v.LookLeft = u.Facing switch
-			{
-				Direction.Left => true,
-				Direction.Right => false,
-				_ => Fight.Hero.X < u.Cell.X,
-			};
 		}
 		HeroHpShown = Fight.Hp;
 	}

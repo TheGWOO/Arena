@@ -533,7 +533,8 @@ sealed partial class Hud : Control
 			if (s.Between)
 				cards[i].Show(true, false, sp.Uses, sp.Unlimited, true);
 			else
-				cards[i].Show(planning && f.CanCast(i), s.Selected == i, sp.Uses - f.UsesThisTurn(i), sp.Unlimited, sp.Cost <= f.ActionPoints);
+				cards[i].Show(planning && f.CanCast(i), s.Selected == i, sp.Uses - f.UsesThisTurn(i), sp.Unlimited,
+					sp.Cost <= f.ActionPoints, queueable: s.ShowNext && !s.Locked && f.CanCast(i));
 		}
 	}
 

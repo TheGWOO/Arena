@@ -244,7 +244,12 @@ public sealed partial class Fight
 	}
 
 	/// <summary>Replay on a clone so the preview follows the actual chain, including kills that change its path.</summary>
-	public CastPreview Preview(int slot, Cell target) => CastPreview.From(Bar[slot], Clone().Cast(slot, target));
+	public CastPreview Preview(int slot, Cell target)
+	{
+		var trial = Clone();
+		var events = trial.Cast(slot, target);
+		return CastPreview.From(Bar[slot], events, trial.ActionPoints);
+	}
 
 	public IReadOnlyList<FightEvent> Cast(int slot, Cell target)
 	{
@@ -704,6 +709,7 @@ public sealed partial class Fight
 		var hit = new Hit(unit.Id, unit.Cell, kind, @base, mult, damage, figures, protection, unit.Hp, action.Total, action.HeroTurn)
 		{
 			Prey = kind == HitKind.Spell && unit.Prey,
+			Side = unit.IsObject ? null : side,
 		};
 		action.Events.Add(hit);
 		if (unit.Hp > 0)

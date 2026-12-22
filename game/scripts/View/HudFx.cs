@@ -50,6 +50,7 @@ sealed partial class HudFx : Node2D
 			if (u.Inert)
 			{
 				Fuse(u);
+				Destination(u);
 				continue;
 			}
 			var foot = Stage.Foot(u) * Ui.PX;
@@ -62,6 +63,8 @@ sealed partial class HudFx : Node2D
 			var lossText = $"-{Ui.Badge(loss)}";
 			var extra = loss > 0 ? Width(lossText) + 4 : 0;
 			var left = MathF.Round(x - (w + extra) / 2);
+			if (!u.IsHero && u.Face is Direction.Up or Direction.Down)
+				left = MathF.Min(left, x + 11 - w);
 			// Struck: the plate blanches and jumps 2 pixels, then settles (PlateMs). Hovered: a white rim; aimed: gold.
 			var struck = (float)Math.Clamp((S.Clock.Now - u.PlateAt) / PlateMs, 0, 1);
 			var blank = struck < 0.35f;
@@ -79,10 +82,18 @@ sealed partial class HudFx : Node2D
 				Hud.Stamp(this, left + w, y - 5, extra, 11, new Color("ac2037"));
 				Ui.Write(this, lossText, left + w + extra / 2, y, 10, Hud.Paper);
 			}
+			Destination(u);
 			if (u.IsHero || u.Order <= 0)
 				continue;
-			if (S.Fight.UnitById(u.Id) is { } enemy)
-				Facing(foot - Vector2.Down * 9, u.Face, enemy);
+			var centre = foot - Vector2.Down * 9;
+			// A pivot at the same place gets a single dotted orientation until the sprite turns.
+			if (S.ShowNext && S.Fight.UnitById(u.Id) is { } next && next.Cell == u.Tile && next.Facing != u.Face)
+			{
+				Dots(centre, Hud.Mint);
+				Facing(centre, next.Facing, next.GuardReady);
+			}
+			else
+				Facing(centre, u.Face, u.GuardReady);
 			var threat = S.ShowStandingRisk && S.Strikers.Contains(u.Id);
 			// Keep the order behind the figure, clear of the face and the leading weapon.
 			var tx = x + (u.LookLeft ? 18 : -18);
@@ -93,27 +104,62 @@ sealed partial class HudFx : Node2D
 		}
 	}
 
-	// Keep the arrow above the art even when the sprite faces the camera or carries a wide weapon.
-	void Facing(Vector2 centre, Direction facing, Unit enemy)
+	// Match the dotted landing with the badge on the solid, moving figure.
+	void Destination(UnitView v)
+	{
+		if (!S.ShowNext || v.Gone)
+			return;
+		var unit = S.Fight.UnitById(v.Id);
+		var final = v.IsHero ? S.Fight.Hero : unit?.Cell;
+		if (final is not { } at || v.Tile == at || !S.CanDrawDestination(at))
+			return;
+		var centre = (Ui.CellCentre(at.X, at.Y) - new Vector2(0, S.FloorHeight(at.X, at.Y))).Round();
+		Dots(centre, v.IsHero ? Hud.Amber : Hud.Mint);
+		if (unit is { IsObject: false })
+		{
+			ThreatInk.Badge(this, unit.Order, centre.X, centre.Y - 3);
+			Facing(centre, unit.Facing, unit.GuardReady);
+		}
+		else
+			Ui.Glyph(this, v.IsHero ? "heart" : "turn", centre.X - 3, centre.Y - 4, v.IsHero ? Hud.Amber : Hud.Mint);
+		S.DrewDestination(at, v.Id);
+	}
+
+	void Dots(Vector2 centre, Color colour)
+	{
+		for (var i = 0; i < 16; i++)
+		{
+			var p = (centre + new Vector2(15, 9) * Vector2.FromAngle(i * Mathf.Tau / 16)).Round();
+			Ui.R(this, p.X - 2, p.Y - 2, 4, 4, Hud.Ink);
+			Ui.R(this, p.X - 1, p.Y - 1, 2, 2, colour);
+		}
+	}
+
+	// Stay inside the smallest projected tile. The vertical pair sits on the right rim,
+	// leaving the figure's face, initiative tag and HP plate clear.
+	void Facing(Vector2 centre, Direction facing, bool guard)
 	{
 		var step = facing.Offset();
 		var dir = new Vector2(step.X, step.Y);
 		var lateral = dir.Orthogonal();
-		var front = centre + dir * (step.Y == 0 ? 20 : 18);
-		var rear = centre - dir * (step.Y == 0 ? 21 : 18);
-		// On the near edge, leave the middle for HP.
-		if (step.Y > 0)
-			front += new Vector2(18, -8);
-		if (step.Y < 0)
-			rear += new Vector2(18, -5);
-		var span = lateral * (step.Y < 0 ? 4 : 7);
-		DrawLine(rear - span, rear + span, Hud.Ink, 5);
-		DrawLine(rear - span, rear + span, Hud.Amber, 2);
-		var ink = enemy.GuardReady ? Ui.Blue : Hud.Paper;
-		DrawLine(front - dir * 8, front, Hud.Ink, 7);
-		DrawColoredPolygon([front + dir * 8, front - dir * 4 + lateral * 8, front - dir * 4 - lateral * 8], Hud.Ink);
-		DrawLine(front - dir * 6, front, ink, 3);
-		DrawColoredPolygon([front + dir * 5, front - dir * 2 + lateral * 5, front - dir * 2 - lateral * 5], ink);
+		var anchor = centre + (step.Y == 0 ? new Vector2(0, 2) : new Vector2(16, 0));
+		var radius = step.Y == 0 ? 15 : 12;
+		var front = anchor + dir * radius;
+		var rear = anchor - dir * radius;
+		for (var offset = -2; offset <= 2; offset += 4)
+		{
+			var p = rear + lateral * offset;
+			DrawLine(p - dir * 3, p + dir * 3, Hud.Ink, 4);
+			DrawLine(p - dir * 2, p + dir * 2, Hud.Amber, 2);
+		}
+		DrawColoredPolygon([front + dir * 6, front - dir * 3 + lateral * 5, front - dir * 3 - lateral * 5], Hud.Ink);
+		DrawColoredPolygon([front + dir * 4, front - dir + lateral * 3, front - dir - lateral * 3], Hud.Paper);
+		if (guard)
+		{
+			var shield = front - dir * 6;
+			Hud.Stamp(this, shield.X - 4, shield.Y - 4, 9, 9, Hud.Ink);
+			Ui.Glyph(this, "shield", shield.X - 3, shield.Y - 3, Ui.Blue);
+		}
 	}
 
 	static float Width(string text) => Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
@@ -168,7 +214,7 @@ sealed partial class HudFx : Node2D
 	/// <summary>While aiming: the spell's Base (teal) and the Mult its first hit will have (gold), small, on the aimed cell. Never the damage.</summary>
 	void AimTags()
 	{
-		if (!S.Planning || S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0)
+		if (S.Preview is not { } p || S.Hovered is not { } cell || p.Spell.Base <= 0)
 			return;
 		var values = S.ShowAimValues;
 		var figure = S.PreviewFigure;
@@ -223,6 +269,7 @@ sealed partial class HudFx : Node2D
 
 		bool Clear(Arena.Core.Grid.Cell c) => S.Fight.InBounds(c) && S.Fight.UnitAt(c) is null && c != S.Fight.Hero
 			&& c != p.HeroTo && !S.ShownRocks.Contains(c) && !S.Crossings.ContainsKey(c)
+			&& (!S.Busy || !S.AllViews().Any(v => !v.Gone && v.Tile == c))
 			&& !p.Pushes.Any(q => q.To == c) && !p.Placed.Any(q => q.Cell == c);
 	}
 
@@ -275,12 +322,12 @@ sealed partial class HudFx : Node2D
 	/// <summary>The danger, in numbers, where it matters: on the hero's cell and on the hovered one.</summary>
 	void Danger()
 	{
-		if (!S.ShowDanger)
+		if (!(S.ShowDanger || S.ShowNext))
 			return;
 		var cells = new List<Arena.Core.Grid.Cell>();
-		if (S.Hovered is { } h && h != S.Fight.Hero && S.Selected is null)
+		if (S.ShowDanger && S.Hovered is { } h && h != S.Fight.Hero && S.Selected is null)
 			cells.Add(h);
-		var landing = S.Preview?.HeroTo;
+		var landing = S.ShowNext && S.HoverPath.Count > 0 ? S.HoverPath[^1] : S.Preview?.HeroTo;
 		if (landing is { } to && to != S.Fight.Hero)
 			cells.Add(to);
 		foreach (var c in cells)

@@ -68,6 +68,69 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'resolved javelot: .*cause De dos \+1'
 		'step quit: .*AP 1, .*MP 4, trait False, mult 2, total 52'
 	) @() 'rodeur'
+	# Aim at the dotted landing during Harpon. Further keys, presses and motion leave this one order frozen.
+	Test-ArenaScript 'key:2;cell:3,1;key:3;hovercell:3,3;wait:0.03;cell:3,3;key:1;cell:2,4;hovercell:4,6;wait:0.05;idle' @(
+		'next 3: target \(3,3\), through -, dotted True, locked False, .*hint Ensuite .*Ricochet .*1 PA'
+		'step idle: .*busy True, .*\r?\nnext 3: target \(3,3\), through -, dotted True, locked True'
+		'path: cross False, bounce \(2,4\), self 0, first 12 x 2, hint En attente'
+		'sides \[Front Back\], AP after 1'
+		'step quit: .*AP 1, .*MP 4, trait False, mult 2, total 52'
+	) @() 'rodeur'
+	# The old D2 is refused. D4 can still be queued then cleared with a right click.
+	Test-ArenaScript 'key:2;cell:3,1;click:121,160;cell:3,1;cell:3,3;rclick:355,180;idle;cell:3,5;idle' @(
+		'step cell:3,3: .*\r?\nnext 3: target -, .*locked False'
+		'next 3: target \(3,3\), through -, dotted True, locked True'
+		'step quit: .*hero \(3,5\), AP 4, .*MP 3, trait True, mult 1, total 4'
+	) @() 'rodeur'
+	# An exit and victim while walking. Killing the brute cannot buffer a walk onto the corpse.
+	Test-ArenaScript 'cell:2,5;key:1;hovercell:2,3;cell:2,3;idle;key:1;cell:2,4;idle;key:1;cell:2,4;cell:2,4;idle' @(
+		'next 1: target \(2,3\), through \(2,4\), .*locked True'
+		'aim entaille: landing \(2,3\) loss 20'
+		'step quit: .*hero \(2,3\), AP 0, .*MP 1, trait False, mult 3, total 48'
+	)
+	# Neither side of a swap. The ranged shot at the old hero and self cast at the new hero are legal in the core.
+	Test-ArenaScript 'cell:3,5;idle;key:4;cell:3,1;key:3;cell:3,5;key:5;cell:3,1;idle' @(
+		'step key:5: .*busy True, .*\r?\nnext 3: target -, .*locked False'
+		'step idle: .*busy True, .*\r?\nnext 5: target -, .*locked False'
+		'step quit: .*hero \(3,1\), AP 5, .*MP 2, .*total 0'
+	) @('--kit', 'echange,tourbillon')
+	# A forming wall is unavailable. The selection survives landing. No walk through the burst.
+	Test-ArenaScript 'key:4;cell:3,5;key:5;cell:3,5;idle;cell:3,5;cell:3,5;idle' @(
+		'step idle: .*AP 5, .*\r?\nnext 5: target -, .*locked False'
+		'aim eclat: .*blasts \[\(3,5\)\]'
+		'step quit: .*hero \(3,6\), AP 3, .*MP 3, .*total 40'
+	) @('--kit', 'rempart,eclat')
+	# Tab, Escape and fast-forward each clear a queued shot.
+	Test-ArenaScript 'key:3;cell:3,1;key:3;cell:3,1;keyname:Tab;keyname:Tab;key:3;cell:3,1;keyname:Escape;key:3;cell:3,1;keyname:Space;idle' @(
+		'step keyname:Tab: .*\r?\nnext 3: .*locked True'
+		'step keyname:Escape: .*\r?\nnext 3: .*locked True'
+		'step keyname:Space: .*\r?\nnext 3: .*locked True'
+		'step quit: .*hero \(3,6\), AP 3, .*MP 3, .*total 12'
+	)
+	# A refused hotkey's click comes after landing. No queued action during the enemy phase either.
+	Test-ArenaScript 'key:3;cell:3,1;key:6;idle;cell:3,5;idle;keyname:Space;key:3;cell:3,1;idle' @(
+		'next 0: target -, .*refused True'
+		'step keyname:Space: .*busy False, hero \(3,6\), AP 3, .*MP 3, .*total 12'
+		'step quit: .*turn 2, .*busy False, hero \(3,6\), AP 6, .*MP 3, .*total 0'
+	)
+	# Feinte has not yet landed visually. The upcoming shot is already behind the Colossus.
+	Test-ArenaScript 'cell:3,5;idle;key:4;cell:3,2;key:3;hovercell:3,2;wait:0.1;cell:3,2;idle' @(
+		'facing Down, guard True, final Up, sides \[Back\], AP after 2'
+		'step quit: .*AP 2, .*mult 2, total 24'
+	) @('--tableau', '3', '--kit', 'feinte')
+	# After the first front impact, the shield leaves its base and the locked second shot stays at full Base.
+	Test-ArenaScript 'key:3;cell:3,2;key:3;cell:3,2;wait:0.28;idle' @(
+		'facing Down, guard True, final Down, sides \[Front\], AP after 0'
+		'facing Down, guard False, final Down, sides \[Front\], AP after 0'
+		'first 12 x 1, hint En attente'
+		'step quit: .*AP 0, .*total 18'
+	) @('--tableau', '3')
+	# Breaking a crate creates Traversée in the core. Wait for the exit to clear, then click it explicitly.
+	Test-ArenaScript 'cell:3,4;idle;key:2;cell:2,4;key:1;cell:1,4;idle;cell:1,4;idle' @(
+		'step idle: .*hero \(3,4\), AP 5, .*total 14\r?\nnext 1: target -, .*locked False'
+		'aim entaille: landing \(1,4\) loss 20'
+		'step quit: .*hero \(1,4\), AP 3, .*trait False, .*total 38'
+	)
 	# The Colossus has a single guarded lane. Read the actual Base before and after the shield breaks.
 	Test-ArenaScript 'key:3;hovercell:3,2;wait:0.3;cell:3,2;idle;key:3;hovercell:3,2;wait:0.25;cell:3,2;idle' @(
 		'aim javelot: .*figure Garde \D+50 %, values True'

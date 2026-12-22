@@ -35,6 +35,9 @@ public sealed record Hit(
 {
 	/// <summary>The prey bonus applies to this hit alone.</summary>
 	public bool Prey { get; init; }
+
+	/// <summary>Effective side at impact, for the preview. A rebound can start away from the hero.</summary>
+	internal AttackSide? Side { get; init; }
 }
 
 /// <summary>A figure (or a modifier, <see cref="Figure.Modifier"/>) raised the running Mult by <see cref="By"/>, to <see cref="Mult"/>.</summary>

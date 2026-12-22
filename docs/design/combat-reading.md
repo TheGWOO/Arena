@@ -1,8 +1,37 @@
 # Reading the next attack
 
 **Team decision (2026-12-22).** Compare two layouts and two readings of the same turn against
-[Angles](../playtests/2026-12-22.md). All changes and thresholds below are **proposals**.
-The combat traces use the engine-free core at ff98e04. The UI trials are on paper.
+[Angles](../playtests/2026-12-22.md). The combat traces use the engine-free core at ff98e04.
+The layouts started on paper. Keep the playtest thresholds as **proposals**.
+
+## Reliefs trial
+
+**Team decision (2026-12-22), prototype default.** Play layout B. Carry one order across a
+friendly animation. Keep the actual HP, initiative, standing loss and hit numbers on the
+playback clock. The dotted landing and the next aim read the already resolved board.
+An order can only use a moving target's empty destination after the board has drawn that
+unit there in dots for this position. Keep the marker's initiative number. Never accept a
+conflicting figure, either end of a swap, a newly vacated cell or a stale obstacle. Check
+both cells of Traversée. Keep the chosen spell and target fixed from click to landing.
+Cancel on right click, Escape, undo, skip or leaving play. Keep a selection without an
+order on ordinary landing. A refused slot consumes its target click even across landing.
+
+The next aim uses the real cast on a copy, including refunds. Show AP remaining after
+the proposed spell, the first Base and Mult, the angle at each end of a ricochet and
+any immediate blast loss separately from end-of-turn danger. Add no delay or target step.
+Use one ivory point, two gold cuts and an individual blue shield on the occupied tile.
+Show the new orientation in dots until the pivot lands. The current side-view strips get
+fixed raised and lowered poses for north and south. Horizontal poses mirror. Moving the
+hero can never turn an enemy portrait. Review the vertical silhouettes in play.
+
+**Reproduce on seed 1.** With Silence on the first board, use
+`key:2;cell:3,1;key:3;hovercell:3,3;wait:0.08;cell:3,3;idle` after arrival. The trace
+goes from a dotted D4 to a locked D4. The preview reads 12 × 2, then the back of C5,
+with 1 AP left. The two casts hit for 4, 24 and 24. With Le Masque, try
+`cell:2,5;key:1;cell:2,3;idle`. Selecting before the walk ends already reads the C5
+victim, C4 landing and 20 incoming damage. The [scripted checks](../../tools/check.ps1)
+also exercise refusals, cancellation, swap, death, Feinte and guard. These fixed-frame
+checks cannot establish how easily players read the poses or how long they take to play.
 
 ## One order ahead
 
@@ -36,7 +65,7 @@ Use B with these limits.
   it too. Drop on a modal, turn or fight change. Revalidate at landing, never retarget. Selection
   alone survives a normal landing. No future inputs during enemy actions or victory.
 
-**Proposal for facing.** Keep the front and back marks together on the unit's own base, within
+**Facing trial.** Keep the front and back marks together on the unit's own base, within
 the tile. Replace adjacent words with an ivory nose and two gold rear cuts. A shield on the nose
 means guard ready. Breaking guard removes only the shield. Use distinct north and south poses,
 mirror east and west, drop the [vertical flip toward the hero](../../game/scripts/FightScreen.Run.cs).

@@ -11,31 +11,45 @@ public sealed partial class FightScreen
 	internal IReadOnlyDictionary<Cell, Cell> Crossings => crossings;
 	readonly Dictionary<Cell, Cell> crossings = [];
 
-	/// <summary>Recomputes what the player sees between actions: reach, targets, preview, the damage coming.</summary>
+	// A resolved aim belongs to one exact position. Movement on screen may update the list of
+	// unobstructed targets without changing this cast, so keep its trial until the aim changes.
+	FightIntent? candidate;
+
+	/// <summary>The next action and its consequences. Live threats have a separate playback clock.</summary>
 	void Refresh()
 	{
-		var playing = Fight.Status == FightStatus.Playing && !Busy && !RewardOpen;
+		var playing = Fight.Status == FightStatus.Playing && !Modal && (!Busy || ShowNext);
+		if (ShowNext)
+			ReadObstructions();
 		if (Selected is { } s && !Fight.CanCast(s))
 			Selected = null;
-		Reach = playing ? Fight.ReachableCells() : new Dictionary<Cell, int>();
-		Targets = playing && Selected is { } slot ? Fight.CastTargets(slot) : [];
-		var aimed = playing && Selected is not null && Hovered is { } cell && Targets.Contains(cell);
-		Preview = aimed ? Fight.Preview(Selected!.Value, Hovered!.Value) : null;
-		PreviewArea = aimed ? Fight.AreaOf(Selected!.Value, Hovered!.Value) : [];
-		PreviewFigure = Figure(Preview);
-		HoverTargets = playing && Selected is null && HoverSlot is { } hs && Fight.CanCast(hs) ? Fight.CastTargets(hs) : [];
+		Reach = playing && !refusedSlot ? Fight.ReachableCells() : new Dictionary<Cell, int>();
+		if (ShowNext && blocked.Count > 0)
+			Reach = Reach.Where(pair => !blocked.Contains(pair.Key)).ToDictionary();
+		Targets = HoverTargets = [];
+		RangeView = [];
 		crossings.Clear();
 		if (playing && (Selected ?? HoverSlot) is { } hand)
-			foreach (var target in Selected is null ? HoverTargets : Targets)
-				if (Fight.CrossingTarget(hand, target) is { } enemy)
+		{
+			RangeView = Fight.RangeCells(hand);
+			var targets = new List<Cell>();
+			foreach (var target in Fight.CastTargets(hand))
+			{
+				var victim = Fight.CrossingTarget(hand, target);
+				if (ShowNext && (blocked.Contains(target) || victim is { } unit && blocked.Contains(unit)))
+					continue;
+				if (victim is { } enemy)
 					crossings.Add(target, enemy);
-		RangeView = !playing ? [] : Selected is { } rs ? Fight.RangeCells(rs) : HoverSlot is { } hr ? Fight.RangeCells(hr) : [];
-		HoverPath = playing && Selected is null && Hovered is { } walk && Reach.ContainsKey(walk) ? PathTo(walk) : [];
-		Blast = playing ? BlastCells() : [];
-		// In a swap the destination is still occupied on the live board. Forecast the phase after the cast.
-		LandingDanger = Preview?.HeroTo is { } to && to != Fight.Hero
-			? Fight.DangerAfterCast(Selected!.Value, Hovered!.Value) : 0;
-		if (!playing)
+				targets.Add(target);
+			}
+			if (Selected is null)
+				HoverTargets = targets;
+			else
+				Targets = targets;
+		}
+		RefreshAim();
+		Blast = playing && (!Busy || Preview is not null) ? BlastCells() : [];
+		if (!playing || Busy)
 		{
 			if (ShowStandingRisk)
 				return;
@@ -47,9 +61,49 @@ public sealed partial class FightScreen
 		RefreshThreats();
 	}
 
+	void RefreshAim()
+	{
+		if (Hovered is { } cell && (Selected is null ? Reach.ContainsKey(cell) : Targets.Contains(cell)))
+		{
+			if (candidate is { } same && same.Target == cell && same.Slot == Selected && same.CanPlay(Fight))
+				return;
+			candidate = FightIntent.TryCreate(Fight, Selected, cell);
+		}
+		else
+			candidate = null;
+
+		if (candidate is { Slot: { } slot, Target: var target })
+		{
+			Preview = Fight.Preview(slot, target);
+			PreviewArea = Fight.AreaOf(slot, target);
+			PreviewFigure = Figure(Preview);
+			HoverPath = [];
+			// A swapped unit still occupies the landing on the live board.
+			LandingDanger = Preview.HeroTo is { } to && to != Fight.Hero ? Fight.DangerAfterCast(slot, target) : 0;
+			return;
+		}
+		Preview = null;
+		PreviewFigure = null;
+		PreviewArea = [];
+		HoverPath = candidate is { } walk ? PathTo(walk.Target) : [];
+		LandingDanger = ShowNext && candidate is { } step ? Fight.Danger(step.Target) : 0;
+	}
+
 	/// <summary>One short instruction under the board, in the same position before and after the aim settles.</summary>
 	internal string? AimHint()
 	{
+		if (ShowNext)
+		{
+			var prefix = Locked ? "En attente" : "Ensuite";
+			if (Preview is { } p)
+			{
+				var verb = p.Crossing ? "Traversée" : p.Ricochet is null ? p.Spell.Name : $"Ricochet{ReboundHint(p)}";
+				return $"{prefix} · {verb} · {p.RemainingAp} PA";
+			}
+			if (HoverPath.Count > 0)
+				return $"{prefix} · {Fight.MovementPoints - HoverPath.Count} PM";
+			return Selected is { } slot ? $"Ensuite · {Fight.Bar[slot].Name}" : null;
+		}
 		if (!ShowDanger)
 			return null;
 		if (Selected is null)
@@ -69,7 +123,7 @@ public sealed partial class FightScreen
 		if (Hovered is { } at && crossings.ContainsValue(at))
 			return "Frappe sur place · vise la flèche pour traverser";
 		if (Preview?.Ricochet is { } shot)
-			return shot.Missed ? "Ricochet · cible déplacée" : "Ricochet depuis la proie";
+			return shot.Missed ? "Ricochet · cible déplacée" : $"Ricochet{ReboundHint(Preview)}";
 		if (Preview?.Hits.FirstOrDefault() is { } hit)
 		{
 			if (hit.Protection == Protection.Guard)
@@ -80,6 +134,25 @@ public sealed partial class FightScreen
 		if (crossings.Count > 0 && Preview is null)
 			return "Vise la flèche pour traverser";
 		return null;
+	}
+
+	static string ReboundHint(CastPreview preview)
+	{
+		if (preview.Ricochet is not { } shot)
+			return "";
+		if (shot.Missed)
+			return " · manqué";
+		// A barrel can fall before the second hit. Never reuse the first target's side.
+		var rebound = preview.Hits.Where(h => h.Kind == HitKind.Spell).Skip(1).FirstOrDefault();
+		return rebound switch
+		{
+			{ Protection: Protection.Guard } => " · rebond gardé",
+			{ Protection: Protection.Shell } => " · carapace",
+			{ Side: AttackSide.Back } => " · de dos",
+			{ Side: AttackSide.Front } => " · de face",
+			{ Side: AttackSide.Flank } => " · de flanc",
+			_ => " · objet",
+		};
 	}
 
 	void RefreshThreats()
@@ -148,9 +221,9 @@ public sealed partial class FightScreen
 			return $"Collision +{plus}";
 		if (preview.Hits.Any(h => h.Kind == HitKind.Explosion && Fight.UnitById(h.UnitId) is { IsObject: false }))
 			return $"Explosion +{plus}";
-		if (first is null || Fight.UnitById(first.UnitId) is not { IsObject: false } enemy)
+		if (first?.Side is not { } side)
 			return null;
-		return enemy.SideFrom(Fight.Hero) == AttackSide.Front ? "Face" : "Flanc";
+		return side == AttackSide.Front ? "Face" : "Flanc";
 	}
 
 	/// <summary>The hero's walk, one cell at a time, through free cells.</summary>

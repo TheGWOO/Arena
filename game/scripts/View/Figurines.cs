@@ -1,3 +1,4 @@
+using Arena.Core.Grid;
 using Arena.Game.Fx;
 using Godot;
 
@@ -92,8 +93,8 @@ sealed partial class Figurines : Node2D
 		if (!sprite.Visible)
 			return;
 		var foot = Stage.ContactPoint(u);
-		var hovered = s.HoveredUnit == u.Id && !u.Dead;
-		var aimed = s.AimedUnit == u.Id && !u.Dead;
+		var hovered = s.Planning && s.HoveredUnit == u.Id && !u.Dead;
+		var aimed = s.AimedUnit == u.Id && !u.Dead && (s.Planning || s.Fight.UnitById(u.Id)?.Cell == u.Tile);
 		// Hovered: a one-pixel hop as the pointer enters, then it stays a pixel up. The hero with a spell in hand
 		// stands up too.
 		var hop = hovered && s.Clock.Real - s.HoverHopAt < FightScreen.HoverHopMs ? 1 : 0;
@@ -123,6 +124,19 @@ sealed partial class Figurines : Node2D
 			sprite.Position += (drop.Position + new Vector2(width * (1 - scale.X) / 2, height * (1 - scale.Y))).Round();
 		}
 		sprite.FlipH = u.LookLeft;
+		// The cast has side-view strips. Raise the leading weapon for north and lower it
+		// for south, pivoting on the same foot through rest, breath and attack.
+		sprite.Rotation = u.IsHero || u.Inert ? 0 : u.Face switch
+		{
+			Direction.Up => -.18f,
+			Direction.Down => .18f,
+			_ => 0,
+		};
+		if (sprite.Rotation != 0)
+		{
+			var pivot = new Vector2(width / 2f, sprite.Texture.GetHeight() - 2) * scale;
+			sprite.Position += (pivot - pivot.Rotated(sprite.Rotation)).Round();
+		}
 		var m = (ShaderMaterial)sprite.Material;
 		m.SetShaderParameter("flash", s.Clock.Now < u.FlashUntil ? 1f : 0f);
 		// Aimed at: it quivers, a pixel at most, while the aim stays on it.

@@ -7,6 +7,7 @@ namespace Arena.Core.Fights;
 public sealed record PreviewHit(int UnitId, Cell Cell, HitKind Kind, IReadOnlyList<Figure> Figures, Protection Protection)
 {
 	public bool Prey { get; init; }
+	public AttackSide? Side { get; init; }
 }
 
 /// <summary>
@@ -32,7 +33,10 @@ public sealed record CastPreview(
 	/// <summary>Incoming blast damage during the cast, before any healing and apart from voluntary HP costs.</summary>
 	public int SelfDamage { get; init; }
 
-	public static CastPreview From(SpellDef spell, IReadOnlyList<FightEvent> events)
+	/// <summary>AP left after this action, including those earned during the cast.</summary>
+	public int RemainingAp { get; init; }
+
+	internal static CastPreview From(SpellDef spell, IReadOnlyList<FightEvent> events, int remainingAp)
 	{
 		var hits = events.OfType<Hit>().ToList();
 		var first = hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
@@ -51,7 +55,7 @@ public sealed record CastPreview(
 			first?.Base ?? spell.Base,
 			first?.Mult ?? 1,
 			events.OfType<HeroMoved>().LastOrDefault()?.To,
-			hits.Select(h => new PreviewHit(h.UnitId, h.Cell, h.Kind, h.Figures, h.Protection) { Prey = h.Prey }).ToList(),
+			hits.Select(h => new PreviewHit(h.UnitId, h.Cell, h.Kind, h.Figures, h.Protection) { Prey = h.Prey, Side = h.Side }).ToList(),
 			events.OfType<UnitMoved>().Where(m => m.Pushed).ToList(),
 			events.OfType<Impact>().ToList(),
 			events.OfType<Placed>().ToList())
@@ -60,6 +64,7 @@ public sealed record CastPreview(
 			Crossing = events.OfType<HeroMoved>().Any(m => m.Crossing),
 			Ricochet = events.OfType<Ricochet>().FirstOrDefault(),
 			SelfDamage = events.OfType<HeroHurt>().Sum(h => h.Amount),
+			RemainingAp = remainingAp,
 		};
 	}
 }

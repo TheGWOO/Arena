@@ -11,18 +11,23 @@ public sealed class FightIntent
 	readonly Fight origin;
 	readonly int version;
 	readonly int? occupant;
+	readonly int? victim;
 
 	FightIntent(Fight fight, int? slot, Cell target)
 	{
 		origin = fight;
 		version = fight.Version;
 		occupant = fight.UnitAt(target)?.Id;
+		Crossing = slot is { } hand ? fight.CrossingTarget(hand, target) : null;
+		victim = Crossing is { } through ? fight.UnitAt(through)?.Id : null;
 		Slot = slot;
 		Target = target;
 	}
 
 	public int? Slot { get; }
 	public Cell Target { get; }
+	/// <summary>The struck cell, when the target is a crossing's exit.</summary>
+	public Cell? Crossing { get; }
 
 	public static FightIntent? TryCreate(Fight fight, int? slot, Cell target)
 	{
@@ -33,5 +38,8 @@ public sealed class FightIntent
 	public bool CanPlay(Fight fight) =>
 		fight == origin && fight.Version == version && fight.Status == FightStatus.Playing
 		&& fight.UnitAt(Target)?.Id == occupant
-		&& (Slot is { } slot ? fight.CanCastAt(slot, Target) : fight.ReachableCells().ContainsKey(Target));
+		&& (Slot is { } slot
+			? fight.CanCastAt(slot, Target) && fight.CrossingTarget(slot, Target) == Crossing
+				&& (Crossing is not { } through || fight.UnitAt(through)?.Id == victim)
+			: fight.ReachableCells().ContainsKey(Target));
 }
