@@ -14,7 +14,9 @@ with all game logic in an engine-free core library.
 as the baseline on `main`. Read `docs/README.md`, `docs/vision.md`, `docs/roadmap.md` and the
 [playtest notes](docs/playtests/2026-12-22.md). The [design review](docs/design/next-turn.md)
 combines the combat, equipment and route studies with paired simulations. The owner delegated
-the study and its review. Its proposed gameplay changes remain open.
+the study, review and a playable iteration under the autonomy mandate. See
+[Reliefs](docs/design/reliefs.md). Work in separate worktrees for combat reading, relic playback,
+offers and integration. Keep the candidate off main until the owner accepts it.
 
 **The guardrail:** the game must play at once and stay fast. A fight is short and tense, never a slow tactical
 battle; no tutorial screens or long expositions. When a proposal makes fights longer or slower, say so.

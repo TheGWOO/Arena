@@ -1,0 +1,67 @@
+# Reliefs
+
+**Team decision (2026-12-22), prototype defaults.** The owner requested a playable iteration
+after [the study](next-turn.md). Angles remains the accepted game. Keep its nine fights,
+one buffered action, shield rules and two starting heroes.
+
+## Can I still recognise the hero at the last boss?
+
+[Riot’s retrospective](https://www.leagueoflegends.com/fr-fr/news/dev/dev-augmentmaxxing-aram-mayhem/)
+describes how sets could make different picks converge on the same play and obscure what a
+champion did well. The [reference review](../research/relics-and-surprises.md) suggests a
+test here. Take away the hoped-for next drop. Is there still a reason to take this offer?
+Show its actual effect in the attack. Then check whether two well-equipped heroes still
+make different decisions. More distinct item IDs alone cannot answer that question.
+
+| Trial | Expected change | Failure signal |
+|---|---|---|
+| Input and facing | Read a target on its own base and aim again from the resolved position during playback. | The order lands on a different unit or fires after cancellation. |
+| Relics | Read the sources, in calculation order, even on a hit that already looks powerful. | A cosmetic bonus is invented, a source is counted twice or the player waits to cast. |
+| Engraving | Anticipate one concrete change to a spell already in hand at the risky door. Keep a way to use gold at capacity. | A second drop is needed, a full bar disqualifies the offer or one combination dictates every purchase. |
+| Encounters | Preview a seeded pair of bosses, with stage-specific layouts, and see an opportunity to play differently in some rooms. | The shop changes the forecast, or the route asks for a particular relic or a compulsory flank. |
+
+## One-room challenges
+
+A marked room offers one optional feat. Hurt two different enemies with a single cast,
+land a rear hit or cause a collision, depending on the room. A win having done it grants
+one free refresh in that shop. It expires there and leaves the first paid price intact.
+The feat has no time limit, income stream or permanent power. Previewing a cast cannot
+claim it. The player can ignore it and leave at full speed. Use the existing victory
+and shop displays. Test a witness for each hero with an ordinary bar.
+
+The first two bosses travel together as authored pairs to keep one of each. Preserve the
+crumbling final test. Other variants change approach lanes, barrel access and the first
+target. Route choices use their own seeded stream. A run keeps its route into the climb.
+
+## Measurement
+
+Replay the [difficulty study](difficulty.md) under the same policies. Record first-turn
+spell sequences, crossings and ricochets at the end, fight length, stalled fights and
+completion by policy. Audit alternate doors separately. A bot that ignores a new service
+measures the cost of the route without the service. Test the service explicitly as well.
+Keep human judgements about reading, sound, fun and actual win rates separate.
+
+Free ordering, item sets, permanent quests and whole-loadout rerolls remain open ideas.
+The first trial needs a visible reason to change a turn without asking the player to
+memorise a recipe.
+
+## What changed during the trial
+
+**Team decision (2026-12-22).** A first pass put a barrel within a throw of both targets on
+too many boards. In the 24-seed Plan sample, 195 of 423 late Le Masque openings contained
+an explosion, up from 84. His crossings in the middle stage dropped from 34 to 22 in
+432 openings. Five of 18 hero/room combinations also lacked a first-turn solution to
+the advertised feat within two spells. We removed two feats and changed the lanes.
+The Goulet now lets Le Masque cross the bull then turn back to strike it. Silence can pull
+it, walk around and throw. Tenaille puts the bull near enough to cross. One barrel between
+two enemies remains a valid shortcut at Mèche. All seven marked rooms have an opening
+for either hero within two casts. Winning with it is a separate question.
+
+## Tableau de chasse
+
+**Team decision (2026-12-22), trial.** Compare the [proposed growth rule](build-transitions.md#proposal-if-the-same-throw-still-wins)
+with Angles on identical rooms. Keep the first three marked kills. After +3, only the second
+marked kill in a turn advances it, including in the turn that reached +3. No forced wait,
+no loss of earned stacks. Two casts of Flair are legal. A chain passing the mark can also
+qualify. Show the condition from acquisition. Reconsider if the change lengthens fights or
+players pass turns to farm pairs.

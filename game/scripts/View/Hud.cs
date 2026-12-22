@@ -45,6 +45,8 @@ sealed partial class Hud : Control
 	Button end = null!, undo = null!, run = null!;
 	Control side = null!, score = null!;
 	Climb climb = null!;
+	Control challenge = null!;
+	(Challenge Goal, bool Met) feat;
 	bool? folded;
 	bool spent;
 	int relicCount;
@@ -109,6 +111,10 @@ sealed partial class Hud : Control
 		climb = new Climb();
 		climb.SetMeta("tip", "climb");
 		AddChild(climb);
+		challenge = new Control { Position = new Vector2(550, 235), Size = new Vector2(86, 43) };
+		challenge.SetMeta("tip", "challenge");
+		challenge.Draw += DrawChallenge;
+		AddChild(challenge);
 		score = new Control { Position = new Vector2(550, 282), Size = new Vector2(86, 71) };
 		score.SetMeta("tip", "total");
 		score.Draw += DrawScore;
@@ -311,6 +317,13 @@ sealed partial class Hud : Control
 		// During the slide the flow owns the alpha. Once the offers open, remove hit targets too.
 		GoalPiece.Visible = QueuePanel.Visible = turns.Visible = !s.RewardOpen && !s.DoorsOpen;
 		climb.Visible = !s.Between;
+		challenge.Visible = !s.Between && f.Tableau.Challenge != Challenge.None;
+		var currentFeat = (f.Tableau.Challenge, f.ChallengeMet);
+		if (currentFeat != feat)
+		{
+			feat = currentFeat;
+			challenge.QueueRedraw();
+		}
 
 		Layout(s.RewardOpen || s.DoorsOpen);
 		Preview();
@@ -362,6 +375,17 @@ sealed partial class Hud : Control
 		while (size > 9 && Display.GetStringSize(value, fontSize: size).X > width)
 			size--;
 		label.AddThemeFontSizeOverride("font_size", size);
+	}
+
+	void DrawChallenge()
+	{
+		var accent = feat.Met ? Mint : Amber;
+		Ui.R(challenge, 0, 0, 90, 43, Ink);
+		Ui.R(challenge, 0, 0, 2, 43, accent);
+		Caption(challenge, feat.Met ? "DÉFI RÉUSSI" : "DÉFI", 44, 8, 9, accent);
+		var goal = StageRoute.Feat(feat.Goal);
+		Caption(challenge, goal, 44, 21, Detail.GetStringSize(goal, fontSize: 10).X > 82 ? 9 : 10, Paper);
+		Caption(challenge, "Relance offerte", 44, 34, 9, accent);
 	}
 
 	void DrawScore()

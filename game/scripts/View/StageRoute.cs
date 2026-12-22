@@ -52,6 +52,14 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 		return heavy.Count == 1 ? heavy[0] : null;
 	}
 
+	public static string Feat(Challenge challenge) => challenge switch
+	{
+		Challenge.Pair => "2 ennemis en 1 sort",
+		Challenge.Back => "Frappe de dos",
+		Challenge.Impact => "Blesse par choc",
+		_ => "",
+	};
+
 	public static string Label(TableauDef door) => door.Boss ? "Boss" : door.Reward switch
 	{
 		Reward.Spell => "Sort",

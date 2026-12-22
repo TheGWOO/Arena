@@ -13,6 +13,17 @@
       "steps": [{ "doors": ["s3a"] }, { "doors": ["s3n", "s3h"] }, { "doors": ["boss3"] }]
     }
   ],
+  "variations": [
+    { "boards": ["boss1", "boss2"], "alternatives": [
+      { "boards": ["boss1", "nid"] },
+      { "boards": ["coque", "rempart"] }
+    ] },
+    { "boards": ["s1h"], "alternatives": [{ "boards": ["couloir"] }] },
+    { "boards": ["s2a"], "alternatives": [{ "boards": ["goulet"] }] },
+    { "boards": ["s2h"], "alternatives": [{ "boards": ["meche"] }] },
+    { "boards": ["s3a"], "alternatives": [{ "boards": ["faille"] }] },
+    { "boards": ["s3h"], "alternatives": [{ "boards": ["tenaille"] }] }
+  ],
   "endless": { "hp_percent": 130, "damage_percent": 175 },
   "heart": 30
 }

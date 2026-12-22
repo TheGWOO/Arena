@@ -126,7 +126,8 @@ public class ExposureTests
 	public void A_playtest_can_start_at_a_door_and_win_its_fight_into_the_door_s_phase()
 	{
 		var run = Run.Start(Shipped, 5, startAt: 1, door: 1);
-		Assert.Equal(Shipped.Run.Steps[1][1], run.Fight.Tableau.Id);
+		Assert.Equal("couloir", run.Fight.Tableau.Id);
+		Assert.Equal(Reward.Rare, run.Fight.Tableau.Reward);
 		var gold = run.Gold;
 
 		run.Win();

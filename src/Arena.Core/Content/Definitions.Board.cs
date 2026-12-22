@@ -82,4 +82,9 @@ public sealed record EnemyDef(
 /// offers (none for the last fight); <see cref="Par"/> overrides the rules' par if above 0; <see cref="Crumble"/> makes
 /// the board's edge collapse each turn (a boss's sentence, docs/design/board.md).
 /// </summary>
-public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0, bool Crumble = false);
+public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0, bool Crumble = false)
+{
+	public Challenge Challenge { get; init; }
+}
+
+public enum Challenge { None, Pair, Back, Impact }

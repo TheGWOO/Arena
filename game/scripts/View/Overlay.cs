@@ -156,7 +156,9 @@ sealed partial class Overlay : Control
 	{
 		toastTitle.Text = "Victoire";
 		toastTitle.Modulate = Ui.Gold;
-		toastHint.Visible = false;
+		toastHint.Visible = s.Run.FreeReroll;
+		if (toastHint.Visible)
+			toastHint.Text = "Défi réussi · Relance offerte";
 		var style = (StyleBoxFlat)toast.GetThemeStylebox("panel").Duplicate();
 		style.BorderColor = Ui.Gold;
 		toast.AddThemeStyleboxOverride("panel", style);

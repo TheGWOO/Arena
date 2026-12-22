@@ -20,6 +20,14 @@ Texts name keywords as `{dos}` or `{dos|de dos}`; the vocabulary is `Content/Key
 
 ## The closed vocabularies
 
+**Reliefs (prototype default).** In `run.json`, a variation lists the base `boards` it can
+replace and one or more `alternatives` in the same order. Each group rolls once including
+the original choice. A board can belong to only one group. Preserve reward and boss status.
+Pair travelling bosses in one group. A plateau with an optional `challenge` pays one free
+shop refresh for a win with a qualifying cast. Use `pair` (two foes), `back` (rear damage)
+or `impact` (collision damage). Use rooms with up to three foes to leave the challenge
+visible under the initiative list. `ReliefTests` checks both starting bars.
+
 A new word in one of these is code, not data: an enum value, its word in the `GameContent` part that reads it, the rule that uses it, and
 how the game shows it.
 

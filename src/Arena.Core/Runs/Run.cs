@@ -93,6 +93,7 @@ public sealed partial class Run
 {
 	readonly GameContent content;
 	readonly Pcg32 random;
+	readonly Dictionary<string, string> replacements = [];
 	readonly List<SpellDef> bar;
 	readonly List<RelicDef> relics;
 	readonly Dictionary<int, long> bossHp = [];
@@ -115,6 +116,15 @@ public sealed partial class Run
 		Seed = seed;
 		Hero = hero;
 		random = new Pcg32(seed, stream: 7);
+		// Choose once, independently of loot, shopping and the hero. The base route is also an option.
+		var route = new Pcg32(seed, stream: 1030);
+		foreach (var group in content.Run.Variations)
+		{
+			var choice = route.NextBelow(group.Alternatives.Count + 1);
+			if (choice > 0)
+				foreach (var (id, board) in group.Boards.Zip(group.Alternatives[choice - 1]))
+					replacements.Add(id, board);
+		}
 		bar = hero.Bar.Select(id => content.Spells[id]).ToList();
 		relics = [];
 		Hp = hero.Hp;
@@ -211,7 +221,7 @@ public sealed partial class Run
 	public TableauDef? StageBoss => BossOf(Stage);
 
 	TableauDef? BossOf(int stage) => content.Run.Stages[stage % StageCount].Steps
-		.SelectMany(step => step).Select(content.Tableau).FirstOrDefault(t => t.Boss);
+		.SelectMany(step => step).Select(BoardId).Select(content.Tableau).FirstOrDefault(t => t.Boss);
 
 	/// <summary>What to prepare for. Loot and purchases look ahead, even at a stage boundary.
 	/// The live boss keeps its actual starting total. Endless scaling always uses the unmodified totals.</summary>
@@ -264,8 +274,10 @@ public sealed partial class Run
 
 	public bool Rested { get; private set; }
 
-	/// <summary>What the next reroll costs: it rises with each reroll of the visit.</summary>
-	public int RerollCost => content.Shop.RerollPrice + rerolls * content.Shop.RerollStep;
+	public bool FreeReroll { get; private set; }
+
+	/// <summary>Only paid rerolls raise the price during a visit.</summary>
+	public int RerollCost => FreeReroll ? 0 : content.Shop.RerollPrice + rerolls * content.Shop.RerollStep;
 
 	public ShopDef ShopRules => content.Shop;
 
@@ -318,10 +330,12 @@ public sealed partial class Run
 		return (stage, index, stage % stages.Count);
 	}
 
+	string BoardId(string id) => replacements.GetValueOrDefault(id, id);
+
 	IReadOnlyList<string> DoorsAt(int index)
 	{
 		var (_, step, defined) = Place(index);
-		return content.Run.Stages[defined].Steps[step];
+		return content.Run.Stages[defined].Steps[step].Select(BoardId).ToArray();
 	}
 
 	/// <summary>
@@ -418,6 +432,7 @@ public sealed partial class Run
 			return;
 		}
 		LastClean = Fight.Hp >= Hp;
+		FreeReroll = Fight.ChallengeMet;
 		stacks = new Dictionary<string, int>(Fight.Stacks);
 		var shop = content.Shop;
 		LastGold = (tableau.Boss ? shop.GoldBoss : shop.GoldPerFight) + (LastClean ? shop.GoldClean : 0);
@@ -663,7 +678,10 @@ public sealed partial class Run
 		if (!CanReroll)
 			throw new InvalidOperationException("No reroll now.");
 		Gold -= RerollCost;
-		rerolls++;
+		if (FreeReroll)
+			FreeReroll = false;
+		else
+			rerolls++;
 		cards = ShopCards();
 		Remember(cards.OfType<Offer>());
 	}
@@ -682,6 +700,7 @@ public sealed partial class Run
 		packContents = [];
 		Pack = null;
 		Pact = null;
+		FreeReroll = false;
 		FightIndex++;
 		var doors = DoorsAt(FightIndex);
 		if (doors.Count == 1)

@@ -102,6 +102,13 @@ public sealed partial class GameContent
 		return enemy;
 	}
 
+	static readonly Dictionary<string, Challenge> Challenges = new()
+	{
+		["pair"] = Challenge.Pair,
+		["back"] = Challenge.Back,
+		["impact"] = Challenge.Impact,
+	};
+
 	static TableauDef ReadTableau(Fields f)
 	{
 		var tableau = new TableauDef(
@@ -111,7 +118,10 @@ public sealed partial class GameContent
 			f.Bool("boss", fallback: false),
 			f.Choice("reward", Rewards, Reward.None),
 			f.Int("par", 0, 50, fallback: 0),
-			f.Bool("crumble", fallback: false));
+			f.Bool("crumble", fallback: false))
+		{
+			Challenge = f.Choice("challenge", Challenges, Challenge.None),
+		};
 		if (tableau.Crumble && !tableau.Boss)
 			f.Error("crumble", "only a boss's tableau crumbles");
 		return tableau;

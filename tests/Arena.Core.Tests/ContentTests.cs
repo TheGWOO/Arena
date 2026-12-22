@@ -254,6 +254,25 @@ public class ContentTests
 		$$"""{ "stages": [ { "hp_percent": 100, "damage_percent": 100, "steps": [ {{steps}} ] } ], "endless": { "hp_percent": 400, "damage_percent": 150 }, "heart": 30 }""";
 
 	[Fact]
+	public void An_unknown_challenge_is_rejected()
+	{
+		var boards = Valid[GameContent.TableauxFile].Replace("\"layout\"", "\"challenge\": \"mystery\", \"layout\"");
+		Assert.Equal("challenge", Assert.Single(ProblemsWith(GameContent.TableauxFile, boards)).Field);
+	}
+
+	[Theory]
+	[InlineData("t", "missing")]
+	[InlineData("missing", "t")]
+	public void A_variation_must_link_route_boards_to_real_rooms(string source, string destination)
+	{
+		var group = $$"""
+			"variations": [{"boards":["{{source}}"],"alternatives":[{"boards":["{{destination}}"]}]}],
+			""";
+		var run = Valid[GameContent.RunFile].Insert(1, group);
+		Assert.Equal("variations", Assert.Single(ProblemsWith(GameContent.RunFile, run)).Field);
+	}
+
+	[Fact]
 	public void A_run_without_a_step_is_an_error()
 	{
 		var problems = ProblemsWith(GameContent.RunFile, Run(""));

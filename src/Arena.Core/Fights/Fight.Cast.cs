@@ -301,9 +301,34 @@ public sealed partial class Fight
 
 		if (landing is { } to)
 			Cross(action, to);
+		if (!ChallengeMet && Tableau.Challenge != Challenge.None)
+			ChallengeMet = MeetsChallenge(action);
 		Close(action);
 		CheckEnd(action.Events);
 		return action.Events;
+	}
+
+	// A single direct cast, including the chain it caused. Only damage to a foe advances the total.
+	bool MeetsChallenge(Action action)
+	{
+		var previous = TurnTotal;
+		int? first = null;
+		foreach (var hit in action.Events.OfType<Hit>())
+		{
+			if (hit.Total <= previous)
+				continue;
+			previous = hit.Total;
+			first ??= hit.UnitId;
+			if (Tableau.Challenge switch
+			{
+				Challenge.Pair => hit.UnitId != first,
+				Challenge.Back => hit.Figures.Contains(Figure.Dos),
+				Challenge.Impact => hit.Kind == HitKind.Impact,
+				_ => false,
+			})
+				return true;
+		}
+		return false;
 	}
 
 	/// <summary>A figure (or a modifier) raises the running Mult for this hit and every later one.</summary>

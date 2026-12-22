@@ -10,7 +10,7 @@ public class DifficultySim(ITestOutputHelper output)
 {
 	enum Policy { Hit, Cover, Plan, Setup }
 	sealed record Trial(string Hero, string Focus, ulong Seed, Policy Policy);
-	sealed record Row(Trial Trial, int Step, string Board, FightBot.Result Result);
+	sealed record Row(Trial Trial, int Step, string Board, FightBot.Result Result, string? Opening = null);
 
 	[SimFact]
 	public void Compare_combat_policies()
@@ -21,6 +21,7 @@ public class DifficultySim(ITestOutputHelper output)
 		Assert.True(seeds > 0 && bosses >= 0);
 		var open = Unlocks.Archetypes(content, bosses);
 		var snapshots = Environment.GetEnvironmentVariable("ARENA_SIM_SNAPSHOTS") == "1";
+		var openings = Environment.GetEnvironmentVariable("ARENA_SIM_OPENINGS");
 		int? alternate = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_ALTERNATE_AT"), out var stepNumber) ? stepNumber : null;
 		if (alternate is { } number)
 		{
@@ -51,10 +52,12 @@ public class DifficultySim(ITestOutputHelper output)
 						rows.Add(new Row(trial with { Policy = policy }, step, f.Tableau.Id, PlayGreedy(copy, policy)));
 					}
 				}
+				if (openings is { Length: > 0 } && trial.Policy == Policy.Plan)
+					log = [];
 				var result = trial.Policy == Policy.Plan
 					? FightBot.Play(f, log: log)
 					: PlayGreedy(f, trial.Policy);
-				rows.Add(new Row(trial, step, f.Tableau.Id, result));
+				rows.Add(new Row(trial, step, f.Tableau.Id, result, log is null ? null : Opening(log)));
 				return result;
 			}
 			var hero = content.Heroes.Single(h => h.Id == trial.Hero);
@@ -82,6 +85,18 @@ public class DifficultySim(ITestOutputHelper output)
 		if (Environment.GetEnvironmentVariable("ARENA_SIM_CSV") is { Length: > 0 } path)
 			File.WriteAllLines(path, all.Select(r => $"{r.Trial.Hero},{r.Trial.Focus},{r.Trial.Seed},{r.Trial.Policy},{r.Step},{r.Board},{r.Result.Status},{Turns(r)},{r.Result.HpLost}")
 				.Prepend("hero,focus,seed,policy,step,board,status,turns,hp_lost"));
+		if (openings is { Length: > 0 })
+			File.WriteAllLines(openings, all.Where(r => r.Opening is not null)
+				.Select(r => $"{r.Trial.Hero},{r.Trial.Focus},{r.Trial.Seed},{r.Step},{r.Board},{r.Opening}")
+				.Prepend("hero,focus,seed,step,board,spells,crossings,ricochets,explosions"));
+	}
+
+	static string Opening(List<FightEvent> log)
+	{
+		var events = log.TakeWhile(e => e is not TurnEnded).ToList();
+		var spells = string.Join(" ", events.OfType<SpellCast>().Select(c => c.Spell.Id));
+		return $"{spells},{events.Count(e => e is HeroMoved { Crossing: true })}," +
+			$"{events.Count(e => e is Ricochet { Missed: false })},{events.Count(e => e is Exploded)}";
 	}
 
 	static bool Won(Row row) => row.Result.Status == FightStatus.Won;

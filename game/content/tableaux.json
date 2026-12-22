@@ -25,7 +25,7 @@
       ]
     },
     {
-      "id": "s1h", "hp_percent": 135, "reward": "rare",
+      "id": "s1h", "hp_percent": 135, "reward": "rare", "challenge": "back",
       "layout": [
         "...A...",
         ".X...X.",
@@ -121,7 +121,7 @@
       ]
     },
     {
-      "id": "s3h", "hp_percent": 60, "reward": "rare",
+      "id": "s3h", "hp_percent": 60, "reward": "rare", "challenge": "back",
       "layout": [
         "..G....",
         ".X...X.",
@@ -129,6 +129,102 @@
         "_....._",
         "..._...",
         ".T.....",
+        "...H..."
+      ]
+    },
+    {
+      "id": "couloir", "hp_percent": 130, "reward": "rare", "challenge": "impact",
+      "layout": [
+        "....A..",
+        "..X....",
+        "....P..",
+        ".#..K..",
+        "..B....",
+        ".......",
+        "...H..."
+      ]
+    },
+    {
+      "id": "coque", "hp_percent": 100, "boss": true, "par": 6,
+      "layout": [
+        ".......",
+        ".......",
+        ".#VS.#.",
+        "..K.K..",
+        "_....._",
+        "...K...",
+        "...H..."
+      ]
+    },
+    {
+      "id": "goulet", "hp_percent": 90, "reward": "spell", "challenge": "back",
+      "layout": [
+        ".......",
+        ".....#.",
+        ".._._..",
+        ".._T_..",
+        "..D....",
+        ".......",
+        "...H..."
+      ]
+    },
+    {
+      "id": "meche", "hp_percent": 101, "reward": "rare", "challenge": "pair",
+      "layout": [
+        "__.L.__",
+        "_..X.._",
+        ".......",
+        "...TKV.",
+        ".......",
+        "_....._",
+        "__.H.__"
+      ]
+    },
+    {
+      "id": "nid", "hp_percent": 40, "boss": true, "par": 6,
+      "layout": [
+        ".......",
+        "..K.K#.",
+        ".#VS...",
+        "....K..",
+        "_....._",
+        "...K...",
+        "...H..."
+      ]
+    },
+    {
+      "id": "rempart", "hp_percent": 32, "boss": true, "par": 6,
+      "layout": [
+        "L......",
+        ".......",
+        "...C...",
+        ".#K..#.",
+        "....K..",
+        ".......",
+        "...H..."
+      ]
+    },
+    {
+      "id": "faille", "hp_percent": 35, "reward": "spell", "challenge": "pair",
+      "layout": [
+        ".......",
+        "...#...",
+        "..VKM..",
+        ".._._..",
+        ".X...X.",
+        ".......",
+        "...H..."
+      ]
+    },
+    {
+      "id": "tenaille", "hp_percent": 55, "reward": "rare", "challenge": "back",
+      "layout": [
+        "....G..",
+        ".X.....",
+        ".......",
+        "_.M..._",
+        "..#T...",
+        ".......",
         "...H..."
       ]
     },

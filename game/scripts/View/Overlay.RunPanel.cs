@@ -1,4 +1,5 @@
 using Arena.Core.Runs;
+using Arena.Core.Content;
 using Arena.Game.Fx;
 using Godot;
 
@@ -110,6 +111,8 @@ sealed partial class Overlay
 			Line("Ennemis · " + string.Join("   ou   ", doors.Select((d, i) => $"{StageRoute.Label(d)} ({Ui.Number(route.DoorHp[i])} PV)")));
 		else if (doors.Count > 1)
 			Line("Portes suivantes · " + string.Join(" ou ", doors.Select(StageRoute.Label)));
+		foreach (var door in doors.Where(d => d.Challenge != Challenge.None))
+			Line($"Défi · {StageRoute.Label(door)} · {StageRoute.Feat(door.Challenge)} · {{teal:Relance offerte}}");
 
 		if (route.BossHp > 0)
 		{

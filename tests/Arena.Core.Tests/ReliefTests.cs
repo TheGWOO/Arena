@@ -1,0 +1,112 @@
+using Arena.Core.Content;
+using Arena.Core.Fights;
+using Arena.Core.Runs;
+using Xunit.Abstractions;
+
+namespace Arena.Core.Tests;
+
+public class ReliefTests(ITestOutputHelper output)
+{
+	static readonly GameContent Content = GameContent.Load(DirectorySource.FindRepositoryContent());
+
+	[Fact]
+	public void The_boss_pair_is_known_at_the_start_and_replayed_in_the_climb()
+	{
+		var pairs = new HashSet<(string, string)>();
+		for (ulong seed = 1; seed <= 32; seed++)
+		{
+			var first = Run.Start(Content, seed);
+			var last = Run.Start(Content, seed, 2);
+			var next = Run.Start(Content, seed, 5);
+			Assert.Same(first.StageBoss, last.Fight.Tableau);
+			Assert.Equal(first.StageBossHp, last.Fight.StartEnemyHp);
+			Assert.Same(first.StageBoss, Run.Start(Content, seed, 11).Fight.Tableau);
+			Assert.Same(next.StageBoss, Run.Start(Content, seed, 14).Fight.Tableau);
+			Assert.Equal("boss3", Run.Start(Content, seed, 8).Fight.Tableau.Id);
+			pairs.Add((last.Fight.Tableau.Id, next.Fight.Tableau.Id));
+		}
+		Assert.True(pairs.SetEquals([("boss1", "boss2"), ("boss1", "nid"), ("coque", "rempart")]));
+	}
+
+	[Fact]
+	public void Every_challenge_has_an_opening_with_each_starting_bar()
+	{
+		var missing = new List<string>();
+		foreach (var hero in Content.Heroes)
+		foreach (var room in Content.Tableaux.Where(d => d.Challenge != Challenge.None))
+		{
+			var source = Content.Run.Variations.SelectMany(group => group.Alternatives.SelectMany(group.Boards.Zip))
+				.FirstOrDefault(b => b.Second == room.Id).First ?? room.Id;
+			var index = Content.Run.Steps.ToList().FindIndex(step => step.Contains(source));
+			var run = Run.Start(Content, 1, index, hero);
+			var f = Fight.Start(Content, room, run.Loadout, run.Fight.Scale);
+			var path = Witness(f, 2);
+			if (path is null)
+				missing.Add($"{hero.Id}/{room.Id}");
+			else
+				output.WriteLine($"{hero.Id}/{room.Id} {string.Join(";", path.SelectMany(BotMoves.Script))}");
+			Assert.False(f.ChallengeMet);
+		}
+		Assert.Empty(missing);
+	}
+
+	static List<BotMoves.Cast>? Witness(Fight f, int depth)
+	{
+		var starts = BotMoves.Casts(f).ToList();
+		if (starts.FirstOrDefault(c => c.After.ChallengeMet) is { } hit)
+			return [hit];
+		if (depth > 1)
+			foreach (var cast in starts)
+				if (Witness(cast.After, depth - 1) is { } rest)
+					return [cast, .. rest];
+		return null;
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void A_free_refresh_expires_on_leaving_and_never_raises_the_paid_price(bool use)
+	{
+		var run = Run.Start(Content, 2, 4, door: 1);
+		Assert.Equal("meche", run.Fight.Tableau.Id);
+		void Meet()
+		{
+			foreach (var cast in Witness(run.Fight, 2)!)
+			{
+				if (cast.Move is { } move)
+					run.Fight.Move(move);
+				run.Fight.Cast(cast.Slot, cast.Target);
+			}
+			Assert.True(run.Fight.ChallengeMet);
+			Assert.True(run.Fight.Clone().ChallengeMet);
+		}
+		Meet();
+		run.RetryFight();
+		Assert.False(run.Fight.ChallengeMet);
+		Meet();
+		run.Win();
+		run.Skip();
+		Assert.True(run.CanReroll);
+		Assert.True(run.FreeReroll);
+		Assert.Equal(0, run.RerollCost);
+		if (use)
+		{
+			var gold = run.Gold;
+			run.Reroll();
+			Assert.Equal(gold, run.Gold);
+			Assert.False(run.FreeReroll);
+			Assert.Equal(Content.Shop.RerollPrice, run.RerollCost);
+		}
+		run.Leave();
+		Assert.False(run.FreeReroll);
+	}
+
+	[Fact]
+	public void Hitting_a_barrel_and_one_foe_is_not_a_pair()
+	{
+		var f = Fight.Start(Content, new TableauDef("barrel",
+			[".......", ".......", "..BK...", ".......", ".......", ".......", "...H..."]) { Challenge = Challenge.Pair });
+		Assert.True(f.Cast(2, new(3, 2)).OfType<Hit>().Count() >= 2);
+		Assert.False(f.ChallengeMet);
+	}
+}

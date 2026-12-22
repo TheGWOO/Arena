@@ -59,6 +59,7 @@ public sealed partial class Fight
 		nextId = other.nextId;
 		TurnMult = other.TurnMult;
 		TurnTotal = other.TurnTotal;
+		ChallengeMet = other.ChallengeMet;
 		BestTurn = other.BestTurn;
 		StartEnemyHp = other.StartEnemyHp;
 		Hero = other.Hero;
@@ -100,6 +101,9 @@ public sealed partial class Fight
 
 	/// <summary>This turn's damage against enemies, including overkill and excluding objects.</summary>
 	public long TurnTotal { get; private set; }
+
+	/// <summary>The room's optional feat. It pays only on winning, in that visit's shop.</summary>
+	public bool ChallengeMet { get; private set; }
 
 	/// <summary>The best turn's total in this fight.</summary>
 	public long BestTurn { get; private set; }

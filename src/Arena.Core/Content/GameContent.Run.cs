@@ -46,7 +46,28 @@ public sealed partial class GameContent
 		if (stages.Count == 0)
 			f.Error("stages", "a run needs at least one stage");
 		var endless = f.Object("endless");
-		var run = new RunDef(stages, endless.Int("hp_percent", 100, 10_000), endless.Int("damage_percent", 100, 10_000), f.Int("heart", 0, 1000));
+		var variations = new List<Variation>();
+		foreach (var group in f.Objects("variations", required: false))
+		{
+			var boards = group.StringList("boards");
+			var alternatives = new List<IReadOnlyList<string>>();
+			foreach (var option in group.Objects("alternatives", required: true))
+			{
+				var ids = option.StringList("boards");
+				if (ids.Count != boards.Count || ids.Distinct().Count() != ids.Count)
+					option.Error("boards", "supply one distinct replacement per board");
+				alternatives.Add(ids);
+				option.RejectUnknown();
+			}
+			if (boards.Count == 0 || alternatives.Count == 0)
+				group.Error("alternatives", "a variation needs boards and alternatives");
+			variations.Add(new Variation(boards, alternatives));
+			group.RejectUnknown();
+		}
+		var run = new RunDef(stages, endless.Int("hp_percent", 100, 10_000), endless.Int("damage_percent", 100, 10_000), f.Int("heart", 0, 1000))
+		{
+			Variations = variations,
+		};
 		endless.RejectUnknown();
 		f.RejectUnknown();
 		return run;
@@ -172,6 +193,24 @@ public sealed partial class GameContent
 				problems.Add(new ContentError(ShopFile, "shop", "same_action", $"unknown spell '{spell}'"));
 		}
 		var steps = content.Run.Steps;
+		var available = steps.SelectMany(step => step).ToHashSet();
+		foreach (var group in content.Run.Variations)
+		{
+			foreach (var id in group.Boards)
+			{
+				if (!available.Remove(id))
+					problems.Add(new ContentError(RunFile, "run", "variations", $"missing or repeated route board '{id}'"));
+			}
+			foreach (var option in group.Alternatives)
+			foreach (var (id, alternate) in group.Boards.Zip(option))
+			{
+				if (content.Tableaux.FirstOrDefault(t => t.Id == alternate) is not { } replacement)
+					problems.Add(new ContentError(RunFile, "run", "variations", $"unknown board '{alternate}'"));
+				else if (content.Tableaux.FirstOrDefault(t => t.Id == id) is { } source &&
+					(source.Reward != replacement.Reward || source.Boss != replacement.Boss))
+					problems.Add(new ContentError(RunFile, "run", "variations", $"'{alternate}' changes the reward or boss flag of '{id}'"));
+			}
+		}
 		for (var i = 0; i < steps.Count; i++)
 		{
 			foreach (var id in steps[i])

@@ -24,12 +24,17 @@ public enum Reward
 /// </summary>
 public sealed record StageDef(int HpPercent, int DamagePercent, IReadOnlyList<IReadOnlyList<string>> Steps);
 
+/// <summary>Boards that change together. Each alternative replaces the listed boards one for one.</summary>
+public sealed record Variation(IReadOnlyList<string> Boards, IReadOnlyList<IReadOnlyList<string>> Alternatives);
+
 /// <summary>
 /// The run: its stages, then the endless climb, whose every stage grows the enemies by the endless percents on top of
 /// the last stage's. <see cref="Heart"/> is the max HP a boss gives.
 /// </summary>
 public sealed record RunDef(IReadOnlyList<StageDef> Stages, int EndlessHpPercent = 100, int EndlessDamagePercent = 100, int Heart = 0)
 {
+	public IReadOnlyList<Variation> Variations { get; init; } = [];
+
 	/// <summary>Every step of the stages, in order: the beaten last one wins the run. Computed, so <c>with</c> keeps it true.</summary>
 	public IReadOnlyList<IReadOnlyList<string>> Steps => Stages.SelectMany(s => s.Steps).ToList();
 }

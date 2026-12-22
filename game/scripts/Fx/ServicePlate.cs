@@ -74,11 +74,13 @@ public sealed partial class ServicePlate : Control
 			return;
 		}
 		var name = kind == Kind.Rest ? "SOIGNER" : amount == 0 ? "RELANCER" : $"Relancer {amount} cartes";
+		if (kind == Kind.Reroll && price == 0)
+			name = "RELANCE OFFERTE";
 		var extra = 24 + (kind == Kind.Rest ? 2 + Width($"+{amount}") + 9 : 0)
 			+ 19 + Width(price.ToString()) + (key != "" ? 19 : 0);
 		var size = kind == Kind.Reroll && Width(name) + extra + 6 > w ? 9 : 10;
 		if (kind == Kind.Reroll && amount > 0 && Width(name, size) + extra + 6 > w)
-			name = $"RELANCER {amount}";
+			name = price == 0 ? "OFFERTE" : $"RELANCER {amount}";
 		var total = Width(name, size) + extra;
 		var x = MathF.Round((w - total) / 2);
 

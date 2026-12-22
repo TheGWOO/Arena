@@ -91,6 +91,8 @@ public sealed partial class FightScreen
 					.Where(enemy => enemy is { IsObject: false }).Select(enemy => enemy!.Name);
 				var details = new List<string> { gain, string.Join(" · ", foes), $"{{red:{Ui.Number(Route.DoorHp[door])} PV}} au total",
 					$"Victoire · {{gold:+{run.NextGold} or}}" };
+				if (behind.Challenge != Challenge.None)
+					details.Add($"Défi · {StageRoute.Feat(behind.Challenge)} · {{teal:Relance offerte}}");
 				if (run.Reserved is { } held && Shortfall(held) is { } missing)
 					details.Add(missing);
 				return details;
@@ -100,6 +102,13 @@ public sealed partial class FightScreen
 				return [$"{{blue:{MovementPoints} PM}}", "Tes pas. Rendus chaque tour."];
 			case "pool":
 				return ["PV des ennemis", "Vide la barre pour gagner."];
+			case "challenge":
+				return [Fight.ChallengeMet ? "Défi réussi" : "Défi facultatif", Fight.Tableau.Challenge switch
+				{
+					Challenge.Pair => "Blesse deux ennemis avec le même sort. Les explosions comptent.",
+					Challenge.Impact => "Par poussée ou attraction, blesse un ennemi par collision.",
+					_ => "Blesse un ennemi en le frappant dans le dos.",
+				}, "Gagne le combat pour relancer gratuitement une fois à la prochaine boutique."];
 			case "incoming":
 				return IncomingDamage > 0 ? [$"{{red:-{IncomingDamage} PV}} si tu finis ici"] : ["À l'abri ici"];
 			case "gold":
@@ -114,7 +123,9 @@ public sealed partial class FightScreen
 				var lines = new List<string> { $"Relancer {run.FreshSlots} cartes · R", Balance(run.RerollCost) };
 				if (run.Reserved is { } locked)
 					lines.Add($"{{teal:{locked.Name} reste en place.}}");
-				if (run.ShopRules.RerollStep > 0)
+				if (run.FreeReroll)
+					lines.Add($"{{teal:Défi réussi}} · Puis {run.ShopRules.RerollPrice} or. Offre valable ici.");
+				else if (run.ShopRules.RerollStep > 0)
 					lines.Add($"Relance suivante · {run.RerollCost + run.ShopRules.RerollStep} or");
 				if (!run.CanReroll && run.Gold >= run.RerollCost)
 					lines.Add("Aucune offre disponible.");
