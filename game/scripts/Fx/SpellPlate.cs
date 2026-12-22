@@ -13,6 +13,8 @@ public sealed partial class SpellPlate : Plate
 {
 	SpellDef? spell, before;
 	Texture2D? print;
+	float Foot => Height - (Wide ? 64 : 54);
+	internal override Vector2 PictureBand => before is null ? new(Wide ? 26 : 18, Foot) : new(12, Height - 56);
 
 	static string PathFor(string id) => $"res://art/prints/{id}.png";
 
@@ -40,22 +42,27 @@ public sealed partial class SpellPlate : Plate
 		}
 
 		var tier = TierOf(s.Rarity);
-		var metal = tier == Tactile.Tier.Common ? Rim2 : Tactile.TierColour(tier);
+		var metal = tier == Tactile.Tier.Common ? new Color("b76a65") : Tactile.TierColour(tier);
 		var cut = Wide ? 6 : 4;
 		if (Shadow)
 			Plaque(0, 3, Width, Height, cut, new Color(0, 0, 0, 0.45f));
-		Plaque(0, 0, Width, Height, cut, metal);
-		var edge = tier == Tactile.Tier.Common ? 1 : 2;
-		Plaque(edge, edge, Width - edge * 2, Height - edge * 2, cut - 1, SpellFace);
+		// Dark cut below the face, then a continuous metal lip. A second fine line is reserved for gold.
+		var depth = Wide ? 2 : 1;
+		Plaque(0, 0, Width, Height, cut, metal.Darkened(0.52f));
+		Plaque(0, 0, Width, Height - depth, cut, metal);
+		var edge = Wide || tier != Tactile.Tier.Common ? 2 : 1;
+		Plaque(edge, edge, Width - edge * 2, Height - depth - edge * 2, cut - 1, SpellFace);
 		if (tier >= Tactile.Tier.Rare)
 		{
-			Plaque(3, 3, Width - 6, Height - 6, 4, metal);
-			Plaque(4, 4, Width - 8, Height - 8, 3, SpellFace);
+			Plaque(3, 3, Width - 6, Height - depth - 6, cut - 2, metal);
+			Plaque(4, 4, Width - 8, Height - depth - 8, cut - 3, SpellFace);
 		}
 
-		var foot = Height - (Wide ? 62 : 54);
-		var top = Wide ? 27 : 5;
-		DrawTextureRect(print, new Rect2(5, top, Width - 10, foot - top - 1), false);
+		var foot = Foot;
+		var top = Wide ? 26 : 5;
+		PrintIn(new Rect2(5, top, Width - 10, foot - top - 1));
+		var enamel = s.Zones.Count > 0 ? Archetypes.Colour(s.Zones[0]) : Rim;
+		Plaque(4, foot, Width - 8, Height - depth - foot - 4, cut - 3, SpellFace.Lerp(enamel, 0.08f));
 		R(7, foot, Width - 14, 1, Rim);
 		// Archetype enamel stays on the separator so the perimeter can read as rarity.
 		for (var i = 0; i < s.Zones.Count; i++)
@@ -64,9 +71,7 @@ public sealed partial class SpellPlate : Plate
 		var (action, extra) = Summary(s);
 		if (Wide)
 		{
-			Plaque(8, 8, 30, 15, 3, Gold);
-			Letter($"{s.Cost} PA", 8, 15, 30, 10, Ink, true);
-			Letter(s.Name, 43, 15, Width - 50, 15, Text);
+			SpellHeading(s);
 			// A pack keeps all three lines by shrinking the diagram, never the description.
 			int step = Width < 120 ? 6 : 10;
 			var diagram = Width - 6 - step * 3;
@@ -74,14 +79,14 @@ public sealed partial class SpellPlate : Plate
 			if (s.Base > 0)
 			{
 				var digits = s.Base.ToString();
-				var number = Heading.GetStringSize(digits, fontSize: 20).X;
-				Letter(digits, 9, foot + 14, number + 1, 20, Teal);
-				Letter("Base", 13 + number, foot + 16, room - number - 4, 12, Text);
+				var number = Heading.GetStringSize(digits, fontSize: 21).X;
+				Letter(digits, 9, foot + 14, number + 1, 21, Teal);
+				Letter("Base", 13 + number, foot + 16, room - number - 4, 12, Text, face: Hud.Detail);
 			}
 			else
 				Letter(action, 9, foot + 15, room, 13, Teal);
-			Letter(s.Base > 0 ? action : extra, 9, foot + 31, room, 11, Text);
-			Letter($"Portée {CardText.Range(s)}", 9, foot + 46, room, 11, Dim);
+			Letter(s.Base > 0 ? action : extra, 9, foot + 31, room, 12, Text, face: Hud.Detail);
+			Letter($"Portée {CardText.Range(s)}", 9, foot + 46, room, 11, Dim, face: Hud.Detail);
 			Diagram(s, diagram, foot + 30 - step * 1.5f, step);
 		}
 		else
@@ -90,10 +95,39 @@ public sealed partial class SpellPlate : Plate
 			Letter($"{s.Cost} PA", 4, 10, 24, 9, Ink, true);
 			Letter(s.Name, 5, foot + 7, Width - 10, 11, Text, true);
 			Letter(s.Base > 0 ? $"{s.Base} Base" : action, 5, foot + 19, Width - 10, 11, Teal, true);
-			Letter(s.Base > 0 ? action : extra, 5, foot + 30, Width - 10, 10, Text, true);
-			Letter($"Portée {CardText.Range(s)}", 5, foot + 41, Width - 10, 10, Dim, true);
+			Letter(s.Base > 0 ? action : extra, 5, foot + 30, Width - 10, 10, Text, true, Hud.Detail);
+			Letter($"Portée {CardText.Range(s)}", 5, foot + 41, Width - 10, 10, Dim, true, Hud.Detail);
 		}
 		Tactile.Seal(this, Width / 2, Height, tier);
+	}
+
+	// In the pack leave a wider title column. Break long names between words above the print.
+	void SpellHeading(SpellDef s)
+	{
+		var narrow = Width < 120;
+		var costWidth = narrow ? 24 : 30;
+		Plaque(8, 8, costWidth, 15, 3, Gold);
+		Letter($"{s.Cost} PA", 8, 15, costWidth, narrow ? 9 : 10, Ink, true);
+		var x = 12 + costWidth;
+		var room = Width - x - 7;
+		var split = s.Name.LastIndexOf(' ');
+		if (split > 0 && Heading.GetStringSize(s.Name, fontSize: 12).X > room)
+		{
+			Letter(s.Name[..split], x, 10, room, 11, Text);
+			Letter(s.Name[(split + 1)..], x, 21, room, 11, Text);
+			return;
+		}
+		Letter(s.Name, x, 15, room, narrow ? 14 : 16, Text);
+	}
+
+	// All illustrations are landscape prints. Never flatten them to fit a short forge or stretch a replacement.
+	void PrintIn(Rect2 box)
+	{
+		if (print is null)
+			return;
+		var source = print.GetSize();
+		var size = (source * MathF.Min(box.Size.X / source.X, box.Size.Y / source.Y)).Round();
+		DrawTextureRect(print, new Rect2((box.GetCenter() - size / 2).Round(), size), false);
 	}
 
 	void Plaque(float x, float y, float w, float h, float cut, Color c)
@@ -116,26 +150,12 @@ public sealed partial class SpellPlate : Plate
 					Area.Line => row == 1,
 					_ => centre,
 				};
-				Plaque(x + col * step, y + row * step, step - 1, step - 1, 1, active ? Gold : new Color("42374f"));
+				Plaque(x + col * step, y + row * step, step - 1, step - 1, 1, active ? Gold : new Color("48465e"));
 			}
 		}
 	}
 
-	/// <summary>The Base in its box (20 px, teal fill), top-left at (x, y), the rim in <paramref name="rim"/>; returns its width.</summary>
-	float BaseBox(string label, float x, float y, Color rim, Color? ink = null)
-	{
-		var tw = Stat(label, 0, 0, Text, 20, draw: false);
-		R(x, y, tw + 7, 22, rim);
-		R(x + 1, y + 1, tw + 5, 20, TealFill);
-		Stat(label, x + 4, y + 1, ink ?? Text, 20);
-		return tw + 7;
-	}
-
-	/// <summary>
-	/// An upgrade: not a new spell, so not its sheet. The spell family's face on a sheet pointed at the top, a gold
-	/// chevron in the point (pixel's silhouette); the held spell's emblem (×2) so you know which; then only what changes,
-	/// big: its property, before › after in gold.
-	/// </summary>
+	/// <summary>An upgrade keeps the held spell's print, the changed property and a single gold result.</summary>
 	void Upgrade(SpellDef s, SpellDef b, float w, float h)
 	{
 		const float peak = 9;
@@ -155,78 +175,26 @@ public sealed partial class SpellPlate : Plate
 		var gs = Glyphs.Size("upgrade");
 		Glyphs.Draw(this, "upgrade", MathF.Round(w / 2 - gs.X / 2), 4, Gold);
 
-		var niche = new Rect2(5, 14, w - 10, h - 74);
-		DrawTextureRect(print, niche, false);
+		var niche = new Rect2(5, 12, w - 10, h - 68);
+		PrintIn(niche);
 		R(6, niche.End.Y, w - 12, 1, Rim);
-		Caption(s.Name, niche.End.Y + 9, Text, title: true);
-		var stat = b.Base != s.Base ? "Base" : b.Cost != s.Cost ? "Coût en PA"
-			: b.RangeMax != s.RangeMax ? "Portée" : b.Uses != s.Uses ? "Lancers / tour"
-			: s.Effect == SpellEffect.Drain ? "Soin" : "Déplacement";
-		Caption(stat, niche.End.Y + 24, Gold);
-		var y = h - 29;
-		var width = Change(s, b, 0, y, false);
-		Change(s, b, MathF.Round((w - width) / 2), y, true);
+		Caption(s.Name, niche.End.Y + 7, Text, title: true);
+		var (stat, was, now) = b.Base != s.Base ? ("Base", b.Base, s.Base)
+			: b.Cost != s.Cost ? ("Coût en PA", b.Cost, s.Cost)
+			: b.RangeMax != s.RangeMax ? ("Portée", b.RangeMax, s.RangeMax)
+			: b.Uses != s.Uses ? ("Lancers / tour", b.Uses, s.Uses)
+			: (s.Effect == SpellEffect.Drain ? "Soin" : "Déplacement", b.Amount, s.Amount);
+		Caption(stat, niche.End.Y + 20, Text);
+
+		// Keep the arrow in one column, even when a value gains a digit.
+		var mid = w / 2;
+		var y = h - 17;
+		var prefix = b.Uses != s.Uses ? "×" : "";
+		Letter($"{prefix}{was}", mid - 37, y, 29, 16, Dim, true);
+		Letter($"{prefix}{now}", mid + 7, y, 30, 21, Gold, true);
+		DrawColoredPolygon([new(mid - 4, y - 5), new(mid - 1, y - 5), new(mid + 4, y),
+			new(mid - 1, y + 5), new(mid - 4, y + 5), new(mid + 1, y)], Text);
 	}
-
-	/// <summary>The changed property, before › after, 20 px; returns its width, draws only when <paramref name="draw"/>.</summary>
-	float Change(SpellDef s, SpellDef b, float x, float y, bool draw)
-	{
-		var start = x;
-		float Arrow(float at) => at + Stat("›", at + 2, y + 6, Dim, draw: draw) + 4;
-		float Big(string t, float at, Color c) => at + Stat(t, at, y + 1, c, 20, draw);
-		if (b.Base != s.Base)
-		{
-			if (!draw)
-				return BaseWidth(b.Base) + BaseWidth(s.Base) + Arrow(0);
-			x += BaseBox(b.Base.ToString(), x, y, Rim2, Dim);
-			x = Arrow(x);
-			x += BaseBox(s.Base.ToString(), x, y, Gold, Gold);
-			return x - start;
-		}
-		// an icon of the property, ×2, then before › after; the uses as "×N"
-		if (b.Uses != s.Uses)
-		{
-			x = Big($"×{b.Uses}", x, Dim);
-			x = Arrow(x);
-			return Big($"×{s.Uses}", x, Gold) - start;
-		}
-		var (icon, was, now) = b.Cost != s.Cost ? ("gem", b.Cost, s.Cost)
-			: b.RangeMax != s.RangeMax ? ("range", b.RangeMax, s.RangeMax)
-			: (EffectKeyword(s), b.Amount, s.Amount);
-		var keyword = Core.Content.KeywordText.IsKeyword(icon);
-		var size = keyword ? Keywords.GlyphSize(icon, 2) : Glyphs.Size(icon, 2);
-		if (draw)
-		{
-			var top = MathF.Round(y + 11 - size.Y / 2);
-			if (keyword)
-				Keywords.Chip(this, icon, x, top, scale: 2);
-			else
-				Glyphs.Draw(this, icon, x, top, icon == "gem" ? Gold : icon == "heart" ? Red : Text, 2);
-		}
-		x += size.X + 3;
-		x = Big(was.ToString(), x, Dim);
-		x = Arrow(x);
-		x = Big(now.ToString(), x, Gold);
-		return x - start;
-	}
-
-	float Stat(string value, float x, float y, Color colour, int size = 10, bool draw = true)
-	{
-		if (draw)
-			Ui.Write(this, value, x, y + size / 2f, size, colour, align: HorizontalAlignment.Left);
-		return Heading.GetStringSize(value, fontSize: size).X;
-	}
-
-	float BaseWidth(int n) => Stat(n.ToString(), 0, 0, Text, 20, draw: false) + 7;
-
-	/// <summary>The pictogram of an effect whose amount an upgrade raises: its keyword (push, pull), or a glyph.</summary>
-	static string EffectKeyword(SpellDef s) => s.Effect switch
-	{
-		SpellEffect.Push => "poussee",
-		SpellEffect.Pull => "attraction",
-		SpellEffect.Drain or SpellEffect.Bleed or SpellEffect.Rage => "heart",
-		_ => "arrow",
-	};
 
 	/// <summary>Short labels for comparing offers. Keep the action whole in the tooltip.</summary>
 	(string Action, string Extra) Summary(SpellDef s)
@@ -265,6 +233,7 @@ public sealed partial class SpellPlate : Plate
 			SpellEffect.Rewind => ("Retour au", "point de départ"),
 			SpellEffect.None when s.Delay => ("Tour suivant", ""),
 			SpellEffect.None when s.Turns => ("Retourne", "la cible"),
+			SpellEffect.None when s.Status == SpellStatus.Prey && Rules.PreyMult > 0 => (status, $"+{Rules.PreyMult} Mult"),
 			SpellEffect.None when status != "" => (status, ""),
 			SpellEffect.None when s.Aim == Core.Content.Aim.Prey => ("Sur la proie", ""),
 			SpellEffect.None => (area, ""),

@@ -75,7 +75,7 @@ public sealed partial class Tactile : Control
 	readonly TextureRect aura = new() { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
 	readonly TextureRect shadow = new() { MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.Nearest };
 	readonly TextureRect picture = new() { MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.Linear };
-	Control? plate;
+	Plate? plate;
 	float lift, liftVel, hover;
 	Vector2 lean;
 	double reveal = -1, twinkle = -1, nextTwinkle = 1 + GD.Randf() * 2, clock = GD.Randf() * 20, hurry = 1;
@@ -409,6 +409,7 @@ public sealed partial class Tactile : Control
 		// the shader's light: the lean, the band, the foil
 		material.SetShaderParameter("tilt", lean);
 		material.SetShaderParameter("plate", new Vector4(Margin, Margin, size.X, size.Y) * Density);
+		material.SetShaderParameter("picture_band", plate.PictureBand * Density);
 		material.SetShaderParameter("hover", hover);
 		var p = Pointer ?? (GetLocalMousePosition() / Size.Max(Vector2.One));
 		material.SetShaderParameter("sheen", hovered || Pointer is not null ? Math.Clamp(p.X * 0.75f + p.Y * 0.25f, -0.2f, 1.2f) : 0.5f);

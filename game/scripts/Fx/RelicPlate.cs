@@ -22,6 +22,7 @@ public sealed partial class RelicPlate : Plate
 	public static string PrintPath(string id) => $"res://art/prints/relics/{id}.png";
 	PactDef? pact;
 	PackDef? pack;
+	internal override Vector2 PictureBand => new(0, shown == Shown.Pack ? FanY + 27 : Disc.Centre.Y + Disc.Radius);
 
 	/// <summary>A relic; a growing one shows its amount after <paramref name="stacks"/> growths (0 in an offer).</summary>
 	public void Setup(RelicDef r, int stacks = 0)
@@ -81,23 +82,14 @@ public sealed partial class RelicPlate : Plate
 				// a contract: a banner, its foot cut in a V
 				Body(Banner, [], PactRim, face: PactFace);
 				Rod();
-				// Cut ruby, with the sacrifice above the payoff regardless of the price's length.
-				Vector2 tip = new(w / 2, 9);
-				Vector2 left = tip + new Vector2(-14, 21), right = tip + new Vector2(14, 21);
-				Vector2 bottom = tip + new Vector2(0, 36), centre = tip + new Vector2(0, 24);
-				DrawColoredPolygon([tip, left, centre], new Color("ff6950"));
-				DrawColoredPolygon([tip, right, centre], new Color("c31d41"));
-				DrawColoredPolygon([left, centre, bottom], new Color("ed3144"));
-				DrawColoredPolygon([right, centre, bottom], new Color("8f1937"));
-				DrawPolyline([tip, left, bottom, right, tip], new Color("ffb55e"), 1);
-				DrawLine(left + new Vector2(4, 0), tip + new Vector2(0, 8), Text, 2);
+				PactRuby();
 				var cost = p.Hp > 0 ? $"-{p.Hp} PV" : p.MaxHp > 0 ? $"-{p.MaxHp} PV MAX" : $"+{p.EnemyHp}% PV";
 				var gift = p.Gold > 0 ? $"+{p.Gold} OR" : p.Gain == Reward.Relic ? "RELIQUE" : "FORGE";
 				var penalty = new Color("ff8974");
-				Letter(cost, 4, p.EnemyHp > 0 ? 50 : 57, w - 8, 11, penalty, true);
+				Letter(cost, 6, p.EnemyHp > 0 ? 56 : 61, w - 12, 12, penalty, true);
 				if (p.EnemyHp > 0)
-					Letter("ENNEMIS", 4, 61, w - 8, 10, penalty, true);
-				Letter(gift, 4, 75, w - 8, 15, Gold, true);
+					Letter("ennemis", 6, 67, w - 12, 10, penalty, true, Hud.Detail);
+				Letter(gift, 6, 83, w - 12, 15, Gold, true);
 				break;
 			case Shown.Pack when pack is { } k:
 				// a stack: two sheets behind the front one
@@ -160,8 +152,40 @@ public sealed partial class RelicPlate : Plate
 	{
 		var w = Width;
 		R(0, 0, w, RodH, Ring);
+		R(3, 0, w - 6, 1, Gold);
+		R(3, RodH - 1, w - 6, 1, Rim);
 		R(0, 0, 3, RodH + 2, Gold);
 		R(w - 3, 0, 3, RodH + 2, Gold);
+	}
+
+	// A watchful eye carved into the blood ruby. Separate strokes leave strips of unprinted cloth.
+	void PactRuby()
+	{
+		var centre = new Vector2(Width / 2, 29);
+		var scarlet = new Color("e62633");
+		var ember = new Color("ff672e");
+		var wine = new Color("8c1834");
+		for (int side = -1; side <= 1; side += 2)
+		{
+			DrawSetTransform(centre, 0, new Vector2(side, 1));
+			Poly([new(8, -8), new(22, -11), new(33, -18), new(29, -9), new(14, -3)], scarlet);
+			Poly([new(12, -8), new(24, -12), new(33, -18), new(28, -12)], Gold);
+			Poly([new(14, -2), new(32, -9), new(27, -2), new(15, 2)], ember);
+			Poly([new(13, 4), new(29, -1), new(23, 5), new(10, 8)], scarlet);
+			Poly([new(9, 10), new(23, 7), new(15, 13), new(6, 14)], wine);
+			Poly([new(8, 12), new(20, 8), new(14, 11)], Gold);
+		}
+		DrawSetTransform(centre);
+		Poly([new(0, -20), new(15, 0), new(0, 20), new(-15, 0)], Gold);
+		Poly([new(0, -18), new(13, 0), new(0, 18), new(-13, 0)], scarlet);
+		Poly([new(-13, 0), new(0, -18), new(-1, -6)], ember);
+		Poly([new(0, 18), new(-3, 5), new(13, 0)], wine);
+		Poly([new(-12, 0), new(-3, -6), new(4, -5), new(12, 0), new(3, 6), new(-4, 5)], Ink);
+		Poly([new(-10, 0), new(-2, -4), new(3, -4), new(10, 0), new(2, 4), new(-3, 4)], Gold);
+		Poly([new(0, -6), new(3, 0), new(0, 6), new(-3, 0)], Ink);
+		R(-3, -3, 2, 2, Text);
+		Poly([new(-10, -5), new(-1, -17), new(-4, -10)], Text);
+		DrawSetTransform(Vector2.Zero);
 	}
 
 	/// <summary>The front sheet of a stack, down and left; the two behind peek out up and right.</summary>
@@ -215,13 +239,11 @@ public sealed partial class RelicPlate : Plate
 
 	void Poly(Vector2[] pts, Color c) => DrawColoredPolygon(pts, c);
 
-	/// <summary>
-	/// The medallion's centre, radius and the emblem's zoom: big on a tall plate (the emblem ×3, breaking out of the
-	/// medallion a little), as before on the shop's short one.
-	/// </summary>
-	(Vector2 Centre, int Radius, int Zoom) Disc => Wide ? (new(Width / 2, 44), 40, 4) : Short
-		? shown == Shown.Relic ? (new(Width / 2, 23), 19, 2) : (new(Width / 2, 27), 21, 2)
-		: (new(Width / 2, 33), 28, 3);
+	/// <summary>Keep the small shop medallion clear of the name and the largest seal.</summary>
+	(Vector2 Centre, int Radius, int Zoom) Disc => Wide && Width >= 120 ? (new(Width / 2, 48), 45, 4)
+		: Wide ? (new(Width / 2, 44), 40, 4)
+		: Short ? (new(Width / 2, 24), 22, 2)
+		: (new(Width / 2, 32), 29, 3);
 
 	/// <summary>An emblem in colour, 18×18 at the medallion's zoom, centred on it, over its shadow.</summary>
 	void Emblem(Texture2D tex)
@@ -245,67 +267,81 @@ public sealed partial class RelicPlate : Plate
 		canvas.DrawColoredPolygon(points, Colors.White, uv, print);
 	}
 
-	/// <summary>The medallion, flat: a rim, its face, and one flat disc behind the emblem, warm on a rare.</summary>
+	/// <summary>A struck metal lip and paired cuts, with a dark margin around the printed image.</summary>
 	void Medallion(Color rim, Color fill, bool rare = false)
 	{
 		var (c, r, _) = Disc;
+		var wing = Width / 2 - r - 6;
+		var light = rim.Lerp(Text, 0.6f);
+		for (int side = -1; side <= 1; side += 2)
+		{
+			DrawSetTransform(c, 0, new Vector2(side, 1));
+			Poly([new(r - 1, -3), new(r + wing, -7), new(r + wing - 3, -2), new(r - 1, 0)], rim);
+			Poly([new(r - 1, 1), new(r + wing - 2, 0), new(r + wing - 6, 4), new(r - 1, 4)], rim.Darkened(0.25f));
+			Poly([new(r - 1, 6), new(r + wing - 5, 6), new(r - 1, 9)], rim);
+		}
+		DrawSetTransform(Vector2.Zero);
+		DrawCircle(c, r + 1, Ink);
 		DrawCircle(c, r, rim);
 		DrawCircle(c, r - 1, fill);
 		if (shown == Shown.Relic && print is not null)
 			DrawPrint(this, print, c, r - 1);
 		else
 			DrawCircle(c, r - 5, rare ? RareGlow : fill.Lerp(Text, 0.06f));
-		if (!Wide)
-			return;
-		DrawCircle(c, r - 3, Ui.A(rim, 0.55f), false, 1);
-		for (var sign = -1; sign <= 1; sign += 2)
-		{
-			var mark = c + Vector2.Right * sign * (r + 10);
-			DrawColoredPolygon([mark + new Vector2(0, -6), mark + new Vector2(3, 0),
-				mark + new Vector2(0, 6), mark + new Vector2(-3, 0)], rim);
-		}
+		DrawArc(c, r - 0.5f, 3.5f, 4.65f, 24, light, 1.5f, true);
+		DrawArc(c, r - 0.5f, 0.5f, 1.4f, 24, rim.Darkened(0.4f), 1.5f, true);
+		if (Wide)
+			DrawCircle(c, r - 3, Ui.A(rim, 0.55f), false, 1);
 	}
 
-	/// <summary>
-	/// A pack: three prints face down, "1 SUR N"
-	/// under it, and at the foot a small fan of its sealed cards, as many as it holds, their kind's shape (a sheet for a
-	/// spell, a disc for a relic, both in turn for any), in its archetype's colour, gold if rare; the middle one raised.
-	/// </summary>
+	float FanY => Short ? 33 : 42;
+
+	/// <summary>One fan of sealed backs. Count the choices without suggesting any particular item is inside.</summary>
 	void Pack(PackDef k)
 	{
-		var tight = Short;
-		const float centre = 38;
 		var n = Math.Max(1, k.Size);
-		var metal = k.Rare ? Gold : k.Zone == "" ? Text : Archetypes.Colour(k.Zone);
-		var origin = new Vector2(centre, tight ? 32 : 40);
-		// Closed prints show their backs. No picture here can be mistaken for an offer inside.
-		for (int i = -1; i <= 1; i++)
-		{
-			int slot = i switch { -1 => -1, 0 => 1, _ => 0 };
-			DrawSetTransform(origin + new Vector2(slot * 12, Math.Abs(slot) * 3), slot * .31f);
-			R(-12, -16, 24, 33, Ink);
-			R(-11, -15, 22, 31, metal);
-			R(-10, -14, 20, 29, slot == 0 ? new Color("a22138") : new Color("4c213f"));
-			DrawColoredPolygon([new(0, -11), new(8, 0), new(0, 11), new(-8, 0)], Gold);
-			DrawColoredPolygon([new(0, -7), new(5, 0), new(0, 7), new(-5, 0)], Ink);
-			R(-1, -3, 2, 6, Text);
-		}
-		DrawSetTransform(Vector2.Zero);
-		Letter($"1 SUR {n}", 4, tight ? 63 : 76, 68, 13, metal, true);
-		const int cw = 11, ch = 14;
+		var metal = k.Rare ? Gold : k.Zone == "" ? Text : Archetypes.Colour(k.Zone).Lerp(Text, 0.35f);
+		var centre = (Width - StackStep * 2) / 2;
 		var mid = (n - 1) / 2f;
-		var step = n > 1 ? MathF.Min(13, 56f / (n - 1)) : 0;
-		var x0 = MathF.Round(centre - (cw + step * (n - 1)) / 2);
-		// a legendary's crowned seal rises into the foot: the fan stands clear of it
-		var y0 = Height - ch - (TierOf(k.Rarity) == Tactile.Tier.Legendary ? 15 : 8);
-		// the outer cards first, the raised middle one on top
+		var spread = MathF.Max(1, mid);
 		foreach (var i in Enumerable.Range(0, n).OrderByDescending(i => MathF.Abs(i - mid)))
 		{
-			var lift = MathF.Round(2 - MathF.Abs(i - mid) * 1.5f);
-			var x = MathF.Round(x0 + i * step);
-			var relic = k.Kind == PackKind.Relic || k.Kind != PackKind.Spell && i % 2 == 1;
-			KindToken(this, relic ? Kind.Relic : Kind.Spell, new Rect2(x, y0 - lift, cw, ch), rare: k.Rare && relic, shadow: 0.6f);
+			var side = (i - mid) / spread;
+			if (n == 2)
+				side *= 1.5f;
+			var y = FanY + 5 * MathF.Abs(side);
+			DrawSetTransform(new Vector2(centre + side * 13, y), side * 0.32f);
+			PrintBack(metal, i == n / 2);
 		}
+		DrawSetTransform(Vector2.Zero);
+		var kind = k.Kind switch
+		{
+			PackKind.Spell => "Sorts",
+			PackKind.Relic => "Reliques",
+			_ => k.Zone == "" ? "Mixte" : Archetypes.Name(k.Zone),
+		};
+		Letter(kind, 4, FanY + 37, centre * 2 - 8, 13, metal, true);
+		Letter($"1 sur {n}", 4, FanY + 51, centre * 2 - 8, 11, Text, true, Hud.Detail);
+	}
+
+	// A swallow cuts across a setting sun on the sealed backs. Directional cuts stay distinct at shop size.
+	void PrintBack(Color metal, bool front)
+	{
+		var sky = front ? new Color("ad2430") : new Color("55203c");
+		var sun = front ? Gold : new Color("ed7043");
+		R(-14, -20, 28, 41, Ink);
+		R(-13, -19, 26, 38, metal);
+		R(-12, -18, 24, 36, sky);
+		DrawCircle(new Vector2(1, -3), 9, sun);
+		for (int i = 0; i < 4; i++)
+			R(-9 + i, -3 + 2 * i, 19 - i, 1, sky);
+		DrawColoredPolygon([new(-12, 14), new(-4, 2), new(-10, -11), new(-4, -7),
+			new(0, -2), new(10, -15), new(7, -6), new(2, 0), new(6, -1), new(0, 4),
+			new(-7, 16), new(-5, 6)], Ink);
+		DrawColoredPolygon([new(-9, 10), new(2, -2), new(7, -2), new(2, 0), new(-3, 5)], Text);
+		R(-10, 14, 4, 1, metal);
+		R(3, 12, 7, 1, metal);
+		R(1, 14, 9, 1, metal);
 	}
 
 	/// <summary>Show a whole thought. Long conditions and accumulated bonuses keep their shorthand and full hover.</summary>
@@ -315,7 +351,7 @@ public sealed partial class RelicPlate : Plate
 			return false;
 		var words = KeywordText.Plain(CardText.Relic(r)).TrimEnd('.').Replace(" : ", " · ")
 			.Replace(", pour toute la run", " (cumul)").Split(' ');
-		var font = ThemeDB.FallbackFont;
+		var font = Hud.Detail;
 		var top = Disc.Centre.Y + Disc.Radius + (Wide ? 28 : 14);
 		var room = Height - top - (TierOf(r.Rarity) == Tactile.Tier.Legendary ? 14 : 7);
 		for (var size = Wide ? 13 : 10; size >= 8; size--)

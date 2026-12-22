@@ -60,12 +60,20 @@ public sealed partial class ServicePlate : Control
 		if (w < 8 || h < 8)
 			return;
 		var shade = enabled ? Colors.White : new Color(0.6f, 0.6f, 0.6f);
-		// the slab, raised; its shadow stays on the shelf
-		Token.Draw(this, Token.Shape.Slab, new Rect2(0, 0, w, h - 2), Stone.Darkened(enabled ? 0 : 0.3f), lift: Math.Max(0, up), shadow: 0.55f);
-		var y = MathF.Round((h - 2) / 2 - Math.Max(0, up) + (up < 0 ? 1 : 0));
+		// Two opposite corners share the cut of the action in the hand.
+		void Face(float inset, float top, Color ink)
+		{
+			float bottom = top + h - 3 - inset * 2;
+			DrawColoredPolygon([new(5 + inset, top), new(w - inset, top), new(w - inset, bottom - 5),
+				new(w - 5 - inset, bottom), new(inset, bottom), new(inset, top + 5)], ink);
+		}
+		Face(0, 2, Ui.Ink);
+		Face(0, -up, up > 0 ? Ui.Gold : enabled ? Ui.Line2 : Ui.Line);
+		Face(1, 1 - up, enabled ? Stone : Ui.Panel2);
+		var y = MathF.Round((h - 3) / 2 - up);
 
 		// lay out from the centre: [token amount]  [coin price]  [key]
-		var font = Ui.Pixel;
+		var font = Ui.Display;
 		float Width(string s) => font.GetStringSize(s, HorizontalAlignment.Left, -1, 10).X;
 		if (kind == Kind.Rest && amount == 0)
 		{
@@ -90,7 +98,7 @@ public sealed partial class ServicePlate : Control
 			x += 8;
 		}
 		x += 6;
-		Token.Draw(this, Token.Shape.Disc, new Rect2(x, y - 4, 9, 9), Coin * shade);
+		Ui.Glyph(this, "coin", x + 1, y - 3, Coin * shade);
 		x += 11;
 		Ui.Write(this, price.ToString(), x, y, 10, enabled ? Ui.Gold : Ui.Red, align: HorizontalAlignment.Left);
 		x += Width(price.ToString()) + 8;

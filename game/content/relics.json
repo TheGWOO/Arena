@@ -76,7 +76,7 @@
       "effects": [ { "kind": "on", "event": "killed", "do": "place_rock" } ]
     },
     {
-      "id": "tir_tendu", "name": "Tir tendu", "text": "+3 Base par case de distance, à distance.", "zones": ["tireur"],
+      "id": "tir_tendu", "name": "Tir tendu", "text": "À distance, +3 Base par case d’écart.", "zones": ["tireur"],
       "effects": [ { "kind": "base", "amount": 3, "tags": ["ranged"], "per": "distance" } ]
     },
     {

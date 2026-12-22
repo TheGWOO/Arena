@@ -193,7 +193,7 @@ sealed partial class Overlay
 			{
 				bool pack = run.Status == RunStatus.Pack;
 				card.Width = pack ? 110 : 136;
-				card.Height = pack ? 158 : 178;
+				card.Height = pack ? 158 : 184;
 			}
 			card.Setup(i, run.Offers[i], rangeBonus: run.Loadout.RangeBonus, pushBonus: run.Loadout.PushBonus);
 			lastCard.Pressed += () => s.Choose(index);
@@ -238,8 +238,6 @@ sealed partial class Overlay
 		shown.CustomMinimumSize = new Vector2(width, Fx.Plate.PlateSize.Y);
 		buttons.Position = new Vector2(632 - width, 120);
 		buttons.Size = new Vector2(width, 180);
-		sideTitle.Position = opened ? new Vector2(538, 93) : new Vector2(472, 82);
-		sideTitle.Size = new Vector2(opened ? 94 : 160, 14);
 		var at = new Vector2(MathF.Round((width - Fx.Plate.PlateSize.X) / 2), 0);
 		if (s.DoorsOpen)
 		{
@@ -293,7 +291,7 @@ sealed partial class Overlay
 	OfferCard lastCard = null!;
 
 	/// <summary>The shop's plates are shorter: its two rows breathe under the lamp and over the bottom bar.</summary>
-	const float ShopHeight = 100;
+	const float ShopHeight = 106;
 
 	OfferCard Card(float height = 0)
 	{
@@ -327,7 +325,7 @@ sealed partial class Overlay
 		var run = s.Run;
 		if (s.DoorsOpen)
 		{
-			Row(cards, cards.Count, 248, 20, c => cards.IndexOf(c), cards.Count <= 2 ? 320 : 389);
+			Row(cards, cards.Count, 248, 20, c => cards.IndexOf(c), ChoiceCentre(run));
 			return;
 		}
 		var split = run.Status == RunStatus.Shop && s.Pending is null ? run.Cards.Count : cards.Count > 3 ? 3 : cards.Count;
@@ -337,7 +335,7 @@ sealed partial class Overlay
 		{
 			var pack = run.Status == RunStatus.Pack && s.Pending is null;
 			// Keep a full tooltip column clear of every choice, including the opened pack.
-			Row(top, top.Count, pack ? 240 : 257, pack ? 9 : 12, c => top.IndexOf(c), pack ? 356 : 398);
+			Row(top, top.Count, pack ? 240 : 257, pack ? 9 : 12, c => top.IndexOf(c), ChoiceCentre(run));
 			return;
 		}
 		var shop = run.Status == RunStatus.Shop && s.Pending is null;
@@ -347,10 +345,25 @@ sealed partial class Overlay
 			foreach (var card in under)
 			{
 				var pack = card.GetMeta("tip").AsString() == "pack";
-				var caption = Header(shelves, card.Position.X - 5, 159, 92);
-				caption.Text = pack ? "PAQUET" : "PACTE";
-				caption.Modulate = pack ? Ui.Blue : Ui.Ember;
+				// The legend folds behind the print, like the tag at its foot.
+				var x = card.Position.X + (card.Width - 52) / 2;
+				var tab = new Control { Position = new Vector2(x, 158), MouseFilter = MouseFilterEnum.Ignore };
+				tab.Draw += () => tab.DrawColoredPolygon([new(5, 0), new(52, 0), new(52, 26), new(0, 26), new(0, 5)], Ui.Ink);
+				shelves.AddChild(tab);
+				var caption = Header(tab, 0, 1, 52);
+				caption.Text = pack ? "Paquet" : "Pacte";
+				caption.AddThemeColorOverride("font_color", pack ? Ui.Text : Ui.Gold);
 			}
+	}
+
+	// The reading column and the paid pack take different amounts of room. Keep one axis per deal.
+	int ChoiceCentre(Run run)
+	{
+		if (s.DoorsOpen)
+			return run.Doors.Count <= 2 ? 320 : 389;
+		if (s.Pending is not null || run.Offers.Count > 3)
+			return 320;
+		return run.Status switch { RunStatus.Pack => 356, RunStatus.Reward => 398, _ => 320 };
 	}
 
 	Label heading = null!, detail = null!, sideTitle = null!, sideNote = null!, serviceNote = null!;
@@ -371,6 +384,7 @@ sealed partial class Overlay
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
 		parent.AddChild(label);
+		label.AddThemeFontOverride("font", Ui.Display);
 		return label;
 	}
 
@@ -381,11 +395,15 @@ sealed partial class Overlay
 		detail = Header(reward, 170, 44, 300);
 		sideTitle = Header(reward, 472, 82, 160);
 		sideNote = Header(reward, 472, 98, 160);
-		serviceNote = Header(reward, 472, 194, 160);
+		serviceNote = Header(reward, 472, 192, 160);
+		serviceNote.Modulate = Hud.Quiet;
+		foreach (var label in new[] { detail, sideNote, serviceNote })
+			label.AddThemeFontOverride("font", Hud.Detail);
 		// The opened pack's rarity seal extends below the plate to y=248.
 		nextFight = Header(reward, 472, 256, 160);
-		nextFight.Modulate = Ui.Gold;
+		nextFight.Modulate = Hud.Quiet;
 		boss = Header(reward, 472, 268, 160);
+		reward.Draw += DrawCounter;
 		confirm = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 30) };
 		confirm.Pressed += () =>
 		{
@@ -395,27 +413,51 @@ sealed partial class Overlay
 		buttons.AddChild(confirm);
 	}
 
+	// Anchor services to the hand, leaving the offer and tooltip planes untouched.
+	void DrawCounter()
+	{
+		if (!rest.Visible && nextFight.Text.Length == 0)
+			return;
+		int top = rest.Visible ? 90 : 251;
+		reward.DrawColoredPolygon([new(478, top), new(640, top), new(640, 304),
+			new(468, 304), new(468, top + 10)], Hud.Ink);
+		if (rest.Visible && nextFight.Text.Length > 0)
+			reward.DrawColoredPolygon([new(468, 224), new(640, 218), new(640, 304), new(468, 304)], new Color("2c162d"));
+	}
+
 	void Headings(Run run, bool rebuild)
 	{
 		if (!rebuild && lastReplacement == s.Replacement && lastSkip == s.ConfirmSkip)
 			return;
 		lastReplacement = s.Replacement;
 		lastSkip = s.ConfirmSkip;
+		reward.QueueRedraw();
 		bool wide = (run.Status is RunStatus.Reward or RunStatus.Pack) && s.Pending is null;
-		heading.AddThemeFontSizeOverride("font_size", s.Pending is not null ? 11 : wide ? 20 : 15);
-		int cx = !wide ? 320 : run.Status == RunStatus.Pack ? 356 : 398;
+		bool services = run.Status == RunStatus.Shop && s.Pending is null;
+		bool opened = run.Status == RunStatus.Pack && s.Pending is null;
+		sideTitle.Position = services ? new Vector2(482, 99) : opened ? new Vector2(538, 93) : new Vector2(472, 82);
+		sideTitle.Size = new Vector2(services ? 62 : opened ? 94 : 160, 14);
+		sideTitle.AddThemeFontSizeOverride("font_size", services ? 12 : 10);
+		sideTitle.HorizontalAlignment = services ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+		sideNote.HorizontalAlignment = services ? HorizontalAlignment.Right : HorizontalAlignment.Center;
+		sideNote.Position = services ? new Vector2(545, 99) : new Vector2(472, 98);
+		sideNote.Size = new Vector2(services ? 81 : 160, 14);
+		nextFight.Position = new Vector2(472, services ? 235 : 256);
+		boss.Position = new Vector2(472, services ? 251 : 268);
+		heading.AddThemeFontSizeOverride("font_size", s.Pending is not null ? 11 : wide ? 22 : 16);
+		int cx = ChoiceCentre(run);
 		heading.Position = new Vector2(cx - 150, 6);
-		detail.Position = new Vector2(cx - 150, 44);
-		heading.Modulate = wide ? Ui.Text : Ui.Gold;
-		sideTitle.Modulate = Ui.Teal;
+		detail.Position = new Vector2(cx - 150, 40);
+		heading.Modulate = Ui.Text;
+		sideTitle.Modulate = services ? Ui.Text : Ui.Gold;
 		detail.Modulate = wide ? Ui.Gold : Ui.Text;
-		sideNote.Modulate = Ui.Text;
+		sideNote.Modulate = services ? Ui.Gold : Ui.Text;
 		detail.Text = sideTitle.Text = sideNote.Text = serviceNote.Text = nextFight.Text = boss.Text = "";
 		confirm.Visible = false;
 		if (s.DoorsOpen)
 		{
 			heading.Text = "Choisis ton combat";
-			detail.Text = "LES PV EN ROUGE SONT CEUX DES ENNEMIS";
+			detail.Text = "Les PV en rouge sont ceux des ennemis";
 			return;
 		}
 		if (s.Pending is { } p && s.PendingOffer is { } offer)
@@ -443,25 +485,25 @@ sealed partial class Overlay
 		{
 			heading.Text = run.Phase switch
 			{
-				Phase.Spells => "BOUTIQUE · SORTS",
-				Phase.Forge => "FORGE · AMÉLIORATIONS",
-				_ => "BOUTIQUE · RELIQUES",
+				Phase.Spells => "Boutique · Sorts",
+				Phase.Forge => "Forge · Améliorations",
+				_ => "Boutique · Reliques",
 			};
-			sideTitle.Text = "SERVICES";
-			sideNote.Text = $"SOLDE · {run.Gold} OR";
-			serviceNote.Text = run.ShopRules.RerollStep > 0 ? $"+{run.ShopRules.RerollStep} OR PAR RELANCE" : "";
+			sideTitle.Text = "Services";
+			sideNote.Text = $"Solde · {run.Gold} or";
+			serviceNote.Text = run.ShopRules.RerollStep > 0 ? $"Relance suivante · {run.RerollCost + run.ShopRules.RerollStep} or" : "";
 			if (run.Cards.All(c => c is null))
 				detail.Text = run.CanReroll ? "ÉTAL VIDE · R POUR RELANCER" : "ÉTAL VIDE";
 			return;
 		}
 		if (run.Status == RunStatus.Pack)
 		{
-			detail.Text = $"{run.OpenedPack?.Name}  ·  GARDE UNE CARTE";
-			sideTitle.Text = "DÉJÀ PAYÉ";
+			detail.Text = $"{run.OpenedPack?.Name}  ·  Garde une carte";
+			sideTitle.Text = "Déjà payé";
 			sideNote.Text = "";
 		}
 		else
-			detail.Text = "RÉCOMPENSE  ·  UN CHOIX GRATUIT";
+			detail.Text = "Récompense";
 		heading.Text = run.Offers.All(o => o.IsRelic) ? "Choisis une relique"
 			: run.Offers.All(o => o.Upgrade is not null) ? "Améliore un sort"
 			: run.Offers.All(o => o.IsSpell) ? "Choisis un sort"
@@ -482,13 +524,13 @@ sealed partial class Overlay
 		var route = s.Route;
 		if (doors is [{ Boss: true }])
 		{
-			var pact = route.BossHp != run.StageBossHp ? "\nPACTE INCLUS" : "";
-			return ("BOSS ET ALLIÉS", $"{Ui.Number(route.BossHp)} PV AU TOTAL{pact}");
+			var pact = route.BossHp != run.StageBossHp ? "\nPacte inclus" : "";
+			return ("Boss et alliés", $"{Ui.Number(route.BossHp)} PV au total{pact}");
 		}
-		var next = doors.Count == 1 ? $"À SUIVRE · {Ui.Number(route.DoorHp[0])}"
+		var next = doors.Count == 1 ? $"À suivre · {Ui.Number(route.DoorHp[0])}"
 			: string.Join("  /  ", route.DoorHp.Select((hp, i) => $"{i + 1} › {Ui.Number(hp)}"));
-		var total = route.BossHp > 0 ? $"\nBOSS ET ALLIÉS · {Ui.Number(route.BossHp)}" : "";
-		return ("PV DES ENNEMIS", next + total);
+		var total = route.BossHp > 0 ? $"\nBoss et alliés · {Ui.Number(route.BossHp)}" : "";
+		return ("PV des ennemis", next + total);
 	}
 
 	/// <summary>Between two shelves of a row, each of one kind.</summary>

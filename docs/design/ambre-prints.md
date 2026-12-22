@@ -31,3 +31,30 @@ other 27 spells and 51 relics come from original woodblock-style sprite sheets m
 for this pass. Imported textures use mipmaps to keep hatching readable when reduced.
 Preview the held cards with `res://scripts/Fx/plates.tscn -- --wide 0` and add
 `--relics` for medals. Increment the page from zero, four choices per page.
+
+## Patine
+
+**Team decision (2026-12-22).** Compare the opening reward with the owner's second and third
+concepts at 1280×720. Preserve the proportions of the prints in all three formats, including
+the narrow forge window. Keep a dark lower edge under the metal, a separate colour for the
+footprint and a lighter type weight for supporting text. Use the same display face for the
+name, the first number and the screen title. Save the strongest light for a rare catch.
+
+Leave the inspection column free and keep the hand still when an explanation appears.
+Use sentence case and keep the confirmation question in its own space. Let the shelf carry
+each price in a dark foot directly below the item. Repeat the keyboard key separately from
+the coin and price. Check a full hand, a pack, the forge, a legendary and unaffordable stock
+with the same layout. Keep the existing rules, shortcuts and animation clocks.
+
+**Team decision (2026-12-22), after the 720p review.** Centre the heading over the actual deal.
+Anchor each lower shelf caption to dark ink. Give upgrades a single reading direction, from the
+old value through a clear chevron to the larger gold result. One fan of illustrated backs now
+shows the pack's count, with a label for its contents. Keep the seal and metal at every tier.
+Reserve the moving reflection for the picture and rim. Leave letters on a quiet face, even when
+the pointer tilts a card. Retain the brief legendary flash and the colour shift on its mount.
+
+**Team decision (2026-12-22), after the shop review.** Give the pact a watchful eye cut into
+its blood ruby and a pair of flaring wings. Keep sacrifice above gain on the forked banner.
+Let the relic print occupy a larger disc on the shop and reward shelves, with engraved cuts
+on its mount. Leave the effect, growth and tier seal clear. On narrow spell picks, use a
+smaller PA badge and let a long name break at a space before reducing its letter size.

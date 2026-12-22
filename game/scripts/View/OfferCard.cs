@@ -11,8 +11,8 @@ namespace Arena.Game.View;
 /// </summary>
 sealed partial class OfferCard : Button
 {
-	Label key = null!, priceValue = null!;
-	HBoxContainer price = null!;
+	Label key = null!;
+	int price;
 
 	/// <summary>The plate in the hand: it lifts, turns toward the pointer, sinks when pressed (Fx/Tactile).</summary>
 	public Tactile Hand { get; } = new();
@@ -53,12 +53,11 @@ sealed partial class OfferCard : Button
 		var none = new StyleBoxEmpty();
 		foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "hover_pressed", "focus" })
 			AddThemeStyleboxOverride(state, none);
-		price = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-		price.AddThemeConstantOverride("separation", 2);
-		price.AddChild(new Bit { Glyph = "coin", Colour = Ui.Gold, CustomMinimumSize = new Vector2(7, 12), MouseFilter = MouseFilterEnum.Ignore });
-		priceValue = new Label { ThemeTypeVariation = "Pixel", MouseFilter = MouseFilterEnum.Ignore };
-		price.AddChild(priceValue);
-		AddChild(price);
+		key.AddThemeFontOverride("font", Hud.Detail);
+		key.AddThemeColorOverride("font_color", Ui.Text);
+		key.HorizontalAlignment = HorizontalAlignment.Center;
+		key.VerticalAlignment = VerticalAlignment.Center;
+		key.MouseFilter = MouseFilterEnum.Ignore;
 		AddChild(Hand);
 		MoveChild(Hand, 0);
 		MouseEntered += () => Hand.Hovered = true;
@@ -144,28 +143,39 @@ sealed partial class OfferCard : Button
 		return Hand.Hold(plate);
 	}
 
-	/// <summary>Its key under the plate, at the left, and its price (a coin and a number) at the right.</summary>
 	/// <summary>Marks the specific piece the confirmation would remove, even after the pointer moves away.</summary>
 	public void MarkLoss(bool selected)
 	{
 		key.Text = selected ? $"{Index + 1}  CÉDER" : (Index + 1).ToString();
-		key.Modulate = selected ? Ui.Red : Colors.White;
+		key.Size = new Vector2(selected ? 52 : 13, 12);
+		key.Modulate = selected ? Ui.Red : Ui.Dim;
+		QueueRedraw();
 	}
 
 	void Key(int index, int amount, bool enabled)
 	{
 		Index = index;
 		Hand.Slot = index;
-		key.Text = (index + 1).ToString();
-		price.Visible = amount > 0;
-		priceValue.Text = amount.ToString();
-		priceValue.Modulate = enabled ? Ui.Gold : Ui.Red;
-		price.ResetSize();
-		price.Position = new Vector2(width - price.GetCombinedMinimumSize().X - 2, height + 2);
-		key.Position = new Vector2(3, height + 2);
-		key.Modulate = Ui.Text;
+		price = amount;
+		key.Position = new Vector2(2, height + 2);
+		MarkLoss(false);
 		Disabled = !enabled;
 		// out of reach, the plate stays solid and still makes one want it, only in the shade; its price says why, in red
 		Hand.Modulate = enabled ? Colors.White : new Color(0.8f, 0.8f, 0.8f);
+	}
+
+	/// <summary>The price stays with its shelf when the plate lifts. Keep the seal clear between the key and coin.</summary>
+	public override void _Draw()
+	{
+		DrawRect(new Rect2(key.Position, key.Size), Ui.Line);
+		DrawRect(new Rect2(key.Position, key.Size).Grow(-1), Ui.Ink);
+		if (price <= 0)
+			return;
+		var ink = Disabled ? new Color("ff8470") : Ui.Gold;
+		var tag = width - 29;
+		DrawColoredPolygon([new(tag, height), new(width - 1, height), new(width - 1, height + 12),
+			new(width - 4, height + 15), new(tag + 3, height + 15), new(tag, height + 12)], Ui.Ink);
+		Ui.Glyph(this, "coin", tag + 4, height + 5, ink);
+		Ui.Write(this, price.ToString(), tag + 19, height + 8, 11, ink);
 	}
 }

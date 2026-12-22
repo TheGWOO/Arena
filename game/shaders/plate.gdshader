@@ -10,6 +10,8 @@ render_mode blend_premul_alpha;
 uniform vec2 tilt = vec2(0.0);
 // the plate's rectangle inside the texture, in texels
 uniform vec4 plate = vec4(4.0, 4.0, 82.0, 122.0);
+// The plate supplies the illustration's vertical extent in texels, excluding names, costs and descriptions.
+uniform vec2 picture_band = vec2(0.0, 122.0);
 // 0 at rest, 1 hovered
 uniform float hover = 0.0;
 // where the light band crosses the plate along its slant, 0..1 (follows the pointer)
@@ -85,6 +87,13 @@ void fragment() {
 		float lum = dot(rgb, vec3(0.3, 0.59, 0.11));
 		float lit = smoothstep(0.3, 0.7, lum);
 		float face = 1.0 - lit;
+		// Thin metal catching light, a printed illustration and matte paper under the lettering.
+		vec2 inset = min(e, plate.zw - e);
+		float rim = 1.0 - smoothstep(5.0, 9.0, min(inset.x, inset.y));
+		float corner = rim * (1.0 - smoothstep(10.0, 34.0, max(inset.x, inset.y)));
+		float picture = smoothstep(picture_band.x, picture_band.x + 7.0, e.y)
+			* (1.0 - smoothstep(picture_band.y - 7.0, picture_band.y, e.y));
+		float polish = max(picture, rim);
 		// along the slant, shifted by the lean: the light slides as the plate turns
 		float along = q.x * 0.75 + q.y * 0.25 - tilt.x * 0.12 * hover;
 		float r = reveal >= 0.0 ? reveal : -1.0;
@@ -100,18 +109,18 @@ void fragment() {
 			glazeA = b * mix(0.18, 0.5, lit);
 			glazeA += band(along, sweep, 0.14) * mix(0.45, 0.85, lit);
 		} else if (tier == 2) {
-			// rare: gold foil. Slow bands drift across the face at rest; under the hand they follow the lean and
-			// brighten, the band's heart pale gold
-			float drift = along * 3.0 - clock * 0.12 + tilt.x * 0.25 * hover;
+			// Rare: a slow gold reflection. The brightest part runs along the cut edge.
+			float drift = along * 1.75 - clock * 0.12 + tilt.x * 0.25 * hover;
 			float foil = pow(0.5 + 0.5 * sin(drift * 6.2832), 6.0);
 			glaze = gold.rgb;
-			glazeA = foil * face * mix(0.16, 0.34, hover);
+			glazeA = foil * face * mix(0.09, 0.16, hover);
 			float b = band(along, sheen, 0.1) * hover;
-			glazeA += b * mix(0.25, 0.6, lit);
+			glazeA += b * mix(0.13, 0.33, lit);
+			add += (foil * 0.32 + b * 0.45) * (rim + corner) * lit;
 			glazeA += band(along, sweep, 0.12) * mix(0.45, 0.9, lit);
 			// engraved hairlines, only near the band
 			float line = step(mod(e.x + e.y, 4.0), 0.99);
-			glazeA += line * face * 0.35 * band(along, sheen, 0.22) * hover;
+			glazeA += line * face * 0.18 * band(along, sheen, 0.22) * hover;
 			// glints where the band passes, one per 12-texel cell
 			vec2 cell = floor(e / 12.0);
 			vec2 g0 = cell * 12.0 + 2.0 + floor(vec2(hash(cell), hash(cell + 7.3)) * 8.0) + plate.xy;
@@ -127,13 +136,14 @@ void fragment() {
 			float ground = 1.0 - smoothstep(0.2, 0.32, lum);
 			vec3 hsv = rgb2hsv(rgb);
 			vec3 jewel = mix(vec3(hsv.z), hue(h), 0.75) * max(hsv.z * 1.6, 0.18);
-			rgb = mix(rgb, jewel, ground * 0.7);
+			rgb = mix(rgb, jewel, ground * mix(0.28, 0.7, polish));
 			// bright iridescent bands over it, sliding with the clock and the lean
 			float ripple = pow(0.5 + 0.5 * sin((along * 2.2 - clock * 0.2 + tilt.x * 0.4 * hover) * 6.2832), 4.0);
 			glaze = mix(hue(h + 0.33), vec3(1.0), 0.35);
 			glazeA = ground * ripple * mix(0.22, 0.4, hover);
 			float b = band(along, sheen, 0.12) * hover;
 			add += b * mix(0.15, 0.4, lit);
+			add += ripple * (rim + corner) * 0.48 * lit;
 			float sw = band(along, sweep, 0.14);
 			add += sw * mix(0.5, 1.0, lit);
 			// glints all over, each its own beat
@@ -143,8 +153,6 @@ void fragment() {
 			float life = beat < 0.16 ? sin(beat / 0.16 * 3.1416) : 0.0;
 			float g = star(s, g0, life > 0.6 ? 2.0 : 1.0) * step(0.55, hash(cell + 3.1)) * step(0.3, life);
 			add += g * face;
-			// the landing's flash: it rises to white at 120 ms of 900 (Tactile.LegendaryPeakMs), then fades as the sweep runs
-			add += r >= 0.0 ? smoothstep(0.0, 0.133, r) * (1.0 - smoothstep(0.133, 0.4, r)) * 0.85 : 0.0;
 		}
 		if (tier >= 2) {
 			// at rest, now and then, one glint
@@ -152,6 +160,11 @@ void fragment() {
 			float rest = star(s, plate.xy + floor(spark * plate.zw), t > 0.6 ? 2.0 : 1.0) * step(0.01, twinkle) * step(0.3, t);
 			add += rest;
 		}
+		glazeA *= mix(0.05, 1.0, polish);
+		add *= polish;
+		// Only the legendary landing flash covers the whole face, peaking at 120 ms of 900.
+		if (tier == 3 && r >= 0.0)
+			add += smoothstep(0.0, 0.133, r) * (1.0 - smoothstep(0.133, 0.4, r)) * 0.85;
 		rgb = mix(rgb, 1.0 - (1.0 - rgb) * (1.0 - glaze), clamp(glazeA, 0.0, 1.0));
 		rgb = mix(rgb, vec3(1.0, 0.98, 0.92), clamp(add, 0.0, 1.0));
 		float a = col.a * tint.a;

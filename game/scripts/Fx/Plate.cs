@@ -28,13 +28,17 @@ public abstract partial class Plate : Control
 	protected bool Wide => Width >= 110 && Height >= 148;
 	protected static Font Heading => Ui.Display;
 
+	/// <summary>Top and bottom of the picture in canvas units. Moving foil leaves other lettering clear.</summary>
+	internal virtual Vector2 PictureBand => new(0, Height);
+
 	/// <summary>Fit long names without cutting through an accent or dropping a word.</summary>
-	protected void Letter(string value, float x, float y, float width, int size, Color colour, bool centre = false)
+	protected void Letter(string value, float x, float y, float width, int size, Color colour, bool centre = false, Font? face = null)
 	{
-		while (size > 8 && Heading.GetStringSize(value, fontSize: size).X > width)
+		var font = face ?? Heading;
+		while (size > 8 && font.GetStringSize(value, fontSize: size).X > width)
 			size--;
-		var at = new Vector2(x, MathF.Round(y + (Heading.GetAscent(size) - Heading.GetDescent(size)) / 2));
-		DrawString(Heading, at, value, centre ? HorizontalAlignment.Center : HorizontalAlignment.Left, width, size, colour);
+		var at = new Vector2(x, MathF.Round(y + (font.GetAscent(size) - font.GetDescent(size)) / 2));
+		DrawString(font, at, value, centre ? HorizontalAlignment.Center : HorizontalAlignment.Left, width, size, colour);
 	}
 
 	Tactile.Tier? rarity;
@@ -102,25 +106,11 @@ public abstract partial class Plate : Control
 			RelicPlate.Measure(r, content.Rules);
 	}
 
-	/// <summary>A line across the face. Keep the pixel title when it fits and use the tooltip font for prose.</summary>
+	/// <summary>A line across the face. Use the same type as the held cards and their tooltips.</summary>
 	protected void Caption(string value, float y, Color colour, bool title = false)
 	{
-		if (Wide && title)
-		{
-			Letter(value, 6, y, Width - 12, 15, colour, true);
-			return;
-		}
-		if (title && Write(value, 0, 0, colour, draw: false) <= Width - 8)
-		{
-			Ui.Write(this, value, Width / 2, y, 10, colour);
-			return;
-		}
-		var font = ThemeDB.FallbackFont;
-		var size = 10;
-		while (size > 8 && font.GetStringSize(value, fontSize: size).X > Width - 8)
-			size--;
-		var at = new Vector2(4, MathF.Round(y + (font.GetAscent(size) - font.GetDescent(size)) / 2));
-		DrawString(font, at, value, HorizontalAlignment.Center, Width - 8, size, colour);
+		var pad = Wide ? 6 : 4;
+		Letter(value, pad, y, Width - 2 * pad, title ? Wide ? 16 : 11 : 10, colour, true, title ? Heading : Hud.Detail);
 	}
 
 	/// <summary>After a change of what it shows: its footprint again, and a redraw.</summary>
