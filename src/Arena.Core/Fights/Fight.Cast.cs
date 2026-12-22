@@ -249,7 +249,7 @@ public sealed partial class Fight
 				{
 					units.Remove(bomb);
 					action.Events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
-					action.Explosions.Enqueue(bomb);
+					action.Explosions.Enqueue((bomb.Id, bomb.Cell));
 				}
 				Explode(action);
 				break;
@@ -338,8 +338,7 @@ public sealed partial class Fight
 			&& Loadout.Hero.Supports(spell) ? Neighbour(impact) : null;
 		var destination = neighbour?.Cell;
 		var push = spell.Effect == SpellEffect.Push ? spell.Amount
-			: spell.Base > 0 && !spell.IsMelee && spell.Effect is SpellEffect.None or SpellEffect.Drain
-				? Effects(EffectKind.RangedPush).Sum(e => e.Amount) : 0;
+			: spell.TakesRecoil ? Effects(EffectKind.RangedPush).Sum(e => e.Amount) : 0;
 		// A barrel rolls before it breaks. A fall or collision may already have removed it.
 		var rolled = push > 0 && spell.Base > 0 && unit.IsObject
 			&& unit.Def.Fuse == 0 && unit.Def.Has(Quirk.Explodes);
@@ -503,7 +502,9 @@ public sealed partial class Fight
 			return;
 		var other = UnitAt(against);
 		action.Events.Add(new Impact(unit.Id, cell, against, other?.Id, lost));
-		Shatter(action, against);
+		var burst = rocks.Contains(against) && Effects(EffectKind.ImpactBlast).Any();
+		if (!burst)
+			Shatter(action, against);
 		// A collision is a figure: it raises the turn's Mult (twice with the wall rule), then hits both.
 		var wall = Effects(EffectKind.CollisionFigure).FirstOrDefault();
 		Raise(action, Rules.FigureMult * (wall is null ? 1 : 2), Figure.Collision);
@@ -513,6 +514,13 @@ public sealed partial class Fight
 		Deal(action, unit, HitKind.Impact, @base, mult, [Figure.Collision], blocked: false);
 		if (other is not null && units.Contains(other))
 			Deal(action, other, HitKind.Impact, @base, mult, [], blocked: false);
+		if (burst)
+		{
+			// Spend it now so a later impact cannot consume it again. Its blast waits for earlier ones.
+			rocks.Remove(against);
+			crates.Remove(against);
+			action.Explosions.Enqueue((null, against));
+		}
 		if (!echo && other is not null)
 			Trigger(action, TriggerEvent.Collided, other, direction);
 	}
@@ -570,13 +578,13 @@ public sealed partial class Fight
 			action.Events.Add(new Placed(c, Placement.Rune));
 	}
 
-	/// <summary>Every bomb that died explodes, in order; an explosion that kills a bomb queues it too.</summary>
+	/// <summary>Finish each blast and its pushes before starting the next. Each centre consumes one object.</summary>
 	void Explode(Action action)
 	{
-		while (action.Explosions.TryDequeue(out var bomb))
+		while (action.Explosions.TryDequeue(out var centre))
 		{
-			action.Events.Add(new Exploded(bomb.Id, bomb.Cell));
-			Blast(action, bomb.Cell);
+			action.Events.Add(centre.UnitId is { } id ? new Exploded(id, centre.Cell) : new RockBurst(centre.Cell));
+			Blast(action, centre.Cell);
 		}
 	}
 
@@ -617,7 +625,8 @@ public sealed partial class Fight
 		blocked |= Shielded(unit, kind, figures.Contains(Figure.Dos));
 		var damage = blocked ? 0 : @base * mult;
 		unit.Hp = Math.Max(0, unit.Hp - damage);
-		action.Total += damage;
+		if (!unit.IsObject)
+			action.Total += damage;
 		var hit = new Hit(unit.Id, unit.Cell, kind, @base, mult, damage, figures, blocked, unit.Hp, action.Total, action.HeroTurn)
 		{
 			Prey = kind == HitKind.Spell && unit.Prey,
@@ -628,7 +637,7 @@ public sealed partial class Fight
 		units.Remove(unit);
 		action.Events.Add(new UnitDefeated(unit.Id, unit.Cell));
 		if (unit.Def.Has(Quirk.Explodes))
-			action.Explosions.Enqueue(unit);
+			action.Explosions.Enqueue((unit.Id, unit.Cell));
 		if (unit.IsObject)
 			return hit;
 		if (unit.Prey)

@@ -12,7 +12,7 @@ public class SignatureTests
 	static readonly HeroDef Silence = Shipped.Heroes.Single(h => h.Id == "rodeur");
 
 	// Worked examples in signature-plays.md and chain-reactions.md use the real boards at their stage scale.
-	internal static Fight Arena(string board, string heroId, string[]? extra = null, params string[] relics)
+	internal static Fight ShippedFight(string board, string heroId, string[]? extra = null, params string[] relics)
 	{
 		var hero = Shipped.Heroes.Single(h => h.Id == heroId);
 		var stage = Shipped.Run.Stages.Single(s => s.Steps.Any(doors => doors.Contains(board)));
@@ -38,9 +38,19 @@ public class SignatureTests
 	}
 
 	[Fact]
+	public void A_signature_requires_both_a_qualifying_spell_and_its_setup()
+	{
+		Assert.True(Mask.CanUseSignature([Strike]));
+		Assert.False(Mask.CanUseSignature([Shove, Throw]));
+		Assert.False(Silence.CanUseSignature([Throw]));
+		Assert.False(Silence.CanUseSignature([Shipped.Spells["flair"]]));
+		Assert.True(Silence.CanUseSignature([Throw, Shipped.Spells["flair"]]));
+	}
+
+	[Fact]
 	public void The_two_aims_of_a_crossing_score_from_the_same_cell()
 	{
-		var f = Arena("s1a", "bretteur");
+		var f = ShippedFight("s1a", "bretteur");
 		var brute = new Cell(2, 4);
 		var landing = new Cell(2, 3);
 		f.Move(new Cell(2, 5));
@@ -109,7 +119,7 @@ public class SignatureTests
 	[Fact]
 	public void Breaking_the_opening_crate_makes_an_exit_but_staying_can_kill_the_thrower()
 	{
-		var f = Arena("s1a", "bretteur");
+		var f = ShippedFight("s1a", "bretteur");
 		f.Move(new Cell(3, 4));
 		var exit = new Cell(1, 4);
 		Assert.False(f.CanCastAt(0, exit));
@@ -126,7 +136,7 @@ public class SignatureTests
 	[Fact]
 	public void The_mark_applies_to_one_hit_the_rebound_raises_the_turn()
 	{
-		var f = Arena("s1a", "rodeur");
+		var f = ShippedFight("s1a", "rodeur");
 		var mark = f.CastAt(1, 3, 1);
 		Assert.Empty(mark.OfType<Ricochet>());
 		Assert.Equal(4, Assert.Single(mark.Hits()).Damage);
@@ -203,7 +213,7 @@ public class SignatureTests
 	[Fact]
 	public void The_second_push_uses_the_original_impact_and_the_vertical_tie_break()
 	{
-		var f = Arena("s1a", "rodeur", ["rempart"], "recul");
+		var f = ShippedFight("s1a", "rodeur", ["rempart"], "recul");
 		f.CastAt(3, 2, 5);
 		f.CastAt(1, 3, 1);
 		var events = f.CastAt(2, 3, 3);
@@ -227,6 +237,32 @@ public class SignatureTests
 	}
 
 	[Fact]
+	public void A_secondary_shot_can_roll_a_barrel_from_the_preys_cell()
+	{
+		var f = Scene(Silence, [".......", ".......", "...K...", ".H.M...", ".......", ".......", "......."],
+			Relic(Rule(EffectKind.RangedPush, 1)));
+		f.CastAt(2, 3, 3);
+		var preview = f.Preview(1, new Cell(3, 3));
+		Assert.Equal([new Cell(3, 1)], preview.BlastCentres);
+		var events = f.CastAt(1, 3, 3);
+		Assert.Equal(new Cell(3, 1), Assert.Single(events.OfType<Exploded>()).Cell);
+		Assert.Equal([new Cell(4, 3), new(3, 1)], events.OfType<UnitMoved>().Select(e => e.To));
+	}
+
+	[Theory]
+	[InlineData("..G....")]
+	[InlineData("..S....")]
+	public void The_rebound_can_get_behind_a_guard_or_an_unopened_shell(string row)
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", "...M...", row, ".......", "...H..."]);
+		f.CastAt(2, 3, 3);
+		var hit = f.CastAt(1, 3, 3).Hits()[1];
+		Assert.False(hit.Blocked);
+		Assert.Equal([Figure.Dos], hit.Figures);
+		Assert.Equal(20, hit.Damage);
+	}
+
+	[Fact]
 	public void A_ranged_push_rolls_a_barrel_before_the_hit_but_a_fall_defuses_it()
 	{
 		var f = Scene(Silence, [".......", ".......", ".......", ".H.K_M.", ".......", ".......", "......."],
@@ -239,7 +275,7 @@ public class SignatureTests
 	[Fact]
 	public void Two_shots_can_link_three_blasts_and_a_collision_on_the_scarab()
 	{
-		var f = Arena("boss2", "rodeur", [], "recul", "elan");
+		var f = ShippedFight("boss2", "rodeur", [], "recul", "elan");
 		f.Move(new Cell(2, 6));
 		var preview = f.Preview(2, new Cell(3, 5));
 		Assert.Equal(new Cell(3, 3), Assert.Single(preview.Pushes).To);
@@ -251,12 +287,24 @@ public class SignatureTests
 		Assert.Equal(143, f.At(3, 1).Hp);
 		Assert.Equal(11, f.At(3, 0).Hp);
 		Assert.Equal(50, f.Hp);
+		Assert.Equal(253 + 25, f.TurnTotal);
+	}
+
+	[Fact]
+	public void Hitting_only_an_object_does_not_inflate_the_score_or_set_a_record()
+	{
+		var f = Scene(Silence, [".......", ".......", ".......", ".H.K.M.", ".......", ".......", "......."]);
+		var hit = Assert.Single(f.CastAt(1, 3, 3).Hits());
+		Assert.Equal(10, hit.Damage);
+		Assert.Equal(0, hit.Total);
+		Assert.Equal(0, f.TurnTotal);
+		Assert.Equal(0, f.BestTurn);
 	}
 
 	[Fact]
 	public void A_relic_that_raises_the_multiplier_names_its_source()
 	{
-		var f = Arena("s1a", "bretteur", [], "crescendo");
+		var f = ShippedFight("s1a", "bretteur", [], "crescendo");
 		Assert.Equal("crescendo", Assert.Single(f.CastAt(2, 3, 1).OfType<MultRaised>()).RelicId);
 	}
 }

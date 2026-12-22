@@ -1,7 +1,8 @@
 # When one hit leads to another
 
-> **Team decision (2026-12-22)**. Recul rolls barrels on direct shots and ricochets. The comparison
-> starts from `351133a`. All variants and numbers are **prototype defaults**.
+> **Team decision (2026-12-22)**. Recul rolls barrels on direct shots and ricochets. Réaction en chaîne
+> turns obstacles into ammunition. Both are playable **prototype defaults**. The baseline was `351133a`.
+> Assassin's second origin remains a paper trial.
 
 ## What should feel outrageous
 
@@ -19,8 +20,8 @@ Test those two promises before adding more combinations.
 ## Start here · Roll a barrel with a shot
 
 The smallest useful change came out of trying to beat the elaborate combo below with starter spells.
-Today a damaging push rolls a barrel before breaking it. A Javelot with **Recul** kills it in place.
-Give the ranged push the same timing. The relic is uncommon and available in the first pool.
+Previously a damaging push rolled a barrel before breaking it, but a Javelot with **Recul** killed it in place.
+Both pushes now have the same timing. The relic is uncommon and available in the first pool.
 
 On the [Scarabée board](#paper-trial-on-the-scarabée), the Bretteur already has Bourrade for the barrel at
 D6. The Rôdeur walks one step from D7 to C7. Javelot can now target D6 at range 2. On this diagonal,
@@ -38,15 +39,21 @@ With both relics, spend the remaining 3 AP on Javelot from C7 to D3, range 5. Th
 boss, 25 on the bird, no hero damage.** Both enemies live, at 143 and 11 HP. A player can now pick
 between a wounded boss and a flying enemy within reach next turn. No rare, kill or extra spell required.
 
+The [score check](../../tests/Arena.Core.Tests/SignatureTests.cs) gives **278** on this turn.
+An earlier build counted another 92 for hitting the barrels themselves. Objects take hits and
+trigger reactions, while only enemy damage contributes to the turn total and records. Overkill counts.
+
 Use the same rule for a secondary shot with Recul. Roll a barrel once, away from the actual source.
 Falling defuses it. An impact can break it. Otherwise strike at the stop. Native pushes keep their own distance.
 Pulls, fused bombs and living powder-carriers stay as they are. Try a short shot that knocks a barrel
 *past* the intended enemy. Losing the perfect centre is a real downside to more push.
 
-## Later trial · Make the wall ammunition
+## Make the wall ammunition
 
-Try replacing the rare **Réaction en chaîne** (currently ×2 Mult on explosions) in its existing slot.
-Keep a direct comparison with that multiplier. The new face reads « Les rochers et caisses percutés explosent. »
+The rare **Réaction en chaîne** replaces its old ×2 Mult on explosions with
+« Les rochers et caisses percutés explosent. » The [combat checks](../../tests/Arena.Core.Tests/ImpactBlastTests.cs)
+replay the comparison with the old multiplier on identical boards. Both the boss puzzle and a fight
+with no barrels reward a different aim. That transfer is why the new effect stayed.
 
 - A collision against a rock or crate spends that obstacle. Finish the impact, remove the obstacle, then queue
   one normal explosion at its cell, even if the colliding unit died. A crate's ordinary break and the relic
@@ -66,7 +73,7 @@ Keep a direct comparison with that multiplier. The new face reads « Les rochers
 
 Use the [actual boss2 board](../../game/content/tableaux.json), A1 at top left. The Scarabée has
 220 × 45% × 400% = **396 HP**. The Corbeau is still in play. The Bretteur holds Élan, Fragmentation and
-the proposed Réaction en chaîne. Keep the starter bar and add Pas de l'ombre, Rempart and Pétard. This is
+Réaction en chaîne. Keep the starter bar and add Pas de l'ombre, Rempart and Pétard. This is
 a constructed late combination with Géomancien and Artificier open. It fits in six spells and three relics.
 
 ```text
@@ -104,7 +111,7 @@ after setup. The remaining enemy still gets a turn if it lives.
 |---|---:|---|
 | Remove Fragmentation | 100 | C3 and C4 hit. Nothing pushes the boss. |
 | Remove the new rare | 135 | The E3 impact lands, C4 hits, then the chain ends. |
-| Keep the current ×2 rare | 255 | C3 and C4 deal 80 and 160. The E3 impact deals 15. No return. |
+| Restore the old ×2 rare | 255 | C3 and C4 deal 80 and 160. The E3 impact deals 15. No return. |
 | Try the new rare without Élan | 235 | The return stops on C3 after one step. B3 never breaks. |
 | Keep all three, omit Rempart | 135 | The boss reaches E3. C4 misses. F3 explodes for 80 and sends it to C3 without an impact. |
 | Keep all three and place Rempart | 405 | The player chose where to reverse the push. |
@@ -116,7 +123,7 @@ on C3. Same 405 for 3 AP and 4 MP. This time the two side barrels cost 16 HP.
 
 Yes. The first review compared only identical shots. A second group changed the opening.
 
-- **Current rules, 1 AP.** With Mèche courte and today's Réaction en chaîne, Bourrade rolls D6 to D5.
+- **Previous rules, 1 AP.** With Mèche courte and the original Réaction en chaîne, Bourrade rolls D6 to D5.
   The two side blasts land for 40 × 4 and 40 × 6, **400**. No extra spell, no movement.
 - **Either ruleset, 5 AP.** With Mèche courte alone, cast Pétard on D4 from D7. D4, C4 and E4 hit for
   40 × (2 + 3 + 4) = 360. Javelot adds 48, **408** in all. Both plans leave the hero outside the blasts.
@@ -126,7 +133,7 @@ Keep that joy. A prepared chain has to earn its place somewhere a barrel solutio
 ### Transfer to a fight without barrels
 
 On `s3a` the heavy Golem stands on D3 with crates on C4 and E4. Give the Rôdeur Recul, Fragmentation
-and the proposed rare. Leave the optional wall ricochet out. The only extra spell is **Hallali**.
+and Réaction en chaîne. The only extra spell is **Hallali**.
 
 1. Walk D7 → D5. Harpon deals 4, draws the Golem to D4 and marks it. The hero stops the pull without
    an impact. Spend the last two MP walking to B5.
@@ -134,9 +141,9 @@ and the proposed rare. Leave the optional wall ricochet out. The only extra spel
    The horizontal gap is larger, so Recul shoves east against E4. Impact 10, blast 60. Fragmentation
    pushes back against C4. Impact 20, blast 100. Total **230 for 5 AP**. The second blast costs the hero
    8 HP. With one extra MP, walk to A5 before firing to avoid it.
-3. Keep the proposed Rôdeur trait and change only the rare back. The first crate simply breaks.
+3. Keep the Rôdeur trait and remove the rare. The first crate simply breaks.
    **50** damage for 5 AP, no self-damage. Ask players to pick their firing cell before telling them
-   the difference. If only the Scarabée demonstration works in play, keep the old rare.
+   the difference. Both lines were verified in the core. Predicting the return by eye remains a playtest question.
 
 ## Separate trial · Fight from two places
 

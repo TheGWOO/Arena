@@ -156,6 +156,9 @@ public sealed record SpellDef(
 	/// <summary>A melee spell strikes next to the hero: range 1, or an area around the hero.</summary>
 	public bool IsMelee => RangeMax <= 1;
 
+	/// <summary>Recul pushes on these hits. Native pushes and pulls keep their own distance.</summary>
+	public bool TakesRecoil => Base > 0 && !IsMelee && Effect is SpellEffect.None or SpellEffect.Drain;
+
 	/// <summary>The tags its hits carry, for modifiers (docs/design/mechanics.md, « Three shapes »).</summary>
 	public IReadOnlyList<string> HitTags => Area == Area.Line
 		? [IsMelee ? "melee" : "ranged", "line", "area"]
@@ -190,6 +193,10 @@ public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, i
 			_ => false,
 		};
 	}
+
+	/// <summary>Whether this bar can still deliver the attack, including the Rôdeur's need for a marking spell.</summary>
+	public bool CanUseSignature(IReadOnlyList<SpellDef> bar) =>
+		bar.Any(Supports) && (Signature != EffectKind.Ricochet || bar.Any(s => s.Status == SpellStatus.Prey));
 }
 
 /// <summary>One modifier's effect, from a closed vocabulary (docs/design/mechanics.md, « Three shapes »).</summary>
@@ -245,6 +252,9 @@ public enum EffectKind
 
 	/// <summary>Once per turn, a shot on a marked prey skips to a neighbour.</summary>
 	Ricochet,
+
+	/// <summary>A collision against a rock or crate spends the obstacle and adds its blast to the queue.</summary>
+	ImpactBlast,
 }
 
 /// <summary>A stat a number can scale with.</summary>

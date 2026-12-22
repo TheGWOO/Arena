@@ -36,9 +36,16 @@ public sealed record CastPreview(
 	{
 		var hits = events.OfType<Hit>().ToList();
 		var first = hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
-		var blasts = events.OfType<Exploded>().Select(e => e.Cell).ToList();
-		if (spell.Effect == SpellEffect.Burst && events.FirstOrDefault() is SpellCast burst)
-			blasts.Insert(0, burst.Target);
+		var blasts = new List<Cell>();
+		foreach (var e in events)
+		{
+			if (e is SpellCast { Spell: { Effect: SpellEffect.Burst, Aim: Aim.Empty } } burst)
+				blasts.Add(burst.Target);
+			else if (e is RockBurst rock)
+				blasts.Add(rock.Cell);
+			else if (e is Exploded bomb)
+				blasts.Add(bomb.Cell);
+		}
 		return new CastPreview(
 			spell,
 			first?.Base ?? spell.Base,

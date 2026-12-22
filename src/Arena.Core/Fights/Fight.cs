@@ -98,7 +98,7 @@ public sealed partial class Fight
 	/// </summary>
 	public long TurnMult { get; private set; } = 1;
 
-	/// <summary>The damage dealt so far this turn, by the hero's casts and their bombs.</summary>
+	/// <summary>This turn's damage against enemies, including overkill and excluding objects.</summary>
 	public long TurnTotal { get; private set; }
 
 	/// <summary>The best turn's total in this fight.</summary>
@@ -383,7 +383,7 @@ public sealed partial class Fight
 				continue;
 			units.Remove(bomb);
 			events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
-			turn.Explosions.Enqueue(bomb);
+			turn.Explosions.Enqueue((bomb.Id, bomb.Cell));
 			Explode(turn);
 		}
 		Close(turn);
@@ -462,7 +462,8 @@ public sealed partial class Fight
 		public long Mult { get; set; } = 1;
 		public long Total { get; set; }
 		public List<FightEvent> Events { get; init; } = [];
-		public Queue<Unit> Explosions { get; } = new();
+		/// <summary>Destroyed units and struck obstacles (no unit id), in the order they were spent.</summary>
+		public Queue<(int? UnitId, Cell Cell)> Explosions { get; } = new();
 	}
 
 	Action HeroAction(List<FightEvent>? events = null) =>
