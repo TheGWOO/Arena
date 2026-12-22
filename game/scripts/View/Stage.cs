@@ -1,5 +1,5 @@
-using Arena.Core.Grid;
 using Arena.Core.Fights;
+using Arena.Core.Grid;
 using Arena.Game.Fx;
 using Godot;
 
@@ -113,8 +113,8 @@ sealed partial class Stage : Node2D
 		SampleFloor();
 		var aiming = S.Selected != null || S.HoverSlot is not null && S.HoverTargets.Count > 0;
 		var targets = S.Selected == null ? S.HoverTargets : S.Targets;
-		int? inspected = !aiming && S.ShowDanger && S.HoveredUnit is { } id && S.Fight.UnitById(id) is { IsObject: false } foe
-			? foe.Order : null;
+		var inspected = !aiming && S.ShowDanger && S.HoveredUnit is { } id && S.Fight.UnitById(id) is { IsObject: false } foe
+			? foe : null;
 		for (int y = 0; y < Ui.N; y++) for (int x = 0; x < Ui.N; x++)
 		{
 			var c = new Cell(x, y);
@@ -162,22 +162,6 @@ sealed partial class Stage : Node2D
 				DrawArc(p - new Vector2(0, 8), 17, 0, Mathf.Tau, 32, Gold, 1.4f, true);
 			if (u.Slowed)
 				Glyphs.Draw(this, "kw_entrave", p.X - 19, p.Y - 5, Ice);
-			var unit = S.Fight.UnitById(u.Id);
-			var d = u.Face.Offset();
-			var dir = new Vector2(d.X, d.Y);
-			var mid = p - new Vector2(0, 10);
-			var edge = new Vector2(dir.X * 20, dir.Y * 17);
-			// The centre of the near edge belongs to the HP plate.
-			var tip = mid + edge + (dir.Y > 0 ? new Vector2(18, -4) : Vector2.Zero);
-			var bar = dir.Orthogonal() * 6;
-			var back = unit != null && S.Fight.IsBehind(unit) ? Gold : new Color("bf8546");
-			var rear = mid - edge + (dir.Y < 0 ? new Vector2(18, -4) : Vector2.Zero);
-			if (dir.Y != 0)
-				bar *= .65f;
-			DrawLine(rear - bar, rear + bar, back, 2);
-			if (unit?.Def.Has(Arena.Core.Content.Quirk.FrontGuard) == true)
-				DrawLine(tip - bar, tip + bar, Ui.Blue, 3);
-			DrawColoredPolygon([tip + dir * 3, tip - dir * 1.6f + dir.Orthogonal() * 3, tip - dir * 1.6f - dir.Orthogonal() * 3], new Color("ffba7d"));
 		}
 	}
 
@@ -215,7 +199,7 @@ sealed partial class Stage : Node2D
 		DrawSetTransform(Vector2.Zero);
 	}
 
-	void DrawTile(Cell c, bool aiming, bool target, int? inspected)
+	void DrawTile(Cell c, bool aiming, bool target, Unit? inspected)
 	{
 		int x = c.X, y = c.Y;
 		var block = blocks[y * Ui.N + x];
@@ -239,8 +223,8 @@ sealed partial class Stage : Node2D
 		bool exit = S.Crossings.ContainsKey(c);
 		// At rest the only question on the floor is whether a step is safe.
 		// Inspecting one foe reveals its reach without the other attackers' fields.
-		bool shade = inspected is { } order
-			? S.DangerOrders.TryGetValue(c, out var sources) && sources.Contains(order)
+		bool shade = inspected is not null
+			? S.DangerOrders.TryGetValue(c, out var sources) && sources.Contains(inspected.Order)
 			: danger && walk && !aiming;
 		// Staying put has a cost too. Keep this mark paired with the loss at the hero's
 		// feet even while hovering the hero, inspecting one attacker or choosing a spell.
@@ -250,6 +234,27 @@ sealed partial class Stage : Node2D
 			shade = S.LandingDanger > 0;
 		var ground = shade ? Risk : Jade;
 		var col = ground;
+		// Danger keeps its hatching. Only vacant origins show the inspected enemy's angle.
+		if (inspected is not null && !hero && !S.ShownRocks.Contains(c) && S.Fight.UnitAt(c) is null)
+		{
+			var side = inspected.SideFrom(c);
+			var rear = side == AttackSide.Back;
+			var guarded = side == AttackSide.Front && inspected.GuardReady;
+			var colour = rear ? Gold : guarded ? Ui.Blue : Ice;
+			if (rear || guarded)
+			{
+				col = col.Lerp(colour, shade ? .24f : .44f);
+				// Repeat the rear bar on the tiles. It remains legible over the red threat stripes.
+				var edge = m - new Vector2(0, 14);
+				var span = new Vector2(7, 0);
+				DrawLine(edge - span, edge + span, Ui.Ink, 4);
+				DrawLine(edge - span, edge + span, colour, 2);
+			}
+			if (side != AttackSide.Flank && c.IsAdjacent(inspected.Cell))
+				Ui.Write(this, rear ? "DOS" : guarded ? "GARDE" : "FACE", m.X, m.Y, 10, colour, Ui.Ink);
+			else if (walk)
+				DrawCircle(m, 2.7f, rear || guarded ? colour : danger ? Ice : Mint);
+		}
 		bool bracket = target && (exit || focus || S.Fight.UnitAt(c) is not null || hero);
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
 			col = col.Lerp(Gold, .086f);

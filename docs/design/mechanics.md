@@ -86,6 +86,27 @@ straight lines only, diagonals only), **line of sight** or not, an **aim** (a un
 - **A collision** (a push or pull stopped early): +1 Mult, then Base 5 to both entities.
 - **Explosions** (barrels, bombs): +1 Mult, then Base 20 to the eight neighbours; the hero, if caught, loses 8 PV.
 
+### Reading a turn and getting past a shield
+
+**Team decision (2026-12-22).** Prototype defaults following the owner's report of unreadable facings
+and losing without the right kit or enough MP. With the old rule neither hero could hurt the Colosse
+with a direct opening hit from any reachable cell. The Scarabée's different defence also read as a front block.
+
+- Use the attack's actual origin. A ricochet comes from the prey. Traversée hits before the hero moves.
+  The arrow points forward. The same row or column ahead is the shield line. A step off that line
+  reaches the flank. Every cell past the rear edge earns Dos, including both rear diagonals.
+  The [French Wakfu positioning guide](https://methodwakfu.com/bien-debuter/informations-generales/)
+  puts a rear diagonal on the flank. Retain the broader rear here so that turning an enemy diagonally
+  and the first Harpon ricochet still earn Dos.
+- Garde reduces the Base of the first damaging spell straight ahead per turn by 50%, rounded in
+  the attacker's favour after Base bonuses. A second hit gets through even at zero MP. Flanks, backs,
+  impacts, runes and blasts bypass the guard without spending it. Each enemy has its own guard.
+- A closed Carapace uses the same reduction from any direction. A back hit, impact or blast opens
+  it before damage. It stays open until the next hero turn. Reduced hits still heal, mark and bounce.
+  The preview and damage use the same adjusted Base. The hand shows the ordinary Base.
+- Show an outlined arrow on each enemy. Inspecting one highlights its rear and the shield line
+  separately from danger. Name the attack angle or reduction before committing. Keep play immediate.
+
 ### Enemies: threat, not fixed intents
 
 *Changed from P1.* Enemies decide when they act: in order, each moves up to its steps to a cell from which it can
@@ -97,7 +118,7 @@ in range to hit means being in range to be hit.
 |------|-------|---------|--------|
 | **Melee** (brute) | 2 steps | adjacent | Distance, rocks in the way, pushing it away, killing it. |
 | **Slinger** | 1 step | range 2–4, needs line of sight | Break the line of sight, or stand **adjacent** (inside its min range). |
-| **Guard** | 1 step | adjacent | Hits from its front deal nothing: get behind it, or use collisions and explosions. |
+| **Guard** | 1 step | adjacent | Reduces only the first spell hit straight ahead each turn. Step sideways or follow up. |
 | **Dog** | 3 steps | adjacent | Fast and frail: kill it first, or wall it off. |
 | **Crossbowman** | 1 step | range 3–5, needs line of sight | Close in: its minimum range is long. |
 | **Powder-carrier** | 2 steps | adjacent | Explodes when it dies: kill it among its friends, never next to you. |
@@ -238,9 +259,9 @@ feel different by the boss?**
   now shows its back. Entaille (2) from behind: *dos*, ×3. Entaille again (2): *dos* again, ×4. 5 PA spent.
 - **Seeing spells:** hovering or holding a spell shows its range (dim brackets in sight, nothing where hidden) and its
   targets (gold brackets). Its sheet: [spells.md](spells.md).
-- **Seeing facing:** each enemy's cell has a gold bar on its back edge (lit when you stand behind it), a red chevron
-  on its front, a steel bar there when guarded. Hovering an enemy tints its back half-plane gold, and a guard's front
-  grey.
+- **Seeing facing.** An outlined arrow points forward, blue while a guard is ready. A gold bar marks
+  the rear. Inspecting an enemy repeats that bar on vacant cells behind it and highlights the guarded
+  lane in blue. Hatching still means danger. The footer names the hero's current angle.
 - **The order:** the right panel lists the turn's order (you, then each enemy) with portraits, HP and damage;
   hovering a row lights its figurine and the reverse.
 - **Bombs** (*the owner's safeguard, an experiment*): a bomb left alone explodes at the end of the hero's turn, inside

@@ -46,7 +46,7 @@ static class TestFights
 	public static Rules Rules() => new(
 		GridSize: 7, FigureMult: 1, CollisionBase: 5, ExplosionBase: 20, ExplosionHeroDamage: 8, HealAfterFight: 8,
 		MaxSpells: 16, MaxRelics: 5, Par: 4, FuryDamage: 50, ChainMult: 4, BlazeMult: 7, GoodTurn: 25, BigTurn: 50, HugeTurn: 100,
-		RecordGain: 150, BleedAp: 2, FarDistance: 4, MissingHpStep: 10, PreyMult: 1);
+		RecordGain: 150, BleedAp: 2, FarDistance: 4, MissingHpStep: 10, PreyMult: 1, ProtectionPercent: 50);
 
 	public static GameContent Content() => new()
 	{

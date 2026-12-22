@@ -34,7 +34,7 @@ No map to open, extra input, wait or tutorial. A player can ignore the strip and
   run's forecast looks up the next stage's boss, since the current stage still owns the shop. The door labels describe
   the fights' loot. Shop stock can change independently.
 - The current data marks a boss **tableau**. Its unique heavy enemy supplies the name from `enemies.json`.
-  Show a neutral boss label if the lead is ambiguous. Hint at the guard's blocked front, a way to open the
+  Show a neutral boss label if the lead is ambiguous. Hint at stepping off the shield line, a way to open the
   carapace (name the barrel when one is present), or the crumbling edge. Keep the hint short enough to read in
   one glance. Ask the run whether the boss promises a legendary.
 

@@ -1,3 +1,4 @@
+using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using static Arena.Core.Tests.TestFights;
@@ -43,14 +44,74 @@ public class CastTests
 	}
 
 	[Fact]
-	public void A_guard_takes_nothing_from_the_front()
+	public void The_first_frontal_hit_reduces_base_and_spends_only_this_turns_guard()
 	{
 		var fight = Make([".......", ".......", "...G...", "...H...", ".......", ".......", "......."]);
 
-		var hit = Assert.Single(fight.CastAt(StrikeSlot, 3, 2).Hits());
+		var target = new Cell(3, 2);
+		var preview = fight.Preview(StrikeSlot, target);
+		Assert.Equal(5, preview.Base);
+		Assert.Equal(Protection.Guard, Assert.Single(preview.Hits).Protection);
+		Assert.True(fight.At(3, 2).GuardReady);
+		var hit = Assert.Single(fight.Cast(StrikeSlot, target).Hits());
+		Assert.Equal((Protection.Guard, 5L), (hit.Protection, hit.Damage));
+		Assert.False(fight.Clone().At(3, 2).GuardReady);
+		var next = Assert.Single(fight.Cast(StrikeSlot, target).Hits());
+		Assert.Equal((Protection.None, 10L), (next.Protection, next.Damage));
+		fight.EndTurn();
+		Assert.True(fight.At(3, 2).GuardReady);
+	}
 
-		Assert.True(hit.Blocked);
-		Assert.Equal(0L, hit.Damage);
+	[Fact]
+	public void Each_shield_reduces_the_boosted_base_once_rounding_in_the_heros_favour()
+	{
+		var fight = Make([".......", "...G...", "...G...", "...H...", ".......", ".......", "......."],
+			Relic(Number(EffectKind.Base, 1)));
+		fight.CastAt(StrikeSlot, 3, 2);
+		var hits = fight.CastAt(PierceSlot, 3, 2).Hits();
+		Assert.Equal([Protection.None, Protection.Guard], hits.Select(h => h.Protection));
+		Assert.Equal([11L, 6L], hits.Select(h => h.Base));
+		Assert.All(fight.Enemies, enemy => Assert.False(enemy.GuardReady));
+	}
+
+	[Fact]
+	public void Every_facing_has_one_shield_lane_and_an_entire_back_half_plane()
+	{
+		var fight = Make([".......", ".......", ".......", "...G...", "...H...", ".......", "......."]);
+		var guard = fight.At(3, 3);
+		foreach (var facing in Directions.All)
+		{
+			guard.Facing = facing;
+			var front = facing.Offset();
+			var right = new Cell(-front.Y, front.X);
+			for (int i = 1; i <= 3; i++)
+			{
+				Assert.Equal(AttackSide.Front, guard.SideFrom(guard.Cell + front * i));
+				foreach (var j in new[] { -3, -1, 1, 3 })
+				{
+					var flank = guard.Cell + right * j;
+					Assert.Equal(AttackSide.Flank, guard.SideFrom(flank));
+					Assert.Equal(AttackSide.Flank, guard.SideFrom(flank + front * i));
+					Assert.Equal(AttackSide.Back, guard.SideFrom(flank - front * i));
+				}
+			}
+		}
+	}
+
+	[Theory]
+	[InlineData("bretteur")]
+	[InlineData("rodeur")]
+	public void The_first_boss_can_be_hurt_without_moving_or_flanked_for_one_step(string hero)
+	{
+		var f = SignatureTests.ShippedFight("boss1", hero);
+		var boss = new Cell(3, 2);
+		var flank = f.Clone();
+		Assert.Equal(6, f.Cast(2, boss).Hits().Single().Damage);
+		Assert.Equal(12, f.Cast(2, boss).Hits().Single().Damage);
+		flank.Move(new Cell(4, 6));
+		Assert.Equal(12, flank.Cast(2, boss).Hits().Single().Damage);
+		Assert.True(flank.At(3, 2).GuardReady);
+		Assert.Equal(12, flank.Cast(2, boss).Hits().Single().Damage);
 	}
 
 	[Fact]

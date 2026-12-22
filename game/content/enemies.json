@@ -25,7 +25,7 @@
       "quirks": ["explodes"], "text": "{explosion|Explose} à sa mort : gare à ses voisins."
     },
     {
-      "id": "colosse", "name": "Colosse", "glyph": "C", "hp": 280, "attack": "melee", "steps": 1, "damage": 12,
+      "id": "colosse", "name": "Colosse", "glyph": "C", "hp": 280, "attack": "melee", "steps": 1, "damage": 8,
       "quirks": ["front_guard", "heavy"], "text": "{garde|Garde}."
     },
     {
@@ -41,7 +41,7 @@
       "quirks": ["heavy"], "text": "{lourd|Lourd} : ne tombe pas."
     },
     {
-      "id": "scarabee", "name": "Scarabée", "glyph": "S", "hp": 220, "attack": "melee", "steps": 1, "damage": 10,
+      "id": "scarabee", "name": "Scarabée", "glyph": "S", "hp": 220, "attack": "melee", "steps": 1, "damage": 8,
       "quirks": ["carapace", "heavy"], "text": "{carapace|Carapace}."
     },
     {

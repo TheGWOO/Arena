@@ -62,8 +62,8 @@ on the board".
 *Built as a prototype default, to judge in play.* What the fight screen does now:
 
 - **The goal:** a skull, the enemies' HP bar and its number over the board. No Base × Mult = total meter.
-- **Aiming:** Base (teal) and the first hit's Mult (gold) as two tags on the aimed cell; a figure it forms ("De dos
-  +1", "Bloqué de face") above them. Never the damage.
+- **Aiming.** Show the first hit's effective Base in teal and its Mult in gold near the aimed cell.
+  Name the angle, figure or reduction above them ("Flanc", "De dos +1", "Garde −50 %"). Keep the total for impact.
 - **A cast:** each hit pops on its target; a raised Mult stamps "×N" on the next hit's target; the turn's total swells
   over the board's middle, chain pips under it, then flies into the HP bar. At the turn's end it comes back once,
   stamps gold (or "Record !"), and crashes again. Past 9 999 it sits on the bar.

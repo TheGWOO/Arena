@@ -410,16 +410,17 @@ public sealed partial class FightScreen
 			Clock.Slow(PeakSlowMs, PeakSlowRate);
 			audio.Cue("slowmo", 0, after);
 		}
-		var landed = !hit.Blocked && hit.Damage > 0;
-		if (landed)
-			audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
-		else
+		var protectedHit = hit.Protection != Protection.None;
+		if (protectedHit)
 			audio.Play("block", who: u.Kind);
+		else
+			audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
 		// Breaking a prop can set off a chain but never spends its damage stamp or raises the score.
 		if (u.Inert)
 			return;
 
-		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
+		var label = hit.Protection == Protection.Guard ? "Garde brisée" : hit.Protection == Protection.Shell ? "Carapace"
+			: hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
 			: hit.Figures.Contains(Arena.Core.Fights.Figure.Collision) ? "Collision" : hit.Prey ? "Proie" : hit.Kind switch
 			{
 				HitKind.Explosion => "Explosion",
@@ -430,7 +431,7 @@ public sealed partial class FightScreen
 		// A fall is worth the HP left, never multiplied: the Mult waits for the next real hit.
 		var stamp = inCast && stampMult > 0 && hit.Kind != HitKind.Fall;
 		var size = !brief && tier >= Tier.High && hit.Damage < 1000 ? 30 : 20;
-		DamageNumber(u, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, size,
+		DamageNumber(u, Ui.Number(hit.Damage), protectedHit ? Ui.Blue : Ui.White, size,
 			label, stamp || hit.Prey ? $"×{Ui.Number(hit.Mult)}" : null, tier == Tier.Peak && !brief, inCast ? hit.Total : 0);
 		if (!inCast)
 			return;
@@ -443,7 +444,7 @@ public sealed partial class FightScreen
 		if (Meter.Chain >= 2)
 			Meter.Home = TotalPosition();
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
-		if (landed)
+		if (hit.Damage > 0)
 			audio.Chain(++ladder, (int)tier, hit.Figures.Count > 0);
 	}
 

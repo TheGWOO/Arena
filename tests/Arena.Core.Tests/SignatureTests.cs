@@ -105,13 +105,13 @@ public class SignatureTests
 	[Theory]
 	[InlineData(".HG....", true)]
 	[InlineData(".HW....", false)]
-	public void A_block_or_a_kill_still_crosses_without_a_teleport(string row, bool blocked)
+	public void A_guarded_hit_or_a_kill_still_crosses_without_a_teleport(string row, bool guarded)
 	{
 		var f = Scene(Mask, [".......", ".......", ".......", row, ".......", ".......", "......."],
 			Relic(On(TriggerEvent.Teleported, TriggerAction.GainMp)));
 		var events = f.CastAt(0, 3, 3);
-		Assert.Equal(blocked, Assert.Single(events.Hits()).Blocked);
-		Assert.Equal(blocked, f.UnitAt(new Cell(2, 3)) is not null);
+		Assert.Equal(guarded ? Protection.Guard : Protection.None, Assert.Single(events.Hits()).Protection);
+		Assert.Equal(guarded, f.UnitAt(new Cell(2, 3)) is not null);
 		Assert.Empty(events.OfType<Gained>());
 		Assert.Equal(new Cell(3, 3), f.Hero);
 	}
@@ -173,15 +173,18 @@ public class SignatureTests
 	}
 
 	[Theory]
-	[InlineData(".H.GM..")]
-	[InlineData(".H.SM..")]
-	[InlineData(".H.M...")]
-	public void A_block_or_no_neighbour_saves_the_bounce(string row)
+	[InlineData(".H.GM..", Protection.Guard, true)]
+	[InlineData(".H.SM..", Protection.Shell, true)]
+	[InlineData(".H.MM..", Protection.None, true)]
+	[InlineData(".H.M...", Protection.None, false)]
+	public void A_reduced_hit_still_bounces_if_it_has_a_neighbour(string row, Protection protection, bool bounces)
 	{
 		var f = Scene(Silence, [".......", ".......", ".......", row, ".......", ".......", "......."]);
 		f.CastAt(2, 3, 3);
-		Assert.Empty(f.CastAt(1, 3, 3).OfType<Ricochet>());
-		Assert.True(f.TraitReady);
+		var events = f.CastAt(1, 3, 3);
+		Assert.Equal(protection, events.Hits()[0].Protection);
+		Assert.Equal(bounces, events.OfType<Ricochet>().Any());
+		Assert.Equal(!bounces, f.TraitReady);
 	}
 
 	[Fact]
@@ -257,7 +260,7 @@ public class SignatureTests
 		var f = Scene(Silence, [".......", ".......", ".......", "...M...", row, ".......", "...H..."]);
 		f.CastAt(2, 3, 3);
 		var hit = f.CastAt(1, 3, 3).Hits()[1];
-		Assert.False(hit.Blocked);
+		Assert.Equal(Protection.None, hit.Protection);
 		Assert.Equal([Figure.Dos], hit.Figures);
 		Assert.Equal(20, hit.Damage);
 	}
@@ -282,10 +285,10 @@ public class SignatureTests
 		Assert.Equal(0, preview.SelfDamage);
 		var first = f.CastAt(2, 3, 5);
 		Assert.Equal(preview.BlastCentres, first.OfType<Exploded>().Select(e => e.Cell));
-		Assert.Equal(216, f.At(3, 2).Hp);
+		Assert.Equal(f.At(3, 2).MaxHp - 180, f.At(3, 2).Hp);
 		f.CastAt(2, 3, 2);
-		Assert.Equal(143, f.At(3, 1).Hp);
-		Assert.Equal(11, f.At(3, 0).Hp);
+		Assert.Equal(f.At(3, 1).MaxHp - 253, f.At(3, 1).Hp);
+		Assert.Equal(f.At(3, 0).MaxHp - 25, f.At(3, 0).Hp);
 		Assert.Equal(50, f.Hp);
 		Assert.Equal(253 + 25, f.TurnTotal);
 	}

@@ -56,8 +56,8 @@ That clears the board for 4 AP and removes the last choice. Save the barrel for 
 | First aim | Walking spends MP, casting spends AP. Preview each cost on its own supply. Show the first hit's Base × Mult, the planned displacement and danger at the landing. | Undo a walk before casting. Preserve ordinary targeting and the full effect on focus. |
 | First reaction | Name the cause at impact, e.g. « Collision +1 ». Raise the shared Mult on that beat. For a relic, identify the piece that fired. | Keep the latest cause with the turn Mult until another raise or reset. No extra pause, predicted total or prompt to dismiss. |
 | Reward, then shop | Free spell first. Preview its destination. On the paid shelf show gold left and next income. A hold explains its cost on focus. | With 6 gold, spending 4 and earning 3 covers a held Percée at 5. At the forge, distinguish that spell from the two fresh upgrades. The free choice stays intact. See [shop](shop-hold.md). |
-| Second fight | At the normal door Bourrade exposes the Chien's back to a throw. At the hard door the Garde can block the hit and still be pushed. | Show the blocked face and the displacement together. Keep the boss clue « Bloque de face » on the route. |
-| Colosse | Without modifiers, walk to C6 and push the barrel C5 → C4. Its blast catches D3 for 40 through the guard. | A direct throw breaks it on C5, too far away. Aim should distinguish the two centres, including the risk to the hero. |
+| Second fight | At the normal door Bourrade exposes the Chien's back to a throw. The hard door introduces a Poudrier and a barrel. | Show the blast area. Keep the boss clue « Décale-toi ou frappe deux fois de face. » on the route. |
+| Colosse | Two Javelots D7 → D3 deal 6 + 12. Step to E7 for 12 + 12 instead. The barrel on C4 can hit D3 for 40. | Inspect to see the blue shield line and gold rear. Aim before and after the first frontal hit to see the reduction disappear. |
 
 Later chains can light up several pieces. Show each source on its existing hit and keep only the latest cause
 at rest. Preserve quick input. If a sequence needs a slower replay to make sense, simplify its trigger first.
@@ -75,7 +75,7 @@ one boss, Géomancien at two and Horloger at three. The end card can show one co
 family, such as « Pose une bombe », « Laisse des runes » and « Frappe au prochain tour ». No unlock screen.
 
 - **Repeated losses before the boss** leave both heroes and six families available. Rejouer stays a single action.
-  If the player keeps shooting into the guard, revisit the blocked preview before adding tips.
+  If the player misses the flank option, revisit the blue lane and first hit preview before adding tips.
 - **Winning on the first attempt** opens all three remaining families for the next run. Continuing into endless keeps
   the current pool. Count each boss once across victory and the later end card.
 - **Returning profiles** keep the boss count and last valid hero. Apply the new thresholds without closing any

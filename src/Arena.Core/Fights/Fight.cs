@@ -208,17 +208,7 @@ public sealed partial class Fight
 	public bool IsFree(Cell c) => InBounds(c) && !rocks.Contains(c) && !holes.Contains(c) && c != Hero && UnitAt(c) is null;
 
 	/// <summary>Whether the hero stands in the unit's back half-plane.</summary>
-	public bool IsBehind(Unit u) => Dot(u, Hero) < 0;
-
-	/// <summary>Whether the hero stands in the unit's front half-plane.</summary>
-	public bool IsInFront(Unit u) => Dot(u, Hero) > 0;
-
-	static int Dot(Unit u, Cell origin)
-	{
-		var v = origin - u.Cell;
-		var f = u.Facing.Offset();
-		return v.X * f.X + v.Y * f.Y;
-	}
+	public bool IsBehind(Unit u) => u.SideFrom(Hero) == AttackSide.Back;
 
 	public bool CanUndo => Status == FightStatus.Playing && moves.Count > 0;
 
@@ -507,7 +497,7 @@ public sealed partial class Fight
 		Trigger(action, TriggerEvent.Rune, unit, default);
 		if (!units.Contains(unit))
 			return;
-		Deal(action, unit, HitKind.Rune, rune.Amount + Bonus(EffectKind.Base, tags, 0), HitMult(action, tags, 0), [], blocked: false);
+		Deal(action, unit, HitKind.Rune, rune.Amount + Bonus(EffectKind.Base, tags, 0), HitMult(action, tags, 0), []);
 	}
 
 	void HurtHero(List<FightEvent> events, int amount)
@@ -535,7 +525,10 @@ public sealed partial class Fight
 	void StartTurn()
 	{
 		foreach (var unit in units)
+		{
 			unit.Open = false;
+			unit.GuardReady = unit.Def.Has(Quirk.FrontGuard);
+		}
 		TurnStartCell = Hero;
 		TraitReady = Loadout.Hero.Signature is not null;
 		ActionPoints = Loadout.ActionPoints;
@@ -569,7 +562,7 @@ public sealed partial class Fight
 		var damage = unit.Hp;
 		unit.Hp = 0;
 		action.Total += damage;
-		action.Events.Add(new Hit(unit.Id, at, HitKind.Fall, damage, 1, damage, [Figure.Fall], false, 0, action.Total, action.HeroTurn));
+		action.Events.Add(new Hit(unit.Id, at, HitKind.Fall, damage, 1, damage, [Figure.Fall], Protection.None, 0, action.Total, action.HeroTurn));
 		action.Events.Add(new UnitDefeated(unit.Id, at));
 		Trigger(action, TriggerEvent.Killed, unit, default);
 	}
@@ -581,19 +574,6 @@ public sealed partial class Fight
 			return;
 		rocks.Remove(c);
 		action.Events.Add(new CellChanged(c, Terrain.Floor));
-	}
-
-	/// <summary>
-	/// Whether a carapace turns this hit away: every hit until a figure (a collision, an explosion, a spell from its
-	/// back) opens it for the rest of the turn; the opening hit lands.
-	/// </summary>
-	static bool Shielded(Unit unit, HitKind kind, bool behind)
-	{
-		if (!unit.Def.Has(Quirk.Carapace))
-			return false;
-		if (kind is HitKind.Impact or HitKind.Explosion || behind)
-			unit.Open = true;
-		return !unit.Open;
 	}
 
 	/// <summary>

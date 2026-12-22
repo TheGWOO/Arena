@@ -112,8 +112,7 @@ public sealed partial class FightScreen
 					await CheckTips();
 					return;
 				case "quit":
-					await audio.StopOutput();
-					GetTree().Quit();
+					await FinishScript();
 					return;
 				case "shot":
 					await Frames(2);
@@ -198,8 +197,18 @@ public sealed partial class FightScreen
 			}
 		}
 		GD.Print($"tips: {shown} shown, {problems} problems ({run.Status}, {run.Phase})");
+		await FinishScript(problems == 0 ? 0 : 1);
+	}
+
+	async Task FinishScript(int code = 0)
+	{
 		await audio.StopOutput();
-		GetTree().Quit(problems == 0 ? 0 : 1);
+		// Scripted sweeps create many temporary events and controls. Drain the managed wrappers
+		// while Godot can still process the deferred releases, before its C# bindings shut down.
+		GC.Collect();
+		GC.WaitForPendingFinalizers();
+		await Frames(2);
+		GetTree().Quit(code);
 	}
 
 	/// <summary>
@@ -302,7 +311,11 @@ public sealed partial class FightScreen
 	/// <summary>What the top row's digit keys send on an AZERTY keyboard, unshifted.</summary>
 	static readonly Key[] AzertyDigits = [(Key)'à', (Key)'&', (Key)'é', (Key)'"', (Key)'\'', (Key)'(', (Key)'-', (Key)'è', (Key)'_', (Key)'ç'];
 
-	static void Inject(InputEvent e) => Input.ParseInputEvent(e);
+	static void Inject(InputEvent e)
+	{
+		using (e)
+			Input.ParseInputEvent(e);
+	}
 
 	async Task Frames(int n)
 	{

@@ -68,6 +68,17 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'resolved javelot: .*cause De dos \+1'
 		'step quit: .*AP 1, .*MP 4, trait False, mult 2, total 52'
 	) @() 'rodeur'
+	# The Colossus has a single guarded lane. Read the actual Base before and after the shield breaks.
+	Test-ArenaScript 'key:3;hovercell:3,2;wait:0.3;cell:3,2;idle;key:3;hovercell:3,2;wait:0.25;cell:3,2;idle' @(
+		'aim javelot: .*figure Garde \D+50 %, values True'
+		'path: .*first 6 x 1'
+		'aim javelot: .*figure Face, values True'
+		'step quit: .*total 18'
+	) @('--tableau', '3')
+	Test-ArenaScript 'cell:4,6;idle;key:3;hovercell:3,2;wait:0.25;cell:3,2;idle' @(
+		'aim javelot: .*figure Flanc, values True'
+		'step quit: .*MP 2, .*total 12'
+	) @('--tableau', '3')
 	# Roll the barrel to the side barrels, then push the boss into the bird.
 	Test-ArenaScript 'cell:2,6;idle;key:3;hovercell:3,5;wait:0.2;cell:3,5;idle;key:3;cell:3,2;idle' @(
 		'aim javelot: .*blasts \[\(3,3\) \(2,3\) \(4,3\)\]'

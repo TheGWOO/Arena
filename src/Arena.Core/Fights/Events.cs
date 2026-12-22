@@ -28,7 +28,7 @@ public sealed record Hit(
 	long Mult,
 	long Damage,
 	IReadOnlyList<Figure> Figures,
-	bool Blocked,
+	Protection Protection,
 	long HpLeft,
 	long Total,
 	bool HeroTurn) : FightEvent

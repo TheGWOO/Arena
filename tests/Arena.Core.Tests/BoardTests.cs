@@ -135,18 +135,19 @@ public class BoardTests
 	}
 
 	[Fact]
-	public void A_carapace_turns_spells_away_until_a_collision_opens_it_for_the_turn()
+	public void A_carapace_reduces_hits_until_a_collision_opens_it_for_the_turn()
 	{
 		var fight = Make([".......", ".......", "...#...", "...S...", "...H...", ".......", "......."]);
 
-		Assert.True(fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Blocked);
+		var first = fight.CastAt(StrikeSlot, 3, 3).Hits().Single();
+		Assert.Equal((Protection.Shell, 5L), (first.Protection, first.Damage));
 		var shove = fight.CastAt(ShoveSlot, 3, 3).Hits();
-		Assert.True(shove[0].Blocked);
-		Assert.False(shove.Single(h => h.Kind == HitKind.Impact).Blocked);
-		Assert.False(fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Blocked);
+		Assert.Equal(Protection.Shell, shove[0].Protection);
+		Assert.Equal(Protection.None, shove.Single(h => h.Kind == HitKind.Impact).Protection);
+		Assert.Equal(Protection.None, fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Protection);
 
 		fight.EndTurn();
-		Assert.True(fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Blocked);
+		Assert.Equal(Protection.Shell, fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Protection);
 	}
 
 	[Fact]
@@ -229,7 +230,7 @@ public class BoardTests
 		var fight = Make([".......", ".......", "...H...", "...S...", ".......", ".......", "......."]);
 		fight.At(3, 3).Facing = Direction.Down;
 
-		Assert.False(fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Blocked);
+		Assert.Equal(Protection.None, fight.CastAt(StrikeSlot, 3, 3).Hits().Single().Protection);
 		Assert.True(fight.At(3, 3).Open);
 	}
 

@@ -39,5 +39,5 @@ static class BotMoves
 	}
 
 	public static string Key(Fight f) =>
-		$"{f.Hero}|{f.ActionPoints}|{f.MovementPoints}|{f.Hp}|{f.TurnMult}|{f.TraitReady}|{string.Join(";", f.Units.Select(u => $"{u.Id}{u.Cell}{u.Hp}{u.Facing}{u.Prey}"))}|{f.Rocks.Count}|{f.Runes.Count}";
+		$"{f.Hero}|{f.ActionPoints}|{f.MovementPoints}|{f.Hp}|{f.TurnMult}|{f.TraitReady}|{string.Join(";", f.Units.Select(u => $"{u.Id}{u.Cell}{u.Hp}{u.Facing}{u.Prey}{u.GuardReady}{u.Open}"))}|{f.Rocks.Count}|{f.Runes.Count}";
 }

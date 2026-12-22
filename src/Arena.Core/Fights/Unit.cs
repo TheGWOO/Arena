@@ -33,16 +33,30 @@ public sealed class Unit(int id, EnemyDef def, Cell cell, Direction facing, int 
 	/// <summary>Takes no step in its next enemy phase (it still strikes if it can), then the state wears off.</summary>
 	public bool Slowed { get; internal set; }
 
-	/// <summary>A carapace opened by a collision or an explosion: hits land until the hero's next turn starts.</summary>
+	/// <summary>The back starts beyond the rear edge. The guarded front is one lane wide.</summary>
+	public AttackSide SideFrom(Cell origin)
+	{
+		var delta = origin - Cell;
+		var face = Facing.Offset();
+		if (delta.X * face.X + delta.Y * face.Y < 0)
+			return AttackSide.Back;
+		return Cell.LineTo(origin) == Facing ? AttackSide.Front : AttackSide.Flank;
+	}
+
+	public bool GuardReady { get; internal set; } = def.Has(Quirk.FrontGuard);
+
+	/// <summary>A carapace opened by a collision, an explosion or a back hit until the next hero turn.</summary>
 	public bool Open { get; internal set; }
 
 	internal Unit Clone() => new(Id, Def, Cell, Facing, Order, MaxHp)
 	{
-		Hp = Hp, Fuse = Fuse, Damage = Damage, Stage = Stage, Prey = Prey, Slowed = Slowed, Open = Open,
+		Hp = Hp, Fuse = Fuse, Damage = Damage, Stage = Stage, Prey = Prey, Slowed = Slowed, Open = Open, GuardReady = GuardReady,
 	};
 }
 
 public enum FightStatus { Playing, Won, Lost }
+public enum AttackSide { Front, Flank, Back }
+public enum Protection { None, Guard, Shell }
 
 /// <summary>What raises the turn's Mult (docs/design/mechanics.md §3): the three figures, and modifiers.</summary>
 public enum Figure

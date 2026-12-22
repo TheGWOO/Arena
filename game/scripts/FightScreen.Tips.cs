@@ -348,8 +348,22 @@ public sealed partial class FightScreen
 			Attack.Ranged => $"{walk}{{red:tire {Fight.DamageOf(u)}}} à {d.RangeMin}–{d.RangeMax}",
 			_ => "",
 		});
-		// What sets it apart, in its keywords: a guard, an explosion, a fuse.
-		if (Keywords.In(d.Text ?? "").Count > 0)
+		if (!u.IsObject)
+		{
+			var facing = u.Facing switch
+			{
+				Arena.Core.Grid.Direction.Up => "le haut",
+				Arena.Core.Grid.Direction.Down => "le bas",
+				Arena.Core.Grid.Direction.Left => "la gauche",
+				_ => "la droite",
+			};
+			lines.Add($"Regarde vers {facing}");
+		}
+		if (d.Has(Quirk.FrontGuard) && !u.GuardReady)
+			lines.Add("{teal:Garde brisée ce tour}");
+		else if (u.Open)
+			lines.Add("{teal:Carapace ouverte}");
+		else if (Keywords.In(d.Text ?? "").Count > 0)
 			lines.Add(d.Text!);
 		return lines.Where(l => l != "").ToList();
 	}

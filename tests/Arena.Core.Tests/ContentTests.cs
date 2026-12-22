@@ -13,7 +13,7 @@ public class ContentTests
 			  "explosion_hero_damage": 8, "heal_after_fight": 8, "max_spells": 5, "max_relics": 5,
 			  "par": 4, "fury_damage": 50, "chain_mult": 4, "blaze_mult": 7,
 			  "good_turn": 25, "big_turn": 50, "huge_turn": 100, "record_gain": 150,
-			  "bleed_ap": 2, "far_distance": 4, "missing_hp_step": 10 }
+			  "bleed_ap": 2, "far_distance": 4, "missing_hp_step": 10, "protection_percent": 50 }
 			""",
 		[GameContent.SpellsFile] = """
 			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t" } ] }
@@ -69,6 +69,15 @@ public class ContentTests
 	public void Valid_minimal_content_loads()
 	{
 		Assert.Empty(GameContent.Load(new MemorySource(Valid)).Problems);
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(100)]
+	public void Protection_must_leave_some_damage(int percent)
+	{
+		var rules = Valid[GameContent.RulesFile].Replace("\"protection_percent\": 50", $"\"protection_percent\": {percent}");
+		Assert.Contains(ProblemsWith(GameContent.RulesFile, rules), p => p.Field == "protection_percent");
 	}
 
 	[Fact]

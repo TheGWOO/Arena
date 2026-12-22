@@ -79,7 +79,7 @@ static partial class Keywords
 	/// <summary>One keyword's definition, in a few words; its numbers come from the rules. Keywords in it stay tags.</summary>
 	public static string Define(string id, Rules r) => id switch
 	{
-		"dos" => $"+{r.FigureMult} Mult du tour si tu frappes le dos doré.",
+		"dos" => $"+{r.FigureMult} Mult du tour si tu frappes depuis une case derrière la cible, même en diagonale.",
 		"mult" => $"Base × Mult. De dos, collision ou explosion : +{r.FigureMult} dès ce coup et pour le reste du tour.",
 		"tourner" => "la cible pivote : son {dos} te fait face.",
 		"fureur" => $"après le tour {r.Par}, chaque tour : ennemis +1 pas, +{r.FuryDamage} % de dégâts.",
@@ -94,7 +94,7 @@ static partial class Keywords
 		"rune" => "frappe le premier ennemi qui y entre.",
 		"vue" => "rochers et ennemis la bloquent, pas les objets.",
 		"zone" => "frappe chaque case dessinée, même vide.",
-		"garde" => "tes sorts de face ne lui font rien ; {collision|collisions} et {explosion|explosions} passent.",
+		"garde" => $"Chaque tour, le premier coup dans la ligne bleue perd {r.ProtectionPercent} % de Base. Un pas de côté suffit.",
 		"objet" => "n'agit pas ; inutile de l'abattre pour gagner.",
 		"proie" => $"un seul ennemi marqué. +{r.PreyMult} Mult par coup de sort sur lui.",
 		"entrave" => "ne marche pas au prochain tour. Peut encore frapper.",
@@ -105,7 +105,7 @@ static partial class Keywords
 		"charge" => "aligné avec toi, fonce jusqu'à ton contact et frappe ; un {trou} sur sa route l'avale.",
 		"vole" => "passe au-dessus des {trou|trous}, ne tombe jamais.",
 		"lourd" => "ne tombe jamais : un {trou} l'arrête comme un mur, {collision}.",
-		"carapace" => "tes sorts ne lui font rien tant qu'une figure ne l'a pas ouverte ({collision}, {explosion} ou un coup dans son {dos}) ; ouverte jusqu'à ta fin de tour.",
+		"carapace" => $"−{r.ProtectionPercent} % de Base. Une {{collision}}, une {{explosion}} ou un coup de {{dos}} l’ouvre pour le tour.",
 		_ => "",
 	};
 

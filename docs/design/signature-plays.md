@@ -42,7 +42,7 @@ actual landing risk. Automatic crossing would remove the choice to stay behind s
 - Entaille, Estoc and Morsure qualify. Use immediate, single-target melee damage without displacement.
   Bourrade keeps its push, Moulinet its area. Require walkable, empty ground beyond the enemy. No crossing
   via an object. A blocked landing removes that aim alone.
-- Score from the takeoff cell. After the hit and its reactions, cross even on a kill or block. Keep facing.
+- Score from the takeoff cell. After the hit and its reactions, cross even on a kill or reduced hit. Keep facing.
   Spend the spell's normal AP and use, no MP. This is part of the cast, outside walking, undo and teleport
   effects. If a reaction occupies the destination, stay put and spend the crossing.
 
@@ -95,12 +95,13 @@ how fast a new player notices the opening or how long they deliberate.
 
 ## One offer, two choices
 
-Take **Feinte** to the Colosse (`boss1`, 215 HP before pacts). Leave all other upgrades and relics out.
+Take **Feinte** to the Colosse (`boss1`, 184 HP before pacts). Leave all other upgrades and relics out.
+Replayed in the core with the [shield revision](mechanics.md#reading-a-turn-and-getting-past-a-shield) on 2026-12-22.
 
 | Hero | Without Feinte | With Feinte |
 |---|---|---|
-| Bretteur | Walk D7 → D4 for 3 MP. Entaille through the guard at D3 lands at D2. The frontal hit is blocked. Two back hits deal 16 + 24. | Walk to D4. Stay there. Turn the boss, cut twice and push it to D2. Spend 1 + 2 + 2 + 1 AP for 16 + 24 + 16 = **56**. Forging Entaille to Base 12 instead would give **60** on the crossing route. |
-| Rôdeur | Harpon from D7 hits the guard for zero but pulls the boss to D5 and marks it. Walk to F5 for 4 MP. Javelot from the side hits for 24. The dart ignites the barrel at C5. Its blast adds 40 to the boss, **64** in all. | After Harpon, Feinte from D7 turns the boss north. Javelot now hits its back for 36 and the same barrel adds 60. **96** for 6 AP with all 4 MP left. |
+| Bretteur | Walk D7 → D4 for 3 MP. Entaille through the guard at D3 lands at D2. The frontal hit deals 4. Two back hits add 16 + 24 for **44**. | Walk to D4. Stay there. Turn the boss, cut twice and push it to D2. Spend 1 + 2 + 2 + 1 AP for 16 + 24 + 16 = **56**. Forging Entaille to Base 12 instead would give **66** on the crossing route. |
+| Rôdeur | Harpon from D7 deals 2, pulls the boss to D5 and marks it. Walk to F5 for 4 MP. Javelot from the side hits for 24. The dart ignites the barrel at C4. Its blast adds 40 to the boss, **66** in all. | After Harpon, Feinte from D7 turns the boss north. Javelot now hits its back for 36 and the same barrel adds 60. **98** for 6 AP with all 4 MP left. |
 
 ## What a finished build can do
 
@@ -113,15 +114,15 @@ For timing and shared effects on secondary shots, use [the chain rules](chain-re
   The Lanceur slides from D4 to D3. The dart skips from the original impact at D4, deals 24 to the
   Brute and pushes it south into C6 for 5 × 3 more. It has 7 HP left. On a diagonal, the vertical
   push wins the tie.
-- **Wall trial.** Remove the barrel and escort from the Colosse board. Harpon pulls the boss to D5.
+- **Wall trial.** Remove both barrels and the escort from the Colosse board. Harpon pulls the boss to D5.
   Walk to E5, cast Rempart at D4, finish the walk at F5. Javelot hits from the side for 24 and the
   return from D4 hits the back for 36. All 6 AP and 4 MP spent. Adding Recul here would shove the
   boss out of the return path.
 
 ## What could make every run feel the same again?
 
-- **One cheap attack.** On the Colosse, six Estocs starting with a blocked crossing give
-  6 × (2 + 3 + 4 + 5 + 6) = **120**. A forged 1 AP Entaille gives **160**. Feinte and five Estocs
+- **One cheap attack.** On the Colosse, six Estocs starting with a guarded crossing give
+  3 + 6 × (2 + 3 + 4 + 5 + 6) = **123**. A forged 1 AP Entaille gives **164**. Feinte and five Estocs
   already reach 120 without the trait. Separate this problem from the hero trial. Test Estoc as a
   finisher, 1 AP, Base 6, one use per turn, direct enemy kill restores that use. Test the discount on
   unlimited attacks on the first cast each turn only. Compare against keeping unlimited flurries.

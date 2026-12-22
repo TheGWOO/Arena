@@ -379,7 +379,8 @@ public sealed partial class Fight
 		{
 			var prey = unit.Prey && !unit.IsObject;
 			var exposed = prey && Effects(EffectKind.PreyExposed).Any();
-			var behind = !unit.IsObject && (Dot(unit, source) < 0 || exposed);
+			var side = exposed ? AttackSide.Back : unit.SideFrom(source);
+			var behind = !unit.IsObject && side == AttackSide.Back;
 			var distance = source.Manhattan(impact);
 			List<string> tags = [.. spell.HitTags, "spell"];
 			if (behind)
@@ -392,15 +393,14 @@ public sealed partial class Fight
 				tags.Add("slowed");
 			if (late)
 				tags.Add("delayed");
-			var blocked = !behind && unit.Def.Has(Quirk.FrontGuard) && Dot(unit, source) > 0;
 			if (behind)
 				Raise(action, Rules.FigureMult, Figure.Dos);
 			var @base = spell.Base + Bonus(EffectKind.Base, tags, distance);
 			var mult = HitMult(action, tags, distance) + (prey ? Rules.PreyMult : 0);
-			var hit = Deal(action, unit, HitKind.Spell, @base, mult, behind ? [Figure.Dos] : [], blocked);
+			var hit = Deal(action, unit, HitKind.Spell, @base, mult, behind ? [Figure.Dos] : [], side);
 			if (hit.Damage <= 0)
 				neighbour = null;
-			if (spell.Effect == SpellEffect.Drain && !unit.IsObject && !hit.Blocked)
+			if (spell.Effect == SpellEffect.Drain && !unit.IsObject && hit.Damage > 0)
 				Heal(action, spell.Amount);
 		}
 		if (!rolled && units.Contains(unit))
@@ -535,9 +535,9 @@ public sealed partial class Fight
 		List<string> tags = ["collision"];
 		var @base = (wall is null ? Rules.CollisionBase : (long)wall.Amount * lost) + Bonus(EffectKind.Base, tags, 0);
 		var mult = HitMult(action, tags, 0);
-		Deal(action, unit, HitKind.Impact, @base, mult, [Figure.Collision], blocked: false);
+		Deal(action, unit, HitKind.Impact, @base, mult, [Figure.Collision]);
 		if (other is not null && units.Contains(other))
-			Deal(action, other, HitKind.Impact, @base, mult, [], blocked: false);
+			Deal(action, other, HitKind.Impact, @base, mult, []);
 		if (burst)
 		{
 			// Spend it now so a later impact cannot consume it again. Its blast waits for earlier ones.
@@ -632,7 +632,7 @@ public sealed partial class Fight
 			if (cell == Hero && !Effects(EffectKind.BlastSafe).Any())
 				HurtHero(action.Events, Rules.ExplosionHeroDamage);
 			else if (UnitAt(cell) is { } unit)
-				Deal(action, unit, HitKind.Explosion, @base, mult, [], blocked: false);
+				Deal(action, unit, HitKind.Explosion, @base, mult, []);
 		}
 		var push = Effects(EffectKind.BlastPush).Sum(e => e.Amount);
 		if (push <= 0)
@@ -644,14 +644,31 @@ public sealed partial class Fight
 		}
 	}
 
-	Hit Deal(Action action, Unit unit, HitKind kind, long @base, long mult, IReadOnlyList<Figure> figures, bool blocked)
+	// A back hit, blast or impact opens a shell before damage. Only a straight spell spends a guard.
+	static Protection Protect(Unit unit, HitKind kind, AttackSide? side)
 	{
-		blocked |= Shielded(unit, kind, figures.Contains(Figure.Dos));
-		var damage = blocked ? 0 : @base * mult;
+		if (unit.Def.Has(Quirk.Carapace) && !unit.Open)
+		{
+			unit.Open = kind is HitKind.Impact or HitKind.Explosion || side == AttackSide.Back;
+			if (!unit.Open)
+				return Protection.Shell;
+		}
+		if (!unit.GuardReady || side != AttackSide.Front)
+			return Protection.None;
+		unit.GuardReady = false;
+		return Protection.Guard;
+	}
+
+	Hit Deal(Action action, Unit unit, HitKind kind, long @base, long mult, IReadOnlyList<Figure> figures, AttackSide? side = null)
+	{
+		var protection = Protect(unit, kind, side);
+		if (protection != Protection.None)
+			@base -= @base * Rules.ProtectionPercent / 100;
+		var damage = @base * mult;
 		unit.Hp = Math.Max(0, unit.Hp - damage);
 		if (!unit.IsObject)
 			action.Total += damage;
-		var hit = new Hit(unit.Id, unit.Cell, kind, @base, mult, damage, figures, blocked, unit.Hp, action.Total, action.HeroTurn)
+		var hit = new Hit(unit.Id, unit.Cell, kind, @base, mult, damage, figures, protection, unit.Hp, action.Total, action.HeroTurn)
 		{
 			Prey = kind == HitKind.Spell && unit.Prey,
 		};

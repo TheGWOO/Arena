@@ -21,7 +21,8 @@ public sealed record Rules(
 	int BleedAp,
 	int FarDistance,
 	int MissingHpStep,
-	int PreyMult);
+	int PreyMult,
+	int ProtectionPercent);
 
 /// <summary>What a unit does in the enemy phase.</summary>
 public enum Attack
@@ -41,7 +42,7 @@ public enum Attack
 
 public enum Quirk
 {
-	/// <summary>Spell hits from its front deal nothing.</summary>
+	/// <summary>Reduces the first spell hit in the lane straight ahead each turn.</summary>
 	FrontGuard,
 
 	/// <summary>Explodes when it dies, hurting its eight neighbours.</summary>
@@ -53,7 +54,7 @@ public enum Quirk
 	/// <summary>Never falls: a hole stops its push like a wall.</summary>
 	Heavy,
 
-	/// <summary>Hits deal nothing until a figure (collision, explosion, a spell from its back) opens it, for the rest of the turn.</summary>
+	/// <summary>Reduces Base until a collision, explosion or back hit opens it for this turn.</summary>
 	Carapace,
 }
 

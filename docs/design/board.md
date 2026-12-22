@@ -27,8 +27,16 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
   two throws from (3,3) for 48 at the risk of 20. The old opening put both enemies five steps away. A cornered
   Brute at (6,5) fell to a safe opening combo too consistently. The bot still takes three turns without a scratch.
 - The normal door `s1n` brings its Chien to (4,5). Either contact or throws can take its 33 HP safely on turn one
-  with good footwork. Both restricted kits cleared it in five turns in the trial. The hard door keeps its Garde
-  and barrel. These probes used the initial kit at the first stage's scale, without rewards.
+  with good footwork. Both restricted kits cleared it in five turns in the trial.
+- **Team decision (2026-12-22).** The hard door introduces a Poudrier and a barrel so the player
+  can set up a blast before meeting the Colosse. The Colosse is the first shield. The Garde returns
+  on the hard door of stage three. Use 60% tableau HP and 8 base damage on the Colosse, keeping
+  a step sideways and two throws available from the starting position. A barrel in C4 threatens
+  the boss right away. Another in E5 can be pushed or saved. D2 stays clear for Traversée.
+  See [shield rules](mechanics.md#reading-a-turn-and-getting-past-a-shield).
+- The Poudrier door uses 135% HP to keep the extra reward risky. The Scarabée uses 40% HP and
+  8 base damage. A build that cannot push still makes progress. The test with one upgraded
+  Javelot takes five turns on average against it.
 - A **barrel** (an explosive object without a fuse) travels before a damaging push strikes it. Resolve the usual
   path first. A hole swallows it, a collision can break it, otherwise the hit lands at its stop. It explodes once
   where it breaks. A fused bomb, a pulled target and a powder-carrier keep their usual timing.
@@ -41,6 +49,30 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
 - The landing danger of a spell means HP lost **after** it resolves if the player ends the turn there. Simulate
   the cast and the enemy phase on a clone (`Fight.DangerAfterCast`). Transposition changes two positions.
   Checking the as-yet occupied destination alone always returned zero. The forecast reveals no enemy HP.
+
+### Shield and pacing checks (team decision, 2026-12-22)
+
+Start each fight in isolation at its stage scale with only the starter spells. Try both heroes with
+three short-sighted approaches (immediate damage, damage per AP, damage less incoming loss) and 16
+seeded tie breaks per approach. The last two also seek safety after casting. Stop at 12 turns.
+The comparison includes changes to the boards and enemy numbers as well as the new shield rules.
+
+| Fight | Wins out of 96, before → after | Turns without enemy HP loss, summed | Mean turns, before → after |
+|---|---:|---:|---:|
+| Colosse | 45 → 93 | 125 → 0 | 5.9 → 4.0 |
+| Scarabée | 33 → 64 | 114 → 1 | 6.6 → 6.5 |
+
+With one less MP every turn, wins went from 12 to 96 on the Colosse and 11 to 28 on the Scarabée.
+The latter still rewards preparation. At normal MP, raising Javelot from 12 to 18 Base took it to
+91 wins in five turns on average. The normal and hard first doors gave 86 and 74 wins respectively.
+In a separate trial, forbid FightBot from hitting an object or triggering any explosion on the Colosse.
+With starter spells and one less MP it won in seven turns (Bretteur) and five (Rôdeur). Keeping the
+MP penalty and stripping the kit down to Entaille and Javelot without either trait still gave a win
+in nine and eight turns. That fallback is slower and reaches fury.
+
+RunBot finished 11 of 12 full runs with the starting pool, both heroes and seeds
+1–6, one focus per seed. The one loss came at `s3n`. These probe the available lines of play.
+How often a new player spots them still needs playtesting.
 
 ### Cells
 
@@ -86,7 +118,7 @@ Le Masque can walk to on the first turn, it loses 10 of 1,368 placements, all on
 |------|------|------|
 | `flies` (*vole*) | quirk | Walks over holes and may stop on one; pushed over a hole, it passes. Never falls. |
 | `heavy` (*lourd*) | quirk | Never falls: a hole stops its push like a wall (a **collision**). Every boss is heavy. |
-| `carapace` | quirk | Hits on it deal nothing until a **figure** opens it (a collision, an explosion, a spell from its back); the opening hit lands, and it stays **open** until the hero's turn ends. Why a back hit too: the climb's bots (2026-12-21) stalled on it with ranged builds that make no collisions. |
+| `carapace` | quirk | Reduces Base until a collision, explosion or back hit opens the shell for this turn. The opening hit pays in full. |
 | `charge` | attack | If aligned with the hero, with no rock, crate or unit between, it runs straight until next to the hero and strikes. A hole on the way: it falls (no score, it is the enemy phase). Not aligned: it walks up to its steps to a cell from which it can charge, and waits. Its reach (hover) is its lines from where it stands. |
 
 ### New enemies
@@ -103,7 +135,7 @@ One sentence each (*foundations* §5.6, key and window). All are heavy.
 
 | Stage | Id | Name | Glyph | Sentence | Key → window |
 |-------|----|------|-------|----------|--------------|
-| 1 | `colosse` | Colosse | `C` | *Garde.* (exists) | its back, or a collision → the turn's burst |
+| 1 | `colosse` | Colosse | `C` | *Garde.* | a step off the shield line, a second hit or a back attack |
 | 2 | `scarabee` | Scarabée | `S` | *Carapace.* | a figure (collision, barrel, its back) → open for the rest of the turn |
 | 3, final | `behemoth` | Béhémoth | `W` | *Le bord s'effondre à chaque tour.* | the clock: the arena shrinks; heavy, it collides on the holes it leaves |
 
@@ -143,7 +175,7 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
   lost on its hard door and the final boss. The Béhémoth hits harder (damage 15) on fewer HP (boss3 at 28 %), so it
   threatens without lasting. Measured on the climb's trial factors (110/200, 300/250, 800/375), both heroes,
   9 archetypes × 8 seeds: deaths s3a 2 and 1, s3h 4 and 4, boss3 2 and 3; boss3 turns p50/p90 4/6 and 4/7.
-- **s2h without the Garde** (team decision, 2026-12-21): the Garde stays stage 1's lesson; stage 2 is holes. Its
+- **s2h without the Garde** (team decision, 2026-12-21): stage 2 teaches holes. Its
   front guard walled off the Rôdeur, who has no way to turn it (deaths 17 of 53 against the Bretteur's 4, on the
   factors 110/200, 450/250, 1600/375, 12 seeds). A Brute in its place and s2h at 75 %: deaths 5 and 8.
 

@@ -18,5 +18,6 @@
   "bleed_ap": 2,
   "far_distance": 4,
   "missing_hp_step": 10,
-  "prey_mult": 1
+  "prey_mult": 1,
+  "protection_percent": 50
 }

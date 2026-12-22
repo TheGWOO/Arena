@@ -231,7 +231,7 @@ public class PoolTests
 		var hit = Assert.Single(fight.CastAt(StrikeSlot, 3, 2).Hits());
 
 		Assert.Equal([Figure.Dos], hit.Figures);
-		Assert.False(hit.Blocked);
+		Assert.Equal(Protection.None, hit.Protection);
 	}
 
 	[Fact]

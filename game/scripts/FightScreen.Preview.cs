@@ -50,14 +50,33 @@ public sealed partial class FightScreen
 	/// <summary>One short instruction under the board, in the same position before and after the aim settles.</summary>
 	internal string? AimHint()
 	{
-		if (Selected is null || !Planning)
+		if (!ShowDanger)
 			return null;
+		if (Selected is null)
+		{
+			if (HoveredUnit is not { } id || Fight.UnitById(id) is not { IsObject: false } inspected)
+				return null;
+			var angle = inspected.SideFrom(Fight.Hero) switch
+			{
+				AttackSide.Front => "Tu es de face",
+				AttackSide.Flank => "Tu es sur le flanc",
+				_ => "Tu es dans son dos",
+			};
+			return $"{angle}   ·   Dos en or  +{Fight.Rules.FigureMult} Mult";
+		}
 		if (Hovered is { } exit && crossings.ContainsKey(exit))
 			return Preview?.Crossing == true ? "Frappe et traverse" : "Frappe · passage bloqué";
 		if (Hovered is { } at && crossings.ContainsValue(at))
 			return "Frappe sur place · vise la flèche pour traverser";
 		if (Preview?.Ricochet is { } shot)
 			return shot.Missed ? "Ricochet · cible déplacée" : "Ricochet depuis la proie";
+		if (Preview?.Hits.FirstOrDefault() is { } hit)
+		{
+			if (hit.Protection == Protection.Guard)
+				return "De face, seul le premier coup est réduit";
+			if (hit.Protection == Protection.Shell)
+				return "Ouvre la carapace de dos, par choc ou explosion";
+		}
 		if (crossings.Count > 0 && Preview is null)
 			return "Vise la flèche pour traverser";
 		return null;
@@ -117,16 +136,21 @@ public sealed partial class FightScreen
 			return null;
 		var plus = Fight.Rules.FigureMult;
 		var first = preview.Hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
-		if (first is { Blocked: true })
-			return "Bloqué de face";
+		if (first?.Protection == Protection.Guard)
+			return $"Garde −{Fight.Rules.ProtectionPercent} %";
+		if (first?.Protection == Protection.Shell)
+			return $"Carapace −{Fight.Rules.ProtectionPercent} %";
 		if (first is not null && first.Figures.Contains(Arena.Core.Fights.Figure.Dos))
 			return $"De dos +{plus}";
 		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Fall)))
 			return $"Chute +{plus}";
 		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Collision)))
 			return $"Collision +{plus}";
-		return preview.Hits.Any(h => h.Kind == HitKind.Explosion && Fight.UnitById(h.UnitId) is { IsObject: false })
-			? $"Explosion +{plus}" : null;
+		if (preview.Hits.Any(h => h.Kind == HitKind.Explosion && Fight.UnitById(h.UnitId) is { IsObject: false }))
+			return $"Explosion +{plus}";
+		if (first is null || Fight.UnitById(first.UnitId) is not { IsObject: false } enemy)
+			return null;
+		return enemy.SideFrom(Fight.Hero) == AttackSide.Front ? "Face" : "Flanc";
 	}
 
 	/// <summary>The hero's walk, one cell at a time, through free cells.</summary>

@@ -72,7 +72,7 @@ with no barrels reward a different aim. That transfer is why the new effect stay
 ### Paper trial on the Scarabée
 
 Use the [actual boss2 board](../../game/content/tableaux.json), A1 at top left. The Scarabée has
-220 × 45% × 400% = **396 HP**. The Corbeau is still in play. The Bretteur holds Élan, Fragmentation and
+220 × 40% × 400% = **352 HP**. The Corbeau is still in play. The Bretteur holds Élan, Fragmentation and
 Réaction en chaîne. Keep the starter bar and add Pas de l'ombre, Rempart and Pétard. This is
 a constructed late combination with Géomancien and Artificier open. It fits in six spells and three relics.
 
@@ -103,7 +103,7 @@ a constructed late combination with Géomancien and Artificier open. It fits in 
 | E4 blasts | C3 is out of range. Neither a figure nor an explosion payout. | 0 |
 | B3 blasts | C3 takes the hit before the push. The boss falls. | 20 × 7 = 140 |
 
-**405 damage against the boss, 396 HP removed, 9 excess.** Count enemy damage separately from hits on
+**405 damage against the boss, 352 HP removed, 53 excess.** Count enemy damage separately from hits on
 objects. The hero on C6 takes zero blast damage. The bird survives. This is a boss kill in a single cast
 after setup. The remaining enemy still gets a turn if it lives.
 
@@ -159,7 +159,8 @@ on aim. Keep the original rare as the control.
   including objects. A rock, crate or the hero blocks the shot. Holes let it through. Mark the whole ray
   on aim. Spending the shot requires a clear first target when triggered. If the primary hit moves or kills
   it, resolve the ray on the changed board. A miss still spends the trigger.
-- On the Colosse board, move D7 → E5 for 3 MP. Feinte turns D3 north for 1 AP. Javelot for 3 AP hits
+- In this trial, remove the E5 barrel from the Colosse board. Move D7 → E5 for 3 MP.
+  Feinte turns D3 north for 1 AP. Javelot for 3 AP hits
   its back from E5. The second shot comes from D7. Recul can drive the boss to D2 then D1.
   An Entaille from D4 instead leaves the hero blocking the line. Crossing a guard does not fool its facing from D7.
   Each origin matters. A free shot on every back hit would just reward repeating Estoc.

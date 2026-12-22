@@ -25,11 +25,11 @@
       ]
     },
     {
-      "id": "s1h", "hp_percent": 115, "reward": "rare",
+      "id": "s1h", "hp_percent": 135, "reward": "rare",
       "layout": [
         "...A...",
         ".X...X.",
-        "...G...",
+        "...P...",
         ".......",
         ".B...K.",
         ".......",
@@ -37,13 +37,13 @@
       ]
     },
     {
-      "id": "boss1", "hp_percent": 70, "boss": true, "par": 6,
+      "id": "boss1", "hp_percent": 60, "boss": true, "par": 6,
       "layout": [
         "L......",
         ".......",
         "...C...",
-        ".#...#.",
-        "..K....",
+        ".#K..#.",
+        "....K..",
         ".......",
         "...H..."
       ]
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "id": "boss2", "hp_percent": 45, "boss": true, "par": 6,
+      "id": "boss2", "hp_percent": 40, "boss": true, "par": 6,
       "layout": [
         "...V...",
         ".......",

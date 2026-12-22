@@ -73,7 +73,7 @@ public class StageRouteTests
 	{
 		var run = Run.Start(Shipped, 7);
 		string[] names = ["Colosse", "Scarabée", "Béhémoth", "Colosse", "Scarabée"];
-		string[] hints = ["Il bloque les sorts de face. Frappe-le de dos.",
+		string[] hints = ["Décale-toi ou frappe deux fois de face.",
 			"Brise sa carapace de dos ou avec un tonneau.", "Le bord du plateau s’effondre."];
 		for (var stage = 0; stage < names.Length; stage++)
 		{

@@ -1,3 +1,5 @@
+using Arena.Core.Fights;
+using Arena.Core.Grid;
 using Arena.Game.Fx;
 using Godot;
 
@@ -79,6 +81,8 @@ sealed partial class HudFx : Node2D
 			}
 			if (u.IsHero || u.Order <= 0)
 				continue;
+			if (S.Fight.UnitById(u.Id) is { } enemy)
+				Facing(foot - Vector2.Down * 9, u.Face, enemy);
 			var threat = S.ShowStandingRisk && S.Strikers.Contains(u.Id);
 			// Keep the order behind the figure, clear of the face and the leading weapon.
 			var tx = x + (u.LookLeft ? 18 : -18);
@@ -87,6 +91,29 @@ sealed partial class HudFx : Node2D
 			if (mark > 0)
 				Chevrons(tx - 3, ty - 6, mark);
 		}
+	}
+
+	// Keep the arrow above the art even when the sprite faces the camera or carries a wide weapon.
+	void Facing(Vector2 centre, Direction facing, Unit enemy)
+	{
+		var step = facing.Offset();
+		var dir = new Vector2(step.X, step.Y);
+		var lateral = dir.Orthogonal();
+		var front = centre + dir * (step.Y == 0 ? 20 : 18);
+		var rear = centre - dir * (step.Y == 0 ? 21 : 18);
+		// On the near edge, leave the middle for HP.
+		if (step.Y > 0)
+			front += new Vector2(18, -8);
+		if (step.Y < 0)
+			rear += new Vector2(18, -5);
+		var span = lateral * (step.Y < 0 ? 4 : 7);
+		DrawLine(rear - span, rear + span, Hud.Ink, 5);
+		DrawLine(rear - span, rear + span, Hud.Amber, 2);
+		var ink = enemy.GuardReady ? Ui.Blue : Hud.Paper;
+		DrawLine(front - dir * 8, front, Hud.Ink, 7);
+		DrawColoredPolygon([front + dir * 8, front - dir * 4 + lateral * 8, front - dir * 4 - lateral * 8], Hud.Ink);
+		DrawLine(front - dir * 6, front, ink, 3);
+		DrawColoredPolygon([front + dir * 5, front - dir * 2 + lateral * 5, front - dir * 2 - lateral * 5], ink);
 	}
 
 	static float Width(string text) => Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, 10).X;
@@ -147,7 +174,7 @@ sealed partial class HudFx : Node2D
 		var figure = S.PreviewFigure;
 		if (S.Crossings.TryGetValue(cell, out var struck))
 			cell = struck;
-		if (values && p.Hits.FirstOrDefault() is { Prey: true, Blocked: false })
+		if (values && p.Hits.FirstOrDefault() is { Prey: true })
 			figure = figure is null ? "Proie" : $"Proie · {figure}";
 		if (!values && figure is null)
 			return;
@@ -190,7 +217,8 @@ sealed partial class HudFx : Node2D
 		{
 			var fx = beside ? x + (w + Width(figure)) / 2 + 3 : x;
 			var fy = beside ? y : y + (y < centre.Y ? -12 : 12);
-			Ui.Write(this, figure, fx, fy, 10, figure.StartsWith("Bloqu") ? Hud.Quiet : Hud.Amber, Hud.Ink);
+			var reduced = p.Hits.FirstOrDefault() is { Protection: not Protection.None };
+			Ui.Write(this, figure, fx, fy, 10, reduced ? Ui.Blue : Hud.Amber, Hud.Ink);
 		}
 
 		bool Clear(Arena.Core.Grid.Cell c) => S.Fight.InBounds(c) && S.Fight.UnitAt(c) is null && c != S.Fight.Hero

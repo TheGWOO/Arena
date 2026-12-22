@@ -30,7 +30,7 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 			return string.Concat(boss.Layout).Any(c => content.EnemyByGlyph(c)?.Id == "tonneau")
 				? "Brise sa carapace de dos ou avec un tonneau."
 				: "Brise sa carapace de dos ou par collision.";
-		return lead?.Has(Quirk.FrontGuard) == true ? "Il bloque les sorts de face. Frappe-le de dos." : "";
+		return lead?.Has(Quirk.FrontGuard) == true ? "Décale-toi ou frappe deux fois de face." : "";
 	}
 
 	static Budget? Prices(ShopDef shop, IReadOnlyList<TableauDef> doors)
