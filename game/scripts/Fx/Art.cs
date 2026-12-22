@@ -37,8 +37,8 @@ static class Art
 		// Seat the painted shoulder on the name strip. Keep the plume and hair clear of the top.
 		var crop = kind switch
 		{
-			"hero" => new Rect2(16, 0, 1296, 1134),
-			"rodeur" => new Rect2(0, 0, 1304, 1141),
+			"hero" => new Rect2(10, 0, 1320, 1155),
+			"rodeur" => new Rect2(0, 0, 1312, 1148),
 			_ => new Rect2(Vector2.Zero, source.GetSize()),
 		};
 		return portraits[kind] = new AtlasTexture { Atlas = source, Region = crop, FilterClip = true };

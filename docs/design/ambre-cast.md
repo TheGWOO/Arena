@@ -23,13 +23,24 @@ This supersedes the figurine sizes and colours in
   Inspect the cast together, including silhouettes, with tools/art/sheets.py. The smoke
   check should catch missing poses or portraits as well as missing sprites.
 
-## Panache
+## Mordant
 
-**Team decision (2026-12-22).** Use the small portraits at the lower left of the two
-spell-selection studies as the drawing reference. Read the gesture in a solid black
-silhouette. The Bretteur tips his chin up, one eyebrow raised over a half smile. The
-Rôdeur leads with the brow, head forward, hair swept behind his ear. Leave air under
-each jaw. Keep one sweep for the hat brim and one turn of cloth around the neck.
+**Team decision (2026-12-22).** Keep the simple cuts of the small portraits at the
+lower left of the two spell-selection studies. The class lineups in Waven and Dofus
+suggest a useful test for the acting. What has each hero just seen, and what will
+they do next? Give the answer in one gesture that survives a solid black silhouette.
+
+- The Bretteur laughs at a challenge. His chin goes up, the brim rises with it and
+  the plume curls back. His eye stays on his opponent. Leave enough room for the open
+  mouth and the nick in his teeth to read together.
+- The Rôdeur has spotted an opening. Compress the pose, leading with the brow and
+  bringing the shoulder up under the ear. Tuck the neck inside the high collar.
+  Leave a notch of air under the chin. The hooked forelock, amber eye and one
+  exposed canine carry the enjoyment of the hunt.
+
+## Portraits in the interface
+
+**Team decision (2026-12-22).** Keep the Panache placement and filtering.
 
 The two original ImageGen illustrations in `game/art/portraits/` are the source PNGs.
 `Art.Portrait` frames each at 8:7 from its shoulder line. Use filtered mipmaps for these
