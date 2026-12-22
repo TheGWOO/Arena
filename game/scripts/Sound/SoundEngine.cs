@@ -961,114 +961,93 @@ sealed partial class SoundEngine
 	}
 
 	/// <summary>
-	/// The splash's signature (about 1.2 s): a figurine set on the table, then the theme's first three notes (A, D, E)
-	/// on soft bells over a rolled Dm9, while the music holds its breath; the theme fades in behind as it ends.
+	/// The first three notes of the score enter on the keyboard while the band's first chord swells.
 	/// </summary>
 	void Splash()
 	{
-		hushUntil = Now + 1.1;
 		level.Snap(0);
-		Knock("hero", 0.2, 0, 0.6);
-		Knock("hero", 0.06, 0.06);
-		(int[] Voicing, int Root) dm9 = ([3, 7, 10, 14], 0);
-		Strum(6, 0.18, 0.15, 0.06, dm9);
-		int[] motif = [7, 12, 14];
-		for (var i = 0; i < motif.Length; i++)
-			Glock(St(D4 * 2, motif[i]), i == 2 ? 0.06 : 0.05, 0.22 + i * Eighth, i == 2 ? 0.6 : 0.45);
+		hushUntil = Now + 0.39;
+		Knock("hero", 0.17, 0, 0.45);
+		var t = tones.Now;
+		Key(tones, D3, t + 0.045, 0.86, 0.1, -0.07, 0.7);
+		Key(tones, St(D3, 3), t + 0.082, 0.85, 0.08, -0.35, 0.5);
+		Key(tones, St(D4, 7), t + 0.14, 0.35, 0.128, -0.23, 0.97);
+		Key(tones, St(D4, 12), t + 0.14 + Eighth, 0.6, 0.133, 0.21, 0.93);
+		Key(tones, St(D4, 14), t + 0.14 + 2.5 * Eighth, 0.52, 0.108, 0.07, 0.87);
 	}
 
-	/// <summary>
-	/// A fight won, played by the theme itself (owner, 2026-12-20: effects on top sounded volatile and out of tune):
-	/// a soft felt thump now; then, on the music's next eighth past what it has already scheduled, the band's own
-	/// flute takes the lead for a rising phrase on the chord it is playing, gliding note to note and holding the last
-	/// with its vibrato, over a lute strum of the same chord; the music opens a little around it. About 1.5 s.
-	/// </summary>
 	void Victory()
 	{
 		Tone(sfx, type: "triangle", f: 80, f2: 50, d: 0.3, v: 0.25);
 		Noise(sfx, ft: "lowpass", f: 600, d: 0.12, v: 0.12);
-		var start = Phrase([1, 1, 4], 0.085, true);
-		OpensInMs = (int)Math.Round(start * 1000);
-		stampAt = Now;
-		stampDepth = 0.1;
-		liftAt = Now + start;
-		liftDepth = 0.3;
+		Open(Phrase([1, 1.5, 2.8], 0.112, true), 0.1, 0.3);
 	}
 
-	/// <summary>
-	/// The run won (the final boss beaten): the fight's victory, longer, the flute climbing to the top of the chord
-	/// over a strum, a sparkle of bells as it lands, and the music lifting fully. About 3 s; the screen sets Won after.
-	/// </summary>
 	void RunWon()
 	{
 		Tone(sfx, type: "triangle", f: 70, f2: 45, d: 0.5, v: 0.35);
-		var start = Phrase([1, 1, 1, 2, 6], 0.1, true);
-		OpensInMs = (int)Math.Round(start * 1000);
-		for (var i = 0; i < 5; i++)
-			Glock(LadderF(10 + i), 0.05, start + 6 * Eighth + i * 0.06, 0.7);
-		stampAt = Now;
-		stampDepth = 0.15;
-		liftAt = Now + start;
-		liftDepth = 0.5;
+		Open(Phrase([1, 1.5, 1.5, 1, 4.7], 0.122, true), 0.15, 0.5);
 	}
 
-	/// <summary>
-	/// A phrase in the theme's voice: the flute (or, music off, the same flute among the effects) climbs the current
-	/// chord's tones in arpeggio (as the theme opens: a fourth, then a third) and lands on the highest, each note
-	/// <paramref name="lengths"/> eighths long, joined legato; the theme's own tune rests meanwhile. Returns the delay
-	/// before it starts, in seconds.
-	/// </summary>
+	void Open(double delay, double dip, double lift)
+	{
+		OpensInMs = (int)Math.Round(delay * 1000);
+		stampAt = Now;
+		stampDepth = dip;
+		liftAt = Now + delay;
+		liftDepth = lift;
+	}
+
+	/// <summary>Hand the melody to the player. Follow the harmony through the end of the phrase.</summary>
 	double Phrase(double[] lengths, double v, bool strum)
 	{
 		var inMusic = MusicOn && origin >= 0;
 		var into = inMusic ? music : tones;
-		var start = into.Now + 0.05;
+		var first = (int)Math.Ceiling((music.Now + 0.27 - origin) / Eighth);
+		var start = inMusic ? origin + first * Eighth : into.Now + 0.05;
 		if (inMusic)
 		{
-			// Past what the sequencer has already scheduled (a quarter second ahead), on the pulse.
-			var k = Math.Ceiling((music.Now + 0.27 - origin) / Eighth);
-			start = origin + k * Eighth;
-		}
-		if (inMusic)
-		{
-			// The tune steps aside: its notes still ringing or already scheduled fade as the phrase comes in.
 			foreach (var (end, gain) in leads)
 			{
-				if (end > start - 0.05)
-					gain.FadeOut(start - 0.06, 0.05);
+				if (end > start - 0.06)
+					gain.FadeOut(start - 0.06, 0.026);
 			}
 		}
-		var (voicing, root) = inMusic ? ChordAt(start) : ChordNow();
-		var classes = new HashSet<int> { Mod(root) };
-		foreach (var c in voicing)
-			classes.Add(Mod(c));
-		var picked = new List<int>();
-		for (var n = 17; n >= 5 && picked.Count < lengths.Length; n--)
-		{
-			if (classes.Contains(Mod(n)) && (picked.Count == 0 || picked[^1] - n >= 3))
-				picked.Add(n);
-		}
-		picked.Reverse();
+
+		int[] shape = lengths.Length == 5 ? [7, 12, 14, 10, 17] : [7, 12, 14];
+		var elapsed = 0.0;
 		double? from = null;
-		var t = start;
-		for (var i = 0; i < picked.Count; i++)
+		for (var i = 0; i < lengths.Length; i++)
 		{
-			var f = St(D4, picked[i]);
+			var (keys, root) = inMusic ? ChangeAt(first + (int)elapsed) : ChordNow();
+			var t = start + elapsed * Eighth;
 			var d = lengths[i] * Eighth;
-			Flute(f, t, i == picked.Count - 1 ? d : d + 0.01, from, v, into);
-			from = f;
-			t += d;
-		}
-		if (strum)
-		{
-			var bass = Mod(root) > 4 ? Mod(root) - 12 : Mod(root);
-			int[] notes = [bass, .. voicing];
-			for (var i = 0; i < notes.Length; i++)
-				Lute(into, St(D3, notes[i]), start + i * 0.045, 0.13 * Rnd(0.9, 1.05), inMusic);
+			var pick = shape[i];
+			var distance = int.MaxValue;
+			for (var n = shape[i] - 4; n <= shape[i] + 4; n++)
+			{
+				if (Mod(root) != Mod(n) && !keys.Any(k => Mod(k) == Mod(n)))
+					continue;
+				var cost = Math.Abs(n - shape[i]) + (St(D4, n) == from ? 5 : 0);
+				if (cost < distance)
+				{
+					pick = n;
+					distance = cost;
+				}
+			}
+			var hz = St(D4, pick);
+			Reed(into, hz, t, d * 0.97, from, v, i == lengths.Length - 1);
+			if (strum && i == 0)
+			{
+				for (var j = 0; j < keys.Length; j++)
+					Key(into, St(D3, keys[j]), t + j * 0.029, 0.62, 0.064, (j - 1.5) * 0.26, 1.04);
+			}
+			from = hz;
+			elapsed += lengths[i];
 		}
 		if (inMusic)
 		{
-			phraseUntil = t + Eighth;
+			phraseUntil = start + (elapsed + 0.55) * Eighth;
 			lastLead = null;
 		}
 		return start - into.Now;
@@ -1080,299 +1059,5 @@ sealed partial class SoundEngine
 		var s = into ?? tones;
 		Tone(s, at, f: f, a: 0.002, d: 0.8, v: v);
 		Tone(s, at, f: f * 2.98, a: 0.001, d: 0.14, v: v * 0.25);
-	}
-
-	// ---- The theme, « La fosse » ----
-
-	static readonly Dictionary<string, (int[] Voicing, int Root)> Ch = new()
-	{
-		["Dm9"] = ([3, 7, 10, 14], 0), ["G9"] = ([3, 7, 9, 14], 5), ["Cmaj9"] = ([2, 5, 9, 12], -2), ["Bb7s11"] = ([3, 7, 12, 14], -4),
-		["A7sus"] = ([2, 5, 7, 12], 7), ["A7b9"] = ([2, 5, 8, 11], 7), ["Fmaj7"] = ([2, 7, 10, 15], 3), ["Gm9"] = ([3, 7, 8, 12], 5),
-		["Em7"] = ([2, 5, 9, 12], 2),
-	};
-
-	static readonly Dictionary<string, string[][]> Chords = new()
-	{
-		["I"] = [["Dm9"], ["Dm9"], ["G9"], ["G9"], ["Dm9"], ["Dm9"], ["Bb7s11"], ["A7sus"]],
-		["A"] = [["Dm9"], ["G9"], ["Dm9"], ["Cmaj9"], ["Dm9"], ["G9"], ["Bb7s11"], ["A7sus", "A7b9"]],
-		["B"] = [["Bb7s11"], ["Cmaj9"], ["Dm9"], ["Fmaj7"], ["Gm9"], ["Dm9"], ["Em7"], ["A7sus", "A7b9"]],
-	};
-
-	static readonly (int At, int N, int Len)[][] MelA =
-	[
-		[(1, 7, 1), (2, 12, 2), (4, 14, 2)], [(0, 15, 3), (3, 14, 1), (4, 12, 2)], [(0, 14, 4)], [(1, 12, 1), (2, 14, 1), (3, 17, 3)],
-		[(0, 15, 2), (2, 14, 1), (3, 12, 3)], [(0, 9, 2), (2, 10, 1), (3, 12, 3)], [(0, 14, 3), (3, 12, 2), (5, 10, 1)], [(0, 7, 5)],
-	];
-
-	static readonly (int At, int N, int Len)[][] MelB =
-	[
-		[(0, 3, 2), (2, 5, 2), (4, 7, 2)], [(0, 7, 2), (2, 9, 2), (4, 12, 2)], [(0, 10, 3), (3, 7, 3)], [(0, 14, 2), (2, 12, 2), (4, 10, 2)],
-		[(0, 8, 3), (3, 7, 1), (4, 5, 2)], [(0, 3, 4), (4, 2, 2)], [(0, 5, 2), (2, 7, 1), (3, 9, 3)], [(0, 12, 3), (3, 11, 3)],
-	];
-
-	static readonly string[] Cycle = ["A", "B", "A2", "Brk"];
-
-	static int ThirdBelow(int n)
-	{
-		var o = (int)Math.Floor(n / 12.0);
-		var k = Array.IndexOf(Dorian, Mod(n));
-		if (k < 0)
-			return n - 4;
-		k -= 2;
-		return k < 0 ? (o - 1) * 12 + Dorian[k + 7] : o * 12 + Dorian[k];
-	}
-
-	/// <summary>
-	/// On a bar line, a change of room turns the theme (team decision, 2026-12-21): leaving the fight for a choice or
-	/// the shop starts part B (lower, calmer, in twos: the exit is heard at once); coming back to a fight, or starting
-	/// a run from the title, starts part A with the band. Other changes keep the theme's place.
-	/// </summary>
-	int Turn(int at)
-	{
-		var room = Context.Heard;
-		if (room == sectionRoom || room == Room.Pause || sectionRoom == Room.Pause)
-		{
-			if (room != Room.Pause)
-				sectionRoom = room;
-			return at;
-		}
-		var was = sectionRoom;
-		sectionRoom = room;
-		var bar = Math.Max(at / 6, 8);
-		int Next(int first)
-		{
-			var b = first;
-			while (b < bar)
-				b += 32;
-			return b * 6;
-		}
-		if (room is Room.Choice or Room.Shop or Room.Doors && was is Room.Fight)
-			return Next(16);
-		if (room == Room.Fight && was != Room.Fight)
-			return Next(8);
-		return at;
-	}
-
-	void Sequence(double now, double length)
-	{
-		if (next < 0)
-		{
-			next = now + 0.1;
-			origin = next;
-		}
-		while (next < now + length + 0.25)
-		{
-			if (step % 6 == 0)
-				step = Turn(step);
-			PlayStep(step, next);
-			step++;
-			next += Eighth;
-		}
-	}
-
-	double Hum() => Rnd(-0.008, 0.008);
-
-	double Vel() => Rnd(0.85, 1.1);
-
-	void PlayStep(int i, double t)
-	{
-		var barAll = i / 6;
-		var e = i % 6;
-		var hot = Context.Heat;
-		var bar = barAll % 8;
-		if (e == 0)
-			layers = Moods.LayersOf(Context);
-		var sec = barAll < 8 ? "I" : Cycle[(barAll - 8) / 8 % 4];
-		var harm = sec == "B" ? "B" : sec is "A" or "A2" ? "A" : "I";
-		var cell = Chords[harm][bar];
-		var split = cell.Length == 2;
-		var (voicing, root) = Ch[split ? cell[e < 3 ? 0 : 1] : cell[0]];
-		var T = t + Hum();
-		if (e == 0 || (split && e == 3))
-		{
-			Pad(voicing, t, Eighth * (split ? 3 : 6));
-			chords.Add((t, voicing, root));
-			if (chords.Count > 8)
-				chords.RemoveAt(0);
-		}
-		int[] tones = [root + 12, .. voicing, voicing[1] + 12];
-		if (sec == "B")
-		{
-			if (e % 2 == 0)
-				Lute(music, St(D3, tones[new[] { 1, 3, 4 }[e / 2]]), T, 0.17 * Vel());
-		}
-		else
-		{
-			int[] pat = [0, 2, 3, 4, 3, 2];
-			double[] w = [0.24, 0.1, 0.15, 0.13, 0.1, 0.12];
-			if (!(sec == "Brk" && bar >= 4 && e % 3 != 0))
-				Lute(music, St(D3, tones[pat[e]] - (e == 0 ? 12 : 0)), T, w[e] * Vel());
-		}
-		if (layers.Bass && sec != "I" && sec != "Brk")
-		{
-			if (e == 0)
-				Bass(St(D2, root), T, Eighth * 2.6);
-			if (e == 3)
-				Bass(St(D2, root + 7), T, Eighth * 1.6, 0.14);
-			if (e == 5 && sec != "B")
-				Bass(St(D2, root + (bar % 2 == 1 ? -2 : 2)), T, Eighth * 0.8, 0.09);
-			if (layers.Heavy && e is 0 or 3)
-				Bass(St(D2, root - 12), T, Eighth * 2.4, 0.2);
-		}
-		if (layers.Shaker && barAll >= 4)
-		{
-			double[] acc = sec == "B" ? [0.05, 0.02, 0.04, 0.02, 0.04, 0.02] : [0.05, 0.018, 0.03, 0.04, 0.018, 0.03];
-			music.Add(NoiseV(T, "highpass", 6500, a: 0.006, d: 0.045, v: acc[e] * (sec == "I" ? 0.6 : 1)));
-		}
-		if (layers.Drum && sec != "I")
-		{
-			if (e == 0)
-				FrameDrum(T, (sec == "Brk" ? 0.14 : 0.3) + 0.3 * hot);
-			if (e == 3 && sec != "Brk")
-				FrameDrum(T, (layers.Heavy ? 0.3 : 0.13) + 0.2 * hot);
-		}
-		if (layers.Drum && (hot > 0.45f || layers.Heavy) && e == 5)
-			FrameDrum(T, 0.16 * Math.Max(hot, layers.Heavy ? 0.7 : 0));
-		if (layers.Shaker && hot > 0.25f)
-		{
-			var v = (e % 3 == 0 ? 0.05 : 0.03) * hot;
-			music.Add(NoiseV(T, "highpass", 7500, d: 0.06, v: v));
-			music.Add(NoiseV(T + 0.025, "highpass", 8500, d: 0.05, v: v * 0.6));
-		}
-		if (layers.Heartbeat && e == 0)
-		{
-			music.Add(ToneV(T, f: 58, f2: 42, a: 0.006, d: 0.16, v: 0.42));
-			music.Add(ToneV(T + 0.17, f: 54, f2: 40, a: 0.006, d: 0.14, v: 0.28));
-		}
-		Melody(sec, bar, e, t, T, hot);
-	}
-
-	void Melody(string sec, int bar, int e, double t, double T, float hot)
-	{
-		var mel = sec == "B" ? MelB : MelA;
-		if (!(sec is "A" or "B" or "A2" || (sec == "Brk" && bar < 4)))
-			return;
-		if (t < phraseUntil)
-		{
-			lastLead = null;
-			return;
-		}
-		foreach (var (at, n, len) in mel[bar])
-		{
-			if (at != e)
-				continue;
-			var f = St(D4, n);
-			var d = len * Eighth * 0.96;
-			if (sec == "Brk")
-			{
-				Lute(music, f, T, 0.16);
-				continue;
-			}
-			if (layers.LuteTune)
-			{
-				// The band's breather: the tune plucked on the lute, a little held by its echo.
-				Lute(music, f, T, 0.19 * Vel());
-				lastLead = null;
-				continue;
-			}
-			if (layers.MusicBox)
-			{
-				MusicBox(f * 2, T);
-				lastLead = null;
-				continue;
-			}
-			if (!layers.Lead)
-			{
-				lastLead = null;
-				continue;
-			}
-			double? joined = lastLead is { } ll && Math.Abs(ll.End - t) < 0.02 ? ll.F : null;
-			Flute(f, t, d, joined, sec == "A2" ? 0.07 : 0.06);
-			lastLead = (f, t + len * Eighth);
-			if (sec == "A2")
-				Lute(music, St(D4, ThirdBelow(n)), T + 0.01, 0.12);
-			if (hot > 0.55f)
-				Lute(music, f / 2, T, 0.12);
-		}
-	}
-
-	void FrameDrum(double t, double v)
-	{
-		music.Add(ToneV(t, f: 98, f2: 50, a: 0.004, d: 0.4, v: v));
-		music.Add(NoiseV(t, "lowpass", 420, d: 0.05, v: v * 0.45));
-	}
-
-	/// <summary>A music box's tine: a pure note with a faint, quick upper partial and a tiny click.</summary>
-	void MusicBox(double f, double t)
-	{
-		music.Add(ToneV(t, f: f, a: 0.002, d: 1.3, v: 0.05));
-		music.Add(ToneV(t, f: f * 2.98, a: 0.001, d: 0.18, v: 0.012));
-		music.Add(NoiseV(t, "highpass", 5000, a: 0.001, d: 0.006, v: 0.012));
-	}
-
-	void Pad(int[] voicing, double t, double d)
-	{
-		var saws = new List<ToneVoice>();
-		for (var k = 0; k < voicing.Length; k++)
-		{
-			foreach (var det in new[] { -7.0, 7.0 })
-			{
-				saws.Add(new ToneVoice
-				{
-					Type = "sawtooth", F = new Param(St(D3, voicing[k])), Gain = new Param(0.011), Detune = det + Rnd(-2, 2),
-					Panned = true, PanPos = k % 2 == 1 ? 0.35 : -0.35, Start = t, End = t + d + 1,
-				});
-			}
-		}
-		var g = new Param(0.0001).Set(0.0001, t).Exp(1, t + 0.5).Set(1, t + d).Exp(0.0001, t + d + 0.9);
-		music.Add(new PadVoice { Saws = [.. saws], Gain = g, Cutoff = 700 + 900 * Context.Heat, Rate = Rate, Start = t, End = t + d + 1 });
-	}
-
-	void Bass(double f, double t, double d, double v = 0.22)
-	{
-		var g = new Param(0.0001).Set(0.0001, t).Exp(v, t + 0.015).Exp(v * 0.5, t + d * 0.6).Exp(0.0001, t + d + 0.08);
-		var parts = new Voice[]
-		{
-			new ToneVoice { Type = "sine", F = new Param(f), Gain = new Param(1), Start = t, End = t + d + 0.1 },
-			new ToneVoice { Type = "triangle", F = new Param(f * 2), Gain = new Param(0.18), Start = t, End = t + d + 0.1 },
-		};
-		music.Add(new GroupVoice { Parts = parts, Gain = g, Start = t, End = t + d + 0.1 });
-	}
-
-	/// <summary>
-	/// The lead: a soft flute that glides into a note joined to the one before, sways with a vibrato that only arrives
-	/// on held notes, and is doubled slightly detuned on both sides.
-	/// </summary>
-	void Flute(double f, double t, double d, double? legatoFrom, double v, Synth? into = null)
-	{
-		var target = into ?? music;
-		var depth = new Param(0).Set(0, t);
-		if (d > 0.45)
-			depth.Target(f * 0.0055, t + 0.22, 0.12);
-		var rate = Rnd(4.6, 5.4);
-		var g = new Param(0.0001).Set(0.0001, t).Exp(v, t + (legatoFrom is null ? 0.07 : 0.025))
-			.Set(v * 0.92, t + Math.Max(0.08, d - 0.05)).Exp(0.0001, t + d + 0.16);
-		var parts = new List<Voice>();
-		foreach (var (det, pan) in new[] { (-5.0, -0.3), (5.0, 0.3), (0.0, 0.0) })
-		{
-			var fp = new Param(f);
-			if (legatoFrom is { } from)
-				fp.Set(from, t).Target(f, t, 0.035);
-			else
-				fp.Set(f, t);
-			parts.Add(new ToneVoice
-			{
-				Type = det != 0 ? "sine" : "triangle", F = fp, Gain = new Param(det != 0 ? 0.5 : 0.22), Detune = det + Rnd(-3, 3),
-				Panned = true, PanPos = pan, VibratoDepth = depth, VibratoRate = rate, Start = t, End = t + d + 0.2,
-			});
-		}
-		target.Add(new GroupVoice { Parts = [.. parts], Gain = g, Start = t, End = t + d + 0.2 });
-		if (into is null)
-		{
-			leads.RemoveAll(l => l.End < t - 1);
-			leads.Add((t + d + 0.2, g));
-		}
-		if (legatoFrom is null)
-			target.Add(NoiseV(t, "bandpass", f * 2, q: 2, a: 0.02, d: 0.08, v: v * 0.35));
 	}
 }
