@@ -75,6 +75,16 @@ on D6 for 80 more. Reversing the two attacks also leaves 172 boss HP. This fork 
 target, but does little to teach order. Test the [route](branching-stage.md) on another layout
 before repeating this encounter.
 
+**C · Keep the exits, reduce the time.** On B move the F3 rock to F2 and add a barrel at E2.
+This keeps the above 94 and 100 damage lines and Silence's 154. The [four openings](../art/angles.html#combat)
+use C with Le Masque. The core confirms that spending all 3 MP to reach E5 gives another line.
+Push E4 north to E3. The blast and E2 hit the boss for 40 + 60. Base 18 Javelot at C3
+now hits for 54 and kills the bird. Both this and modified Flair leave 2 AP and 252 boss HP.
+The positions, unused barrels and remaining movement differ. Ask where the player would
+spend those last AP. This authoring change also [shortens the starter fights](branching-stage.md#what-changes-the-first-target).
+The mock-up uses portrait tokens to locate facing marks. Directional sprites and live playback
+still need an in-game trial.
+
 **A different choice for Le Masque.** Reset the original boss2, put the bird at C5 and move
 the C4 barrel to D2. Walk to C6, Bourrade the bird to C4 and turn it for 1 AP. From C6,
 Flair then Base 18 Javelot hits for 54 and the blast deals 60 to the boss safely. Or walk to

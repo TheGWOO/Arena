@@ -20,7 +20,7 @@ cards, out of the three free and three paid positions. Read gold after shopping 
 | Full, forge | 1,244 | 2,839 | 0 | 1.64 |
 | Full, hard | 1,312 | 2,911 | 1,000 | 22.94 |
 
-All bars were full by reward 5. On the fresh hard route 986 final door rewards still
+All spell bars were full by reward 5. On the fresh hard route 986 final door rewards still
 offered a rare. Every one cost a slot. The forge could keep selling upgrades. Buying only
 at the first shop while still taking free picks left **35.86** gold on either fresh route.
 These extremes isolate spending opportunities. Forced wins erase danger and healing costs.
@@ -48,9 +48,35 @@ the deals fixed. The previous fork matters because it changes how much the playe
 | Forge | 1,000 | 969 | 0 |
 | Hard | 1,000 | 63 | 32 |
 
+## Review the choice on the same inventory
+
+The purse table alone overstates the choice. Replay both doors of fight 5 from identical HP,
+gold, spells, upgrades, relics and stacks after shop 4. Check equality again before collecting
+the reward. Both clean wins pay 4. Each column has 1,000 deals per policy, fresh Le Masque.
+Each cell counts deals with **all three** of Flair, a relic to melt and 10 gold.
+
+| What the player does before fight 5 | First door was forge | First door was hard |
+|---|---:|---:|
+| Same choices as above | 264 | 18 |
+| Take Flair first in loot and purchases, replacing slot six if needed | 648 | 41 |
+| Also keep free loot but skip purchases at shop 3 | 746 | 795 |
+
+With the original choices, 272 / 292 had Flair, everyone had a relic and **nobody had five**.
+Subtract one gold for losing the clean bonus at fight 5 and only 180 / 7 keep both payment
+options. This subtraction holds spending fixed. The other policies can change subsequent deals.
+Treat the last row as evidence of an opportunity to save. Having a relic says nothing about
+the player's willingness to sacrifice it.
+
+Only 37 / 2 of the original deals also offer a free Javelot Base improvement. Only 8 / 0
+start that choice at Base 18. The [interactive example](../art/angles.html) uses the first forge,
+seed 103. It has 6 gold before the fight, 10 after, Éternité and Affûtage. The fight resets
+Mult to ×1 to isolate the opening. The encounter, transformation and timing are hypothetical.
+This is a way to test an interaction. Its natural frequency is too low to carry the stage.
+
 ## Proposal for one middle stage
 
-Show the boss, service and price before shop 4 spending. The smith gives a free upgrade
+Announce the next boss, service and price **before shop 3 spending**. Refresh the concrete
+offer at shop 4. The smith gives a free upgrade
 and sells further improvements for 4 each. The artificer modifies equipped Flair once.
 Melt one relic or pay **10 gold** to keep it. Preview the lost effect, stacks and freed
 slot. Confirm once. The hard door's rare is an alternative reward when eligible. Keep
@@ -58,11 +84,43 @@ the counter and reservation. With 7 gold before the door, even a win with damage
 for the modification. Buying a 4-gold spell first leaves 6, enough to replace a melted
 relic if a common one is for sale. Spending 3 on rest first leaves 7 after the win.
 
-Two limits matter. Only 292 of 1,000 fresh hard runs had Flair at reward 5. Check eligibility at
-departure and retain ordinary rewards when the service cannot work. And all 1,000 could
+Check eligibility at departure and retain ordinary rewards when the service cannot work.
+All 1,000 on the fresh hard route could
 pay 10 by reward 8. Test the service once in the middle. Repeating it at the end would
 make keeping the relic too easy. Compare who actually changes targets at the boss, gold
 spent and elapsed time including the choice. Drop the extra option if it only delays play.
+
+## What remains at the last reward
+
+**Review.** The [paired door test](difficulty.md#review-2-change-only-the-last-door) includes
+damage on the way in. Isolate the last *reward* as well. Use fresh seeds 1–48 on both heroes,
+both earlier hard doors and the original forced-win policy. Play fight 8 through each door with
+the same forced clean win. Verify the same gold, HP, six spells and five relics before either
+reward. Start the real Béhémoth from each of four copies, no further shopping, once at 30 HP and
+once at 100 HP capped by maximum. Use FightBot with defaults. Each column has 96 starts.
+
+| What the player takes | Wins at 30 HP | Wins at 100 HP | Median turns on wins at 30 / 100 |
+|---|---:|---:|---:|
+| Keep everything | 93 | 95 | 4 / 4 |
+| Replace the first lowest-tier relic with the first rare, otherwise offer zero | 95 | 96 | 3 / 3 |
+| Take the first free upgrade at the forge | 93 | 96 | 3 / 3 |
+| Convert the hard reward to −1 AP on the first most expensive spell | 93 | 94 | 3 / 3 |
+
+The last row always chose Javelot, including one stall at each health level. At 30 HP, two
+outcomes improved over keeping everything and two got worse. All purses contained at least 18.
+These builds have no combat-earned stacks and very few losses. They cannot settle fair pricing.
+Even the simple swap has value here. The cost change would reinforce the same spell.
+
+**Proposal.** Keep the rare. At the final hard door let the player try it for the boss in the
+place of one equipped relic. Show both effects and stacks together. If they continue after
+victory, let them restore the old relic with its prior stacks, giving the trial relic back.
+No stacking both effects. Compare that reversible loan against an ordinary swap and a single
+trade-in worth 2 only on the next purchase in this shop. Use separate seeds for discovery,
+then replay with identical offers. Count accepted replacements, new actions in the boss fight,
+unspent gold and time choosing. Drop the loan if it needs another stop or if restores dominate.
+The rare alone still needs a reason to take the extra risk before the boss. Test one visible
+benefit **in the hard room** as a separate variable, such as a pushable barrel that opens an
+escape. Retain the normal route for low HP.
 
 ## Proposal if the same throw still wins
 

@@ -18,14 +18,16 @@ on the other side and the boss ahead. Let the player see these before spending g
 
 ## Play the same fork twice
 
-**Proposal.** Middle stage, all six spell and five relic slots full. The first paper sketch put a guard
+**Proposal.** Middle stage, six spells and two relics on the [example deal](build-transitions.md#review-the-choice-on-the-same-inventory).
+Reserve the full relic rack for the last door experiment. The first paper sketch put a guard
 beside the Scarabée. Use its actual escort, the Corbeau, so a change of position alone can be tested.
-Show both routes in the first shop before spending, with the same boss picture and two different
-ways in. Keep details in [Partie](stage-route.md). The visit occupies the existing reward stop.
+Announce the service and cost at the previous boss shop, while saving is still possible.
+Show both routes together at shop 4 with the same boss picture and two ways in. Keep details
+in [Partie](stage-route.md). The visit occupies the existing reward stop.
 
 | Door | What the player does | What comes back at the boss |
 |---|---|---|
-| **L’armurerie** | Cross the broken ground, protect the smith. Take a free improvement to an equipped spell. Another costs 4 gold. | Keep Tableau de chasse. Open the shell with the exposed barrel, then throw the stronger Javelot. |
+| **L’armurerie** | Cross the broken ground, protect the smith. Take a free improvement to an equipped spell. Another costs 4 gold. | Keep both relics. Open the shell with the exposed barrel, then throw the stronger Javelot. |
 | **Les cachots** | Break through four enemies to free the artificer. Melt one chosen relic into Flair or pay 10 gold to spare it. | Her mark appears on Flair and on the blast preview. Kill the marked escort to light the barrel hidden behind it. The change lasts for the run. |
 
 One modification on the spell. Show lost stacks before melting. Keep the existing rare choice when
@@ -36,7 +38,7 @@ The original sketch also offered resale. Test it separately since gold already p
 **Team decision (2026-12-22).** Compare these paper budgets before changing rewards. With 7 gold,
 the guaranteed 3 from a win pays the artificer. Spending 4 now leaves 6 after the fight. That still buys
 a second improvement, or the player can melt a spare relic. At 10 HP the danger may outweigh either
-gain. At full HP with five prized relics, saving all 7 buys a new action without losing a stack.
+gain. At full HP with two prized relics, saving all 7 buys a new action without losing a stack.
 These are hypotheses about preferences.
 
 ## What changes the first target?
@@ -59,6 +61,7 @@ No new explosion in these runs. These are deterministic examples, with no estima
 | A · move bird to C3 | 7 / 5 | 5 / 4 | 3 / 2 |
 | B · also move barrel C4 → C2 | 7 / 6 | 7 / 7 | 4 / 3 |
 | B with only the C2 barrel | lost 10 / lost 10 | 10 / 6 | 5 / 3 |
+| C · B with the F3 rock moved to F2 and a barrel at E2 | 6 / 7 | 5 / 4 | 3 / 3 |
 
 **Doors.** Both show 424 enemy HP. Show why the second is dangerous. The fourth enemy and
 the intact centre leave less room to escape than the pit. Le Masque with Hunt loses 0 HP at the
@@ -74,7 +77,13 @@ alive. Removing those barrels costs both reduced kits the fight. Keep B for the 
 the seven-turn starter fights. Lowering the tableau from 40% to 32% gave 6 / 5, 6 / 5 and 4 / 2
 respectively, but also shrank the escort from 32 to 28 HP. Keep 40% for the shared example.
 
-**Proposal.** In B, spend 1 AP on modified Flair and 3 on Javelot from D7 to C3. With Base 18,
+**Review.** Try C first. Moving the rock alone leaves both starters at seven turns and loses
+both reduced kits. The extra barrel alone gives 7 / 5. Together they preserve both openings
+from D7 and give the player a way to match the modified kill by spending movement. The two
+reduced bars are still slow. Compare to B in [the combat study](combat-reading.md) before
+introducing a new opportunity to spend gold.
+
+**Proposal.** In B or C, spend 1 AP on modified Flair and 3 on Javelot from D7 to C3. With Base 18,
 no stacks or other bonuses, 36 kills the bird. Its blast opens D3 for 40, then C2 adds 60.
 Silence also ricochets.
 Le Masque can spend 1 of the last 2 AP to roll D6 for another 80 through E4.
