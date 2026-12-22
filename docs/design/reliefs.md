@@ -59,9 +59,17 @@ for either hero within two casts. Winning with it is a separate question.
 
 ## Tableau de chasse
 
-**Team decision (2026-12-22), trial.** Compare the [proposed growth rule](build-transitions.md#proposal-if-the-same-throw-still-wins)
-with Angles on identical rooms. Keep the first three marked kills. After +3, only the second
-marked kill in a turn advances it, including in the turn that reached +3. No forced wait,
-no loss of earned stacks. Two casts of Flair are legal. A chain passing the mark can also
-qualify. Show the condition from acquisition. Reconsider if the change lengthens fights or
-players pass turns to farm pairs.
+**Team decision (2026-12-22), rejected trial.** [The proposed second kill](build-transitions.md#proposal-if-the-same-throw-still-wins)
+made the item lean too much on an extra drop. HuntSim equipped Flair, Feinte and Javelot
+(Base 12/18/27 by stage) on both heroes. Carry the relic across nine boards, reset HP for
+each fight, seeds 1–8, alternating forks by seed. The planner starts the last fight even
+after a loss. With only this relic, requiring the second marked kill of a turn after +3
+left every trial at +3. Le Masque took 300 turns over 72 fights (238 in Angles), Silence
+267 (221 in Angles). All fights were won. Meute and Trophée restored growth, at the cost
+of encouraging the very recipe that prompted the trial.
+
+**Next trial.** After +3 keep the damage already earned at every range. Further charges
+require a kill within two cells of the hero. An isolated target remains an opportunity.
+The short throw, pull, crossing and melee all qualify. Compare the same equipment again.
+Check the interaction with indirect damage, clones and the tooltip. The distance is
+measured before any crossing lands.

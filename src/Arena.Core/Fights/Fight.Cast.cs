@@ -17,6 +17,8 @@ public sealed partial class Fight
 	/// <summary>The growing relics' stacks, once one grew in this fight (until then, the loadout's).</summary>
 	Dictionary<string, int>? stacks;
 
+	public int PreyKillsThisTurn { get; private set; }
+
 	/// <summary>The effects held at their grown amounts; rebuilt when a relic grows.</summary>
 	List<(string Id, RelicEffect Effect)>? held;
 
@@ -25,6 +27,7 @@ public sealed partial class Fight
 	partial void CopyBuild(Fight other)
 	{
 		TraitReady = other.TraitReady;
+		PreyKillsThisTurn = other.PreyKillsThisTurn;
 		delayed.AddRange(other.delayed);
 		if (other.stacks is not null)
 			stacks = new Dictionary<string, int>(other.stacks);
@@ -52,10 +55,15 @@ public sealed partial class Fight
 	/// <summary>Each relic that grows on this event grows once.</summary>
 	void Grow(Action action, TriggerEvent @event)
 	{
+		if (@event == TriggerEvent.KilledPrey)
+			PreyKillsThisTurn++;
 		foreach (var relic in Loadout.Held.Where(r => GrowsOn(r, g => g.On == GrowOn.Event && g.Event == @event)))
 		{
 			stacks ??= new Dictionary<string, int>(Loadout.Stacks ?? new Dictionary<string, int>());
-			stacks[relic.Id] = stacks.GetValueOrDefault(relic.Id) + 1;
+			var count = stacks.GetValueOrDefault(relic.Id);
+			if (PreyKillsThisTurn != 2 && GrowsOn(relic, g => g.PairAfter > 0 && count >= g.PairAfter))
+				continue;
+			stacks[relic.Id] = count + 1;
 			held = null;
 			action.Events.Add(new Grew(relic.Id, stacks[relic.Id]));
 		}

@@ -534,6 +534,7 @@ public sealed partial class Fight
 			unit.GuardReady = unit.Def.Has(Quirk.FrontGuard);
 		}
 		TurnStartCell = Hero;
+		PreyKillsThisTurn = 0;
 		TraitReady = Loadout.Hero.Signature is not null;
 		ActionPoints = Loadout.ActionPoints;
 		MovementPoints = Loadout.MovementPoints;

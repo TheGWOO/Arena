@@ -52,6 +52,13 @@ public sealed partial class FightScreen
 				var description = RelicInfo(relic);
 				if (Hud.GrownLabel(relic, hud.GrownStacks(relic.Id)) is { } now)
 					description.Add($"Actuel · {now}");
+				if (!Between && relic.Effects.Any(e => e.Grow is { PairAfter: > 0 } g && hud.GrownStacks(relic.Id) >= g.PairAfter))
+					description.Add(Fight.PreyKillsThisTurn switch
+					{
+						0 => "Ce tour · 0/2 proies",
+						1 => "{gold:Ce tour · encore une proie !}",
+						_ => "{teal:Ce tour · 2/2 proies}",
+					});
 				return WithRequirement(description, new Offer(null, relic));
 			case "trait" when Fight.Loadout.Hero.Trait is { } heroTrait:
 				var usable = Bar.Where(Fight.Loadout.Hero.Supports).Select(spell => spell.Name).Distinct();

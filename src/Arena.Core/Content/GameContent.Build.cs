@@ -281,10 +281,13 @@ public sealed partial class GameContent
 		if (growth is null)
 			g.Error("on", $"unknown growth '{on}' (expected fight, boss or one of: {string.Join(", ", Events.Keys)})");
 		var by = g.Int("by", 1, 1000, fallback: 1);
+		var pairAfter = g.Int("pair_after", 1, 1000, fallback: 0);
+		if (pairAfter > 0 && growth is not { On: GrowOn.Event, Event: TriggerEvent.KilledPrey })
+			g.Error("pair_after", "only marked kills can require a second prey");
 		g.RejectUnknown();
 		if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times))
 			e.Error("grow", "only base, mult and times grow");
-		return (growth ?? new Growth(GrowOn.Fight, TriggerEvent.Killed, 0)) with { By = by };
+		return (growth ?? new Growth(GrowOn.Fight, TriggerEvent.Killed, 0)) with { By = by, PairAfter = pairAfter };
 	}
 
 	static void CheckBuild(GameContent content, List<ContentError> problems)
@@ -306,7 +309,7 @@ public sealed partial class GameContent
 		{
 			Zones(RelicsFile, relic.Id, "zones", relic.Zones);
 			// A relic's stacks count one thing: its growing effects grow on the same.
-			if (relic.Effects.Select(e => e.Grow).OfType<Growth>().Select(g => (g.On, g.Event)).Distinct().Count() > 1)
+			if (relic.Effects.Select(e => e.Grow).OfType<Growth>().Select(g => (g.On, g.Event, g.PairAfter)).Distinct().Count() > 1)
 				problems.Add(new ContentError(RelicsFile, relic.Id, "effects", "a relic's effects grow on one same thing"));
 		}
 		foreach (var pack in content.Shop.Packs.Where(p => p.Zone != ""))
