@@ -93,27 +93,36 @@ public partial class Menu : Control
 			ThemeTypeVariation = "Pixel",
 		};
 		area.AddChild(name);
-		name.AddThemeFontSizeOverride("font_size", locked ? 10 : 14);
+		name.AddThemeFontSizeOverride("font_size", locked ? 10 : 15);
+		name.AddThemeColorOverride("font_color", Ui.Text);
 		area.Draw += () =>
 		{
-			bool lit = !locked && Hero == hero;
-			var rect = new Rect2(cx - 65, 105, 130, 140);
-			area.DrawRect(rect.Grow(3), Ui.Ink);
-			area.DrawRect(rect.Grow(1), lit ? Ui.Gold : Ui.Line);
-			area.DrawRect(rect, Ui.Panel);
-			var centre = new Vector2(cx, 162);
-			area.DrawCircle(centre, 51, lit ? new Color("bf3825") : Ui.Panel2);
-			area.DrawArc(centre, 55, -2.95f, -.19f, 44, lit ? Ui.Ember : Ui.Line, 1);
-			area.DrawRect(new Rect2(cx - 65, 218, 130, 27), Ui.Ink);
+			// The hat and the hair break the disc's outline like a woodcut on an untrimmed page.
+			bool lit = !locked && hero == (Hero ?? Heroes[0]);
+			var centre = new Vector2(cx, 167);
+			var accent = id == "rodeur" ? Ui.Teal : Ui.Gold;
+			area.DrawCircle(centre + Vector2.Down * 3, 62, Ui.Ink);
+			area.DrawCircle(centre, 62, lit ? accent : Ui.Line);
+			area.DrawCircle(centre, 61, Ui.Ink);
+			var dye = id == "rodeur" ? new Color("126366") : new Color("b63026");
+			area.DrawCircle(centre, 57, lit ? dye : Ui.Panel2);
 			if (lit)
-			{
-				Vector2 tip = new(cx, 257);
-				area.DrawColoredPolygon([tip, tip + new Vector2(5, -5), tip + new Vector2(0, -10), tip + new Vector2(-5, -5)], Ui.Gold);
-			}
+				for (int i = -10; i < 10; i++)
+				{
+					float dy = 5 * i;
+					float dx = MathF.Sqrt(57 * 57 - dy * dy);
+					area.DrawLine(centre + new Vector2(-dx, dy), centre + new Vector2(dx, dy),
+						Ui.A(Ui.Ink, .28f), i > 0 ? 2 : 1);
+				}
+			Vector2[] strip = [new(cx - 65, 218), new(cx + 68, 218), new(cx + 59, 244), new(cx - 68, 244)];
+			area.DrawColoredPolygon(strip, lit ? accent : Ui.Ink);
+			if (!lit) return;
+			area.DrawColoredPolygon([new(cx - 62, 246), new(cx + 57, 246), new(cx - 66, 249)], accent);
+			area.DrawColoredPolygon([new(cx - 6, 252), new(cx + 6, 252), new(cx, 258)], accent);
 		};
 		if (locked)
 		{
-			figure.Modulate = new Color("23152b");
+			figure.Modulate = new Color("3c263d");
 			area.AddChild(new TextureRect
 			{
 				Texture = Art.Sign("lock"),
@@ -126,13 +135,16 @@ public partial class Menu : Control
 		}
 		name.MouseFilter = MouseFilterEnum.Stop;
 		name.MouseDefaultCursorShape = CursorShape.PointingHand;
-		figure.MouseExited += Light;
-		figure.MouseEntered += () =>
+		void Preview()
 		{
 			if (hero == Hero) return;
 			figure.Modulate = Colors.White;
 			Look.Hover();
-		};
+		}
+		figure.MouseExited += Light;
+		figure.MouseEntered += Preview;
+		name.MouseExited += Light;
+		name.MouseEntered += Preview;
 		void SelectHero(InputEvent e)
 		{
 			if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } || hero == Hero)
@@ -147,7 +159,7 @@ public partial class Menu : Control
 		figures.Add((hero, figure, name));
 	}
 
-	/// <summary>The chosen hero lit, its name gold; the others in the shade.</summary>
+	/// <summary>The chosen hero on a light strip, the others in the shade.</summary>
 	void Light()
 	{
 		area.QueueRedraw();
@@ -155,7 +167,8 @@ public partial class Menu : Control
 		{
 			var chosen = hero == (Hero ?? figures[0].Hero);
 			figure.Modulate = chosen ? Colors.White : new Color(0.69f, 0.59f, 0.63f);
-			name.AddThemeColorOverride("font_color", chosen ? Ui.Gold : Ui.Dim);
+			name.AddThemeColorOverride("font_color", chosen ? Ui.Ink : Ui.Text);
+			name.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
 		}
 	}
 

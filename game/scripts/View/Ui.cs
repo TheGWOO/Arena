@@ -21,7 +21,7 @@ static class Ui
 		Violet = new("a77bff");
 
 	static Font? pixel;
-	public static readonly Font Display = new SystemFont { FontNames = ["Segoe UI", "Arial"], FontWeight = 800 };
+	public static readonly Font Display = GD.Load<Font>("res://art/fonts/ambre.ttf");
 
 	/// <summary>The pixel font (game/art/fonts): sizes 10, 20, 30... land on whole pixels.</summary>
 	public static Font Pixel => pixel ??= GD.Load<Font>("res://art/fonts/arena-pixel.ttf");

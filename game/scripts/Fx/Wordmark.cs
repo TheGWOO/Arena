@@ -105,19 +105,16 @@ public sealed partial class Wordmark : Control
 	public override void _Draw()
 	{
 		var font = Ui.Display;
-		var ascent = font.GetAscent(Size10) - 6;
+		var ascent = font.GetAscent(Size10) - 8;
 		var x = 0f;
-		// Lean into the next fight. The short pinstripes pick up the cards' gold edge.
+		// One tapered slash below the name, following the blade on the Bretteur's print.
+		if (alpha.Length == 0) return;
 		DrawSetTransformMatrix(new Transform2D(new Vector2(1, 0), new Vector2(-.18f, 1), new Vector2(5, 0)));
-		foreach (int side in new[] { -1, 1 })
-		{
-			var corner = new Vector2(side < 0 ? -8 : CustomMinimumSize.X + 8, 34);
-			for (int k = -1; k <= 1; k++)
-			{
-				var start = corner + new Vector2(0, k * 5);
-				DrawLine(start, start + new Vector2(side * (k == 0 ? 39 : 22), 0), Ui.Gold with { A = alpha[^1] }, 2);
-			}
-		}
+		var end = CustomMinimumSize.X;
+		DrawColoredPolygon([new(-19, 65), new(30, 58), new(end + 36, 54), new(end - 26, 60)],
+			Drop with { A = alpha[^1] });
+		DrawColoredPolygon([new(-24, 63), new(54, 56), new(end + 42, 51), new(end + 28, 55)],
+			Ui.Gold with { A = alpha[^1] });
 		for (var i = 0; i < word.Length; i++)
 		{
 			var s = word[i].ToString();
