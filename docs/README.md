@@ -3,6 +3,13 @@
 Everything about what the game is and how it is built. These docs are the source of truth for the design: code
 follows them, not the other way around.
 
+## After the Le Masque playtest (2026-12-22)
+
+The [accepted playable](playtests/2026-12-22.md) is Arena Angles. The [design review](design/next-turn.md)
+links the [offline comparison](art/angles.html), [combat reading](design/combat-reading.md),
+[build transitions](design/build-transitions.md), [branching routes](design/branching-stage.md)
+and [difficulty measurements](design/difficulty.md). The proposed changes remain experiments.
+
 ## Integrated playable (2026-12-22)
 
 **Team decision (2026-12-22).** [How a build changes a turn](design/builds.md) connects [hero attacks](design/signature-plays.md),

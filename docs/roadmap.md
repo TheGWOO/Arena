@@ -4,7 +4,7 @@
 > It combines [the design study](design/builds.md), [Bestiaire](design/ambre-cast.md), [Ambre](design/ambre-hud.md),
 > [Sourdine](design/score.md) and the [shield revision](design/mechanics.md#reading-a-turn-and-getting-past-a-shield).
 > The [Le Masque session](playtests/2026-12-22.md) records what worked and which questions remain open.
-> [A branching stage](design/branching-stage.md) is a paper proposal for discussion.
+> The [design review](design/next-turn.md) covers the prototype experiments and their limitations.
 
 | Phase | Goal | Status |
 |-------|------|--------|
@@ -15,6 +15,7 @@
 | 4. P2, « the climb » | Three stages, titans, a build to 10⁴–10⁵. | Begun by phase 4: three stages, titans, a final boss |
 | 5. Prepare a stage | Make the next fight matter to the decisions made now. | Integrated for playtest (2026-12-21) |
 | 6. Change the next turn | Make the heroes play differently, build a chain and save for a purchase. | Played with Le Masque and accepted as a baseline (2026-12-22) |
+| 7. After Le Masque | Read the next hit, compare routes and measure where skill matters. | [Study and review](design/next-turn.md) complete. Playable trials proposed. |
 
 The validated Windows executable is `build/Arena-Angles/Arena.exe`. Keep the folder together.
 It uses the same [profile](design/flow.md#progress-between-runs) as Arena Convergence.
