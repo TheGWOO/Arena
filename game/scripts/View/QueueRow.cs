@@ -39,20 +39,20 @@ sealed partial class QueueRow : PanelContainer
 		if (hovered && !unit.Dead)
 			Hud.Stamp(this, 3, 0, 80, 38, Hud.Ink.Lerp(tint, .22f));
 		else if (threat)
-			Hud.Stamp(this, 3, 0, 80, 38, Hud.Ink.Lerp(tint, .09f));
+			DrawColoredPolygon([new(48, 5), new(90, 5), new(90, 29), new(42, 29)], Hud.Ink.Lerp(tint, .12f));
 
 		if (unit.IsHero)
 			DrawColoredPolygon([new(9, 13), new(14, 17), new(9, 21)], tint);
 		else
 			ThreatInk.Badge(this, unit.Order, 12, 17);
 		var fit = sprite.GetSize();
-		var size = (fit * (26f / Math.Max(fit.X, fit.Y))).Round();
-		DrawTextureRect(sprite, new Rect2((new Vector2(35, 16) - size / 2).Round(), size), false);
+		var size = (fit * (28f / Math.Max(fit.X, fit.Y))).Round();
+		DrawTextureRect(sprite, new Rect2((new Vector2(34, 16) - size / 2).Round(), size), false);
 		if (unit.IsHero)
 			Hud.Caption(this, "TOI", 65, 17, 10, Hud.Amber);
 		else if (!unit.Dead)
 			Ui.Write(this, threat ? $"-{Ui.Badge(damage)}" : Ui.Badge(damage), 65, 17, threat && damage < 100 ? 13 : 10, threat ? tint : Hud.Quiet);
-		Ui.R(this, 9, 33, 68, 1, Hud.Line);
-		Ui.R(this, 9, 33, MathF.Round(68 * Math.Clamp(health, 0, 1)), 1, tint);
+		Ui.R(this, 21, 33, 26, 1, Hud.Line);
+		Ui.R(this, 21, 33, MathF.Round(26 * Math.Clamp(health, 0, 1)), 1, tint);
 	}
 }

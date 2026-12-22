@@ -41,7 +41,7 @@ sealed partial class GoalBar : Control
 	public override void _Draw()
 	{
 		var w = Size.X;
-		var h = 6f;
+		var h = 8f;
 		DrawSetTransform(new Vector2(0, (Size.Y - h) / 2));
 		Ui.R(this, 0, 0, w, h, new Color("3a1c20"));
 		var lit = MathF.Round(w * ratio);
@@ -54,7 +54,7 @@ sealed partial class GoalBar : Control
 		for (var i = 1; i < 5; i++)
 		{
 			var x = MathF.Round(w * i / 5);
-			DrawLine(new Vector2(x + 1, 0), new Vector2(x - 1, h), Hud.Ink, 1, true);
+			DrawLine(new Vector2(x + 2, 0), new Vector2(x - 2, h), Hud.Ink, 1.5f, true);
 		}
 	}
 }

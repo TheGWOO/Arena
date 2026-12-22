@@ -165,7 +165,7 @@ public static class Kit
 	/// <see cref="CanvasShift"/> on the canvas) slides out to the left, a small step back first; the smoke pans a third as
 	/// far and warms into the antechamber, whose lamp lights. The items stay out until <see cref="Arrive"/>.
 	/// </summary>
-	public static void Away(Tween t, Backdrop backdrop, params (CanvasItem Item, float Shift)[] world)
+	public static void Away(Tween t, Tween lighting, Backdrop backdrop, params (CanvasItem Item, float Shift)[] world)
 	{
 		foreach (var (item, shift) in world)
 		{
@@ -173,14 +173,14 @@ public static class Kit
 			t.TweenProperty(item, "position:x", rest.X - shift, AwayMs / 1000.0).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.In);
 		}
 		backdrop.PanBy(t, StageShift / 3, AwayMs);
-		backdrop.To(t, Backdrop.Between, WarmMs);
+		backdrop.To(lighting, Backdrop.Between, WarmMs);
 	}
 
 	/// <summary>
 	/// The next fight's world slides in from the right (each item from its rest plus its shift), lands 2 px past and
 	/// settles; the smoke pans on, spins through a vortex and cools. The figurines' <see cref="Drop"/> comes on top.
 	/// </summary>
-	public static void Arrive(Tween t, Backdrop backdrop, params (CanvasItem Item, float Shift)[] world)
+	public static void Arrive(Tween t, Tween lighting, Backdrop backdrop, params (CanvasItem Item, float Shift)[] world)
 	{
 		var land = ArriveLandMs / 1000.0;
 		var settle = (ArriveMs - ArriveLandMs) / 1000.0;
@@ -194,8 +194,8 @@ public static class Kit
 			t.TweenCallback(Callable.From(() => item.RemoveMeta("fx_world"))).SetDelay(ArriveMs / 1000.0);
 		}
 		backdrop.PanBy(t, StageShift / 3, ArriveMs);
-		backdrop.To(t, Backdrop.Vortex, 220);
-		backdrop.To(t, Backdrop.Calm, 800, ArriveMs);
+		backdrop.To(lighting, Backdrop.Vortex, 220);
+		backdrop.To(lighting, Backdrop.Calm, 800, ArriveMs);
 	}
 
 	/// <summary>A fight's HUD piece leaves by <paramref name="by"/> (canvas pixels), fading. It stays out until <see cref="SlideIn"/>.</summary>

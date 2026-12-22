@@ -57,13 +57,13 @@ sealed partial class HeroStats : Control
 			Count("PM", 111, Mp, MpNext, Hud.Mint);
 			return;
 		}
-		Ui.Glyph(this, "heart", 115, 14, Hud.Hot);
+		Ui.Glyph(this, "heart", 112, 11, Hud.Hot, 2);
 		Ui.Write(this, value.ToString(), 119, 36, value >= 100 ? 19 : 23, colour);
 		Hud.Caption(this, $"/ {MaxHpNext}", 119, 53, 10, Hud.Quiet);
 		Ui.R(this, 100, 66, 38, 2, Hud.Line);
 		Ui.R(this, 100, 66, MathF.Round(38 * Math.Clamp(Hp / Math.Max(1, MaxHp), 0, 1)), 2, Hud.Hot);
 
-		Ui.R(this, 74, 95, 1, 32, Hud.Line);
+		DrawLine(new Vector2(79, 94), new Vector2(71, 125), Hud.Line, 1, true);
 		ResourceRow(40, "PA", Ap, ApMax, ApBlink, ApNext, Hud.Amber, true);
 		ResourceRow(110, "PM", Mp, MpMax, MpBlink, MpNext, Hud.Mint, false);
 	}
@@ -78,7 +78,7 @@ sealed partial class HeroStats : Control
 	{
 		var text = next < left ? Hud.Hot : next > left ? Hud.Paper : tint;
 		Ui.Write(this, next.ToString(), x - 10, 104, next < 10 ? 21 : 18, text);
-		Hud.Caption(this, label, x + 10, 106, 10, tint);
+		Ui.Write(this, label, x + 10, 106, 10, tint);
 		var count = Math.Max(Math.Max(max, left), next);
 		var step = Math.Min(8f, 59f / Math.Max(1, count));
 		var radius = step * 0.34f;

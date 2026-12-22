@@ -40,7 +40,7 @@ public sealed partial class FightScreen : Node2D
 		/// <summary>What last raised the Mult ("De dos +1"), shown beside the spell's name.</summary>
 		public string Label { get; set; } = "";
 		public long Cast { get; set; }
-		public float Shown { get; set; }
+		public Vector2 Home { get; set; }
 		public double Ft { get; set; } = -1e9;
 		public double Fx { get; set; } = -1e9;
 		public bool Done { get; set; }
@@ -124,23 +124,15 @@ public sealed partial class FightScreen : Node2D
 	/// <summary>How far the total has flown into the enemies' HP bar, 0 to 1.</summary>
 	internal float TotalFly => flyAt < 0 ? 0 : (float)Math.Clamp((Clock.Now - flyAt) / 350, 0, 1);
 
-	/// <summary>
-	/// Where the cast's total stands on the canvas, or null when it isn't shown: over the board's middle while it
-	/// swells, on the HP bar past 9 999, then flying into the bar.
-	/// </summary>
+	/// <summary>One hit already has its number. A chain or a turn stamp also gets a running total.</summary>
 	internal Vector2? TotalAt()
 	{
-		// Nothing dealt, nothing shown: a turn without damage ends without a big 0.
-		if (MeterOn < 0.5f || TotalFly >= 1 || Meter.Shown <= 0)
+		if (MeterOn < 0.5f || TotalFly >= 1 || Meter.Cast <= 0 || !Meter.Done && Meter.Chain < 2)
 			return null;
-		var x = Ui.CellCentre(3, 3).X;
-		var y = Meter.Shown >= 10_000 ? 21f : Ui.CellCentre(3, 1.6f).Y;
-		var k = TotalFly;
-		return new Vector2(Mathf.Lerp(x, 380, k), y + (21 - y) * k * k);
+		var home = Meter.Home;
+		return new Vector2(home.X, Mathf.Lerp(home.Y, 21, TotalFly * TotalFly));
 	}
 
-	/// <summary>Whether a total past 9 999 sits on the HP bar, hiding the bar's own number.</summary>
-	internal bool TotalOnBar => TotalAt() is not null && Meter.Shown >= 10_000;
 	internal int TableauIndex => run.FightIndex;
 	internal int TableauCount => run.FightCount;
 	internal bool Busy { get; private set; }

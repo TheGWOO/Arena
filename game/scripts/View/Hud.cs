@@ -46,6 +46,7 @@ sealed partial class Hud : Control
 	Control side = null!, score = null!;
 	Climb climb = null!;
 	bool? folded;
+	bool spent;
 	int relicCount;
 	(long Mult, long Total) displayed;
 
@@ -77,7 +78,7 @@ sealed partial class Hud : Control
 		queue = GetNode<VBoxContainer>("%Queue");
 		incoming = GetNode<Label>("%Incoming");
 		incomingIcon = GetNode<Bit>("%IncomingIcon");
-		incomingIcon.Zoom = 1;
+		incomingIcon.Zoom = 2;
 		pool = GetNode<GoalBar>("%Pool");
 		poolValue = GetNode<Label>("%PoolValue");
 		portrait = GetNode<TextureRect>("%Portrait");
@@ -319,6 +320,13 @@ sealed partial class Hud : Control
 
 		var playing = f.Status == FightStatus.Playing;
 		end.Disabled = s.Busy || s.DoorsOpen;
+		// A zero-cost spell or a safe step can still matter at zero AP.
+		var outOfActions = s.Planning && playing && f.MovementPoints == 0 && cards.All(card => card.Disabled);
+		if (spent != outOfActions)
+		{
+			spent = outOfActions;
+			end.QueueRedraw();
+		}
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
 		end.Text = s.DoorsOpen ? "CHOISIS UNE PORTE"
 			: s.Pending is not null ? "ANNULER"
@@ -340,7 +348,7 @@ sealed partial class Hud : Control
 			return;
 		label.Text = value;
 		label.SetMeta("width", width);
-		var size = label == gold ? 14 : 16;
+		var size = label == gold ? 14 : label == incoming ? 18 : 16;
 		while (size > 9 && Display.GetStringSize(value, fontSize: size).X > width)
 			size--;
 		label.AddThemeFontSizeOverride("font_size", size);
@@ -349,8 +357,8 @@ sealed partial class Hud : Control
 	void DrawScore()
 	{
 		var (mult, total) = displayed;
-		Stamp(score, 0, 0, 86, 71, Ink, 4);
-		Caption(score, "MULT DU TOUR", 43, 11, 9, Paper);
+		score.DrawColoredPolygon([new(5, 0), new(90, 0), new(90, 71), new(0, 71), new(0, 9)], Ink);
+		Caption(score, "MULT DU TOUR", 43, 11, 9, Quiet);
 		var value = $"×{Ui.Number(mult)}";
 		Ui.Write(score, value, 43, 27, value.Length > 6 ? 10 : 18, Amber);
 		Ui.R(score, 8, 41, 70, 1, Line);
@@ -365,6 +373,7 @@ sealed partial class Hud : Control
 			return;
 		folded = between;
 		side.QueueRedraw();
+		climb.Modulate = between ? Colors.White : new Color("d7c6ce");
 		static void Place(Control c, int x, int y, int w, int h)
 		{
 			c.Position = new Vector2(x, y);
@@ -390,7 +399,7 @@ sealed partial class Hud : Control
 		}
 		else
 		{
-			Place(box, 7, 8, 88, 77);
+			Place(box, 0, 1, 96, 84);
 			Place(stats, 0, 0, 150, 134);
 			Place(slots, 9, 140, 132, 86);
 			Place(end, 47, 260, 94, 41);
@@ -478,7 +487,6 @@ sealed partial class Hud : Control
 		var left = foes.Where(v => !v.Dead).Sum(v => Math.Max(0, MathF.Round(v.Hpd)));
 		pool.Ratio = max <= 0 ? 0 : left / max;
 		Number(poolValue, Ui.Number((long)left), 57);
-		poolValue.Visible = !s.TotalOnBar;
 	}
 
 	void Queue()
@@ -524,21 +532,21 @@ sealed partial class Hud : Control
 			{
 				Ui.R(side, 0, 304, 640, 56, Ink);
 				Ui.R(side, 0, 304, 640, 1, Line);
-				Stamp(side, 2, 0, 170, 27, Ink);
-				Stamp(side, 2, 23, 67, 34, Ink);
+				// The purse tucks under the route. Its slanted edge meets the next fight's budget.
+				side.DrawColoredPolygon([new(0, 27), new(74, 27), new(66, 58), new(0, 58)], new Color("38192c"));
 				return;
 			}
-			Ui.R(side, 0, 0, 150, 360, Ink);
-			Ui.R(side, 0, 0, 149, 85, new Color("301425"));
-			side.DrawColoredPolygon([new(0, 0), new(128, 0), new(0, 86)], new Color("50192d"));
-			side.DrawLine(new Vector2(0, 78), new Vector2(120, 0), new Color("803341"), 1, true);
-			Ui.R(side, 149, 0, 1, 360, Line);
-			foreach (var y in new[] { 85, 329 })
-				Ui.R(side, 9, y, 132, 1, Line);
+			// A bias cut behind the portrait, carried into the resource band and the turn strip.
+			side.DrawColoredPolygon([new(0, 0), new(145, 0), new(152, 72), new(146, 117),
+				new(150, 163), new(150, 360), new(0, 360)], Ink);
+			side.DrawColoredPolygon([new(0, 0), new(118, 0), new(79, 85), new(0, 85)], new Color("561b36"));
+			side.DrawColoredPolygon([new(0, 32), new(100, 0), new(56, 85), new(0, 85)], new Color("8c2c37"));
+			side.DrawColoredPolygon([new(0, 85), new(150, 79), new(145, 130), new(0, 134)], new Color("2c162d"));
+			Ui.R(side, 9, 329, 132, 1, Line);
 		};
 		turns.Draw += () =>
 		{
-			Stamp(turns, 0, 0, 86, 28, Ink, 4);
+			turns.DrawColoredPolygon([new(6, 0), new(96, 0), new(84, 28), new(0, 28), new(0, 6)], Ink);
 			Caption(turns, "TOUR", 23, 10, 9, Paper);
 		};
 		foreach (var label in new[] { turn, poolValue, gold, incoming })
@@ -553,31 +561,29 @@ sealed partial class Hud : Control
 		var goal = GoalPiece;
 		goal.Draw += () =>
 		{
-			Stamp(goal, 0, 0, 277, 28, Ink, 4);
-			Ui.Glyph(goal, "skull", 12, 11, Hot);
+			goal.DrawColoredPolygon([new(6, 0), new(277, 0), new(277, 22), new(271, 28), new(-6, 28)], Ink);
+			Ui.Glyph(goal, "skull", 10, 8, Hot, 2);
 		};
 		var panel = QueuePanel;
 		panel.Draw += () =>
 		{
-			Stamp(panel, 0, 0, panel.Size.X, panel.Size.Y, Ink, 4);
-			Caption(panel, "INITIATIVE", 43, 11, 9, Paper);
-			Ui.R(panel, 7, 21, 72, 1, Line);
+			var h = panel.Size.Y;
+			panel.DrawColoredPolygon([new(5, 0), new(90, 0), new(90, h), new(0, h), new(0, 9)], Ink);
+			Caption(panel, "INITIATIVE", 43, 11, 9, Quiet);
 		};
 		panel.Resized += panel.QueueRedraw;
 		var danger = incoming.GetParent<Control>();
 		danger.Draw += () =>
 		{
-			Ui.R(danger, 7, 0, 72, 1, Line);
-			Caption(danger, "SI TU RESTES", 43, 10, 9, Quiet);
+			danger.DrawColoredPolygon([new(0, 3), new(90, 0), new(90, 42), new(0, 42)], new Color("38192c"));
+			Caption(danger, "SI TU RESTES", 43, 10, 9, Paper);
 		};
 		incoming.AddThemeColorOverride("font_color", Colors.White);
 		gold.AddThemeColorOverride("font_color", Paper);
 		var purse = gold.GetParent<Control>();
 		purse.Draw += () =>
 		{
-			var centre = new Vector2(9, 14);
-			purse.DrawCircle(centre, 5, Amber, false, 1.5f, true);
-			purse.DrawLine(centre + Vector2.Up * 2, centre + Vector2.Down * 2, Amber, 1.5f, true);
+			Glyphs.Draw(purse, "coin", 2, 7, Amber, 2);
 		};
 
 		Bare(run);
@@ -611,13 +617,16 @@ sealed partial class Hud : Control
 	void DrawEnd()
 	{
 		var y = end.ButtonPressed ? 2 : 0;
-		var face = end.Disabled ? new Color("97604c") : end.IsHovered() ? new Color("ffd66a") : Amber;
+		var lit = !end.Disabled && (end.IsHovered() || spent || s.ConfirmSkip || !s.Between && s.Fight.Status != FightStatus.Playing);
+		var face = lit ? end.IsHovered() ? new Color("ffd66a") : Amber : new Color("3c2036");
+		var rim = lit ? new Color("a13f25") : end.Disabled ? Line : new Color("995048");
+		var text = lit ? Ink : end.Disabled ? Quiet : Paper;
 		var w = end.Size.X;
-		Stamp(end, 0, 3, w, 38, new Color("a13f25"), 4);
-		Stamp(end, 0, y, w, 38, face, 4);
-		Ui.R(end, 5, y, w - 10, 1, end.Disabled ? Quiet : Paper);
-		Ui.Write(end, end.Text, w / 2, y + (s.DoorsOpen ? 19 : 13), s.DoorsOpen ? 10 : 11, Ink);
+		end.DrawColoredPolygon([new(6, y), new(w, y), new(w, 35), new(w - 6, 41), new(0, 41), new(0, y + 6)], rim);
+		end.DrawColoredPolygon([new(7, y + 1), new(w - 1, y + 1), new(w - 1, y + 32),
+			new(w - 7, y + 38), new(1, y + 38), new(1, y + 7)], face);
+		Ui.Write(end, end.Text, w / 2, y + (s.DoorsOpen ? 19 : 13), s.DoorsOpen ? 10 : 11, text);
 		if (!s.DoorsOpen)
-			Caption(end, s.Pending is not null ? "ÉCHAP" : "ESPACE", w / 2, y + 27, 9, new Color("6b341c"));
+			Caption(end, s.Pending is not null ? "ÉCHAP" : "ESPACE", w / 2, y + 27, 9, lit ? new Color("6b341c") : Quiet);
 	}
 }

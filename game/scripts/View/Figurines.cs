@@ -91,7 +91,7 @@ sealed partial class Figurines : Node2D
 		sprite.Visible = !u.Gone;
 		if (!sprite.Visible)
 			return;
-		var foot = Stage.Foot(u);
+		var foot = Stage.ContactPoint(u);
 		var hovered = s.HoveredUnit == u.Id && !u.Dead;
 		var aimed = s.AimedUnit == u.Id && !u.Dead;
 		// Hovered: a one-pixel hop as the pointer enters, then it stays a pixel up. The hero with a spell in hand
@@ -105,7 +105,10 @@ sealed partial class Figurines : Node2D
 		var beat = u.Dead ? 0 : (int)Math.Floor((s.Clock.Now / 650 + u.Phase) % 2);
 		var posed = sprite.Hframes == 3;
 		if (posed)
-			sprite.Frame = !u.Dead && s.Clock.Now < u.LungeUntil ? 2 : beat;
+		{
+			var striking = !u.Dead && s.Clock.Now < u.LungeUntil;
+			sprite.Frame = striking ? (u.IsHero && s.HighGuard ? 0 : 2) : beat;
+		}
 		var bob = posed ? 0 : beat;
 		var width = sprite.Texture.GetWidth() / sprite.Hframes;
 		// The feet stand on the sprite's next-to-last row, whatever its height (a boss is taller).

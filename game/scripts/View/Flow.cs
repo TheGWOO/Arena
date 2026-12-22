@@ -17,6 +17,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 
 	readonly List<Tween> running = [];
 	readonly HashSet<Control> dealing = [];
+	Tween? lighting;
 	bool hurried;
 
 	/// <summary>What the antechamber moves: the arena's world, the fight's own HUD pieces.</summary>
@@ -73,6 +74,16 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		t.TweenInterval(0.001);
 		running.Add(t);
 		return t;
+	}
+
+	// The board can leave as soon as it lands, before the entry mood has finished
+	// cooling. Retire only that lighting track. Travel and HUD callbacks must finish.
+	Tween StartLighting()
+	{
+		if (lighting is not null && lighting.IsValid())
+			lighting.Kill();
+		lighting = Start(backdrop);
+		return lighting;
 	}
 
 	/// <summary>
@@ -196,8 +207,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		var t = Start(word);
 		Kit.Victory(t, word, Kit.VictoryEndMs(n));
 		audio.Cue("spin");
-		var stir = Start(backdrop);
-		backdrop.To(stir, Backdrop.Victory, 500);
+		backdrop.To(StartLighting(), Backdrop.Victory, 500);
 		// The build answers the music, whose opening is known once the cue is played (it waits for the theme's pulse).
 		t.TweenCallback(Callable.From(() =>
 		{
@@ -243,7 +253,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		audio.Cue("away");
 		var p = Pieces;
 		var t = Start(p.World);
-		Kit.Away(t, backdrop, (p.World, p.Shift()));
+		Kit.Away(t, StartLighting(), backdrop, (p.World, p.Shift()));
 		Kit.SlideOut(t, p.Goal, new Vector2(0, -24));
 		Kit.SlideOut(t, p.Queue, new Vector2(24, 0));
 		foreach (var part in p.Turn)
@@ -270,7 +280,7 @@ sealed class Flow(Audio audio, Backdrop backdrop)
 		Covering = true;
 		// The sound slides with it: its landing is in the cue, at the kit's ArriveLandMs.
 		audio.Cue("arrive");
-		Kit.Arrive(t, backdrop, (p.World, p.Shift()));
+		Kit.Arrive(t, StartLighting(), backdrop, (p.World, p.Shift()));
 		if (Between)
 		{
 			var back = Kit.ArriveMs - Kit.SlideInMs;

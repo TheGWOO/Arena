@@ -34,6 +34,21 @@ sealed partial class StageFx : Node2D
 				return (p / Ui.PX).Round();
 			}
 			var head = At(age);
+			// A short cut beyond the hand shows the casting direction even on a vertical throw.
+			if (age < s.Life)
+			{
+				float k = (float)(age / s.Life);
+				var dir = (s.To - s.From).Normalized();
+				var side = dir.Orthogonal();
+				var basePoint = s.From - dir * 4;
+				foreach (float sign in new[] { -1f, 1f })
+				{
+					var edge = side * sign;
+					var start = basePoint + edge * (3 + 5 * k);
+					DrawColoredPolygon([start, start + edge * (2 - k), start + dir * (13 - 6 * k) + edge * 5],
+						Ui.A(Ui.Gold, 1 - k));
+				}
+			}
 			var from = head;
 			for (var i = 1; i <= 6; i++)
 			{
@@ -51,9 +66,13 @@ sealed partial class StageFx : Node2D
 			}
 			if (age <= s.Life)
 			{
-				R(head.X - 5, head.Y - 1, 11, 3, s.Col);
-				R(head.X - 1, head.Y - 5, 3, 11, s.Col);
-				R(head.X - 2, head.Y - 2, 5, 5, Ui.White);
+				// Follow the tangent of the same arc, even on the first frame with no trail yet.
+				var k = (float)(age / s.Life);
+				var tangent = s.To - s.From - Vector2.Down * (s.Arc * MathF.PI * MathF.Cos(k * MathF.PI));
+				var dir = tangent.LengthSquared() < 1 ? (s.To - s.From).Normalized() : tangent.Normalized();
+				var side = dir.Orthogonal();
+				DrawColoredPolygon([head + dir * 9, head + side * 4, head - dir * 6, head - side * 4], s.Col);
+				DrawColoredPolygon([head + dir * 7, head + side * 2, head - dir * 5, head - side * 2], Ui.White);
 			}
 		}
 	}

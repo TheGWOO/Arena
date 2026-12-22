@@ -15,3 +15,33 @@ When the board leaves, fold these same controls into a bottom row to free space 
 stage forecast and purse at the top left beside the catalogue and reserve the left margin for relics.
 Show actual destinations on hover and retain the shop, skip and replacement confirmations. Offer keys
 replace hotbar keys while choosing. No additional blocking transition or rule change.
+
+## Reading the first hand
+
+**Team decision (2026-12-22).** At a glance the player should see a hand to play before a button to
+pass. Give the small prints a wash of their first archetype's ink. Keep the illustration distinct
+from the footer. The bright upper tab is the AP cost, the low keycap is the shortcut. Suppress the
+plus signs and numbers on empty slots until a reward shows its landing. Spend the brightest gold
+on selection, direct interaction and the end of a spent turn. Keep skipping an offer secondary.
+
+Cut the top strip and left portrait on a shared bias. Keep the stage route quieter than the hand.
+In initiative keep each unit's remaining life under its portrait, the order beside it, and give the
+combined forecast its own baseline. Check the first three attacks, full hands, turn end, a crowded
+queue and the folded hand during purchases. Timing, input regions and previews stay the same.
+
+## Following a cast
+
+**Team decision (2026-12-22).** Start a projectile at the forward edge of the lunging figure.
+Give it a tapered bright point that follows its path, including the tangent on lobbed shots.
+Keep the caster's compression on the existing clock. On ranged shots the travelling crest uses
+the release time and duration of the projectile, so it reaches the target at impact. Check the
+start, middle and impact of Javelot, a diagonal and a lob. Leave non-projectile waves, enemy
+attacks, input and all waits untouched.
+
+## At the counter
+
+**Team decision (2026-12-22).** Seat the route, purse and next win on one cut of ink at
+the upper left. Lengthen it only when the fork needs prices and leave room for every relic.
+At the opposite edge anchor services and the next threat to the hand. Align the balance with
+the service heading and put the rising cost beside its action. The opened pack keeps only the
+forecast at the foot. Preserve the dealing positions, buttons, hover areas and timings.

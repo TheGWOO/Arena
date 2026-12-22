@@ -146,12 +146,17 @@ vec4 tile(vec2 p, vec4 color) {
 	top += vec3(0.04, 0.06, 0.05) * coverage(abs(face + 1.26) - 0.23, aa) * (1.0 - key);
 
 	top *= lighting(a);
+	// A grazing reflection runs with the raised lip, never across the figure's face.
+	float crest = motion.y * smoothstep(0.9, 7.0, motion.x);
+	float bounce = exp(0.32 * min(0.0, face)) * (0.25 + 0.75 * key);
+	top += vec3(0.82, 0.48, 0.14) * crest * bounce;
 
 	// Continuous diagonals make a danger zone a single shape, even across seams.
 	float slash = abs(fract(dot(stone.xy + p, vec2(1.0 / 12.0))) - 0.5) * 12.0;
 	float stripe = coverage(slash - 1.19, 0.8 * pixel);
 	float fade = smoothstep(0.0, 3.0, -face);
 	top = mix(top, vec3(1.0, 0.34, 0.29), hatch * fade * 0.25 * stripe);
+	top += rim.a * rim.rgb * (0.18 * bounce + 0.26 * exp(0.6 * min(0.0, face)));
 	top = mix(top, rim.rgb, rim.a * (1.0 - coverage(face + 1.54, aa)));
 
 	float top_mask = coverage(face, aa);

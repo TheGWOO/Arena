@@ -74,6 +74,8 @@ sealed partial class Stage : Node2D
 
 	public static Vector2 Foot(UnitView u) =>
 		(Ui.CellCentre(u.X, u.Y) + new Vector2(u.Ox, 9 + u.Oy - u.Ride)).Round();
+	// Keep the plate's anchor fixed while showing the contact just above it.
+	public static Vector2 ContactPoint(UnitView u) => Foot(u) + Vector2.Up * (u.Inert ? 0 : 2);
 	Vector2 Centre(Cell c) => Ui.CellCentre(c.X, c.Y) - new Vector2(0, S.FloorHeight(c.X, c.Y));
 
 	// Keep the shadow under internal openings, but withdraw it with each lost outside edge.
@@ -138,6 +140,7 @@ sealed partial class Stage : Node2D
 		foreach (var cell in S.ShownRocks)
 		{
 			var sprite = Art.Sprite(S.ShownCrates.Contains(cell) ? "crate" : "rock");
+			Contact(Centre(cell) + Vector2.Down * 10);
 			DrawTexture(sprite, (Centre(cell) - sprite.GetSize() / 2).Round());
 		}
 		DrawBlast();
@@ -146,11 +149,10 @@ sealed partial class Stage : Node2D
 		{
 			if (u.Gone) continue;
 			Vector2 p = Foot(u);
-			DrawSetTransform(p, 0, new Vector2(1, .26f));
-			DrawCircle(Vector2.Zero, 15f, new Color("040b17ac"), true, -1, true);
-			if (u.IsHero || u.Id == S.AimedUnit)
-				DrawArc(Vector2.Zero, 16, 0, Mathf.Tau, 32, u.IsHero ? Mint : Gold, 1.9f, true);
-			DrawSetTransform(Vector2.Zero);
+			var beat = u.IsHero ? S.LaunchBeat : 0;
+			Contact(ContactPoint(u), u.IsHero ? Mint.Lerp(Gold, beat) : u.Id == S.AimedUnit ? Gold : null);
+			if (beat > 0)
+				Launch(u, beat);
 			if (u.IsHero || u.Inert || u.Dead || u.Dis >= 0.5f) continue;
 			if (u.Prey)
 				DrawArc(p - new Vector2(0, 8), 17, 0, Mathf.Tau, 32, Gold, 1.4f, true);
@@ -176,6 +178,39 @@ sealed partial class Stage : Node2D
 	}
 
 	void Rect(Vector2 c, float w, float h, Color col) => DrawRect(new Rect2(c - new Vector2(w, h) * .5f, new Vector2(w, h)), col);
+
+	// A gold pressure mark opens out under the feet. Break it on the near side for the HP plate.
+	void Launch(UnitView hero, float beat)
+	{
+		var radius = 16 + 7 * beat;
+		DrawSetTransform(ContactPoint(hero), 0, new Vector2(1, .32f));
+		DrawCircle(Vector2.Zero, radius, Ui.A(Gold, .23f * beat));
+		DrawArc(Vector2.Zero, radius, -2.2f, .52f, 20, Ui.A(Ice, beat), 2, true);
+		DrawArc(Vector2.Zero, radius, 2.6f, 3.9f, 14, Ui.A(Gold, beat), 2, true);
+		DrawArc(Vector2.Zero, radius + 3, 3.35f, 4.8f, 12, Ui.A(Gold, .8f * beat), 1.4f, true);
+		DrawSetTransform(Vector2.Zero);
+		if (!S.HighGuard) return;
+		var tip = FightScreen.GuardTip(hero);
+		var r = beat * 6;
+		DrawLine(tip - Vector2.Up * r, tip + Vector2.Up * r, Ui.A(Ice, beat), 1.5f);
+		DrawLine(tip - Vector2.Right * r, tip + Vector2.Right * r, Ui.A(Gold, beat), 1.5f);
+	}
+
+	void Contact(Vector2 feet, Color? mark = null)
+	{
+		// The lamp is above left, as on the bevels. A short solid cut grounds the feet.
+		DrawSetTransform(feet, 0, new Vector2(1, .28f));
+		DrawCircle(new Vector2(3, 3), 15, new Color("03091780"), true, -1, true);
+		DrawCircle(Vector2.Zero, 12, new Color("050c1ccb"), true, -1, true);
+		if (mark is { } ink)
+		{
+			DrawArc(Vector2.Zero, 16, -.9f, .73f, 16, ink, 2, true);
+			DrawArc(Vector2.Zero, 16, 2.45f, 4.2f, 16, ink, 2, true);
+			DrawArc(Vector2.Zero, 19, 2.95f, 3.75f, 10, Ui.A(ink, .6f), 1.2f, true);
+		}
+		DrawSetTransform(Vector2.Zero);
+	}
+
 	void DrawTile(Cell c, bool aiming, bool target, int? inspected)
 	{
 		int x = c.X, y = c.Y;
@@ -207,24 +242,20 @@ sealed partial class Stage : Node2D
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
 			col = col.Lerp(Gold, .086f);
 		col = col.Darkened(.14f * MathF.Abs(x - 3) / 3f);
-		if (target) col = col.Lerp(new Color("b58933"), bracket ? .51f : .32f);
+		if (target) col = col.Lerp(new Color("b58933"), bracket ? .4f : .30f);
 		if (S.Blast.Contains(c)) col = col.Lerp(new Color("db5c25"), .46f);
 		if (preview || S.StrikeFlashes.Any(p => p.Cell == c && S.Clock.Now - p.Start < 160)) col = col.Lerp(new Color("e77735"), .5f);
 		if (focus) col = col.Lerp(target ? Gold : walk && !danger ? Mint : Ice, .2f);
-		col = col.Lerp(new Color("f58235"), hot * .32f);
+		if (bracket && (hero || S.Fight.UnitAt(c) is not null))
+			col = col.Lerp(Jade, .68f);
+		// A travelling highlight leaves the colour of the stone intact.
+		col = col.Lerp(new Color("489786"), hot * .36f);
 		var rim = focus ? (target ? Gold : walk && !danger ? Mint : Ice) : hero ? (danger ? Coral : Mint) : bracket ? Gold : Colors.Transparent;
 		block.SelfModulate = col;
 		block.SetInstanceShaderParameter(Hatch, shade ? 1f : 0f);
 		block.SetInstanceShaderParameter(Rim, new Vector4(rim.R, rim.G, rim.B, rim.A));
 		if (S.ShownCracks.Contains(c))
-		{
-			var offset = Ui.Hash(x, y, 23) * 4 + (walk ? 7 : 0);
-			Vector2[] split = [a.Lerp(b, .29f + offset * .03f) - delta + Vector2.Down * 2,
-				m + new Vector2(1 + offset, -6), m + new Vector2((walk ? -1 : -5) + offset, -1),
-				d.Lerp(e, .64f + offset * .018f) - delta - Vector2.Down * 2];
-			DrawPolyline(split, Ui.Ink, 3.4f, true);
-			DrawPolyline(split, Ui.Ember, 1, true);
-		}
+			Crack(c, a - delta, b - delta, d - delta, e - delta);
 		if (S.ShownRunes.Contains(c))
 		{
 			var r = new Vector2(10, 0);
@@ -248,6 +279,27 @@ sealed partial class Stage : Node2D
 	}
 
 	static readonly Color Jade = new("103d42"), Risk = new("522739");
+
+	// Keep the centre clear even when the same crack changes from unreachable to walkable.
+	void Crack(Cell cell, Vector2 a, Vector2 b, Vector2 d, Vector2 e)
+	{
+		float Noise(int seed) => Ui.Hash(cell.X, cell.Y, seed);
+		bool right = Noise(3) > .5f;
+		Vector2 Point(float x, float y) => a.Lerp(d, y).Lerp(b.Lerp(e, y), right ? 1 - x : x);
+		float elbow = .32f + .28f * Noise(5);
+		var bend = Point(.28f + .06f * Noise(13), elbow);
+		Vector2[] cut = [
+			Point(.1f + .44f * Noise(27), .05f), Point(.16f + .08f * Noise(8), elbow - .13f),
+			bend, Point(.13f + .1f * Noise(11), elbow + .15f), Point(.12f + .44f * Noise(21), .95f)
+		];
+		var fissure = new Color("0d0b1c");
+		var ember = new Color("ef8052");
+		var branch = Point(.4f + .26f * Noise(15), .14f + .05f * Noise(17));
+		DrawLine(bend, branch, fissure, 2, true);
+		DrawLine(bend, bend.Lerp(branch, .65f), ember, .7f, true);
+		DrawPolyline(cut, fissure, 3.2f, true);
+		DrawPolyline(cut, ember, .95f, true);
+	}
 
 	// The perimeter follows the projected cells, so adjacent blasts share one footprint.
 	void DrawBlast()

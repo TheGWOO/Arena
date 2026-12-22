@@ -158,36 +158,38 @@ sealed partial class HudFx : Node2D
 			&& !p.Pushes.Any(q => q.To == c) && !p.Placed.Any(q => q.Cell == c);
 	}
 
-	/// <summary>
-	/// The cast's total: it swells over the chain above the board's middle, then flies into the enemies' HP bar. Past
-	/// 9 999 it sits on the bar itself, so the figurines stay clear.
-	/// </summary>
+	/// <summary>Pulse the type over the exact sum. Intermediate counter values can read as damage.</summary>
 	void Total()
 	{
 		if (S.TotalAt() is not { } at)
 			return;
 		var m = S.Meter;
-		var now = S.Clock.Now;
 		var fly = S.TotalFly;
-		var big = m.Shown >= 10_000;
-		var bump = now - m.Ft is >= 0 and < 110;
-		var size = big ? 20 : bump ? 40 : 30;
-		var text = Ui.Number((long)MathF.Round(m.Shown));
-		var a = 1 - fly * 0.6f;
-		var colour = m.Done || fly > 0 ? Ui.Gold : bump ? Ui.White : new Color("ffd56b");
-		if (big)
+		var pulse = 1 - (float)Math.Clamp((S.Clock.Now - m.Ft) / 240, 0, 1);
+		var text = Ui.Number(m.Cast);
+		var alpha = 1 - fly * 0.6f;
+		var ink = Ui.A(Ui.Gold.Lerp(Ui.White, pulse), alpha);
+		if (m.Home.Y == 21)
 		{
-			var w = Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 16;
-			Ui.R(this, at.X - w / 2, at.Y - size / 2 - 3, w, size + 4, Ui.A(Ui.Ink, 0.92f * a));
-			Ui.R(this, at.X - w / 2, at.Y + size / 2, w, 1, Ui.A(m.Done ? Ui.Gold : Ui.Ember, a));
-		}
-		Ui.Write(this, text, at.X, at.Y, size, Ui.A(colour, a), Ui.A(Ui.Ink, a));
-		if (m.Label != "" && !big)
-			Ui.Write(this, m.Label, at.X, at.Y - size / 2 - 8, 10, Ui.A(Ui.Gold, a), Ui.A(Ui.Ink, a));
-		if (big || fly > 0)
+			var size = 17 + (int)MathF.Round(pulse * 3);
+			var caption = m.Label == "Record !" ? "Record !" : "Total";
+			var width = Width(caption) + Hud.Display.GetStringSize(text, HorizontalAlignment.Left, -1, size).X + 18;
+			var x = at.X - width / 2;
+			Hud.Stamp(this, x, at.Y - 12, width, 24, Ui.A(Ui.Ink, alpha), 3);
+			Ui.Write(this, caption, x + 6, at.Y, 10, Ui.A(Ui.Gold, alpha), align: HorizontalAlignment.Left);
+			Ui.Write(this, text, x + width - 6, at.Y, size, ink, align: HorizontalAlignment.Right);
 			return;
+		}
+
+		var scale = Math.Min(30, 20 + m.Chain * 2) + 8 * pulse;
+		var height = (int)MathF.Round(Mathf.Lerp(scale, 14, fly));
+		Ui.Write(this, text, at.X, at.Y, height, ink, Ui.A(Ui.Ink, alpha));
+		if (fly > 0)
+			return;
+		var title = m.Label == "" ? "Total" : $"Total · {m.Label}";
+		Ui.Write(this, title, at.X, at.Y - height / 2 - 8, 10, Ui.Gold, Ui.Ink);
 		for (var i = 0; i < m.Chain && i < 12; i++)
-			Ui.R(this, at.X - Math.Min(m.Chain, 12) * 4 + i * 8, at.Y + size / 2 + 2, 6, 3, i < 3 ? Ui.Gold : Ui.Ember);
+			Ui.R(this, at.X - Math.Min(m.Chain, 12) * 4 + i * 8, at.Y + height / 2 + 2, 6, 3, i < 3 ? Ui.Gold : Ui.Ember);
 	}
 
 	/// <summary>A bomb's fuse: the enemy phases left before it explodes on its own, in an ember badge.</summary>
@@ -238,10 +240,16 @@ sealed partial class HudFx : Node2D
 			if (k is < 0 or > 1)
 				continue;
 			var rise = p.Rise * (1 - MathF.Pow(1 - Math.Min(1, k * 1.6f), 3));
-			var pop = k < 0.12f ? 1 + 0.5f * (1 - k / 0.12f) : 1;
+			var pop = Math.Max(0, 1 - k / 0.12f);
 			var a = k > 0.7f ? 1 - (k - 0.7f) / 0.3f : 1;
-			var size = Math.Max(10, (int)(p.Size * pop / 10) * 10);
+			var size = p.Size + (int)MathF.Round((Effects.Pop.PeakSize(p.Size) - p.Size) * pop);
 			var y = MathF.Round(p.Y - rise);
+			if (p.Fly && k > 0.6f)
+			{
+				var fly = (k - 0.6f) / 0.4f;
+				y = MathF.Round(Mathf.Lerp(y, 21, fly * fly));
+				size = (int)MathF.Round(Mathf.Lerp(size, 12, fly));
+			}
 			if (p.Back is { } back)
 			{
 				var w = Hud.Display.GetStringSize(p.Text, HorizontalAlignment.Left, -1, size).X + 6;

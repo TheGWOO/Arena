@@ -5,8 +5,8 @@ namespace Arena.Game.Fx;
 /// <summary>
 /// The arena's smoke (<c>shaders/swirl.gdshader</c>) over the whole window, margins included, so a window that is not
 /// 16:9 shows more of the place, never a band of another colour. It covers its viewport's visible rect, whatever its
-/// parent's offset, even one set after it is ready (the shell lays scenes at <c>Display.Safe</c>), and keeps the dither's cells square and
-/// the vortex's eye at the window's centre. Put it behind everything; the stage's viewport above it is transparent.
+/// parent's offset, even one set after it is ready (the shell lays scenes at <c>Display.Safe</c>), and keeps the ink's
+/// sampling grid centred. Put it behind everything; the stage's viewport above it is transparent.
 /// Drive it through <see cref="Backdrop"/> (<see cref="Material"/>) and the fight's <c>t</c> and <c>heat</c>.
 /// </summary>
 [GlobalClass]
@@ -36,7 +36,7 @@ public sealed partial class Smoke : ColorRect
 
 	void Fit(Rect2 rect)
 	{
-		// Each tone a 4-canvas-pixel cell: whole cells, centred on the window.
+		// The shader samples four logical pixels per cell on each axis.
 		var cells = (rect.Size / 4).Ceil();
 		Size = cells * 4;
 		GlobalPosition = (rect.Position + (rect.Size - Size) / 2).Round();

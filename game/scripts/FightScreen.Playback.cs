@@ -18,7 +18,7 @@ public sealed partial class FightScreen
 	const int UndoMs = 140;
 
 	/// <summary>A spell's flight, by its reach (2 cells: the shortest).</summary>
-	const int FlyMinMs = 60, FlyMaxMs = 90;
+	const int WindupMs = 85, FlyMinMs = 60, FlyMaxMs = 90;
 
 	/// <summary>The escalation's table, by the core's hit tier (Quiet, Low, High, Peak): hit-stop and shake.</summary>
 	static readonly int[] HitStopMs = [40, 70, 120, 180];
@@ -57,22 +57,26 @@ public sealed partial class FightScreen
 			switch (e)
 			{
 				case SpellCast cast:
-					SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target);
+					var reach = Fight.Hero.Manhattan(cast.Target);
+					var flight = flies && reach >= 2 ? Math.Clamp(30 + 12 * reach, FlyMinMs, FlyMaxMs) : 0;
+					SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target, flight: flight);
 					var d = cast.Direction.Offset();
 					if (d.X != 0)
 						hero.LookLeft = d.X < 0;
 					audio.Play("tap");
 					hero.LungeUntil = Clock.Now + LungeMs;
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
-					await Clock.Wait(85);
+					await Clock.Wait(WindupMs);
 					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 1, 0, 160);
-					var reach = Fight.Hero.Manhattan(cast.Target);
-					if (flies && reach >= 2)
+					if (flight > 0)
 					{
-						var ms = Math.Clamp(30 + 12 * reach, FlyMinMs, FlyMaxMs);
-						Fx.Fly(Pos(hero), Ui.CellCentre(cast.Target.X, cast.Target.Y), ms, Ui.Gold, cast.Spell.LineOfSight ? 0 : Ui.C * 0.8f, Clock.Now);
-						audio.Cue("whoosh", ms);
-						await Clock.Wait(ms);
+						var aim = Ui.CellCentre(cast.Target.X, cast.Target.Y);
+						var release = HighGuard ? GuardTip(hero) : Pos(hero).MoveToward(aim, 14);
+						// Wait resumes on a frame boundary. Start the wave on the actual release frame.
+						rippleRelease = (float)(Clock.Now - rippleAt);
+						Fx.Fly(release, aim, flight, Ui.Gold, cast.Spell.LineOfSight ? 0 : Ui.C * 0.8f, Clock.Now);
+						audio.Cue("whoosh", flight);
+						await Clock.Wait(flight);
 					}
 					if (cast.Spell is { Effect: SpellEffect.Burst, Aim: Aim.Empty })
 						await Explode(cast.Target);
@@ -379,7 +383,6 @@ public sealed partial class FightScreen
 		}
 		audio.Hit((int)tier, hit.HpLeft <= 0, u.Kind);
 
-		var p = Pos(u);
 		var label = hit.Blocked ? "Bloqué" : hit.Figures.Contains(Arena.Core.Fights.Figure.Dos) ? "De dos"
 			: hit.Figures.Contains(Arena.Core.Fights.Figure.Collision) ? "Collision" : hit.Kind switch
 			{
@@ -388,21 +391,18 @@ public sealed partial class FightScreen
 				HitKind.Fall => "Chute",
 				_ => null,
 			};
-		if (label is not null)
-			Fx.PopAt(p.X, p.Y - 30, label, hit.Blocked ? Ui.Dim : Ui.Gold, Clock.Now, size: 10, rise: 8);
+		// A fall is worth the HP left, never multiplied: the Mult waits for the next real hit.
+		var stamp = inCast && stampMult > 0 && hit.Kind != HitKind.Fall;
 		var size = tier >= Tier.High && hit.Damage < 1000 ? 30 : 20;
-		Fx.PopAt(p.X, p.Y - 12, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, Clock.Now, size: size, rise: 11,
-			back: tier == Tier.Peak ? Ui.Gold : null);
+		DamageNumber(u, Ui.Number(hit.Damage), hit.Blocked ? Ui.Dim : Ui.White, size,
+			label, stamp ? $"×{Ui.Number(stampMult)}" : null, tier == Tier.Peak, inCast ? hit.Total : 0);
 		if (!inCast)
 			return;
-		// A fall is worth the HP left, never multiplied: the Mult waits for the next real hit.
-		if (stampMult > 0 && hit.Kind != HitKind.Fall)
-		{
-			Fx.PopAt(p.X + 16, p.Y + 6, $"×{Ui.Number(stampMult)}", Ui.White, Clock.Now, size: 20, rise: 4, life: 650, back: Ui.Gold);
+		if (stamp)
 			stampMult = 0;
-		}
 		ladder++;
-		Meter.Chain++;
+		if (hit.Total > Meter.Cast)
+			Meter.Chain++;
 		var before = Meter.Cast;
 		Meter.Cast = hit.Total;
 		Meter.Base = hit.Base;
@@ -412,10 +412,102 @@ public sealed partial class FightScreen
 		Meter.Ft = Clock.Now;
 		if (before < 100 && Meter.Cast >= 100)
 			Meter.Fx = Clock.Now;
-		var shown = Meter.Shown;
-		Clock.Animate(t => Meter.Shown = shown + (Meter.Cast - shown) * t, 0, 1, 240);
+		if (Meter.Chain >= 2)
+			Meter.Home = TotalPosition();
 		heatTarget = Math.Min(1, heatTarget + 0.22f);
 		audio.Chain(ladder, (int)Fight.TierOf(hit), hit.Figures.Count > 0);
+	}
+
+	/// <summary>Keep the amount, figure and Mult together, clear of the flash and the HP plate.</summary>
+	void DamageNumber(UnitView unit, string text, Color color, int size, string? label = null,
+		string? stamp = null, bool peak = false, long total = 0)
+	{
+		const int rise = 6, stampSize = 14;
+		var labelWidth = label is null ? 0 : Effects.Pop.Width(label, 10);
+		var stampWidth = stamp is null ? 0 : Effects.Pop.Width(stamp, stampSize);
+		int caption = stamp is not null ? 19 : label is not null ? 13 : 0;
+		var width = Math.Max(Effects.Pop.Width(text, size), labelWidth + stampWidth);
+		var height = Effects.Pop.PeakSize(size) + 3;
+		var box = new Vector2(width, height + caption + rise);
+		var at = DamagePosition(Pos(unit), box);
+		var top = at.Y - box.Y / 2 + rise;
+		if (label is not null)
+			Fx.PopAt(at.X - stampWidth / 2, top + caption / 2, label, color == Ui.Dim ? Ui.Dim : Ui.Gold, Clock.Now, rise: rise);
+		if (stamp is not null)
+			Fx.PopAt(at.X + labelWidth / 2, top + caption / 2, stamp, Ui.White, Clock.Now, stampSize, rise, life: 650, back: Ui.Gold);
+		// In the open back rank the first amount can fly home during its own fade.
+		var fly = total > 0 && Meter.Chain == 0 && caption == 0 && at.Y < 65 && at.X is > 300 and < 465;
+		Fx.PopAt(at.X, top + caption + height / 2, text, color, Clock.Now, size, rise, back: peak ? Ui.Gold : null, fly: fly);
+	}
+
+	// All positions here are on the projected canvas, before world shift and shake.
+	List<Rect2> OccupiedAreas()
+	{
+		var occupied = new List<Rect2>();
+		foreach (var view in AllViews())
+			if (!view.Gone && !view.Fell)
+				occupied.Add(new Rect2(Pos(view) - new Vector2(24, 21), new Vector2(48, 42)));
+		foreach (var rock in ShownRocks)
+			occupied.Add(new Rect2(Ui.CellCentre(rock.X, rock.Y) - new Vector2(16, 16), new Vector2(32, 32)));
+		foreach (var pop in Fx.Pops)
+			if (Clock.Now - pop.T0 < pop.Life)
+				occupied.Add(pop.Bounds());
+		return occupied;
+	}
+
+	// Reserve the entire flight, including the largest pulse, caption and chain marks.
+	// Keep the previous lane on a busy board when possible. The bar is the fallback.
+	Vector2 TotalPosition()
+	{
+		var bar = new Vector2(380, 21);
+		if (Meter.Cast >= 10_000)
+			return bar;
+		var occupied = OccupiedAreas();
+		bool Clear(Vector2 centre)
+		{
+			var lane = new Rect2(centre.X - 58, 38, 116, centre.Y + 26 - 38);
+			return !occupied.Any(area => lane.Intersects(area));
+		}
+		if (Meter.Home.Y > 21 && Clear(Meter.Home))
+			return Meter.Home;
+		float[] lanes = [Meter.Home.X, 355, 413, 303, 445];
+		foreach (var x in lanes)
+		{
+			if (x < 300)
+				continue;
+			foreach (var y in new[] { 105, 76 })
+				if (Clear(new Vector2(x, y)))
+					return new Vector2(x, y);
+		}
+		return bar;
+	}
+
+	// Pick once, at contact. A second hit can use the other side without moving the first.
+	Vector2 DamagePosition(Vector2 target, Vector2 box)
+	{
+		var occupied = OccupiedAreas();
+		if (TotalAt() is { Y: > 21 } atTotal)
+			occupied.Add(new Rect2(atTotal - new Vector2(58, 35), new Vector2(116, 61)));
+		var half = box / 2;
+		var dx = half.X + 26;
+		var dy = half.Y + 22;
+		var best = target;
+		var least = float.MaxValue;
+		Vector2[] offsets = [new(0, -dy), new(dx, 0), new(-dx, 0), new(0, dy),
+			new(dx, -dy), new(-dx, -dy), new(dx, dy), new(-dx, dy)];
+		foreach (var offset in offsets)
+		{
+			var at = (target + offset).Clamp(new Vector2(155, 38) + half, new Vector2(545, 353) - half);
+			var area = new Rect2(at - half, box);
+			if (area.Intersects(new Rect2(target - new Vector2(24, 21), new Vector2(48, 42))))
+				continue;
+			var cost = occupied.Sum(other => TipPlace.Overlap(area, other));
+			if (cost <= 0)
+				return at;
+			if (cost < least)
+				(best, least) = (at, cost);
+		}
+		return best;
 	}
 
 	/// <summary>A Mult raised and not stamped yet: it stamps "×N" on the next hit's target.</summary>
@@ -442,7 +534,8 @@ public sealed partial class FightScreen
 	/// <summary>The total flies into the enemies' HP bar, then leaves the board.</summary>
 	async Task FlyTotal()
 	{
-		if (TotalAt() is null)
+		// Keep the score tail interruptible on a single hit too.
+		if (Meter.Cast <= 0)
 			return;
 		flyAt = Clock.Now;
 		await ScoreWait(360);
@@ -458,7 +551,8 @@ public sealed partial class FightScreen
 			return;
 		flyAt = -1;
 		MeterOn = 1;
-		Meter.Shown = ended.Total;
+		Meter.Cast = ended.Total;
+		Meter.Home = TotalPosition();
 		Meter.Label = $"×{Ui.Number(ended.Mult)}";
 		var record = Significance.IsRecord(Fight.Rules, ended.Total, recordBefore);
 		audio.Stamp((int)Fight.TierOfTurn(ended.Total), record);
@@ -739,8 +833,7 @@ public sealed partial class FightScreen
 		Fx.Shake(0.3f);
 		Clock.HitStop(90);
 		audio.Play("hurt");
-		var p = Pos(hero);
-		Fx.PopAt(p.X, p.Y - 12, $"-{hurt.Amount}", Ui.Red, Clock.Now, size: 20, rise: 11);
+		DamageNumber(hero, $"-{hurt.Amount}", Ui.Red, 20);
 		hero.PlateAt = Clock.Now;
 	}
 
@@ -840,7 +933,7 @@ public sealed partial class FightScreen
 		var from = HeroHpShown;
 		Clock.Animate(t => HeroHpShown = from + (paid.HpLeft - from) * t, 0, 1, 260);
 		var p = Pos(hero);
-		Fx.PopAt(p.X, p.Y - 12, $"-{paid.Amount}", Ui.Red, Clock.Now, size: 10, rise: 9);
+		DamageNumber(hero, $"-{paid.Amount}", Ui.Red, 10);
 		hero.PlateAt = Clock.Now;
 		Fx.Chips(p.X, p.Y, 6, Ui.Red, Clock.Now);
 		audio.Play("hurt");
