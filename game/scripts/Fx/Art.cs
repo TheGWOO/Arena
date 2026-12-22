@@ -19,7 +19,7 @@ static class Art
 	/// <summary>The figurine of an enemy or object of the content, by its id.</summary>
 	public static string SpriteOf(string id) => HasSprite(id) ? id : "dummy";
 
-	/// <summary>A hero's figurine: its own (the Rôdeur's), or the first hero's, drawn as "hero" (the Bretteur).</summary>
+	/// <summary>A hero's own figurine by content ID, with "hero" for the original duellist.</summary>
 	public static string HeroSprite(string id) => HasSprite(id) ? id : "hero";
 
 	static string PortraitPath(string kind) => $"res://art/portraits/{kind}.png";
@@ -34,11 +34,11 @@ static class Art
 		if (!ResourceLoader.Exists(path))
 			return Sprite(kind);
 		var source = Held(path);
-		// Seat the painted shoulder on the name strip. Keep the plume and hair clear of the top.
+		// Seat the painted shoulder on the name strip. Keep the brim and hair clear of the top.
 		var crop = kind switch
 		{
 			"hero" => new Rect2(10, 0, 1320, 1155),
-			"rodeur" => new Rect2(0, 0, 1312, 1148),
+			"rodeur" => new Rect2(15, 0, 1312, 1148),
 			_ => new Rect2(Vector2.Zero, source.GetSize()),
 		};
 		return portraits[kind] = new AtlasTexture { Atlas = source, Region = crop, FilterClip = true };
