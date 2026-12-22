@@ -82,10 +82,10 @@ sealed partial class Hud : Control
 		pool = GetNode<GoalBar>("%Pool");
 		poolValue = GetNode<Label>("%PoolValue");
 		portrait = GetNode<TextureRect>("%Portrait");
+		portrait.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 		var portraitBox = portrait.GetParent<Control>();
 		trait = new Control
 		{
-			Position = portraitBox.Position + portraitBox.Size - new Vector2(17, 15),
 			Size = new Vector2(20, 20),
 			MouseFilter = MouseFilterEnum.Stop,
 			Visible = false,
@@ -150,10 +150,7 @@ sealed partial class Hud : Control
 			grown[held[i].Id] = s.Fight.Loadout.StacksOf(held[i]);
 			relics.AddChild(RelicIcon(held[i], i));
 		}
-		var path = $"res://art/portraits/{Art.HeroSprite(s.Fight.Loadout.Hero.Id)}.png";
-		portrait.Texture = ResourceLoader.Exists(path)
-			? GD.Load<Texture2D>(path)
-			: Art.Sprite(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
+		portrait.Texture = Art.Portrait(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
 		traitEmblem = s.Fight.Loadout.Hero.Trait is { } t ? Art.RelicEmblem(t) : null;
 		trait.Visible = traitEmblem is not null;
 		trait.QueueRedraw();
@@ -393,7 +390,7 @@ sealed partial class Hud : Control
 		relics.Size = Vector2.Zero;
 		if (between)
 		{
-			Place(box, 4, 305, 62, 54);
+			Place(box, 0, 297, 72, 63);
 			Place(stats, 72, 309, 132, 44);
 			Place(slots, 217, 312, 270, 40);
 			Place(end, 505, 311, 125, 41);
@@ -421,7 +418,8 @@ sealed partial class Hud : Control
 		}
 		run.QueueRedraw();
 		portrait.Size = box.Size;
-		trait.Position = box.Position + box.Size - new Vector2(19, 20);
+		// Pin the trait to the trailing shoulder, clear of the face in both layouts.
+		trait.Position = box.Position + new Vector2(2, box.Size.Y - trait.Size.Y - 1);
 		for (var i = 0; i < cards.Count; i++)
 			cards[i].Position = (between ? new Vector2(i, 0) : new Vector2(i % 3, i / 3)) * SpellCard.Spacing;
 		end.QueueRedraw();
@@ -560,7 +558,7 @@ sealed partial class Hud : Control
 			Ui.R(side, 0, 0, 150, 360, Ink);
 			// Echo the menu's engraved sun behind the portrait. The band below clips its foot.
 			var sun = new Vector2(48, 48);
-			var dye = s.Fight.Loadout.Hero.Id == "rodeur" ? new Color("145458") : new Color("982e2b");
+			var dye = s.Fight.Loadout.Hero.Id == "rodeur" ? new Color("10454c") : new Color("672037");
 			side.DrawCircle(sun, 43, dye, true, -1, true);
 			for (int dy = -35; dy < 35; dy += 5)
 			{

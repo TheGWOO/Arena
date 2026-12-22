@@ -91,6 +91,7 @@ Invoke-Step 'Tooltips' {
 		full  = @('--hero', 'rodeur', '--seed', '7', '--kit', 'dague,voile,curee,frenesie,crescendo,runes,tir_tendu,vampire,fievre,couronne')
 		final = @('--hero', 'rodeur', '--seed', '4440', '--tableau', '9', '--kit', 'onde,echange,bombe,runes')
 		prints = @('--hero', 'bretteur', '--seed', '4440', '--screen', 'loot')
+		trait  = @('--hero', 'rodeur', '--seed', '4440', '--screen', 'loot')
 		loot  = $small + @('--screen', 'loot')
 		shop  = $small + @('--screen', 'shop')
 		doors = $small + @('--screen', 'doors')
@@ -110,6 +111,7 @@ Invoke-Step 'Tooltips' {
 			'full'  { 'Fighting' }
 			'final' { 'Fighting' }
 			'prints' { 'Reward' }
+			'trait' { 'Reward' }
 			'loot'  { 'Reward' }
 			'doors' { 'Doors' }
 			'pack'  { 'Pack' }

@@ -22,6 +22,28 @@ static class Art
 	/// <summary>A hero's figurine: its own (the Rôdeur's), or the first hero's, drawn as "hero" (the Bretteur).</summary>
 	public static string HeroSprite(string id) => HasSprite(id) ? id : "hero";
 
+	static string PortraitPath(string kind) => $"res://art/portraits/{kind}.png";
+	static readonly Dictionary<string, Texture2D> portraits = [];
+
+	/// <summary>One portrait per hero, keyed by the figurine name from <see cref="HeroSprite"/>.</summary>
+	public static Texture2D Portrait(string kind)
+	{
+		if (portraits.TryGetValue(kind, out var portrait))
+			return portrait;
+		var path = PortraitPath(kind);
+		if (!ResourceLoader.Exists(path))
+			return Sprite(kind);
+		var source = Held(path);
+		// Seat the painted shoulder on the name strip. Keep the plume and hair clear of the top.
+		var crop = kind switch
+		{
+			"hero" => new Rect2(16, 0, 1296, 1134),
+			"rodeur" => new Rect2(0, 0, 1304, 1141),
+			_ => new Rect2(Vector2.Zero, source.GetSize()),
+		};
+		return portraits[kind] = new AtlasTexture { Atlas = source, Region = crop, FilterClip = true };
+	}
+
 	public static Texture2D Icon(string kind) => Held($"res://art/icons/{kind}.png");
 
 	/// <summary>An archetype's sign, or <c>lock</c> (game/art/signs, 9×9, white: tinted where drawn).</summary>
@@ -81,7 +103,9 @@ static class Art
 		}
 		foreach (var kind in heroes)
 		{
-			if (!ResourceLoader.Exists($"res://art/portraits/{kind}.png"))
+			if (Portrait(kind) is not AtlasTexture portrait ||
+				!new Rect2(Vector2.Zero, portrait.Atlas.GetSize()).Encloses(portrait.Region) ||
+				!portrait.Region.HasArea())
 				yield return $"portrait {kind}";
 		}
 	}
