@@ -107,9 +107,30 @@ public sealed partial class GameContent
 			packs,
 			pacts,
 			f.Int("gold_boss", 0, 100),
-			f.Int("upgrade_price", 0, 100, fallback: 0));
+			f.Int("upgrade_price", 0, 100, fallback: 0))
+		{
+			SharedActions = ReadActions(f),
+		};
 		f.RejectUnknown();
 		return shop;
+	}
+
+	static Dictionary<string, string> ReadActions(Fields f)
+	{
+		var actions = new Dictionary<string, string>();
+		foreach (var group in f.Objects("same_action", required: false))
+		{
+			var spells = group.StringList("spells");
+			if (spells.Count < 2)
+				group.Error("spells", "a shared action needs at least two spells");
+			foreach (var id in spells)
+			{
+				if (!actions.TryAdd(id, spells[0]))
+					group.Error("spells", $"spell '{id}' already belongs to an action");
+			}
+			group.RejectUnknown();
+		}
+		return actions;
 	}
 
 	static RarityRules ReadRarity(Fields f)
@@ -145,6 +166,11 @@ public sealed partial class GameContent
 
 	static void CheckRun(GameContent content, List<ContentError> problems)
 	{
+		foreach (var spell in content.Shop.SharedActions.Keys)
+		{
+			if (!content.Spells.ContainsKey(spell))
+				problems.Add(new ContentError(ShopFile, "shop", "same_action", $"unknown spell '{spell}'"));
+		}
 		var steps = content.Run.Steps;
 		for (var i = 0; i < steps.Count; i++)
 		{
