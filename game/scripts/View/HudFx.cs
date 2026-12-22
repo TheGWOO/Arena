@@ -79,8 +79,9 @@ sealed partial class HudFx : Node2D
 			if (u.IsHero || u.Order <= 0)
 				continue;
 			var threat = S.ShowStandingRisk && S.Strikers.Contains(u.Id);
-			var tx = x + (u.Kind == "lanceur" && u.LookLeft ? 17 : -17);
-			var ty = foot.Y - 22 - (threat ? MathF.Round(pulse) : 0);
+			// Keep the order behind the figure, clear of the face and the leading weapon.
+			var tx = x + (u.LookLeft ? 18 : -18);
+			var ty = foot.Y - 24 - (threat ? MathF.Round(pulse) : 0);
 			ThreatInk.Badge(this, u.Order, tx, ty);
 			if (mark > 0)
 				Chevrons(tx - 3, ty - 6, mark);

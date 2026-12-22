@@ -18,7 +18,7 @@ This supersedes the figurine sizes and colours in
 - Three equal frames, rest, breath and attack. Move the threat in the third pose, leave
   the contact points on the floor, keep the existing timing. The board owns the shadows.
 - The animation strips in game/art/sprites/anim are the editable pixel masters. The still
-  frames are derived from them. The two static obstacles and the two portraits stand alone.
+  frames are derived from them. The static obstacles and painted portraits stand alone.
   Inspect the cast together, including silhouettes, with tools/art/sheets.py. The smoke
   check should catch missing poses or portraits as well as missing sprites.
 
@@ -40,12 +40,38 @@ Borrow the plum shadows, ivory highlights and dry ink edges of the spell prints.
 - In guard, keep the rapier and harpoon tips close to (30,6) where the cast starts.
   Check both attacks in motion against red and jade, with the feet on row 30.
 
+## Enemies and bosses
+
+**Team decision (2026-12-22).** Give all nine opponents and three bosses the same
+two treatments as the heroes. Keep the attacking side clear by putting the number
+behind the figurine. Check both facings against the board, threat hatching and the
+light hover tile. Each strike should still read as a solid silhouette.
+
+- Brute raises one glove under a black curl. Lanceuse winds up under the javelin.
+  Keep the raised fist large enough to close around the shaft. Its display name
+  changes from Lanceur while its content ID stays `lanceur`.
+- The Garde crouches under a round helmet with the moustache over a pointed shield.
+  The Arbalétrier braces the stock from below, sighting along the ivory bolt.
+- The Chien springs forward with both ears swept back in perspective. A spiked
+  collar follows the neck. The Taureau drops its horns before the charge. The
+  Corbeau flashes the red underside of one wing as it dives.
+- The Poudrier hugs a powder keg with a live fuse. The Golem peers around a raised
+  fist of blue slate. Both stay distinct from objects on the board.
+- The Colosse braces a full-height tower shield under a crenellated gold crown.
+  The Scarabée opens its two shell plates around a crescent horn. The Béhémoth
+  throws its jaw wide between two ivory tusks, exposing a furnace.
+
+The [character studies](../art/cast/index.html) index the full-resolution sheets,
+including early hero designs, alternative boss poses and anatomy studies. Keep
+standalone studies outside the Godot project. Some production sheets also contain
+unused studies. Only the selected regions in `Art` appear in play.
+
 ## Portraits in the interface
 
 **Team decision (2026-12-22).** Keep the Panache placement and filtering.
 
-The two original ImageGen illustrations in `game/art/portraits/` are the source PNGs.
-`Art.Portrait` frames each at 8:7 from its shoulder line. Use filtered mipmaps for these
+The ImageGen illustrations in `game/art/portraits/` are the source PNGs.
+`Art.Portrait` frames each hero at 8:7 from the shoulder line. Use filtered mipmaps for these
 prints. Keep the pixel figures on the board at their existing scale and filtering.
 In the selector the heroes face each other. In the left rail and reward strip they face
 into play. Pin the trait badge to Silence's rear shoulder and let it explain Instinct
@@ -56,3 +82,9 @@ then verify the silhouette at 1080p. At canvas scale the frames are 128 × 112 i
 96 × 84 in the rail, 72 × 63 below the offers and at most 28 × 28 in initiative.
 Compare the same fight and pointer in linear light. Check that the eye survives
 reduction and that the jaw clears the name strip, trait and health counter.
+
+**Team decision (2026-12-22).** In initiative, show the enemy portrait beside its
+damage. On inspection from either the queue or board, show it at up to 62 × 58
+with the enemy's name and health in the left rail. Keep the attack and definitions
+below it on an opaque background. Objects keep the plain tooltip. Doors show the
+same full-body silhouettes the player will meet on the board.

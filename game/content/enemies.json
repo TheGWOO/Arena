@@ -5,8 +5,8 @@
       "text": "Avance de 2 et frappe au contact."
     },
     {
-      "id": "lanceur", "name": "Lanceur", "glyph": "L", "hp": 30, "attack": "ranged", "range": [2, 4], "steps": 1,
-      "damage": 4, "text": "Lance à 2–4 cases, s'il te voit. Inutile au contact."
+      "id": "lanceur", "name": "Lanceuse", "glyph": "L", "hp": 30, "attack": "ranged", "range": [2, 4], "steps": 1,
+      "damage": 4, "text": "Lance à 2–4 cases, si elle te voit. Inutile au contact."
     },
     {
       "id": "garde", "name": "Garde", "glyph": "G", "hp": 60, "attack": "melee", "steps": 1, "damage": 6,

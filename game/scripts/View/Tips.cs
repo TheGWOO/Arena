@@ -1,4 +1,5 @@
 using Arena.Core.Content;
+using Arena.Core.Fights;
 using Godot;
 using PlateKind = Arena.Game.Fx.Plate.Kind;
 
@@ -16,12 +17,25 @@ sealed partial class Overlay
 	/// <summary>The definitions' width, in canvas pixels.</summary>
 	const int DefinitionWidth = 148;
 
+	// Fit the inspected opponent in the left rail without covering its reach on the board.
+	const int EnemyWidth = 130;
+
 	PanelContainer? definitions;
 	VBoxContainer? definitionList;
+	Control enemyHeader = null!;
+	Unit? inspected;
+	readonly StyleBoxFlat enemyPanel = new()
+	{
+		BgColor = new Color("1d1020"),
+		BorderColor = Hud.Line, BorderWidthBottom = 1,
+		ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 4, ContentMarginBottom = 6,
+		ExpandMarginLeft = 4, ExpandMarginRight = 4, ExpandMarginTop = 4,
+	};
 
 	void Tooltip()
 	{
-		var info = s.RunOpen || s.Busy ? null : s.HoverInfo();
+		Unit? enemy = null;
+		var info = s.RunOpen || s.Busy ? null : s.HoverInfo(out enemy);
 		if (info is not { Count: > 0 } || s.Mouse is null)
 		{
 			tooltip.Visible = false;
@@ -31,7 +45,7 @@ sealed partial class Overlay
 			return;
 		}
 		var margin = s.Between ? dealMargin : 0;
-		var key = margin + "\n" + string.Join("\n", info);
+		var key = $"{margin}:{enemy?.Def.Id}:{enemy?.Hp}\n" + string.Join("\n", info);
 		if (key != tipKey)
 		{
 			tipKey = key;
@@ -41,11 +55,15 @@ sealed partial class Overlay
 			tipTier = colour is null ? TipTier() : Arena.Game.Fx.Tactile.Tier.Common;
 			tipTitle.Modulate = colour ?? Colors.White;
 			Mark(s.HoverKind(), s.HoverRare());
+			Inspect(enemy);
 			tipBody.Text = Ui.Rich(string.Join("\n", info.Skip(1)));
 			tipBody.Visible = info.Count > 1;
 			// Leave room for the lifted print, the screen inset and the tooltip's own padding.
 			var room = margin == 0 ? DefinitionWidth : Math.Min(DefinitionWidth, margin - 8 - 4 - 12);
-			FitTipTitle(title, room);
+			if (enemy is null)
+				FitTipTitle(title, room);
+			else
+				room = EnemyWidth;
 			Wrap(tipBody, Math.Min(TipWidth, room));
 			tooltip.ResetSize();
 			Define(info.SelectMany(Keywords.In).Distinct().ToList(), room);
@@ -70,7 +88,7 @@ sealed partial class Overlay
 		float width = Math.Max(size.X, defs.X);
 		if (BoardTip && width <= 166 && height <= TipBounds.Size.Y)
 		{
-			Stack(4, Math.Min(8, TipBounds.End.Y - height));
+			Stack(4, Math.Min(inspected is null ? 8 : 4, TipBounds.End.Y - height));
 			return;
 		}
 		// Spare pieces and the other offers even when hovering a different group, e.g. the player's hand.
@@ -184,11 +202,51 @@ sealed partial class Overlay
 			};
 			row.AddChild(kindMark);
 			row.MoveChild(kindMark, 0);
+			enemyHeader = new Control
+			{
+				CustomMinimumSize = new Vector2(EnemyWidth, 58),
+				TextureFilter = TextureFilterEnum.LinearWithMipmaps,
+				MouseFilter = MouseFilterEnum.Ignore,
+			};
+			enemyHeader.Draw += DrawEnemy;
+			row.AddChild(enemyHeader);
 		}
 		markKind = kind;
 		markRare = rare;
 		kindMark.Visible = kind is not null;
 		kindMark.QueueRedraw();
+	}
+
+	// A single opaque panel takes the hero's place during inspection from the board or initiative.
+	void Inspect(Unit? enemy)
+	{
+		inspected = enemy;
+		tipTitle.Visible = enemy is null;
+		enemyHeader.Visible = enemy is not null;
+		InspectionStyle(tooltip);
+		if (enemy is not null)
+			enemyHeader.QueueRedraw();
+	}
+
+	void InspectionStyle(PanelContainer panel)
+	{
+		if (inspected is not null)
+			panel.AddThemeStyleboxOverride("panel", enemyPanel);
+		else if (panel.HasThemeStyleboxOverride("panel"))
+			panel.RemoveThemeStyleboxOverride("panel");
+	}
+
+	void DrawEnemy()
+	{
+		if (inspected is not { } foe)
+			return;
+		var portrait = Fx.Art.Portrait(foe.Def.Id);
+		Fx.Prints.Draw(enemyHeader, portrait, new Rect2(68, 0, 62, 58));
+		var name = foe.Def.Name;
+		var size = Hud.Display.GetStringSize(name, fontSize: 13).X <= 66 ? 13 : 11;
+		Ui.Write(enemyHeader, name, 0, 17, size, Hud.Paper, align: HorizontalAlignment.Left);
+		Ui.Glyph(enemyHeader, "heart", 0, 33, Hud.Hot, 2);
+		Ui.Write(enemyHeader, Ui.Number(foe.Hp), 18, 39, foe.Hp >= 1000 ? 11 : 16, Hud.Paper, align: HorizontalAlignment.Left);
 	}
 
 	// A long single word (Transposition, Fragmentation) needs the whole line beside three rewards.
@@ -298,6 +356,7 @@ sealed partial class Overlay
 			AddChild(definitions);
 			MoveChild(definitions, tooltip.GetIndex());
 		}
+		InspectionStyle(definitions);
 		foreach (var child in definitionList!.GetChildren())
 		{
 			definitionList.RemoveChild(child);

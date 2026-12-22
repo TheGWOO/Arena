@@ -23,8 +23,8 @@ sealed partial class QueueRow : PanelContainer
 			unit = view;
 			UnitId = view.Id;
 			SetMeta("unit", UnitId);
-			TextureFilter = view.IsHero ? TextureFilterEnum.LinearWithMipmaps : TextureFilterEnum.ParentNode;
-			sprite = view.IsHero ? Art.Portrait(view.Kind) : Art.Sprite(view.Kind);
+			TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+			sprite = Art.Portrait(view.Kind);
 		}
 		(this.health, this.damage, this.threat, this.hovered) = (health, damage, threat, hovered);
 		Modulate = Ui.A(Colors.White, view.Dead ? 0.35f : 1);
