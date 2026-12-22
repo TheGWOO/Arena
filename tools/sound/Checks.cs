@@ -64,6 +64,24 @@ sealed partial class SoundEngine
 		Require(picked.strings.Count == 0 && picked.harp.Count > 0, "Picking primed an effect");
 		Require(first.String(D3).SequenceEqual(picked.String(D3)), "Picking altered the effect stream");
 
+		// Exercise all six recorded roots, the upper transpositions and their release.
+		foreach (var rate in new[] { 44100, 48000 })
+		{
+			for (var note = -5; note <= 17; note++)
+			{
+				var gate = new Param(0.08).Set(0.08, 0.6).Exp(0.00001, 0.705);
+				var voice = new UprightVoice(St(D4, note), gate);
+				var peak = 0.0;
+				for (var frame = 0; frame < rate; frame++)
+				{
+					var (left, right) = voice.Next((double)frame / rate, 1.0 / rate);
+					peak = Math.Max(peak, Math.Max(Math.Abs(left), Math.Abs(right)));
+				}
+				Require(peak > 0.02 && peak < 0.4, $"Upright at {note} and {rate} Hz");
+				Require(voice.Next(3, 1.0 / rate) == (0, 0), "Upright sample end");
+			}
+		}
+
 		var grain = new Grit();
 		for (var i = 0; i < 80; i++)
 			grain.Next(0.13, -0.07, 1, 1);

@@ -37,12 +37,12 @@ sealed partial class SoundEngine
 		Low(7, t + 6 * Eighth, 2 * Eighth, 0.083);
 		foreach (var n in Ch["Dm9"].Voicing)
 			Key(music, St(D3, n), t, 3 * Eighth, 0.059, n < 7 ? -0.3 : 0.3, 0.69);
-		Solo(music, St(D4, -5), t + Eighth, 0.8 * Eighth, 0.072);
-		Solo(music, D4, t + 2 * Eighth, 1.65 * Eighth, 0.089);
-		Solo(music, St(D4, 2), t + 4 * Eighth, 2.64 * Eighth, 0.086);
+		Solo(music, St(D4, -5), t + Eighth, 0.8 * Eighth, 0.072, tune: true);
+		Solo(music, D4, t + 2 * Eighth, 1.65 * Eighth, 0.089, tune: true);
+		Solo(music, St(D4, 2), t + 4 * Eighth, 2.64 * Eighth, 0.086, tune: true);
 		var home = t + 12 * Eighth;
 		Low(0, home, 4 * Eighth, 0.121);
-		Solo(music, D4, home, 5 * Eighth, 0.083);
+		Solo(music, D4, home, 5 * Eighth, 0.083, tune: true);
 		foreach (var n in Ch["Dm6"].Voicing)
 			Key(music, St(D3, n), home, 6 * Eighth, 0.062, n < 9 ? -0.38 : 0.31, 0.58);
 	}

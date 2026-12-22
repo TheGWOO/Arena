@@ -1,4 +1,8 @@
-# La fosse · one electronic theme
+# La fosse · one theme
+
+**Owner feedback, 2026-12-22, after the picked arrangement.** Keep the calm intensity of
+the prototype's low, muted sounds. Explore a less electronic foreground instrument while
+keeping the V3 notes, the figure, the clock and the integration of the action sounds.
 
 **Owner direction, 2026-12-22.** Retain the identity of the old pulse. Give the sound a soft,
 round body and digital texture. One fully composed theme carries the game. Change its layers,
@@ -8,9 +12,9 @@ perceived pitch and timing of the earlier arrangement missed that direction.
 **Owner feedback, 2026-12-22.** Keep the rounded production of 1650dab and the way the
 game's sounds answer the theme. Recover the prototype's melodic detail and effects.
 
-**Team decision, 2026-12-22.** Keep the electronic arrangement's chord map, pulse,
-rhythm section, gameplay phrases and mix. Bring back a picked figure with a stereo echo
-and a higher, more connected answer. Keep the instrument's noise independent of effects.
+**Team decision, 2026-12-22.** Keep the V3 notes, pulse, picked figure and stereo echo.
+Give the melody to a softly played upright. Give the rhythm section a shorter bass note
+and a quieter low answer. Keep the chord map, the game's replies and the effect mix.
 All pitches, voicings, timings and treatment levels are **prototype defaults**.
 
 ## Score
@@ -19,8 +23,9 @@ The A–D–E pickup begins on the second eighth in the middle register. A broke
 climbs behind the tune and folds back down. Leave room in the fifth and seventh bars
 for the delay to complete the gesture. When the tune returns an octave higher at 12.7 s,
 let the first sustained F fall away for half a bar before the E. The lower bridge moves
-in groups of two eighths against the dotted pulse. The bass answers its root with the
-fifth or octave. The backbeat shares the clock.
+in groups of two eighths against the dotted pulse. The bass answers its root with a
+shorter fifth. A muted drum doubles that movement. The brush almost disappears in the
+bridge and comes forward with a chain. Keep the danger and boss pulse separate.
 
 D Dorian is home. One bar lasts six eighths at 76 dotted quarters per minute. Eight-bar
 sections move through head, answer, bridge, air, head, bridge, return and air. The last
@@ -30,8 +35,10 @@ The 64-bar score lasts about 101 seconds. Re-entering a fight never rewinds the 
 
 ## Sound and space
 
-The keyboard uses soft clipping. The melody opens into a moving octave over a fixed
-fundamental. Record, victory and legendary answers keep the previous glass timbre.
+The accompanying keyboard uses soft clipping. Six individually tuned, softly struck
+[Knight upright notes](../../tools/sound/voices/README.md) play the lead. A quiet
+lower octave reinforces the hammer on high notes, fading before the body of the note.
+Record, victory and legendary answers keep the previous glass timbre.
 The picked accompaniment uses fractional-delay tuning, a repeatable excitation per pitch
 and the prototype's stereo echo at two and four eighths. Only these strings feed that echo.
 They have a separate cache so the sequence of actions still produces the same gestures.

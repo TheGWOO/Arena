@@ -45,32 +45,60 @@ sealed class GlassVoice(double hz, Param envelope, double light) : Voice
 	}
 }
 
-// The tune has two registers. The struck upper partials recede into an octave
-// that swells on held notes. Keep the centre pitch fixed as the reflection moves.
-sealed class PrismVoice(double hz, Param envelope, double light) : Voice
+// Soft takes from a Knight upright. MIDI 57 through 77 in major thirds.
+// The score owns the release, including a handoff to an action phrase.
+sealed class UprightVoice : Voice
 {
-	readonly double colour = light * Math.Min(1, Math.Pow(370 / hz, 2));
-	readonly double wire = light * Math.Min(1, 485 / hz);
-	double phase;
+	const int Length = 39690;
+	static readonly float[] Notes = Load();
+
+	public static void Prepare() => _ = Notes.Length;
+
+	static float[] Load()
+	{
+		using var file = typeof(UprightVoice).Assembly.GetManifestResourceStream("Arena.Knight")
+			?? throw new InvalidDataException("Missing upright notes.");
+		using var reader = new BinaryReader(file);
+		var pcm = new float[6 * Length];
+		for (var i = 0; i < pcm.Length; i++)
+			pcm[i] = reader.ReadInt16() / 32768f;
+		return pcm;
+	}
+
+	readonly int offset, low;
+	readonly double speed, shadowSpeed, shadow;
+	readonly Param gain;
+
+	public UprightVoice(double hz, Param envelope)
+	{
+		var midi = Math.Round(69 + 12 * Math.Log2(hz / 440));
+		var index = Math.Clamp((int)Math.Round((midi - 57) / 4), 0, 5);
+		offset = index * Length;
+		speed = 22050 * Math.Pow(2, (midi - 57 - 4 * index) / 12);
+		var second = Math.Max(0, index - 3);
+		low = second * Length;
+		shadowSpeed = 22050 * Math.Pow(2, (midi - 12 - 57 - 4 * second) / 12);
+		shadow = Math.Clamp((midi - 63) * 0.023, 0, 0.28);
+		gain = envelope;
+	}
+
+	static double Sample(int offset, double pos)
+	{
+		var i = (int)pos;
+		if (i >= Length - 1)
+			return default;
+		var x = Notes[offset + i];
+		return x + (Notes[offset + i + 1] - x) * (pos - i);
+	}
 
 	public override (double L, double R) Next(double t, double dt)
 	{
 		var u = t - Start;
-		phase += Math.Tau * hz * dt;
-		var pick = Math.Exp(-u * 10);
-		var bloom = 1 - Math.Exp(-u * 9);
-		var breath = Math.Sin(t * 30 + 0.7 * Math.Sin(t * 1.8)) * bloom;
-		var arc = 2 * phase + 0.32 * breath;
-		var octave = Math.Sin(arc);
-		var body = Math.Sin(phase + 0.31 * pick * octave) * (1 - 0.38 * colour * bloom);
-		var stroke = 0.37 * Math.Sin(3.001 * phase - 0.18) + 0.29 * Math.Sin(4.003 * phase + 1.7)
-			+ pick * (0.25 * Math.Sin(6.009 * phase + 0.6) + 0.21 * Math.Sin(7.014 * phase - 1.2));
-		var sway = Math.Sin(6.6 * u + 0.45 * Math.Sin(t * 1.7));
-		var upper = octave * (0.47 + 0.64 * bloom - 0.24 * sway * sway) + 0.12 * Math.Sin(2 * arc + 0.35);
-		var mid = body + colour * upper + wire * pick * stroke;
-		var side = 0.54 * colour * Math.Cos(arc) * sway;
-		var g = envelope.At(t) * (1 - Math.Exp(-u * 208)) * Math.Exp(-u * 0.62);
-		return ((mid + side) * g, (mid - side) * g);
+		var close = Sample(offset, u * speed);
+		var lower = shadow > 0 ? Sample(low, u * shadowSpeed) * shadow * Math.Exp(-u * 1.87) : 0;
+		var volume = 4.12 * gain.At(t);
+		var main = Math.Tanh(1.47 * close) * 0.69;
+		return ((main + lower * 1.12) * volume, (main + lower * 0.88) * volume);
 	}
 }
 
@@ -104,9 +132,9 @@ sealed class BassVoice(double hz, double velocity, double gate, double bite) : V
 		var u = t - Start;
 		phase += Math.Tau * hz * dt;
 		var core = Math.Sin(phase);
-		var edge = 0.29 * Math.Sin(phase * 2 - 0.4) + 0.19 * Math.Sin(phase * 3) + 0.12 * Math.Sin(phase * 4);
-		var body = core + edge * (0.48 + bite * Math.Exp(-u * 6));
-		var level = velocity * (1 - Math.Exp(-u * 176)) * Math.Exp(-u * 0.82 - Math.Max(0, u - gate) * 32);
+		var edge = 0.19 * Math.Sin(phase * 2 - 0.4) + 0.055 * Math.Sin(phase * 3);
+		var body = core + edge * (0.63 + bite * Math.Exp(-u * 12));
+		var level = velocity * (1 - Math.Exp(-u * 131)) * Math.Exp(-u * 1.19 / gate - Math.Max(0, u - gate * 0.65) * 11);
 		return (body * level, body * level);
 	}
 }

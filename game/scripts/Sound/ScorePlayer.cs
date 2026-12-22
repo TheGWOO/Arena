@@ -122,15 +122,17 @@ sealed partial class SoundEngine
 				Key(music, St(D3, keys[j]), t, Eighth * 0.75, touch, (j - 1.5) * 0.29, 0.91);
 		}
 
-		var bass = layers.Bass * (intro ? 0.29 : 1) * (air && bar < 3 ? 0.65 : 1);
+		// Let the figure establish the pulse. Bring the low pair forward in two stages.
+		var entrance = intro ? 0.12 : part == 0 && bar < 4 ? 0.8 : 1;
+		var bass = layers.Bass * entrance * (air && bar < 3 ? 0.65 : 1);
 		if (bass > 0)
 		{
 			if (e == 0)
-				Low(root, t, Eighth * (open ? 2.68 : 2.1), bass * 0.19);
+				Low(root, t, Eighth * 2.63, bass * 0.275);
 			else if (e == 3 && !turn)
-				Low(root + (open ? 7 : 12), t, Eighth * 1.44, bass * (open ? 0.135 : 0.09));
-			else if (e == 5 && bar is 1 or 5 && !less)
-				Low(root + 7, t, 0.14, bass * 0.081);
+				Low(root + 7, t, Eighth * 1.53, bass * (open ? 0.177 : 0.164));
+			else if (e == 5 && !less && (bar is 1 or 3 or 5) && (part is 0 or 1 or 4 or 6))
+				Low(Contains(ChangeAt(i), root - 2) ? root - 2 : root, t, 0.23, bass * 0.109);
 		}
 		Beat(t, e, measure, less, turn, heat);
 
@@ -165,19 +167,21 @@ sealed partial class SoundEngine
 	{
 		var pattern = measure % 4;
 		var kit = layers.Kit * (less ? 0.54 : 1);
-		var hats = layers.Air;
+		var hats = layers.Air * (0.58 + heat * 0.42);
 		if (kit > 0 && !(less && measure % 8 < 2))
 		{
 			if (e == 0)
-				Kick(t, kit * 0.292);
+				Kick(t, kit * 0.366);
 			if (e == 2 && (pattern == 0 || heat > 0.53) && !less)
-				Kick(t + Eighth * 0.5, kit * 0.129);
+				Kick(t + Eighth * 0.5, kit * (0.046 + 0.083 * heat));
 			if (!turn && (e == 4 && pattern == 1 || e == 5 && (pattern == 2 || heat > 0.48)))
-				Kick(t, kit * 0.145);
+				Kick(t, kit * (0.057 + 0.088 * heat));
 			if (e == 3 && !turn && !(less && pattern == 1))
 			{
 				var strength = pattern switch { 2 => 0.124, 3 => 0.092, _ => 0.149 };
-				Brush(t, kit * strength, pattern == 3);
+				music.Add(ToneV(t, f: 98, f2: 50, a: 0.005, d: 0.45, v: kit * strength * 1.12));
+				var brush = measure / 8 % Form.Length is 2 or 5 ? 0.09 : 0.3;
+				Brush(t, kit * strength * (brush + heat * 0.65), pattern == 3);
 			}
 			if (e == 5 && !turn && (pattern == 3 || heat > 0.63))
 				Brush(t + Eighth * 0.5, kit * 0.042);
@@ -193,13 +197,21 @@ sealed partial class SoundEngine
 		}
 		if (layers.LowPulse > 0 && e is 0 or 3)
 		{
-			Kick(t, layers.LowPulse * (e == 0 ? 0.18 : 0.135));
+			Pulse(t, layers.LowPulse * (e == 0 ? 0.18 : 0.135));
 			if (e == 0 && Context.Danger > 0.3)
-				Kick(t + Eighth, layers.LowPulse * 0.093);
+				Pulse(t + Eighth, layers.LowPulse * 0.093);
 		}
 	}
 
 	void Kick(double t, double v)
+	{
+		music.Add(ToneV(t, f: 98, f2: 50, a: 0.005, d: 0.43, v: v * 0.97));
+		music.Add(ToneV(t, f: 65, f2: 42, a: 0.008, d: 0.42, v: v * 0.25));
+		music.Add(NoiseV(t, "lowpass", 520, a: 0.002, d: 0.053, v: v * 0.45));
+	}
+
+	// Keep the low warning and boss pulse independent of the softer kit.
+	void Pulse(double t, double v)
 	{
 		music.Add(ToneV(t, f: 114, f2: 49, a: 0.002, d: 0.075, v: v * 0.59));
 		music.Add(ToneV(t, f: 65, f2: 42, a: 0.007, d: 0.51, v: v));
@@ -223,7 +235,7 @@ sealed partial class SoundEngine
 	{
 		var gain = new Param(level).Set(level, t + gate).Exp(0.00001, t + gate + 0.105);
 		if (tune)
-			bus.Add(new PrismVoice(hz, gain, 0.87) { Start = t, End = t + gate + 0.11 });
+			bus.Add(new UprightVoice(hz, gain) { Start = t, End = t + gate + 0.11 });
 		else
 			bus.Add(new GlassVoice(hz, gain, 0.87) { Start = t, End = t + gate + 0.11 });
 		if (bus == music)

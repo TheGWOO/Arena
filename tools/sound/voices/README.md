@@ -1,7 +1,34 @@
-# Jade and Ambre
+# La fosse · sampled instruments
+
+## Upright lead · 2026-12-22
+
+The game and listening tool embed `Knight.pcm`. It contains six soft notes recorded
+by Versilian Studios for the [Knight upright](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Zithers/Upright%20Piano%2C%20Knight/Sustains)
+in VCSL, released under [CC0](https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE).
+Thanks to the original players and recordists. The music is sequenced by Arena.
+
+Run `python tools/sound/voices/knight.py <folder>` with the six source WAV files in that
+folder to rebuild the bank. Use the Player perspective with velocity layer 1 and round
+robin 1. The source labels use A2 for concert A3. Each row gives the measured pitch
+used for resampling, then the destination in MIDI numbering.
+
+| Source filename | Hz | MIDI |
+| --- | ---: | ---: |
+| Player_vl1_rr1_A2.wav | 220.25 | 57 |
+| Player_vl1_rr1_C#3.wav | 277.34 | 61 |
+| Player_vl1_rr1_F3.wav | 349.45 | 65 |
+| Player_vl1_rr1_A3.wav | 440.30 | 69 |
+| Player_vl1_rr1_C#4.wav | 555.83 | 73 |
+| Player_vl1_rr1_F4.wav | 700.00 | 77 |
+
+Store the notes in that order, each 39,690 signed little-endian 16-bit samples at
+22,050 Hz in mono. The game interpolates between samples and plays the nearest root.
+The octave underneath high notes uses the same bank at a lower level.
+
+## Jade and Ambre
 
 **Archived listening study.** These voices are heard on the first hybrid mix at 791444f.
-The current electronic theme uses no samples. Neither project embeds this PCM.
+Neither project embeds the archived `duo.pcm`.
 
 Original hybrid multisamples made for Arena, 2026-12-22. Produced in mono at 44.1 kHz.
 The two colours use the same source notes in different proportions. The instruments are

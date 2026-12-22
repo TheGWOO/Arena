@@ -18,19 +18,20 @@ Action sounds start on the visual event. Only the band's answers can wait for a 
 ## One theme, many moods
 
 **Owner direction, 2026-12-22.** Use one soft electronic theme with a rounded attack,
-digital grain and audible changes of texture. The acoustic lead is retired.
+digital grain and audible changes of texture. Keep the trumpet out of the arrangement.
 
 One clock runs from the opening through fights, breaks, the end of the run and the next start.
 The 64-bar score in 6/8 lasts about 101 seconds. The A–D–E pickup returns to the middle
 register. The keyboard and bass stay on the grid. A picked figure echoes between the two
 sides of the stereo field and changes metre accents in the bridge. A layer holds a common note across
-each pair of chords. Its stereo image moves while the pitch stays fixed. No song loop or
-recorded solo is loaded. See the [score](score.md) for the construction.
+each pair of chords. Its stereo image moves while the pitch stays fixed. Six upright piano
+notes are embedded in both renderers. Each note is played on the live score clock.
+See the [score](score.md) for the construction.
 
 | Situation | What changes |
 | --- | --- |
 | Title | Bring the hook forward. The first two bars leave space for the kit to enter. |
-| Planning | Round chords and a lighter moving line alternate over bass, a wide bed and a brushed beat. |
+| Planning | A soft upright and picked figure sit above two low drum strokes, a bass fifth and a wide bed. |
 | Heat and peak | Open the top, raise the picked figure and add drum subdivisions. Duck on large contacts. |
 | Enemy turn and risk | Lower the cutoff and add a digital edge. In danger expose a double pulse and suppress the upper part. |
 | Boss | Reinforce the low pulse, saturate the body and narrow the top. Keep the same phrase. |

@@ -64,6 +64,8 @@ sealed partial class SoundEngine
 
 	public SoundEngine(int rate = 44100, int seed = 0)
 	{
+		// Read the piano once before the first block reaches the audio thread.
+		UprightVoice.Prepare();
 		Rate = rate;
 		rnd = new Random(seed);
 		noise = new float[rate * 2];

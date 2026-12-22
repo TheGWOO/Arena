@@ -1,5 +1,51 @@
 # Listening to Arena
 
+## Upright and muted drum · 2026-12-22
+
+**Owner feedback.** The third version works better. Bring back the low, muffled sounds
+that gave the original depth and calm intensity. Reconsider the synthesised lead.
+
+**Team decision.** Keep the pitches, timing and picked figure from e88b1b0. Start quietly,
+then play a rounded bass note with a shorter fifth on the second dotted beat. A second
+muted drum stroke sits under that fifth. Reduce the brush on the bridges. Bring back its
+upper edge with chain heat. Leave the warning pulse, record, victory and action timbres alone.
+
+In the matched 12.77–25.36 s excerpt, the 45–65 Hz band was within 1 dB between
+the early prototype and V3, while 88–114 Hz was about 3 dB lower in V3. The second
+low note was often an octave up, and the brush covered its onset. In blind listening
+the prototype still had the strongest impression of depth after two studies. A third
+pass brought the first low stroke up, shortened the bass tail and gave the second
+stroke space. The 88–114 Hz band came within about 1 dB of the prototype there.
+These comparisons use integrated −22 LUFS matching on seconds 12–38 and Welch
+power in the mono fold-down. They describe the envelope and balance of one excerpt.
+
+An independent model listener compared four lead treatments on the second bass study
+over the same 26 seconds. The soft recorded Knight upright was preferred to the V3
+voice, modelled felt and nylon. The final mix adds a brief, low octave to the upper
+notes. The full 108-second performance was heard in consecutive mono excerpts by a
+fresh listener. The return around 51 seconds worked well. The touch still sounded
+regular in a few places. An additional study softened the lightest attacks, but the
+high answer lost some presence. Keep the more audible answer. The separate listening
+set includes four lead treatments over the same final accompaniment and two isolated
+comparisons, melody and rhythm. The printed ending is exclusive to the album.
+
+The [source and rebuild procedure](../../tools/sound/voices/README.md) identify all
+six recorded notes. The listening tool checks the playback range at 44.1 and 48 kHz.
+The rebuilt PCM matches the embedded file byte for byte. The 26 action-only renders
+described below match V3 exactly. With the new accompaniment their estimated active
+balance changed from +5.39 to +5.87 dB on the cascade and from +2.46 to +1.67 dB on
+the victory and legendary sequence. The hub auditioned both handoffs.
+
+| Renderer at unity | Integrated LUFS | 4× peak estimate | Mono loss |
+| --- | ---: | ---: | ---: |
+| Planning | −25.93 | −11.74 | 0.73 dB |
+| Staged cascade | −23.94 | −5.52 | 0.48 dB |
+| Standalone performance | −26.34 | −11.29 | 0.80 dB |
+
+Over an accelerated hour, minute RMS during the first fifteen minutes ranged between
+−27.09 and −26.66 dBFS. The highest sample peak over the hour was −6.41 dBFS.
+Listening and level measurements cannot settle comfort over an hour of actual play.
+
 ## The picked figure · 2026-12-22
 
 **Owner feedback.** The electronic revision at 1650dab sounds clean. The prototype retains a
