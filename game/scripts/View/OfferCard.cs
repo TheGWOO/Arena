@@ -13,6 +13,10 @@ sealed partial class OfferCard : Button
 {
 	Label key = null!;
 	int price;
+	Button? clasp;
+
+	/// <summary>This card stays put while the other cards are rerolled.</summary>
+	public bool Reserved { get; private set; }
 
 	/// <summary>The plate in the hand: it lifts, turns toward the pointer, sinks when pressed (Fx/Tactile).</summary>
 	public Tactile Hand { get; } = new();
@@ -73,6 +77,76 @@ sealed partial class OfferCard : Button
 	{
 		if (Hand.Rarity != Tactile.Tier.Common)
 			Hand.Reveal();
+	}
+
+	/// <summary>A separate hit target, even on a card the player cannot afford. Leave the tier gems above it.</summary>
+	public void AddClasp(Action toggle)
+	{
+		clasp = new Button
+		{
+			FocusMode = FocusModeEnum.None, Position = new Vector2(18, Height + 3),
+			Size = new Vector2(32, 14), MouseFilter = MouseFilterEnum.Stop,
+		};
+		Hud.Bare(clasp);
+		clasp.SetMeta("tip", $"hold{Index}");
+		clasp.Draw += DrawClasp;
+		clasp.Pressed += toggle;
+		AddChild(clasp);
+	}
+
+	public void SetClasp(bool reserved, bool available)
+	{
+		Reserved = reserved;
+		if (clasp is null)
+			return;
+		// Once a returning card is released, a double click here must not buy it.
+		clasp.Disabled = !available;
+		clasp.MouseDefaultCursorShape = available ? CursorShape.PointingHand : CursorShape.Arrow;
+		clasp.QueueRedraw();
+	}
+
+	/// <summary>A departing card cannot respond to a click meant for the new shelf.</summary>
+	public void Retire()
+	{
+		if (clasp is not null)
+		{
+			clasp.MouseFilter = MouseFilterEnum.Ignore;
+			clasp.RemoveMeta("tip");
+			clasp.Disabled = true;
+		}
+	}
+
+	void DrawClasp()
+	{
+		var b = clasp!;
+		var y = b.GetDrawMode() == DrawMode.Pressed ? 1 : b.IsHovered() ? -1 : 0;
+		var edge = b.Disabled ? Ui.Line : Reserved ? Ui.Teal : b.IsHovered() ? Ui.Gold : Ui.Line2;
+		Hud.RoundBox(b, 0, 0, 32, 14, Ui.Ink, 2);
+		Hud.RoundBox(b, 0, y, 32, 13, edge, 2);
+		if (!Reserved)
+			Hud.RoundBox(b, 1, y + 1, 30, 11, Ui.Panel2, 1);
+		var glyph = Art.Sign("lock");
+		if (Reserved)
+			b.DrawTexture(glyph, new Vector2(12, y + 2), Ui.Ink);
+		else
+		{
+			// The same keyhole, with the shackle swung open.
+			var tint = b.Disabled ? Ui.Line2 : b.IsHovered() ? Ui.Gold : Ui.Text;
+			b.DrawTextureRectRegion(glyph, new Rect2(15, y + 2, 9, 3), new Rect2(0, 0, 9, 3), tint);
+			b.DrawTextureRectRegion(glyph, new Rect2(10, y + 5, 9, 6), new Rect2(0, 3, 9, 6), tint);
+		}
+	}
+
+	/// <summary>The reserved item can turn up among the free choices as well.</summary>
+	public void FreeMatch()
+	{
+		var badge = new Control { MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(22, Height + 3) };
+		badge.Draw += () =>
+		{
+			Hud.RoundBox(badge, 0, 0, Width - 24, 15, Ui.Ink);
+			Ui.Write(badge, "Réservé · gratuit", (Width - 24) / 2, 7, 10, Ui.Teal, typeface: Hud.Detail);
+		};
+		AddChild(badge);
 	}
 
 	/// <summary>An offer: free after a fight or in a pack, or for <see cref="Offer.Price"/> gold in the shop.</summary>

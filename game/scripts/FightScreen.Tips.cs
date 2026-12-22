@@ -45,14 +45,14 @@ public sealed partial class FightScreen
 		{
 			case { } s when s.StartsWith("spell") && int.Parse(s[5..]) < Bar.Count:
 				var slot = int.Parse(s[5..]);
-				return SpellInfo(BarReading(Bar[slot]), slot);
+				return WithRequirement(SpellInfo(BarReading(Bar[slot]), slot), new Offer(Bar[slot], null));
 			case { } r when r.StartsWith("relic") && int.Parse(r[5..]) < run.Relics.Count:
 				var relic = run.Relics[int.Parse(r[5..])];
 				// a growing relic says what it gives now
 				var description = RelicInfo(relic);
 				if (Hud.GrownLabel(relic, hud.GrownStacks(relic.Id)) is { } now)
 					description.Add($"Actuel · {now}");
-				return description;
+				return WithRequirement(description, new Offer(null, relic));
 			case "trait" when Fight.Loadout.Hero.Trait is { } heroTrait:
 				return [heroTrait.Name, CardText.Relic(heroTrait)];
 			case "hp":
@@ -60,6 +60,9 @@ public sealed partial class FightScreen
 				return [stats, $"+{content.Rules.HealAfterFight} après une victoire."];
 			case { } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { } offer:
 				return OfferInfo(offer);
+			case { } r when r.StartsWith("hold") && run.Status == RunStatus.Shop
+				&& int.TryParse(r[4..], out var index) && OfferAt(index) is { } choice:
+				return ReservationInfo(choice, index);
 			case "opened" when run.OpenedPack is { } opened:
 				return [opened.Name, $"Déjà payé · {opened.Price} or. Garde une carte."];
 			case "placing" when PendingOffer is { } placed:
@@ -81,7 +84,11 @@ public sealed partial class FightScreen
 				};
 				var foes = string.Concat(behind.Layout).Select(content.EnemyByGlyph)
 					.Where(enemy => enemy is { IsObject: false }).Select(enemy => enemy!.Name);
-				return [gain, string.Join(" · ", foes), $"{{red:{Ui.Number(Route.DoorHp[door])} PV}} au total"];
+				var details = new List<string> { gain, string.Join(" · ", foes), $"{{red:{Ui.Number(Route.DoorHp[door])} PV}} au total",
+					$"Victoire · {{gold:+{run.NextGold} or}}" };
+				if (run.Reserved is { } held && Shortfall(held) is { } missing)
+					details.Add(missing);
+				return details;
 			case "ap":
 				return [$"{{gold:{ActionPoints} PA}}", "Le coût des sorts. Rendus chaque tour."];
 			case "mp":
@@ -92,10 +99,20 @@ public sealed partial class FightScreen
 				return IncomingDamage > 0 ? [$"{{red:-{IncomingDamage} PV}} si tu finis ici"] : ["À l'abri ici"];
 			case "gold":
 				return [$"{run.Gold} or", $"Victoire +{content.Shop.GoldPerFight} or · Boss +{content.Shop.GoldBoss} or", $"Sans perte nette de PV · +{content.Shop.GoldClean} or"];
+			case "rest" when run.Status == RunStatus.Shop:
+				if (run.Rested)
+					return ["Soin déjà utilisé"];
+				if (run.Hp == run.MaxHp)
+					return ["Santé pleine"];
+				return ["Se soigner", $"+{Math.Min(run.MaxHp - run.Hp, run.ShopRules.RestHeal)} PV", Balance(run.ShopRules.RestPrice)];
 			case "reroll" when run.Status == RunStatus.Shop:
-				var lines = new List<string> { "Relancer · R", Balance(run.RerollCost) };
+				var lines = new List<string> { $"Relancer {run.FreshSlots} cartes · R", Balance(run.RerollCost) };
+				if (run.Reserved is { } locked)
+					lines.Add($"{{teal:{locked.Name} reste en place.}}");
 				if (run.ShopRules.RerollStep > 0)
 					lines.Add($"Relance suivante · {run.RerollCost + run.ShopRules.RerollStep} or");
+				if (!run.CanReroll && run.Gold >= run.RerollCost)
+					lines.Add("Aucune offre disponible.");
 				return lines;
 			case "total":
 				return [$"Mult du tour ×{Ui.Number(Fight.TurnMult)}", "{teal:Base} × Mult = dégâts du coup.",
@@ -133,6 +150,43 @@ public sealed partial class FightScreen
 	string Balance(int price) => run.Gold >= price
 		? $"{{gold:Solde · {run.Gold} → {run.Gold - price} or}}"
 		: $"{{red:Il manque {price - run.Gold} or.}}";
+
+	internal string? Shortfall(Offer held)
+	{
+		var gap = held.Price - run.NextGold - run.Gold;
+		return gap > 0 ? $"{{red:Il manquera {gap} or sans bonus.}}" : null;
+	}
+
+	List<string> ReservationInfo(Offer offer, int index)
+	{
+		if (!run.CanToggleReservation(index))
+			return ["Dernière chance", "Cette carte a déjà été réservée. Tu peux toujours l’acheter."];
+		var locked = run.IsReserved(offer);
+		var action = locked ? "Libérer" : "Réserver";
+		var lines = new List<string> { $"{action} · Maj + {index + 1}", $"{{gold:{offer.Name} · {offer.Price} or}}" };
+		if (locked)
+		{
+			lines.Add("La prochaine relance pourra remplacer cette carte.");
+			lines.Add(run.IsLastChance(offer) ? "Impossible de la réserver à nouveau." : "Elle ne sera plus mise de côté.");
+			return lines;
+		}
+		if (run.Reserved is { } previous)
+			lines.Add($"Libère {previous.Name}.");
+		lines.Add("Reste à la relance. Prend 1 place à la prochaine boutique.");
+		if (run.FinalShopAhead)
+			lines.Add("Si tu continues après le boss final.");
+		if (Shortfall(offer) is { } shortfall)
+			lines.Add(shortfall);
+		return lines;
+	}
+
+	List<string> WithRequirement(List<string> lines, Offer offer)
+	{
+		var need = run.MissingRequirement(offer);
+		if (need != Requirement.None)
+			lines.Add(need == Requirement.Prey ? "{red:Proie requise}" : "{red:Bombe requise}");
+		return lines;
+	}
 
 	/// <summary>A pact's trade in its values' colours: what it costs › what it gives.</summary>
 	static string PactLine(PactDef p)
@@ -246,17 +300,31 @@ public sealed partial class FightScreen
 			}
 			// A replacement shows the incoming spell on a compact plate.
 			else if (Pending is null && run.Status is RunStatus.Reward or RunStatus.Pack && run.Offers.Count <= 3)
+			{
 				info = CardText.WideOffer(from, content.Rules);
+				if (run.Hero.Supports(sp) && run.Hero.Trait is { } trait)
+					info.Add($"{{teal:{trait.Name}}}");
+			}
 			else
 				info = SpellInfo(from);
 		}
 		else
 			info = RelicInfo(offer.Relic!);
 		if (run.Status == RunStatus.Shop && offer.Price > 0)
+		{
 			info.Add(Balance(offer.Price));
+			if (run.IsLastChance(offer))
+				info.Add("{teal:Dernière chance avant de partir.}");
+			else if (run.IsReserved(offer))
+				info.Add("{teal:Réservé pour la prochaine boutique.}");
+			else if (offer.Upgrade is null && Pending is null)
+				info.Add("Réserver · 1 place à la prochaine boutique.");
+		}
+		else if (run.Status == RunStatus.Reward && run.IsReserved(offer))
+			info.Add("{teal:Ce gain libère la réservation.}");
 		if (Pending is null && run.NeedsReplace(offer))
 			info.Add(offer.IsRelic ? "Remplace une relique." : "Remplace un sort.");
-		return info;
+		return WithRequirement(info, offer);
 	}
 
 	List<string> UnitInfo(Unit u)

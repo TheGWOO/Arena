@@ -139,7 +139,12 @@ sealed partial class Overlay
 				return;
 			}
 		}
-		var placed = TipPlace.Place(anchor, size, defs, TipBounds, clear);
+		// On the short shelves leave the purse, the hand and the active purchase visible together.
+		var compact = s.Between && dealMargin == 0;
+		var bounds = compact ? new Rect2(4, 34, Ui.W - 8, 266) : TipBounds;
+		var placed = TipPlace.Place(anchor, size, defs, bounds, clear);
+		if (compact && placed.Covered > 0)
+			placed = TipPlace.Place(anchor, size, defs, TipBounds, clear);
 		if (placed.Covered > 0)
 			placed = TipPlace.Place(anchor, size, defs, TipBounds, neighbours);
 		tooltip.Position = placed.Tip.Position;
@@ -289,6 +294,8 @@ sealed partial class Overlay
 		{
 			if (!control.HasMeta("tip") && !control.HasMeta("unit"))
 				continue;
+			if (control.GetParent() is OfferCard parent)
+				control = parent;
 			var choices = Choices();
 			var fellows = choices.Contains(control) ? choices
 				: control.GetParent().GetChildren().OfType<Control>().Where(c => c.HasMeta("tip") && c.IsVisibleInTree());
@@ -303,7 +310,7 @@ sealed partial class Overlay
 	List<Control> Choices()
 	{
 		var list = offers.GetChildren().OfType<Control>().Where(c => c.IsVisibleInTree()).ToList();
-		foreach (var c in new Control[] { shown, rest, reroll, confirm, sideTitle, sideNote })
+		foreach (var c in new Control[] { shown, rest, reroll, confirm, counter, caution, sideTitle, sideNote })
 		{
 			if (c.IsVisibleInTree() && c is not Label { Text: "" })
 				list.Add(c);

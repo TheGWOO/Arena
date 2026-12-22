@@ -12,7 +12,8 @@ public sealed partial class FightScreen
 
 	/// <summary>
 	/// Runs scripted steps through the same input path as the player, each step after the previous one's playback:
-	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>keyname:Space</c>, <c>click:x,y</c> and
+	/// <c>key:1</c> (a physical key, as an AZERTY keyboard sends it), <c>shift:1</c> (hold an offer),
+	/// <c>keyname:Space</c>, <c>click:x,y</c> and
 	/// <c>rclick:x,y</c> (canvas pixels), <c>cell:x,y</c> (click a board cell), <c>hover:x,y</c>, <c>hovercell:x,y</c>,
 	/// <c>wait:seconds</c>, <c>idle</c> (wait for the playback), <c>auto</c> (play the fight to its end), <c>win</c> (end it as won at once, and open its loot), <c>pack</c> (open
 	/// the shop's pack), <c>tips</c> (hover every tooltip on screen and check where it stands; quits, non-zero on a
@@ -38,15 +39,23 @@ public sealed partial class FightScreen
 				if (RewardOpen)
 					GD.Print($"offer {run.Status}: gold {run.Gold}, pending {Pending?.Index + 1 ?? 0}, "
 						+ $"slot {Replacement + 1 ?? 0}, confirm skip {ConfirmSkip}, boss {Route.BossHp}");
+				if (RewardOpen || DoorsOpen)
+				{
+					var stock = run.Status == RunStatus.Shop ? run.Cards : run.Offers;
+					var lockId = run.Reserved is { } held ? $"{held.Id}@{held.Price}" : "-";
+					GD.Print($"counter {run.Status}: hold {lockId}, fresh {run.FreshSlots}, last {run.Reserved is { } h && run.IsLastChance(h)}, "
+						+ $"cards [{string.Join(" ", stock.Select(o => o?.Id ?? "-"))}]");
+				}
 				if (Preview is { } preview && !Busy)
 					GD.Print($"aim {preview.Spell.Id}: landing {preview.HeroTo?.ToString() ?? "-"} loss {LandingDanger}, "
 						+ $"blasts [{string.Join(" ", preview.BlastCentres)}], area {Blast.Count}, figure {PreviewFigure ?? "-"}, values {ShowAimValues}");
 			}
 			switch (name)
 			{
-				case "key":
+				case "key" or "shift":
 					var digit = int.Parse(arg);
-					Inject(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key0 + digit, Keycode = AzertyDigits[digit] });
+					Inject(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Key0 + digit,
+						Keycode = name == "shift" ? Key.Key0 + digit : AzertyDigits[digit], ShiftPressed = name == "shift" });
 					break;
 				case "keyname":
 					var key = Enum.Parse<Key>(arg);

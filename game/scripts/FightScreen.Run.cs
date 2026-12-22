@@ -284,6 +284,19 @@ public sealed partial class FightScreen
 		overlay.Invalidate();
 	}
 
+	/// <summary>The lock and Shift + number use the same path. Never fall through to a buy.</summary>
+	internal void Reserve(int index)
+	{
+		if (!RewardOpen || RunOpen || Pending is not null || !run.CanToggleReservation(index))
+		{
+			audio.Play("nope");
+			return;
+		}
+		run.ToggleReservation(index);
+		audio.Cue(run.Reserved is null ? "back" : "click");
+		overlay.UpdateReservation();
+	}
+
 	/// <summary>Pays gold for new cards in the shop.</summary>
 	public void Reroll()
 	{
@@ -294,7 +307,7 @@ public sealed partial class FightScreen
 		}
 		run.Reroll();
 		audio.Play("coin");
-		overlay.Invalidate();
+		overlay.Invalidate(reroll: true);
 	}
 
 	/// <summary>A hurried continuation, a click on the old end-turn button or a paid pack requires confirmation.</summary>
