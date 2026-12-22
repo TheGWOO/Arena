@@ -58,13 +58,12 @@ sealed partial class SoundEngine
 		{
 			case Rarity.Uncommon:
 				// The silver sweep (350 ms): one tine, a breath of air along it.
-				MusicBoxTone(LadderF(9) * 2, 0.032);
-				Noise(sfx, ft: "highpass", f: 7000, a: 0.1, d: 0.2, v: 0.008);
+				Glint(Rarity.Uncommon, 1.18, 0.012, 0.28);
 				break;
 			case Rarity.Rare:
 				// The gold sweep (520 ms) after its ring: a soft thump, a bell, three tines along it.
-				Tone(sfx, type: "triangle", f: 110, f2: 70, d: 0.14, v: 0.07);
-				Glock(LadderF(12), 0.03, 0, 0.7);
+				Weight(105, 0.134, 0.177);
+				Glock(LadderF(5), 0.071, 0, 0.7);
 				Glint(Rarity.Rare, 1.4, 0.02, RevealSpan);
 				break;
 			default:
@@ -86,10 +85,17 @@ sealed partial class SoundEngine
 	{
 		if (tines < 0)
 			tines = level switch { <= Rarity.Uncommon => 1, Rarity.Rare => 3, _ => 6 };
-		var top = 5 + level;
+		var top = 4 + level;
 		for (var i = 0; i < tines; i++)
-			MusicBoxTone(LadderF(top + i) * 2, 0.03 * v * (1 - 0.08 * i), at + i * span / tines * Rnd(0.9, 1.1));
-		Noise(sfx, at, ft: "highpass", f: 6000, f2: 9000, a: span * 0.4, d: span * 0.6 + 0.05 * level, v: 0.02 * v);
+		{
+			var x = (double)i / tines;
+			var delay = at + (0.32 * x + 0.68 * x * x) * span;
+			var f = LadderF(top + i);
+			var intensity = v * (1 - 0.074 * i);
+			Tone(tones, delay, f: f, a: 0.009, d: 0.46, v: 0.039 * intensity);
+			Tone(tones, delay + 0.003, f: f * 2.013, a: 0.006, d: 0.22, v: 0.012 * intensity);
+		}
+		BrushStroke(2110, 5320, span, 0.035 * v, at, 0.41, 0.56, 307);
 	}
 
 	/// <summary>
@@ -98,13 +104,11 @@ sealed partial class SoundEngine
 	/// </summary>
 	void Gilt()
 	{
-		Tone(sfx, type: "triangle", f: 95, f2: 60, d: 0.2, v: 0.12);
-		Glock(LadderF(12), 0.035, 0, 0.8);
-		Glock(LadderF(14), 0.028, 0.012, 0.8);
+		Weight(89, 0.207, 0.21);
+		Glock(LadderF(5), 0.065, 0, 0.8);
+		Glock(LadderF(7), 0.043, 0.012, 0.8);
 		Glint(Rarity.Legendary, 1, 0.03, RevealSpan, 5);
-		Glock(LadderF(13) * 2, 0.04, RevealSpan + 0.05, 0.9);
-		Lute(tones, LadderF(0), tones.Now + 0.02, 0.1, false);
-		Lute(tones, LadderF(2), tones.Now + 0.04, 0.08, false);
+		Strum(3, 0.02, 0.095, 0.023);
 		stampAt = Now;
 		stampDepth = 0.08;
 		Foreground(0.5);
@@ -126,26 +130,25 @@ sealed partial class SoundEngine
 		shineCutAt = -9;
 		Foreground(end);
 		// The breath in, as the plate gathers its light; then the accent, with the flash.
-		Noise(shine, ft: "highpass", f: 2500, f2: 8000, a: p - 0.01, d: 0.02, v: 0.03);
-		Tone(shine, p, type: "triangle", f: 72, f2: 42, d: 0.5, v: 0.3);
-		Noise(shine, p, ft: "lowpass", f: 500, d: 0.18, v: 0.1);
-		Noise(shine, p, ft: "highpass", f: 5000, f2: 9000, a: 0.004, d: 0.8, v: 0.045);
-		for (var k = 0; k < 4; k++)
-			Glock(LadderF(10 + k), 0.035, p + 0.008 * k, 0.9, shine);
-		Strum(6, p + 0.02, 0.12, 0.022, into: shine);
+		BrushStroke(1650, 4300, p, 0.11, crest: 0.73, spread: 0.52, into: shine);
+		Weight(64, 0.38, 0.382, p, shine);
+		BrushStroke(4520, 720, 0.59, 0.136, p, 0.11, -0.46, 187, into: shine);
+		for (var k = 0; k < 3; k++)
+			Glock(LadderF(3 + 2 * k), 0.051, p + 0.014 * k, 0.71, shine);
+		Strum(5, p + 0.022, 0.119, 0.016, into: shine);
 		Swell(p + 0.02, end - p - 0.5);
 		// On the pulse: the leap up the chord, the last bell held in a roll.
 		var notes = Climb(ChordAt(tape.Time + first), 3);
 		for (var i = 0; i < notes.Count; i++)
 		{
-			var f = St(D4, notes[i]) * 2;
+			var f = St(D4, notes[i]);
 			var last = i == notes.Count - 1;
-			Glock(f, last ? 0.06 : 0.05, first + i * Eighth, last ? 1 : 0.8, shine);
+			Glock(f, last ? 0.088 : 0.072, first + i * Eighth, last ? 1 : 0.8, shine);
 			MusicBoxTone(f * 2, 0.018, first + i * Eighth + 0.004, shine);
 		}
-		var held = St(D4, notes[^1]) * 4;
-		for (var r = 1; r <= 7; r++)
-			MusicBoxTone(r % 2 == 0 ? held : held * 1.5, 0.016 * (1 - r / 8.0), first + 2 * Eighth + 0.085 * r, shine);
+		var held = St(D4, notes[^1]) * 2;
+		for (var r = 1; r <= 4; r++)
+			MusicBoxTone(r % 2 == 0 ? held : held / 2, 0.019 * (1 - r / 5.0), first + 2 * Eighth + 0.073 * r, shine);
 		// The music bows to the light, then opens with the leap; its tune rests meanwhile.
 		stampAt = Now + p;
 		stampDepth = 0.22;
@@ -208,12 +211,12 @@ sealed partial class SoundEngine
 		chargeUntil = Now + span;
 		chargeDepth = 0.3 + 0.4 * deep;
 		shineCutAt = -9;
-		Noise(shine, f: 900, f2: 6000, q: 0.9, a: span - 0.01, d: 0.03, v: 0.02 + 0.025 * deep);
+		BrushStroke(620, 2970, span, 0.046 + 0.041 * deep, crest: 0.83, spread: -0.42, into: shine);
 		var count = deep > 0.9 ? 6 : 3;
 		for (var i = 0; i < count; i++)
 		{
 			var x = (i + 1.0) / (count + 1);
-			MusicBoxTone(LadderF(4 + i) * 2, 0.012 + 0.003 * i, span * (1 - (1 - x) * (1 - x)), shine);
+			Tone(shine, span * (1 - (1 - x) * (1 - x)), f: LadderF(3 + i), a: 0.021, d: 0.254, v: 0.013 + 0.003 * i);
 		}
 		if (deep > 0.9)
 			Tone(shine, f: 55, f2: 82, a: span - 0.02, d: 0.06, v: 0.12);
@@ -283,7 +286,7 @@ sealed partial class SoundEngine
 		Glint(level, 0.7, 0.27, 0.12, Math.Min(level * 2 - 1, 5));
 		if (level >= Rarity.Legendary)
 		{
-			Glock(LadderF(12), 0.035, 0.265, 0.8);
+			Glock(LadderF(6), 0.058, 0.265, 0.8);
 			Strum(4, 0.28, 0.08);
 		}
 	}

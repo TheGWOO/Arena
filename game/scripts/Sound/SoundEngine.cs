@@ -352,10 +352,15 @@ sealed partial class SoundEngine
 	{
 		var (material, size) = Foley.Of(who);
 		var (click, clickLevel) = Foley.Click(material);
-		var f0 = Foley.Pitch(material) / size * Rnd(0.96, 1.04);
+		var f0 = Foley.Pitch(material) / size * Rnd(0.935, 1.065);
+		var touch = Rnd(0.82, 1.14);
 		foreach (var (ratio, decay, partial) in Foley.Modes(material))
-			Tone(sfx, at, f: f0 * ratio * Rnd(0.995, 1.005), a: 0.001, d: decay * (1 + 0.5 * hard), v: v * partial);
-		Noise(sfx, at, f: click * Rnd(0.9, 1.1), q: 1.5, a: 0.001, d: 0.008 + 0.012 * hard, v: v * clickLevel);
+		{
+			var pressure = ratio > 1 ? touch : 1;
+			Tone(sfx, at + Rnd(0, 0.0016), f: f0 * ratio * Rnd(0.995, 1.005), a: 0.001,
+				d: decay * (1 + 0.35 * hard), v: v * partial * pressure);
+		}
+		Noise(sfx, at, f: click * Rnd(0.88, 1.12), q: 1.25, a: 0.0007, d: 0.017 + 0.024 * hard, v: v * clickLevel * touch);
 		if (material == Material.Stone)
 			Noise(sfx, at, "lowpass", 1800, 600, a: 0.001, d: 0.06 + 0.06 * hard, v: v * 0.6);
 		if (material is Material.Clay or Material.Straw)
@@ -365,10 +370,17 @@ sealed partial class SoundEngine
 	/// <summary>A defeated figurine topples: a knock, then two or three quicker ones as it settles.</summary>
 	void Topple(string? who)
 	{
-		double[] when = [0, 0.09, 0.15, 0.19];
-		double[] loud = [0.5, 0.32, 0.2, 0.1];
-		for (var i = 0; i < when.Length; i++)
-			Knock(who, loud[i] * Rnd(0.85, 1.1), when[i] * Rnd(0.92, 1.08), i == 0 ? 0.6 : 0);
+		BrushStroke(3500, 570, 0.21, 0.25, crest: 0.14, spread: 0.52, grain: 221);
+		var at = 0.014;
+		var gap = Rnd(0.092, 0.114);
+		for (var i = 0; i < 4; i++)
+		{
+			Knock(who, 0.255 * Math.Pow(0.66, i) * Rnd(0.87, 1.14), at);
+			at += gap;
+			gap *= 0.63;
+		}
+		// Lower edge flutters away under the chips.
+		BrushStroke(840, 220, 0.242, 0.225, 0.025, 0.19, -0.37, 45, 1.8);
 	}
 
 	/// <summary>A plucked string (Karplus-Strong), rendered once per pitch and cached.</summary>
@@ -378,22 +390,42 @@ sealed partial class SoundEngine
 		if (strings.TryGetValue(key, out var data))
 			return data;
 		data = new float[Rate * 2];
-		var n = Math.Max(2, (int)Math.Round(Rate / f - 0.5));
+		// The causal two-tap average contributes half a sample of delay. Tune the remaining
+		// fraction with an all-pass so damping stays independent of the pitch correction.
+		var period = Rate / f;
+		var n = Math.Max(2, (int)(period - 0.5));
+		var fraction = Math.Clamp(period - n - 0.5, 0, 1);
+		var ratio = Math.Tan(Math.PI * fraction / period) / Math.Tan(Math.PI / period);
+		var a = (1 - ratio) / (1 + ratio);
 		var ring = new double[n];
 		for (var i = 0; i < n; i++)
 			ring[i] = rnd.NextDouble() * 2 - 1;
-		for (var k = 0; k < 3; k++)
+		for (var k = 0; k < 4; k++)
 		{
+			var first = ring[0];
 			for (var i = 0; i < n; i++)
-				ring[i] = 0.5 * (ring[i] + ring[(i + 1) % n]);
+				ring[i] = 0.5 * (ring[i] + (i + 1 == n ? first : ring[i + 1]));
 		}
+		var avg = ring.Average();
+		for (var i = 0; i < n; i++)
+			ring[i] -= avg;
 		var p = 0;
+		var prev = ring[^1];
+		var filter = 0.0;
+		var body = 0.0;
+		var rollOff = 1 - Math.Exp(-Math.Tau * 3150 / Rate);
 		for (var i = 0; i < data.Length; i++)
 		{
-			var nx = (p + 1) % n;
-			data[i] = (float)ring[p];
-			ring[p] = 0.499 * (ring[p] + ring[nx]);
-			p = nx;
+			var x = ring[p];
+			var fade = Math.Min(1, Math.Min(i / (0.0015 * Rate), (data.Length - i - 1) / (0.04 * Rate)));
+			body += (x - body) * rollOff;
+			data[i] = (float)(fade * body);
+			var damped = 0.4978 * (x + prev);
+			prev = x;
+			ring[p] = a * damped + filter;
+			filter = damped - a * ring[p];
+			if (++p == n)
+				p = 0;
 		}
 		strings[key] = data;
 		return data;
@@ -459,35 +491,71 @@ sealed partial class SoundEngine
 		switch (name)
 		{
 			case "tap":
-				Knock(who, 0.12 * Rnd(0.8, 1.1));
+				Foot(who);
+				break;
+			case "cast":
+				CastSound(who, other, n);
+				break;
+			case "block":
+				// Muted shield closing. No chain, low end or count.
+				BrushStroke(5100, 1400, 0.088, 0.27, crest: 0.13, q: 1.8);
+				Knock(who, 0.12);
+				Knock("garde", 0.11, 0.041);
+				break;
+			case "blink":
+				BrushStroke(3600, 430, 0.105, 0.14, crest: 0.31, spread: -0.51);
+				BrushStroke(440, 2900, 0.136, 0.18, 0.088, 0.49, 0.45);
+				break;
+			case "place":
+				Place(who);
+				break;
+			case "rune":
+				BrushStroke(2200, 830, 0.135, 0.17, crest: 0.21, spread: 0.33);
+				Tone(tones, f: LadderF(3), a: 0.006, d: 0.38, v: 0.073);
+				break;
+			case "pay":
+				BrushStroke(1750, 210, 0.255, 0.24, crest: 0.27, grain: 43);
+				Tone(sfx, f: 238, f2: 101, a: 0.021, d: 0.28, v: 0.09);
+				break;
+			case "resource":
+				Resource(who);
+				break;
+			case "relic":
+				Relic();
+				break;
+			case "pass":
+				Pass();
+				break;
+			case "tally":
+				Tally(n);
 				break;
 			case "pick":
-				Tone(sfx, type: "triangle", f: 660 * Rnd(0.98, 1.02), f2: 990, d: 0.06, v: 0.1);
+				BrushStroke(870, 3400, 0.075, 0.143, crest: 0.42, spread: 0.26);
+				Knock("hero", 0.068);
 				break;
 			case "hover":
 				// Older callers (a menu button, a HUD element): a button's hover, with its dwell and throttle.
 				Hover(Thing.Button);
 				break;
 			case "slide":
-				Noise(sfx, ft: "lowpass", f: 1200 * Rnd(0.9, 1.1), f2: 500, a: 0.02, d: Math.Max(0.06, n / 1000.0), v: 0.25);
-				// The base's grit on the stone, a grain every 30-50 ms along the slide (the picture's dust).
-				for (var g = Rnd(0.01, 0.03); g < n / 1000.0; g += Rnd(0.03, 0.05))
-					Noise(sfx, g, f: 3200 * Rnd(0.8, 1.25), q: 2.5, a: 0.001, d: 0.006, v: 0.05 * Rnd(0.6, 1));
+				var span = Math.Clamp(n / 1000.0, 0.06, 1);
+				BrushStroke(1450, 520, span, 0.21, crest: 0.57, spread: 0.24, grain: 159);
+				for (var g = Rnd(0.01, 0.03); g < span; g += Rnd(0.026, 0.045))
+					Noise(sfx, g, f: 3050 * Rnd(0.8, 1.25), q: 2, a: 0.001, d: 0.017, v: Rnd(0.051, 0.115));
 				break;
 			case "impact":
-				Knock(who, 0.4, hard: 1);
-				Knock(other ?? "wall", 0.45, 0.004, 1);
-				Noise(sfx, f: 600, q: 2, d: 0.08, v: 0.7);
-				Tone(sfx, type: "triangle", f: 95 * Rnd(0.95, 1.05), f2: 40, d: 0.3, v: 0.6);
-				Breath(3);
+				Collision(who, other);
 				break;
 			case "note":
 				Note(n, big ? 0.6 : 0.2, false);
 				break;
 			case "explode":
-				Noise(sfx, ft: "lowpass", f: 2500, f2: 120, d: 0.8, v: 0.9);
-				Tone(sfx, type: "triangle", f: 70, f2: 30, d: 0.6, v: 0.8);
-				Knock("tonneau", 0.35, hard: 1);
+				Foreground(0.48);
+				Noise(sfx, ft: "lowpass", f: 2600, f2: 120, d: 0.56, v: 0.75);
+				BrushStroke(1400, 130, 0.47, 0.43, 0.014, 0.09, 0.48, 51);
+				BrushStroke(4200, 660, 0.26, 0.17, 0.04, 0.18, -0.53, 242);
+				Weight(62, 0.59, 0.42);
+				Knock("tonneau", 0.23, hard: 1);
 				Breath(4);
 				break;
 			case "burst":
@@ -498,12 +566,11 @@ sealed partial class SoundEngine
 					Knock("rock", 0.12 * Rnd(0.5, 1) * (1 - g * 2.5), g);
 				break;
 			case "mark":
-				// The prey's mark (StatusApplied, Prey): set on a unit (n = 0), a hunter's click and a high mallet;
-				// passing to the next (n = 1), the same note sliding up a step.
-				Knock("bomb", 0.08, 0, 0.3);
-				Mallet(LadderF(n > 0 ? 9 : 8), 0.07, 0.02);
+				// A shutter snaps shut. The breath travels only on a hand-off.
+				Noise(sfx, f: 3200, q: 2.2, d: 0.036, v: 0.15);
+				Knock("caisse", 0.111, 0.026);
 				if (n > 0)
-					Mallet(LadderF(9), 0.05, 0.1);
+					BrushStroke(920, 2600, 0.17, 0.108, spread: 0.5, q: 2);
 				break;
 			case "slowed":
 				// A unit slowed (StatusApplied, Slowed): a chain's soft rattle, low.
@@ -525,17 +592,10 @@ sealed partial class SoundEngine
 				Breath(2);
 				break;
 			case "carry":
-				// The Mult and AP carried into the turn (Carried): the ratchet's notches, rising, quickly (n = steps).
+				// Carry the ratchet into the next turn without playing the hit ladder.
 				for (var i = 0; i < Math.Clamp(n, 1, 6); i++)
-				{
-					Knock("bomb", 0.05, i * 0.045, 0.2);
-					Mallet(LadderF(4 + i), 0.04, i * 0.045);
-				}
-				break;
-			case "grew":
-				// A relic grows (Grew; n = its stacks): a soft wooden tick and a music-box note one step higher per stack.
-				Knock("bomb", 0.04, 0, 0.2);
-				MusicBoxTone(LadderF(6 + Math.Clamp(n, 1, 8)) * 2, 0.04, 0.01);
+					Noise(sfx, i * 0.033, f: 1340 + 225 * i, a: 0.001, d: 0.026, v: 0.144);
+				BrushStroke(460, 1210, 0.154, 0.108, crest: 0.7);
 				break;
 			case "fall":
 				// A unit falls into a hole (UnitFell): a falling whistle of air, then its knock far below, muffled.
@@ -561,55 +621,40 @@ sealed partial class SoundEngine
 					Breath(3);
 				break;
 			case "charge":
-				// A charging enemy's run (n = cells): hooves, a thud per cell, quickening.
-				for (var i = 0; i < Math.Max(1, n); i++)
-				{
-					Knock(who, 0.22, i * 0.09, 0.5);
-					Noise(sfx, i * 0.09, "lowpass", 400, a: 0.002, d: 0.05, v: 0.2);
-				}
+				for (var i = 0; i < Math.Clamp(n, 1, 12); i++)
+					Foot(who, i * 0.07, running: true);
 				break;
 			case "kill":
 				Topple(who);
-				int[] fall = [6, 4];
-				for (var i = 0; i < fall.Length; i++)
-					Lute(tones, LadderF(fall[i]), tones.Now + 0.06 + i * 0.08, 0.13 * Rnd(0.9, 1.05), false);
 				break;
 			case "coin":
-				Knock("bomb", 0.06, 0, 0.4);
-				Glock(LadderF(9), 0.07, 0.01, 0.4);
-				Glock(LadderF(11), 0.07, 0.08, 0.5);
+				Coins();
 				break;
 			case "hurt":
-				Knock("hero", 0.3, hard: 1);
-				Noise(sfx, ft: "lowpass", f: 500, d: 0.15, v: 0.7);
-				Tone(sfx, type: "triangle", f: 120, f2: 55, d: 0.25, v: 0.6);
-				Breath(3);
+				Wound();
 				break;
 			case "drum":
-				Tone(sfx, f: 98 * Rnd(0.96, 1.04), f2: 50, d: 0.3, v: 0.45);
-				Noise(sfx, ft: "lowpass", f: 420, d: 0.05, v: 0.2);
-				Knock(who, 0.12);
+				// The enemy's swing can miss. Leave the low thud to actual damage.
+				var (_, size) = Foley.Of(who);
+				BrushStroke(1750 / size, 430 / size, 0.13, 0.31, crest: 0.28, spread: -0.28, grain: 70, q: 1.5);
+				BrushStroke(3700, 1700, 0.083, 0.124, crest: 0.33, spread: -0.25);
 				break;
 			case "turn":
-				Mallet(LadderF(4), 0.08);
-				Mallet(LadderF(5), 0.08, 0.09);
+				if (n != 1 && Now - passAt > 0.235)
+					BrushStroke(610, 2450, 0.154, 0.136, crest: 0.57, spread: -0.38, grain: 69);
 				break;
 			case "win":
-				for (var i = 0; i < 6; i++)
-					Glock(LadderF(2 + i), 0.09, i * 0.07, 0.4 + 0.1 * i);
-				Strum(5, 0.45, 0.3, 0.04, ([4, 7, 12, 16], 0));
+				Victory();
 				break;
 			case "lose":
-				for (var i = 0; i < 4; i++)
-					Glock(LadderF(6 - 2 * i), 0.08, i * 0.12);
-				Tone(sfx, 0.45, "triangle", 110, 55, d: 0.6, v: 0.4);
-				tapeStopAt = Now;
+				Defeat();
 				break;
 			case "nope":
-				Tone(sfx, type: "triangle", f: 220, f2: 180, d: 0.12, v: 0.15);
+				BrushStroke(1250, 610, 0.112, 0.154, crest: 0.22, grain: 38);
+				Noise(sfx, 0.047, "lowpass", 1000, d: 0.064, v: 0.16);
 				break;
 			default:
-				Cue(name, n);
+				CueNow(name, n);
 				break;
 		}
 	}
@@ -641,25 +686,22 @@ sealed partial class SoundEngine
 
 	void Note(int n, double sig, bool accent, bool peak = false)
 	{
-		var ladder = Ladder();
-		var top = ladder.Count - 1;
-		var f = St(D4, ladder[Math.Clamp(n, 0, top)]);
-		var vary = Rnd(0.92, 1.05);
-		Mallet(f, 0.13 * (1 - 0.6 * sig) * vary);
-		if (sig > 0.15)
-			Glock(f, 0.13 * Math.Pow(sig, 1.3) * vary, 0.004, sig);
-		if (accent)
-			Mallet(St(D4, ladder[Math.Clamp(n + 1, 0, top)]), 0.05, 0.03);
-		if (n > top && sig >= 0.6)
+		// A long roll opens a second register instead of getting stuck at the top of the ladder.
+		var step = n <= 9 ? n : 6 + (n - 10) % 4;
+		var f = LadderF(step);
+		var vary = Rnd(0.91, 1.06);
+		Mallet(f, (0.085 + 0.026 * sig) * vary, 0.012);
+		if (sig >= 0.6)
 		{
-			var over = Math.Min(4, n - top);
-			Glock(f * 2, 0.025 * over * sig, 0.02, sig);
+			Glock(f, 0.087 * sig * vary, 0.018, sig);
+			Tone(tones, 0.02, f: f / 2, a: 0.007, d: 0.35, v: 0.087 * sig);
 		}
+		if (accent)
+			BrushStroke(1200, 3600, 0.097, 0.094, 0.012, 0.37, 0.51);
 		if (peak)
 		{
-			Glock(St(D4, ladder[Math.Clamp(n + 2, 0, top)]), 0.08, 0.03, 1);
-			Glock(f * 2, 0.05, 0.06, 1);
-			Noise(sfx, ft: "highpass", f: 7000, d: 0.45, v: 0.05);
+			Glock(LadderF(step + 2), 0.063, 0.044, 0.82);
+			BrushStroke(3600, 6100, 0.19, 0.076, 0.025, 0.24, -0.5);
 		}
 		Ticks(2 + (int)Math.Round(4 * sig), sig);
 	}
@@ -674,41 +716,51 @@ sealed partial class SoundEngine
 			return;
 		var w = Math.Clamp(tier, 0, 3) + 1;
 		Foreground(0.45);
-		Noise(sfx, f: 900 * Rnd(0.9, 1.1), f2: 2600, q: 2, a: 0.004, d: 0.05, v: 0.18 + 0.05 * w);
-		Knock(who, 0.2 + 0.07 * w, hard: w >= 3 || lethal ? 1 : 0.3);
-		Tone(sfx, type: "triangle", f: w >= 3 ? 150 : 200, f2: w >= 3 ? 70 : 90, d: 0.12, v: 0.2 + 0.07 * w);
+		var crowded = Now - collisionAt < 0.08 || Now - hitAt < 0.08;
+		hitAt = Now;
+		var level = crowded ? 0.66 : 1;
+		// The contact stays centred. The trailing ink widens with the multiplier.
+		Knock(who, (0.174 + 0.058 * w) * level, hard: w >= 3 || lethal ? 1 : 0.35);
+		BrushStroke(2600, 430, 0.068 + w * 0.009, (0.17 + w * 0.051) * level, crest: 0.085, spread: 0.085 * w);
+		Noise(sfx, 0.001, "lowpass", 1900, 610, a: 0.001, d: 0.089, v: 0.265 * level);
+		if (!crowded)
+			Weight(133 - w * 16, 0.205 + 0.063 * w, 0.084 + 0.032 * w);
 		if (lethal)
-			Noise(sfx, 0.01, f: 2200, q: 1.5, a: 0.001, d: 0.03, v: 0.2);
+			BrushStroke(4250, 1650, 0.09, 0.176, 0.013, 0.08, -0.39, 236);
 		if (w < 4)
 			return;
-		Tone(sfx, f: 55, f2: 38, d: 0.3, v: 0.45);
+		Weight(52, 0.35 * level, 0.31, 0.026);
 		Breath(4);
 	}
 
 	/// <summary>
-	/// A figure raises the Mult: this is where the chain's tone belongs (significance design). A ratchet clicks a notch
-	/// per step and a lute fifth locks it in, one step up the chord per Mult; from ×7 (the peak) a bell joins.
+	/// The Mult winds a ratchet and excites a sympathetic string after the contact. Leave the leading
+	/// pitch to Chain, especially when a collision, a raise and damage share a single frame.
 	/// </summary>
 	public void Mult(long mult)
 	{
 		if (Quiet)
 			return;
 		var notches = (int)Math.Clamp(mult, 2, 5);
+		var v = Repeat("mult");
 		for (var k = 0; k < notches; k++)
-			Noise(sfx, k * 0.03, f: 2400 + 180 * k, q: 5, a: 0.001, d: 0.012, v: 0.09);
-		var step = (int)Math.Min(12, mult + 2);
-		var at = notches * 0.03;
-		Lute(tones, LadderF(step) / 2, tones.Now + at, 0.22, false);
-		Lute(tones, LadderF(step + 2) / 2, tones.Now + at + 0.02, 0.14, false);
+		{
+			var at = 0.017 + k * 0.021;
+			Noise(sfx, at, f: 1870 + 375 * k, q: 2.8, a: 0.001, d: 0.017, v: 0.16 * v);
+			Tone(sfx, at, f: 570 + 138 * k, a: 0.001, d: 0.022, v: 0.059 * v);
+		}
+		var step = (int)Math.Clamp(mult, 2, 10);
+		var end = 0.015 + notches * 0.021;
+		Lute(tones, LadderF(step) / 2, tones.Now + end, 0.127 * v, false);
 		if (mult >= 4)
-			Mallet(LadderF(step), 0.07, at);
+			Lute(tones, LadderF(step + 2) / 2, tones.Now + end + 0.014, 0.08 * v, false);
 		if (mult >= 7)
-			Glock(LadderF(step), 0.07, at, 0.8);
+			BrushStroke(1620, 4150, 0.13, 0.096 * v, end, 0.25, 0.48);
 	}
 
 	/// <summary>
 	/// The turn's total is stamped: <paramref name="tier"/> is the core's turn tier, 0 to 3 (under 25 %, to 50 %, to
-	/// 100 % of the fight's enemy HP, and more). A quiet turn is a thump and a small strum; the bells come at tier 2.
+	/// 100 % of the fight's enemy HP, and more). A seal closes the sum. The band joins at tier 1.
 	/// A record (the core's: ×1.5 the run's best) adds the theme's opening and lifts the music for a bar.
 	/// </summary>
 	public void Stamp(int tier, bool record)
@@ -722,24 +774,27 @@ sealed partial class SoundEngine
 	/// <summary>The stamp at a weight of 1 to 4: the strum's richness, the sub, the bell run and the duck.</summary>
 	void StampAt(int w, bool record)
 	{
-		Tone(sfx, type: "triangle", f: 90, f2: 45, d: 0.3, v: 0.45 + 0.1 * w);
-		Noise(sfx, ft: "lowpass", f: 400, d: 0.15, v: 0.35);
-		if (w >= 3)
-			Tone(sfx, f: 52, f2: 40, d: 0.5, v: 0.45);
-		Strum(2 + w, 0.03, 0.2 + 0.045 * w);
-		var ladder = Ladder();
+		Weight(100 - 10 * w, 0.16 + 0.105 * w, 0.11 + 0.051 * w);
+		BrushStroke(1140, 340, 0.12 + 0.018 * w, 0.14 + 0.041 * w, crest: 0.18, spread: 0.29);
+		Knock("caisse", 0.066 + 0.027 * w, 0.008, 0.6);
+		if (w >= 2)
+			Strum(w + 1, 0.026, 0.05 + 0.032 * w, 0.018);
 		if (w >= 3)
 		{
-			for (var i = 0; i < 2 * w - 3; i++)
-				Glock(St(D4, ladder[Math.Min(ladder.Count - 1, 3 + i)]), 0.055, 0.12 + i * 0.05, 0.4 + 0.12 * i);
+			var startAt = Grid(0.104);
+			for (var k = 0; k < w - 1; k++)
+				Glock(LadderF(3 + 2 * k), 0.05, startAt + k * Eighth / 3, 0.63 + 0.09 * k);
 		}
-		if (w >= 4)
-			Knock("garde", 0.25, 0.02, 1);
+		if (w == 4)
+		{
+			BrushStroke(650, 3100, 0.43, 0.126, 0.013, 0.26, -0.66);
+			Weight(49, 0.254, 0.45, 0.04);
+		}
 		stampAt = Now;
-		stampDepth = 0.15 + 0.1 * w;
+		stampDepth = 0.086 * w;
 		if (!record)
 			return;
-		// The theme's flute answers the stamp with a short rising phrase on the current chord: the record is the
+		// The theme's lead answers the stamp with a short rising phrase on the current chord: the record is the
 		// theme's own.
 		var start = Phrase([1, 1, 2], 0.06 + 0.005 * w, false);
 		liftAt = Now + start;
@@ -765,22 +820,24 @@ sealed partial class SoundEngine
 	{
 		switch (name)
 		{
+			case "grew":
+				Relic(Math.Max(1, n));
+				break;
 			case "deal":
-				// A card (a door, a shop card) flicked onto the table: a papery swish and a light tap, a little higher
-				// each rank, and the next tone of the chord on the music box, so a row of cards plays a soft arpeggio.
-				var up = Math.Pow(2, Math.Clamp(n, 0, 8) / 24.0);
-				Noise(sfx, f: 1800 * up * Rnd(0.9, 1.1), f2: 3600 * up, q: 1.2, a: 0.006, d: 0.05, v: 0.07);
-				Noise(sfx, 0.05, ft: "highpass", f: 4000, a: 0.001, d: 0.006, v: 0.045);
-				MusicBoxTone(LadderF(4 + 2 * Math.Clamp(n, 0, 6)) * 2, 0.045, 0.03);
+				// Air around the print, then its edge catches at the end of the deal.
+				var up = SlotUp(n);
+				BrushStroke(1110 * up, 3360 * up, 0.132, 0.094, crest: 0.37, spread: 0.41, grain: 187);
+				Knock("caisse", 0.069, DealSpan - 0.009);
+				Noise(sfx, DealSpan, f: 3100 * up, d: 0.026, v: 0.124);
 				break;
 			case "take":
 				// A choice taken toward the bar: a light lift, an airy swish as it flies, and a wooden clack with a lute
 				// fifth as it lands in its slot (the kit's lift 60 ms and flight 200 ms).
 				Knock("hero", 0.07, 0, 0.2);
-				Noise(sfx, 0.06, f: 1500, f2: 3200, q: 1, a: 0.12, d: 0.08, v: 0.05);
+				BrushStroke(1420, 3210, 0.2, 0.099, 0.06, 0.65, -0.31);
 				Knock("hero", 0.16, 0.26, 0.8);
-				Lute(tones, LadderF(0), tones.Now + 0.27, 0.2, false);
-				Lute(tones, LadderF(2), tones.Now + 0.295, 0.15, false);
+				Lute(tones, LadderF(0) / 2, tones.Now + 0.27, 0.134, false);
+				Lute(tones, LadderF(2) / 2, tones.Now + 0.285, 0.086, false);
 				// n: its rarity (0 common to 3 legendary): it glints as it lands.
 				TakeShine(n);
 				break;
@@ -797,38 +854,28 @@ sealed partial class SoundEngine
 				Noise(sfx, f: 2000, f2: 600, q: 0.9, a: 0.02, d: 0.1, v: 0.055);
 				break;
 			case "select":
-				// A spell taken in hand: a short lift, its pitch by slot so the bar reads left to right.
-				var f = 560 * Math.Pow(2, Math.Clamp(n, 0, 8) * 2 / 12.0) * Rnd(0.99, 1.01);
-				Tone(sfx, type: "triangle", f: f, f2: f * 1.5, d: 0.06, v: 0.09);
-				Knock("hero", 0.05);
+				BrushStroke(960, 3100 * SlotUp(n), 0.078, 0.143, crest: 0.52, spread: 0.16);
+				Knock("hero", 0.09);
 				break;
 			case "deselect":
-				Tone(sfx, type: "triangle", f: 700, f2: 480, d: 0.06, v: 0.06);
+				BrushStroke(2850, 710, 0.086, 0.125, crest: 0.29, spread: -0.16);
 				break;
 			case "splash":
 				Splash();
 				break;
-			case "click":
-				// A menu button released: a soft mallet on the chord; the key's knock, if its slab went down already
-				// (`slab_down`), is only the key coming back up.
-				var keyDown = SlabWasDown();
-				Knock("hero", keyDown ? 0.035 : 0.1, 0, keyDown ? 0 : 0.5);
-				Mallet(LadderF(3), 0.06, 0.005);
-				break;
-			case "back":
-				// Back or close: the same key, a step lower (Escape has no slab: its knock is whole).
-				var backDown = SlabWasDown();
-				Knock("hero", backDown ? 0.03 : 0.08, 0, backDown ? 0 : 0.3);
-				Mallet(LadderF(1), 0.05, 0.005);
+			case "click" or "back":
+				// The key springs back. A keyboard Escape has no preceding press.
+				var down = SlabWasDown();
+				Knock(name == "back" ? "caisse" : "hero", down ? 0.063 : 0.109, hard: down ? 0 : 0.51);
+				BrushStroke(name == "back" ? 2800 : 730, name == "back" ? 680 : 3100, 0.056, 0.115);
 				break;
 			case "toggle":
-				// A switch: up (n = 1) or down (0).
-				Knock("bomb", 0.06, 0, 0.3);
-				Mallet(LadderF(n > 0 ? 4 : 2), 0.05, 0.01);
+				Knock("hero", 0.066, hard: 0.26);
+				Knock(n > 0 ? "lanceur" : "caisse", 0.095, 0.027, 0.37);
 				break;
 			case "slider":
-				// A slider's step, n = 0 to 10: a tick whose pitch follows the value.
-				Mallet(St(D4, 12 * Math.Clamp(n, 0, 10) / 10.0), 0.05);
+				Noise(sfx, f: 940 * SlotUp(n), q: 2, a: 0.001, d: 0.03, v: 0.095);
+				Tone(sfx, f: 380 + 42 * Math.Clamp(n, 0, 10), a: 0.001, d: 0.035, v: 0.045);
 				break;
 			case "test":
 				// The effects' volume heard: a hit's knock and a note, as in a fight.
@@ -853,8 +900,8 @@ sealed partial class SoundEngine
 				if (hero)
 				{
 					Tone(sfx, 0.01, type: "triangle", f: 98, f2: 50, d: 0.3, v: 0.35);
-					Lute(tones, St(D2 * 2, 0), tones.Now + 0.02, 0.22, false);
-					Lute(tones, St(D2 * 2, 7), tones.Now + 0.04, 0.14, false);
+					Lute(tones, LadderF(0) / 2, tones.Now + 0.02, 0.162, false);
+					Lute(tones, LadderF(2) / 2, tones.Now + 0.04, 0.111, false);
 				}
 				break;
 			case "away":
@@ -924,23 +971,14 @@ sealed partial class SoundEngine
 				Knock("bomb", 0.08, 0.07);
 				break;
 			case "shop":
-				// The shop's door bell.
-				Glock(LadderF(9) * 2, 0.04, 0, 0.9);
-				Glock(LadderF(7) * 2, 0.035, 0.11, 0.9);
+				// One long, brushed chime, leaving space for the cards.
+				BrushStroke(1820, 5100, 0.33, 0.062, crest: 0.4, spread: 0.41);
+				var chime = LadderF(5);
+				Tone(tones, f: chime, a: 0.037, d: 0.92, v: 0.05);
+				Tone(tones, f: chime * 2.008, a: 0.062, d: 0.61, v: 0.027);
 				break;
 			case "warn":
-				// The turn ends on a threatened cell: a muted clay thud and a low minor second under the music. n = 1:
-				// the threat is lethal, so it is louder, lower, and a heartbeat follows.
-				var lethal = n > 0;
-				var loud = lethal ? 1.6 : 1;
-				Knock("tonneau", 0.2 * loud);
-				Lute(tones, St(D3, lethal ? -12 : 0), tones.Now + 0.02, 0.16 * loud, false);
-				Lute(tones, St(D3, lethal ? -11 : 1), tones.Now + 0.04, 0.13 * loud, false);
-				if (lethal)
-				{
-					Tone(sfx, 0.25, f: 58, f2: 42, a: 0.006, d: 0.16, v: 0.4);
-					Tone(sfx, 0.42, f: 54, f2: 40, a: 0.006, d: 0.14, v: 0.28);
-				}
+				Pass(true, n > 0);
 				break;
 			default:
 				TouchCue(name, n);
