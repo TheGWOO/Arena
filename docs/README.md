@@ -22,7 +22,7 @@ holds actual tuning and the [core](../src/Arena.Core/) implements it.
 | Subject | Start here |
 |---|---|
 | A turn | [Mechanics](design/mechanics.md), [spells](design/spells.md), [board](design/board.md), [hero signatures](design/signature-plays.md), [chains](design/chain-reactions.md) |
-| A run | [Climb](design/climb.md), [forecast](design/stage-route.md), [pool and rarity](design/pool.md), [holds](design/shop-hold.md), [first runs](design/first-runs.md) |
+| A run | [Climb](design/climb.md), [boss pairs and challenges](design/reliefs.md#one-room-challenges), [forecast](design/stage-route.md), [engraving](design/reliefs.md#what-does-nine-gold-buy), [pool and rarity](design/pool.md), [holds](design/shop-hold.md), [first runs](design/first-runs.md) |
 | Feedback | [Flow and saves](design/flow.md), [keywords](design/keywords.md), [feel](design/feel.md), [significance](design/significance.md), [relic playback](design/relic-playback.md) |
 | Picture | [Ambre](design/ambre.md) supersedes the [early direction](design/art-direction.md) and [layouts](design/graphic-grammar.md). See the [cast](design/ambre-cast.md), [HUD](design/ambre-hud.md) and [choices](design/ambre-prints.md). |
 | Sound | [Sound](design/sound.md), [score](design/score.md), [gestures](design/gestures.md), [listening study](research/audio.md) |
@@ -36,15 +36,23 @@ and [all exploration starts](design/exploration.md#reproduce-the-checks). On an 
 may open the theme before its imports exist. The check preserves that first report under `build/`
 and requires the next import to be clean. See the [automation rules](../AGENTS.md#unattended-checks-and-captures).
 
-- **Core only.** `dotnet test tests/Arena.Core.Tests` needs no engine. The architecture guard enforces
-  the dependency boundary. [Two fixed runs](../tests/Arena.Core.Tests/ReferenceTests.cs) pin events and
-  choices. Set `ARENA_REFERENCE_DUMP` to a new directory for readable logs on both revisions.
+- **Core only.** `dotnet test tests/Arena.Core.Tests` needs no engine. It also exercises the
+  [route display](../game/scripts/View/StageRoute.cs) and checks the dependency boundary.
+  [Two fixed runs](../tests/Arena.Core.Tests/ReferenceTests.cs) pin events and choices.
+  Use a different `ARENA_REFERENCE_DUMP` directory for each revision and inspect both logs.
 - **Before and after a refactor.** Use `pwsh tools/reference.ps1 -Only run,boss,sound -Out build/before`,
   then a fresh `-Out build/after -Base build/before` with the same selection. This compares fights and
   WAVs without rendering pictures. Inspect differences before updating any reference.
-- **Optional simulations.** Set `ARENA_SIM=1` for the selected test process only. See the
+- **Optional simulations.** Tests marked [SimFact](../tests/Arena.Core.Tests/SimFactAttribute.cs) are skipped by default. See the
   [difficulty procedure](design/difficulty.md) for run CSVs. `SignificanceSim` writes hits to
-  `ARENA_SIM_HITS_CSV`. Timings, forced victories and bot choices cannot establish enjoyment.
+  `ARENA_SIM_HITS_CSV`. For every report, run the following in a fresh PowerShell process.
+  Set `ARENA_SIM_SEEDS` to a positive integer only for reports with a configurable sample size.
+
+  ```powershell
+  $env:ARENA_SIM = '1'
+  dotnet test tests/Arena.Core.Tests -c Release --logger 'console;verbosity=detailed'
+  ```
+
 - **Other tools.** The [art generator](../tools/art/make_art.py) needs fonttools. [Editor](../tools/godot.ps1)
   and [play](../tools/play.ps1) are for manual use. [Windows export](../tools/export.ps1) needs matching
   templates, an empty destination and a new ZIP path. Keep existing exports, listening renders,
@@ -52,6 +60,20 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
   checkout, `build/archives/worktrees-0ee1577/README.md` describes recovery of earlier drafts.
   `build/exploration-review/` holds the original menu scripts, logs and images.
   `build/Arena-Ecoute*/` holds renders, measurements and listening notes.
+
+### What a passing test means
+
+- A controlled board isolates a rule. A forced win (`Run.Win()`) exercises settlement, offers and
+  progression without proving that the board is beatable. Keep exact values for worked examples,
+  including the [three opening lines](design/signature-plays.md#ways-to-open).
+- [TableauTests](../tests/Arena.Core.Tests/TableauTests.cs) plays every archetype with the first
+  hero on seeds 1–3. Each run must reach victory or defeat.
+  **Team decision, 2026-12-23.** Allow 30 turns per fight in this test. On `2b01d8a` with all
+  archetypes open, the Rafale bot on seed 1 won `boss3` on turn 24. That is long for a game
+  meant to play quickly. [ClimbSim](../tests/Arena.Core.Tests/ClimbSim.cs) and the difficulty
+  study keep their 15-turn limit and report unfinished fights separately. This changes no game rule.
+- A headless script checks the inputs, state and traces that it asserts. It cannot judge the
+  picture, sound, pace or appeal to players.
 
 ## Changing the design
 

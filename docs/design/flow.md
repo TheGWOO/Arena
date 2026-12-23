@@ -12,7 +12,9 @@ screen. It serves "it plays at once and stays fast": one key from the menu to a 
 
 Choose a hero and, in Exploration, a [starting setup](exploration.md#running-one-experiment).
 Espace plays. Échap pauses a run. The end card shows VICTOIRE or DÉFAITE and the run's figures.
-Press Espace to play again or Échap for the menu. [Ambre](ambre.md) defines the visual treatment.
+After the final boss, Espace continues to [its loot and the endless climb](climb.md#winning-and-the-endless-climb).
+On defeat or after the endless climb, Espace starts another run. Échap returns to the menu.
+[Ambre](ambre.md) defines the visual treatment.
 
 ## Rules
 
@@ -25,7 +27,7 @@ Press Espace to play again or Échap for the menu. [Ambre](ambre.md) defines the
 | Run | Échap: cancel what is open, else pause; F11 | the game's own |
 | Pause with Reprendre, settings, menu and quit | Échap resumes, ↑/↓ moves | instant |
 | Settings, over the menu or the pause | ↑/↓ rows, ←/→ a slider, Entrée a box; Échap closes | changes apply and save at once |
-| End of a run: the word, fights, best turn, gold | Espace: again; Échap: menu | keys answer after 0.35 s |
+| End card with fights, best turn and gold | Espace activates Continuer or Rejouer. Échap opens the menu. | keys answer after 0.35 s |
 
 Between screens that replace each other (pause or end card to the menu, end card to a new run) a cut through the dark
 of 0.14 s + 0.14 s. From launch to the first fight: about 1 s with a skip and one key. Dev options (`--screen`,
@@ -59,7 +61,7 @@ victories (`run/bosses`). Settings live separately in `settings.cfg`.
 Exploration shares settings across its seats and imports no earlier saves. A developer launch
 bypasses progression even if a seat was specified. **Always supply one positive seat number.**
 The existing v2 export can fall back to `Arena-Exploration/run.cfg` with a bare `--classic`
-or take the first of two seats. The cleanup branch rejects both mistakes before opening settings.
+or take the first of two seats. Source from `44e380d` onward rejects both mistakes before opening settings.
 
 In the integrated build on main, the first normal launch can import the highest boss count
 and most recent valid hero and preferences from Arena, Ambre and Audio. Local files take

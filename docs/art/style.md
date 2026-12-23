@@ -1,9 +1,10 @@
 # Pixel art style sheet
 
-> Status: the owner's words are **decided (owner, 2026-12-21)**; the rest is **team decision (2026-12-21)**, by the
-> pixel session under the autonomy mandate, after a short reference study (Celeste, Fez, Downwell) and a trial judged
-> by a fresh eye. Sources: `tools/art/palette.py`, `figurines.py`, `emblems.py`, `make_art.py`; sheets:
-> `python tools/art/sheets.py docs/art/style`.
+> **Historical sheets, 2026-12-21.** The owner's words below record the original brief.
+> The palette and dimensions show the team's early pixel study. Use [Ambre](../design/ambre.md),
+> [cast sizes](../design/ambre-cast.md) and [content checks](../../game/content/README.md)
+> for current work. To inspect generated sheets, give `tools/art/sheets.py` a new directory
+> under `build/` so the original comparisons stay intact.
 
 ## The owner's words
 

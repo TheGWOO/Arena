@@ -1,5 +1,8 @@
 # Graphic grammar and layouts
 
+> **Earlier visual direction.** [Ambre](ambre.md) supersedes this treatment. See the
+> [current cast](ambre-cast.md), [HUD](ambre-hud.md) and [illustrated choices](ambre-prints.md).
+>
 > Status: **B2 retained as the direction** (2026-12-20); the details stay *proposed*. Compare the three layouts in [art/layouts.html](../art/layouts.html): walk, aim,
 > cast, and the prototype as it is. Builds on the decided [art direction](art-direction.md). The polish phase's
 > extension (contrast, spells, archetypes, the flow between fights, the Fx timings) is mocked up in

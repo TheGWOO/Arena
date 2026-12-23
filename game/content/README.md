@@ -1,8 +1,8 @@
 # Adding content
 
-Everything here is loaded and checked by the core (`src/Arena.Core/Content/GameContent.cs` and its parts): a wrong field, an
-unknown word or a dangling id is a load error with its file, record and field, never a silent no-op. Its art must
-exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/check.ps1`.
+[GameContent](../../src/Arena.Core/Content/GameContent.cs) validates the catalogue and reports
+unknown fields, effects and missing references with the file, record and field. Run
+`pwsh tools/check.ps1` from the repository root to verify the rules and art.
 
 For [Exploration](../../docs/design/exploration.md#running-one-experiment), keep the baseline
 files intact. [Menu starts](exploration.json) select a catalogue, seeds and optional equipment.
@@ -10,6 +10,21 @@ files intact. [Menu starts](exploration.json) select a catalogue, seeds and opti
 The [loader](../../src/Arena.Core/Content/GameContent.Exploration.cs) checks the result and each
 hero's starting kit. Exercise both the [content tests](../../tests/Arena.Core.Tests/ExplorationTests.cs)
 and the scripted starts in the full check.
+
+## Required art
+
+- **Spells and relics** need an emblem and a [print](../../docs/design/ambre-prints.md#taille).
+  Add the sheet under `game/art/blocks/` and register the crop by ID in [Prints.cs](../scripts/Fx/Prints.cs).
+  The crop must fit inside the sheet.
+- **Heroes, enemies and objects** need a 32×32 sprite at `game/art/sprites/<key>.png` and a
+  96×32 strip at `game/art/sprites/anim/<key>.png`. The [three poses](../../docs/design/ambre-cast.md)
+  share their baseline. Heroes and non-object enemies also need a portrait under
+  `game/art/portraits/` and a crop in [Art.cs](../scripts/Fx/Art.cs). Use the record ID as the
+  key except for `bretteur`, whose sprite and portrait use `hero`.
+- Keep the Godot import files. The smoke check also [surveys the cards](../scripts/Fx/Plate.cs)
+  for missing prints and unsupported symbols.
+
+## Catalogue
 
 | Add | Data | Beside the data |
 |-----|------|-----------------|
@@ -19,8 +34,8 @@ and the scripted starts in the full check.
 | A tableau | a 7×7 `layout` in `tableaux.json` (`.` floor, `#` rock, `_` hole, `X` crate, `H` the hero, enemy glyphs), its `reward` (also the kind its shop sells), `hp_percent`, `par`, `boss`, `crumble` (a boss's only) | a door in a step of a stage in `run.json` |
 | A pack or a pact | a record in `shop.json` | |
 | An engraving | `shop.json` → `engraving` sets the first eligible stage (one-based), price and push distance. Omit to disable. `Run.Engraving.cs` matches spell properties. | |
-| A hero | a record in `heroes.json`; its optional `trait` is written as a relic (name, text, effects): built in, no slot, never offered | its figurine |
-| An archetype | a record in `archetypes.json` (id, name, colour, `unlock`: the bosses beaten across runs that open it); spells, relics and packs name it in `zones` | its emblem (vitrine) |
+| A hero | a record in `heroes.json`; its optional `trait` is written as a relic (name, text, effects): built in, no slot, never offered | its figurine, portrait and a trait emblem at `game/art/emblems/relics/<hero-id>.png` |
+| An archetype | a record in `archetypes.json` (id, name, colour, `unlock`: the bosses beaten across runs that open it); spells and relics use `zones`, packs use `zone` | its sign in `game/art/signs/<id>.png` |
 | A stage | a record in `run.json`'s `stages`: its `hp_percent`, `damage_percent` and steps of doors; the last stage's boss wins the run | |
 | A number | `rules.json` (fight), `shop.json` (economy, upgrades), `run.json` (the stages' scale, the endless climb) | |
 

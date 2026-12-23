@@ -107,7 +107,7 @@ way:
 1. Pictogram and word in the family's colour, four families. Values are coloured by what they count.
 2. Definitions beside the tooltip: at most 3, the keyword as a title, no nesting (placement: flow.md §Tooltips).
 3. A closed vocabulary checked by the core. The texts name keywords and never repeat their definitions.
-4. Phase 4's ten (vitrine): proie and chute are figures (gold: they add Mult), entravé moves (blue: it stops the
+4. Phase 4 groups proie and chute in gold. Prey adds Mult to a spell hit, a fall raises the turn’s Mult. Entravé is blue (it stops the
    steps), différé, trou and caisse are on the board, charge, vole, lourd and carapace work against you (red).
 5. **Team decision (2026-12-21)** after the first playtest. Give the action in words, apply the build's range
    and displacement bonuses once, and spell out the difference between a gain for the turn and a multiplier

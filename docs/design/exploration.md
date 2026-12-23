@@ -118,9 +118,8 @@ buffered input. Two forced wins per route expose the door and boss forecasts. Fo
 [Windows trial](../roadmap.md#playable-versions), pass its executable to
 `pwsh tools/exploration.ps1 -Exe <path-to-Arena.exe>` from the source checkout.
 
-To inspect the bot comparisons, set `$env:ARENA_SIM = '1'` only for
-`dotnet test tests/Arena.Core.Tests --filter FullyQualifiedName~Trial --logger "console;verbosity=detailed"`.
-The original reference tests stay unchanged.
+To inspect the bot comparisons, use the [optional simulation command](../README.md#verification)
+with `--filter FullyQualifiedName~Trial`. The original reference tests stay unchanged.
 
 ## Playable review · 2026-12-23
 

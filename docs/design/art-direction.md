@@ -1,5 +1,8 @@
 # Art direction and game feel
 
+> **Earlier visual direction.** [Ambre](ambre.md) supersedes this treatment. See the
+> [current cast](ambre-cast.md), [HUD](ambre-hud.md) and [illustrated choices](ambre-prints.md).
+>
 > Status: **direction decided, details proposed** (2026-12-21). The owner chose direction B, **Figurines**, after
 > playing the mock-up, then (2026-12-21) flat, minimalist pixel art for the drawn sprites and assets. The details of how
 > to carry it out ([section 3](#3-the-chosen-direction-figurines)) are proposals or team decisions until the owner

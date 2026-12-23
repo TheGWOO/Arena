@@ -23,7 +23,8 @@ Two candidates came out of [the obstacle trial](chain-reactions.md).
 
 ## Rules
 
-Only `--trial builds` replaces two catalogue entries. Preserve their slots and
+The builds trial replaces two catalogue entries. Both [menu starts](exploration.md#running-one-experiment),
+`--sample builds`, `--sample discovery` and `--trial builds` use the same replacements. Preserve their slots and
 art to compare the same inventory against the old growth and damage bonuses.
 
 * **Fer rouge** (Bélier slot, Choc and Traque) marks the moving enemy before collision damage,

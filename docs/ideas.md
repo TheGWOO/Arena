@@ -1,7 +1,8 @@
 # Ideas inbox
 
-Unfiltered ideas. Nothing here is decided. When an idea is agreed, move it to `vision.md` or a design doc and delete
-it here. Format: a short title and a line or two, with the date if it helps.
+Unfiltered ideas. The dated lists preserve the questions asked during earlier prototypes.
+Some have since been tried. Use the [design guide](README.md#find-a-rule) for current behaviour
+and the [vision](vision.md) for owner intentions.
 
 ---
 
@@ -80,14 +81,11 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
 - **Definitions that fade with habit** (keywords): shown on their own the first 3 times a keyword is met, then only
   while a key is held. Needs a counter in the profile; worth it once phase 4 grows the vocabulary.
 - **Pictograms in place of PA, PM and PV** in sentences (gem, boot, heart). To test.
-- **Rare spells** (content, phase 4): plates already wear the rare tier for any kind; a core field is all a spell needs.
 
 ## Left by phase 3 (2026-12-21)
 
 - **Picking things up** (sound): phase 2 wrote `Touch.Lift` and `Touch.Drop` for a drag and drop the game doesn't
   have; phase 3 removed them, git keeps them.
-- **Loud stand-ins** (plates): a spell effect, area or relic trigger with no case in `SpellPlate` or `RelicPlate`
-  draws a stand-in glyph; failing the `--smoke` check instead, as missing art does, would catch it.
 - **Labels from the content**: the run panel's keyword list (`Overlay.BuildRunPanel`) and the figures' and gains'
   labels (« De dos +1 », PA/PM/PV in `FightScreen.Preview` and `Playback`) are written in code.
 - **Frozen-clock captures** (tools): a fixed delta and seeded cosmetic randomness (torches, sparks) would make
@@ -101,10 +99,10 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
 - **Balance to watch** (climb): bots win 76 % (Bretteur) and 85 % (Rôdeur), above the aim, and the Rôdeur leads since
   Harpon and the prey (tune by heroes, not stages); géomancien and artificier under half with the Bretteur; the hard
   doors (s2h, s3h) last 8–9 turns at p90 and hold most deaths; s2h kills the Rôdeur most.
-- **Data, not code** (climb): `SignificanceSim`'s seven focuses from `content.Archetypes`; the endless rule (the
-  replayed boss as the final boss × growth) named in `run.json`.
-- **Offers that know prerequisites** (pool): a spell's `needs` (Amorce needs a bomb source, Éclat a rock source), so
-  offers and bots skip a dead pick.
+- **Endless scaling** (climb). Should the rule for replaying a boss at the final boss’s scale
+  be named explicitly in `run.json`?
+- **Offer prerequisites** (pool). [Some sources are already required](design/pool.md#12-offers-that-work-on-the-next-board).
+  Consider a data field for dependencies such as Éclat needing a rock.
 - **More growth** (pool): on `rune`, `teleported`, a delayed hit landing, overkill; a trait that grows (Instinct per
   prey killed); a rare ×Mult that doubles, for the endless climb or as a pact's price.
 - **A third hero** (pool), leaning to Horloger or Artificier; the menu's choice already takes any number.
@@ -121,7 +119,7 @@ fallback and the one that excited the owner), « Territoire » (Faeria × Othell
 - **More board** (board): 2×2 boss bodies (push and fall to rethink); embers that burn whoever ends a turn on them;
   a low wall that stops walking, not sight or spells; a fragile bridge that becomes a hole once crossed; a sapper that
   lays crates or opens holes; a spell that digs or fills a hole.
-- **Tableau variants** (board): 2–3 variants per door, drawn at random, so two runs differ.
+- **Tableau variants** (board). [Reliefs](design/reliefs.md#one-room-challenges) varies selected rooms. Would more doors benefit from alternatives?
 - **A two-phase final boss** (board): the Béhémoth changes at half HP, if it stays too short.
 - **Bloom on the board only** (art): it covers the whole window, interface included; separate layers would keep the
   interface's flat colours crisp.

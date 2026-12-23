@@ -74,7 +74,7 @@ The ImageGen illustrations in `game/art/portraits/` are the source PNGs.
 `Art.Portrait` frames each hero at 8:7 from the shoulder line. Use filtered mipmaps for these
 prints. Keep the pixel figures on the board at their existing scale and filtering.
 In the selector the heroes face each other. In the left rail and reward strip they face
-into play. Pin the trait badge to Silence's rear shoulder and let it explain Instinct
+into play. Pin the trait badge to Silence's rear shoulder and let it explain [Ricochet](signature-plays.md#silence-after-reliefs)
 both in combat and between fights.
 
 Inspect both selections, the lock, the rail, the reward strip and initiative at 720p,

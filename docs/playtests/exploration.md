@@ -41,7 +41,7 @@ Alternate the order for the next person. Observe a spontaneous attempt before de
 
 | Pair | What to keep equal | What to listen for afterwards |
 |---|---|---|
-| A · Fer rouge and Chasse explosive | Use the same board and kit for a controlled effect test via the commands below. Play Fer rouge separately to observe discovery. | Which enemy was worth keeping alive? What made the player move before finishing it? |
+| A · Chasse explosive and the reference with the same equipment | Match the board, hero and kit with the commands below. Play Fer rouge separately to observe discovery. | Which enemy was worth keeping alive? What made the player move before finishing it? |
 | B · Partie témoin and Le passage | Same hero and seed, first fight. | Did they notice a new way to attack or retreat? Were there too many destinations to consider? |
 | C · Le convoi twice | Same hero, first pick, first shop and HP where possible. Change only the door. Later try a different purchase. | Did they anticipate who would be with the boss? Would they choose differently next time? |
 
