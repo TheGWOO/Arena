@@ -239,28 +239,50 @@ public sealed partial class Fight
 		return true;
 	}
 
+	/// <summary>The hero may step between the two rings while both are clear, including the ring underfoot.</summary>
+	public bool PassageOpen => Tableau.Passage is { } p && (p.A == Hero || IsFree(p.A)) && (p.B == Hero || IsFree(p.B));
+
 	/// <summary>The cells the hero can walk to with the MP left, with each one's cost in MP.</summary>
-	public IReadOnlyDictionary<Cell, int> ReachableCells()
+	public IReadOnlyDictionary<Cell, int> ReachableCells() => WalkCosts();
+
+	/// <summary>One landing per MP, using the same shortest route for the preview and the move.</summary>
+	public IReadOnlyList<Cell> WalkPath(Cell to)
+	{
+		var previous = new Dictionary<Cell, Cell>();
+		if (!WalkCosts(previous).ContainsKey(to))
+			return [];
+		var path = new List<Cell>();
+		for (var c = to; c != Hero; c = previous[c])
+			path.Add(c);
+		path.Reverse();
+		return path;
+	}
+
+	IReadOnlyDictionary<Cell, int> WalkCosts(Dictionary<Cell, Cell>? previous = null)
 	{
 		var costs = new Dictionary<Cell, int>();
 		if (Status != FightStatus.Playing)
 			return costs;
+		var passage = PassageOpen ? Tableau.Passage : null;
 		var frontier = new Queue<Cell>();
 		frontier.Enqueue(Hero);
-		var seen = new Dictionary<Cell, int> { [Hero] = 0 };
 		while (frontier.Count > 0)
 		{
 			var cell = frontier.Dequeue();
-			var cost = seen[cell];
+			var cost = costs.GetValueOrDefault(cell);
 			if (cost == MovementPoints)
 				continue;
 			foreach (var d in Directions.All)
+				Visit(cell + d.Offset());
+			if (passage is { } p && (cell == p.A || cell == p.B))
+				Visit(cell == p.A ? p.B : p.A);
+
+			void Visit(Cell next)
 			{
-				var next = cell + d.Offset();
-				if (seen.ContainsKey(next) || !IsFree(next))
-					continue;
-				seen[next] = cost + 1;
+				if (next == Hero || costs.ContainsKey(next) || !IsFree(next))
+					return;
 				costs[next] = cost + 1;
+				previous?.Add(next, cell);
 				frontier.Enqueue(next);
 			}
 		}

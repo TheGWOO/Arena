@@ -1,3 +1,5 @@
+using Arena.Core.Grid;
+
 namespace Arena.Core.Content;
 
 // The board: the rules' numbers, the enemies, the tableaux and their layouts.
@@ -8,6 +10,7 @@ public sealed partial class GameContent
 	public const char Hole = '_';
 	public const char Crate = 'X';
 	public const char HeroGlyph = 'H';
+	public const char PassageGlyph = '@';
 
 	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
 	public EnemyDef? EnemyByGlyph(char glyph) => Enemies.Values.FirstOrDefault(e => e.Glyph == glyph);
@@ -67,8 +70,8 @@ public sealed partial class GameContent
 	static EnemyDef ReadEnemy(Fields f)
 	{
 		var glyph = f.String("glyph");
-		if (glyph.Length != 1 || glyph[0] is Floor or Rock or Hole or Crate or HeroGlyph)
-			f.Error("glyph", "must be one character other than '.', '#', '_', 'X' and 'H'");
+		if (glyph.Length != 1 || IsBoardGlyph(glyph[0]))
+			f.Error("glyph", "must be one character other than '.', '#', '_', 'X', 'H' and '@'");
 		var quirks = new HashSet<Quirk>();
 		foreach (var word in f.StringList("quirks", required: false))
 		{
@@ -125,8 +128,17 @@ public sealed partial class GameContent
 		};
 		if (tableau.Crumble && !tableau.Boss)
 			f.Error("crumble", "only a boss's tableau crumbles");
+		var ends = tableau.Layout.SelectMany((row, y) => row.Select((glyph, x) => (glyph, cell: new Cell(x, y))))
+			.Where(p => p.glyph == PassageGlyph).Select(p => p.cell).ToArray();
+		if (ends.Length == 0)
+			return tableau;
+		if (ends.Length == 2 && !ends[0].IsAdjacent(ends[1]))
+			return tableau with { Passage = (ends[0], ends[1]) };
+		f.Error("layout", "a passage needs two nonadjacent '@' cells");
 		return tableau;
 	}
+
+	static bool IsBoardGlyph(char c) => c is Floor or Rock or Hole or Crate or HeroGlyph or PassageGlyph;
 
 	static void CheckBoard(GameContent content, IReadOnlyList<EnemyDef> enemies, List<ContentError> problems)
 	{
@@ -150,7 +162,7 @@ public sealed partial class GameContent
 			Error("must place the hero 'H' exactly once");
 		if (!cells.Any(c => content.EnemyByGlyph(c) is { IsObject: false }))
 			Error("must place at least one enemy");
-		foreach (var unknown in cells.Distinct().Where(c => c is not (Floor or Rock or Hole or Crate or HeroGlyph) && content.EnemyByGlyph(c) is null))
+		foreach (var unknown in cells.Distinct().Where(c => !IsBoardGlyph(c) && content.EnemyByGlyph(c) is null))
 			Error($"unknown cell '{unknown}'");
 	}
 }

@@ -1,3 +1,5 @@
+using Arena.Core.Grid;
+
 namespace Arena.Core.Content;
 
 /// <summary>The game's basic numbers (prototype defaults, in <c>game/content/rules.json</c>; docs/design/mechanics.md).</summary>
@@ -79,13 +81,14 @@ public sealed record EnemyDef(
 
 /// <summary>
 /// One fight's board: one string per row. <c>.</c> floor, <c>#</c> rock, <c>_</c> hole, <c>X</c> crate, <c>H</c> the
-/// hero, any enemy's glyph. Enemies' HP is scaled by <see cref="HpPercent"/>; <see cref="Reward"/> is what winning it
+/// hero, two <c>@</c> ends of a passage, any enemy's glyph. Enemies' HP is scaled by <see cref="HpPercent"/>; <see cref="Reward"/> is what winning it
 /// offers (none for the last fight); <see cref="Par"/> overrides the rules' par if above 0; <see cref="Crumble"/> makes
 /// the board's edge collapse each turn (a boss's sentence, docs/design/board.md).
 /// </summary>
 public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0, bool Crumble = false)
 {
 	public Challenge Challenge { get; init; }
+	public (Cell A, Cell B)? Passage { get; init; }
 }
 
 public enum Challenge { None, Pair, Back, Impact }

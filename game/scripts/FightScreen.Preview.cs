@@ -105,7 +105,7 @@ public sealed partial class FightScreen
 		Preview = null;
 		PreviewFigure = null;
 		PreviewArea = [];
-		HoverPath = candidate is { } walk ? PathTo(walk.Target) : [];
+		HoverPath = candidate is { } walk ? Fight.WalkPath(walk.Target) : [];
 		LandingDanger = ShowNext && candidate is { } step ? Fight.Danger(step.Target) : 0;
 	}
 
@@ -129,7 +129,7 @@ public sealed partial class FightScreen
 		if (Selected is null)
 		{
 			if (HoveredUnit is not { } id || Fight.UnitById(id) is not { IsObject: false } inspected)
-				return null;
+				return PassageHint();
 			var angle = inspected.SideFrom(Fight.Hero) switch
 			{
 				AttackSide.Front => "Tu es de face",
@@ -248,28 +248,19 @@ public sealed partial class FightScreen
 		return side == AttackSide.Front ? "Face" : "Flanc";
 	}
 
-	/// <summary>The hero's walk, one cell at a time, through free cells.</summary>
-	List<Cell> PathTo(Cell to)
+	string? PassageHint()
 	{
-		var previous = new Dictionary<Cell, Cell> { [Fight.Hero] = Fight.Hero };
-		var frontier = new Queue<Cell>();
-		frontier.Enqueue(Fight.Hero);
-		while (frontier.Count > 0 && !previous.ContainsKey(to))
+		if (Fight.Tableau.Passage is null || HoverSlot is not null)
+			return null;
+		if (!Fight.PassageOpen)
+			return "Passage bloqué";
+		var from = Fight.Hero;
+		foreach (var cell in HoverPath)
 		{
-			var cell = frontier.Dequeue();
-			foreach (var d in Directions.All)
-			{
-				var next = cell + d.Offset();
-				if (previous.ContainsKey(next) || !Fight.IsFree(next))
-					continue;
-				previous[next] = cell;
-				frontier.Enqueue(next);
-			}
+			if (!from.IsAdjacent(cell))
+				return $"Par le passage  ·  Trajet de {HoverPath.Count} PM";
+			from = cell;
 		}
-		var path = new List<Cell>();
-		for (var c = to; c != Fight.Hero; c = previous[c])
-			path.Add(c);
-		path.Reverse();
-		return path;
+		return "Passage  ·  1 PM entre les anneaux";
 	}
 }

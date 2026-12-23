@@ -127,7 +127,15 @@ sealed partial class Stage : Node2D
 			{
 				Vector2 a = Centre(from), b = Centre(step);
 				var dir = (b - a).Normalized();
-				DrawDashedLine(a + dir * 8, b - dir * 8, Mint, 1.25f, 3.6f);
+				if (from.IsAdjacent(step))
+					DrawDashedLine(a + dir * 8, b - dir * 8, Mint, 1.25f, 3.6f);
+				else
+				{
+					DrawDashedLine(a + dir * 13, b - dir * 16, PassageInk, 2, 5);
+					var tip = b - dir * 12;
+					var side = dir.Orthogonal() * 4;
+					DrawColoredPolygon([tip, tip - dir * 8 + side, tip - dir * 8 - side], PassageInk);
+				}
 				from = step;
 			}
 			foreach (var (exit, victim) in S.Crossings)
@@ -254,6 +262,8 @@ sealed partial class Stage : Node2D
 		block.SetInstanceShaderParameter(Rim, new Vector4(rim.R, rim.G, rim.B, rim.A));
 		if (S.ShownCracks.Contains(c))
 			Crack(c, a - delta, b - delta, d - delta, e - delta);
+		if (S.Fight.Tableau.Passage is { } passage && (passage.A == c || passage.B == c))
+			PassageRing(m, S.Fight.PassageOpen, !aiming && (S.Hovered == passage.A || S.Hovered == passage.B));
 		if (S.ShownRunes.Contains(c))
 		{
 			var r = new Vector2(10, 0);
@@ -283,6 +293,27 @@ sealed partial class Stage : Node2D
 	}
 
 	static readonly Color Jade = new("103d42"), Risk = new("522739");
+	static readonly Color PassageInk = new("67ddff");
+
+	// Matching rims leave the walk dot and the danger hatching visible.
+	void PassageRing(Vector2 centre, bool open, bool focused)
+	{
+		var ink = open ? focused ? Ice : PassageInk : Ui.Dim;
+		var ring = new Vector2[25];
+		for (int i = 0; i < ring.Length; i++)
+			ring[i] = centre + Vector2.FromAngle(i * Mathf.Tau / 24) * new Vector2(13, 9);
+		DrawPolyline(ring, Hud.Ink, 5, true);
+		DrawPolyline(ring, ink, 2, true);
+		foreach (var sign in new[] { -1, 1 })
+		{
+			var at = centre + Vector2.Right * (sign * 13);
+			var h = Vector2.Up * 5;
+			var w = Vector2.Right * 4;
+			DrawColoredPolygon([at - h, at + w, at + h, at - w], ink);
+		}
+		if (!open)
+			DrawLine(centre - new Vector2(10, -7), centre + new Vector2(10, -7), Coral, 2, true);
+	}
 
 	// Keep the centre clear even when the same crack changes from unreachable to walkable.
 	void Crack(Cell cell, Vector2 a, Vector2 b, Vector2 d, Vector2 e)

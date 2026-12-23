@@ -23,7 +23,7 @@ public sealed partial class FightScreen
 			audio.Play("nope");
 			return;
 		}
-		var path = PathTo(to);
+		var path = Fight.WalkPath(to);
 		vacated.Add(Fight.Hero);
 		Fight.Move(to);
 		Selected = null;
@@ -34,10 +34,25 @@ public sealed partial class FightScreen
 		{
 			if (step.X != (int)hero.X)
 				hero.Face = step.X < hero.X ? Direction.Left : Direction.Right;
-			await Hop(hero, step, 100, 3);
+			if (hero.Tile.IsAdjacent(step))
+				await Hop(hero, step, 100, 3);
+			else
+				await PassThrough(step);
 			audio.Play("tap");
 		}
 		Done();
+	}
+
+	// One walking beat. Never slide across the intervening enemies or play a spell.
+	async Task PassThrough(Cell step)
+	{
+		var from = hero.Tile;
+		Clock.Animate(t =>
+		{
+			hero.Put(t < .5f ? from : step);
+			hero.Dis = .95f * (1 - MathF.Abs(2 * t - 1));
+		}, 0, 1, 100, Clock.Linear);
+		await Clock.Wait(100);
 	}
 
 	public void Undo()
