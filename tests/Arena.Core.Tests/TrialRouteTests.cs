@@ -100,6 +100,48 @@ public class TrialRouteTests(ITestOutputHelper output)
 		Assert.Equal(door == 1 ? "escorte" : "isole", run.StageBoss!.Id);
 	}
 
+	[Fact]
+	public void An_interception_does_not_change_the_scale_of_a_later_replay()
+	{
+		var content = GameContent.Load(new TrialSource(new TwoStages(), "route"));
+		Assert.Empty(content.Problems);
+		long Replay(int choice)
+		{
+			var run = Fork(content);
+			run.ChooseDoor(choice);
+			var replayBoss = Run.StageStart(content, content.Run.Stages.Count + 1) - 1;
+			for (var index = run.FightIndex; index < replayBoss; index++)
+			{
+				run.Win();
+				if (run.Status == RunStatus.Won)
+					run.Continue();
+				if (run.Status == RunStatus.Reward)
+					run.Skip();
+				run.Leave();
+				if (run.Status == RunStatus.Doors)
+					run.ChooseDoor(0);
+			}
+			Assert.Equal("escorte", run.Fight.Tableau.Id);
+			Assert.Equal(run.StageBossHp, run.Fight.StartEnemyHp);
+			return run.Fight.StartEnemyHp;
+		}
+		Assert.Equal(Replay(0), Replay(1));
+	}
+
+	sealed class TwoStages : IContentSource
+	{
+		public string? Read(string name)
+		{
+			var json = Source.Read(name);
+			if (name != "route.run.json")
+				return json;
+			var route = JsonNode.Parse(json!)!;
+			var second = JsonNode.Parse(Source.Read("run.json")!)!["stages"]![1]!;
+			route["stages"]!.AsArray().Add(second.DeepClone());
+			return route.ToJsonString();
+		}
+	}
+
 	[Theory]
 	[InlineData("enemy", "tonneau")]
 	[InlineData("enemy", "missing")]

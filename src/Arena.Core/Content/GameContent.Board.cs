@@ -12,8 +12,10 @@ public sealed partial class GameContent
 	public const char HeroGlyph = 'H';
 	public const char PassageGlyph = '@';
 
+	readonly Dictionary<char, EnemyDef> byGlyph = [];
+
 	/// <summary>The enemy drawn with this glyph in layouts, or null.</summary>
-	public EnemyDef? EnemyByGlyph(char glyph) => Enemies.Values.FirstOrDefault(e => e.Glyph == glyph);
+	public EnemyDef? EnemyByGlyph(char glyph) => byGlyph.GetValueOrDefault(glyph);
 
 	public TableauDef Tableau(string id) => Tableaux.First(t => t.Id == id);
 

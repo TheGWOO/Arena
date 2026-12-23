@@ -99,11 +99,9 @@ public sealed partial class Run
 {
 	readonly GameContent content;
 	readonly Pcg32 random;
-	readonly Dictionary<string, string> replacements = [];
+	readonly RunRoute route;
 	readonly List<SpellDef> bar;
 	readonly List<RelicDef> relics;
-	readonly Dictionary<int, long> bossHp = [];
-	readonly HashSet<int> interceptions = [];
 
 	/// <summary>The archetypes open to this run's offers, or null for all (docs/design/pool.md, « Exposure »).</summary>
 	readonly IReadOnlySet<string>? open;
@@ -123,15 +121,7 @@ public sealed partial class Run
 		Seed = seed;
 		Hero = hero;
 		random = new Pcg32(seed, stream: 7);
-		// Choose once, independently of loot, shopping and the hero. The base route is also an option.
-		var route = new Pcg32(seed, stream: 1030);
-		foreach (var group in content.Run.Variations)
-		{
-			var choice = route.NextBelow(group.Alternatives.Count + 1);
-			if (choice > 0)
-				foreach (var (id, board) in group.Boards.Zip(group.Alternatives[choice - 1]))
-					replacements.Add(id, board);
-		}
+		route = new RunRoute(content, new Pcg32(seed, stream: 1030));
 		bar = hero.Bar.Select(id => content.Spells[id]).ToList();
 		relics = [];
 		Hp = hero.Hp;
@@ -176,44 +166,35 @@ public sealed partial class Run
 	public int FightIndex { get; private set; }
 
 	/// <summary>The steps of the stages: the last one is the final boss.</summary>
-	public int FightCount => content.Run.Steps.Count;
+	public int FightCount => route.FightCount;
 
 	/// <summary>The stage of the current (or next) fight, from 0; from <see cref="StageCount"/> on, the endless climb.</summary>
-	public int Stage => Place(FightIndex).Stage;
+	public int Stage => route.Place(FightIndex).Stage;
 
 	/// <summary>The step of the current (or next) fight within its stage, from 0, and the stage's steps.</summary>
-	public int Step => Place(FightIndex).Step;
-	public int StepCount => content.Run.Stages[Place(FightIndex).Defined].Steps.Count;
+	public int Step => route.Place(FightIndex).Step;
+	public int StepCount => content.Run.Stages[route.Place(FightIndex).Defined].Steps.Count;
 
 	public int StageCount => content.Run.Stages.Count;
 
 	public bool Endless => Stage >= StageCount;
 
 	/// <summary>How the current stage grows the enemies, and their titan mark (the stage, from 0).</summary>
-	public Scale Scale => ScaleOf(Stage);
+	public Scale Scale => route.ScaleOf(Stage);
 
 	/// <summary>The final boss's total HP at its stage: the titan promised from the first door.</summary>
-	public long FinalBossHp => BossHp(StageCount - 1);
+	public long FinalBossHp => route.BossHp(StageCount - 1);
 
 	/// <summary>The current stage's boss's total HP at the stage's scale (its first boss door).</summary>
-	public long StageBossHp => BossHp(Stage);
+	public long StageBossHp => route.BossHp(Stage);
 
-	long BossHp(int stage)
-	{
-		if (bossHp.TryGetValue(stage, out var hp))
-			return hp;
-		var boss = BossOf(stage);
-		hp = boss is null ? 0 : Fight.Start(content, boss, Loadout.Fresh(content), ScaleOf(stage)).StartEnemyHp;
-		bossHp[stage] = hp;
-		return hp;
-	}
 	public RunStatus Status { get; private set; }
 	public Fight Fight { get; private set; } = null!;
 	public IReadOnlyList<Offer> Offers => offers;
 
 	/// <summary>The fights the next step offers, while <see cref="Status"/> is <see cref="RunStatus.Doors"/>.</summary>
 	public IReadOnlyList<TableauDef> Doors =>
-		Status == RunStatus.Doors ? DoorsAt(FightIndex).Select(content.Tableau).ToList() : [];
+		Status == RunStatus.Doors ? route.DoorsAt(FightIndex) : [];
 
 	/// <summary>Doors to plan for during a fight or its shop. At the doors themselves, the same choices as Doors.</summary>
 	public IReadOnlyList<TableauDef> NextDoors => Status switch
@@ -221,29 +202,21 @@ public sealed partial class Run
 		RunStatus.Lost or RunStatus.Won => [],
 		RunStatus.Doors => Doors,
 		_ when FightIndex == FightCount - 1 && !Victory => [],
-		_ => DoorsAt(FightIndex + 1).Select(content.Tableau).ToList(),
+		_ => route.DoorsAt(FightIndex + 1),
 	};
 
 	/// <summary>The boss of this stage, including its replay in the endless climb. Null for a stage without a boss.</summary>
-	public TableauDef? StageBoss => BossOf(Stage);
-
-	TableauDef? BossOf(int stage)
-	{
-		var definition = content.Run.Stages[stage % StageCount];
-		if (interceptions.Contains(stage))
-			return content.Tableau(definition.Interception!.SoloBoss);
-		return definition.Steps.SelectMany(step => step).Select(BoardId).Select(content.Tableau).FirstOrDefault(t => t.Boss);
-	}
+	public TableauDef? StageBoss => route.BossOf(Stage);
 
 	/// <summary>Two possible boss totals before a fork. The escort normally reaches the boss.</summary>
 	public (string Door, string Escort, long SoloHp)? InterceptionAhead()
 	{
-		var (stage, step, defined) = Place(Status == RunStatus.Doors ? FightIndex : FightIndex + 1);
-		var route = content.Run.Stages[defined];
-		if (route.Interception is not { } choice || step != route.Steps.Count - 2 || NextDoors.Count != 2)
+		var (stage, step, defined) = route.Place(Status == RunStatus.Doors ? FightIndex : FightIndex + 1);
+		var plan = content.Run.Stages[defined];
+		if (plan.Interception is not { } choice || step != plan.Steps.Count - 2 || NextDoors.Count != 2)
 			return null;
-		var solo = Fight.Start(content, content.Tableau(choice.SoloBoss), Loadout, ScaleOf(stage));
-		return (choice.Door, content.Enemies[choice.Enemy].Name, solo.StartEnemyHp);
+		var solo = route.EnemyHp(content.Tableau(choice.SoloBoss), stage);
+		return (choice.Door, content.Enemies[choice.Enemy].Name, solo);
 	}
 
 	/// <summary>What to prepare for. Loot and purchases look ahead, even at a stage boundary.
@@ -251,20 +224,20 @@ public sealed partial class Run
 	public (int Stage, int Step, TableauDef? Boss, long BossHp) ForecastStage()
 	{
 		var between = Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors;
-		var (stage, step, _) = Place(FightIndex + (between && Status != RunStatus.Doors ? 1 : 0));
-		var boss = stage == Stage ? StageBoss : BossOf(stage);
+		var (stage, step, _) = route.Place(FightIndex + (between && Status != RunStatus.Doors ? 1 : 0));
+		var boss = route.BossOf(stage);
 		var hp = !between && Fight.Tableau.Boss ? Fight.StartEnemyHp
 			: between && enemyHpNext != 0 && boss is not null && NextDoors.Contains(boss) ? DoorHp(boss)
-			: BossHp(stage);
+			: route.BossHp(stage);
 		return (stage, step, boss, hp);
 	}
 
 	/// <summary>A door's enemy HP before choosing it. Apply a pact before each enemy's two rounding steps.</summary>
 	public long DoorHp(TableauDef door)
 	{
-		var stage = Place(Status == RunStatus.Doors ? FightIndex : FightIndex + 1).Stage;
+		var stage = route.Place(Status == RunStatus.Doors ? FightIndex : FightIndex + 1).Stage;
 		var board = Status == RunStatus.Fighting ? door : WithPact(door);
-		return Fight.Start(content, board, Loadout, ScaleOf(stage)).StartEnemyHp;
+		return route.EnemyHp(board, stage);
 	}
 
 	/// <summary>The kind of reward the current free offers are: the won tableau's; a boss's is rare unless it names one.</summary>
@@ -324,12 +297,12 @@ public sealed partial class Run
 		int door = 0)
 	{
 		var run = new Run(content, seed, hero ?? content.Heroes[0], open) { FightIndex = startAt };
-		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.DoorsAt(i).Any(id => content.Tableau(id).Boss));
+		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.route.DoorsAt(i).Any(d => d.Boss));
 		run.bossLoots = run.Hearts;
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
-		var doors = run.DoorsAt(startAt);
-		run.StartFight(content.Tableau(doors[Math.Clamp(door, 0, doors.Count - 1)]));
+		var doors = run.route.DoorsAt(startAt);
+		run.StartFight(doors[Math.Clamp(door, 0, doors.Count - 1)]);
 		return run;
 	}
 
@@ -343,67 +316,12 @@ public sealed partial class Run
 		return index;
 	}
 
-	/// <summary>Where a step of the run is: its stage, its step in it, and the defined stage whose doors it uses.</summary>
-	(int Stage, int Step, int Defined) Place(int index)
-	{
-		var stages = content.Run.Stages;
-		var stage = 0;
-		while (index >= stages[stage % stages.Count].Steps.Count)
-			index -= stages[stage++ % stages.Count].Steps.Count;
-		return (stage, index, stage % stages.Count);
-	}
-
-	string BoardId(string id) => replacements.GetValueOrDefault(id, id);
-
-	IReadOnlyList<string> DoorsAt(int index)
-	{
-		var (stage, step, defined) = Place(index);
-		if (interceptions.Contains(stage) && step == content.Run.Stages[defined].Steps.Count - 1)
-			return [content.Run.Stages[defined].Interception!.SoloBoss];
-		return content.Run.Stages[defined].Steps[step].Select(BoardId).ToArray();
-	}
-
-	/// <summary>
-	/// A stage's scale: its own, or in the endless climb, the replayed stage's own HP scale grown so its boss has the
-	/// final boss's HP times the endless growth, and the last stage's damage grown by the endless percents. The
-	/// tableaux keep the notches made for their stage: stage 1's, at stage 3's scale, would be a wall.
-	/// </summary>
-	Scale ScaleOf(int stage)
-	{
-		var run = content.Run;
-		var last = run.Stages.Count - 1;
-		if (stage <= last)
-			return new Scale(run.Stages[stage].HpPercent, run.Stages[stage].DamagePercent, stage);
-		double growth = 1;
-		long damage = run.Stages[last].DamagePercent;
-		for (var s = last; s < stage; s++)
-		{
-			growth = Math.Min(MaxPercent, growth * run.EndlessHpPercent / 100);
-			damage = Math.Min(MaxPercent, damage * run.EndlessDamagePercent / 100);
-		}
-		var replayed = stage % run.Stages.Count;
-		var own = BossHp(replayed);
-		var hp = own > 0
-			? run.Stages[replayed].HpPercent * (double)BossHp(last) / own * growth
-			: run.Stages[last].HpPercent * growth;
-		return new Scale((int)Math.Min(MaxPercent, Math.Round(hp)), (int)damage, stage);
-	}
-
-	/// <summary>The endless climb's growth stops here, so a fight's numbers stay within an int.</summary>
-	const long MaxPercent = 1_000_000;
-
 	TableauDef WithPact(TableauDef board) => enemyHpNext == 0 ? board
 		: board with { HpPercent = board.HpPercent * (100 + enemyHpNext) / 100 };
 
 	void StartFight(TableauDef next)
 	{
-		var (stage, step, defined) = Place(FightIndex);
-		var route = content.Run.Stages[defined];
-		if (route.Interception is { } choice && step == route.Steps.Count - 2 && next.Id == choice.Door)
-		{
-			interceptions.Add(stage);
-			bossHp.Remove(stage);
-		}
+		route.Enter(FightIndex, next);
 		tableau = next;
 		Status = RunStatus.Fighting;
 		Fight = Fight.Start(content, WithPact(tableau), Loadout, Scale);
@@ -737,9 +655,9 @@ public sealed partial class Run
 		FreeReroll = false;
 		Engraving = null;
 		FightIndex++;
-		var doors = DoorsAt(FightIndex);
+		var doors = route.DoorsAt(FightIndex);
 		if (doors.Count == 1)
-			StartFight(content.Tableau(doors[0]));
+			StartFight(doors[0]);
 		else
 			Status = RunStatus.Doors;
 	}

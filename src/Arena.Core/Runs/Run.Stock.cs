@@ -52,7 +52,7 @@ public sealed partial class Run
 	bool CanTrigger(RelicEffect effect)
 	{
 		// A +0 that first grows *after* winning cannot help with the final stage.
-		if (effect is { Grow.On: GrowOn.Boss, Amount: 0 } && !Victory && Place(FightIndex + 1).Stage >= StageCount - 1)
+		if (effect is { Grow.On: GrowOn.Boss, Amount: 0 } && !Victory && route.Place(FightIndex + 1).Stage >= StageCount - 1)
 			return false;
 		if (effect.Kind == EffectKind.ImpactBlast)
 			return CanBlastObstacles();

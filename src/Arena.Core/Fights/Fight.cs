@@ -143,6 +143,21 @@ public sealed partial class Fight
 	/// <summary>Grows with every action, so the game can cache what it computes from the state.</summary>
 	public int Version { get; private set; }
 
+	/// <summary>Read a door without starting a fight. Objects never contribute to the HP bar.</summary>
+	internal static long StartingEnemyHp(GameContent content, TableauDef board, Scale scale)
+	{
+		long total = 0;
+		foreach (var row in board.Layout)
+			foreach (var glyph in row)
+				if (content.EnemyByGlyph(glyph) is { IsObject: false } enemy)
+					total += ScaledHp(enemy, board, scale);
+		return total;
+	}
+
+	// Round once for the room, then again for the stage, for each individual enemy.
+	static long ScaledHp(EnemyDef enemy, TableauDef board, Scale scale) =>
+		Math.Max(1, enemy.Hp * board.HpPercent / 100 * scale.HpPercent / 100);
+
 	public static Fight Start(GameContent content, TableauDef tableau, Loadout? loadout = null, Scale? scale = null)
 	{
 		loadout ??= Loadout.Fresh(content);
@@ -170,7 +185,7 @@ public sealed partial class Fight
 				{
 					fight.units.Add(def.IsObject
 						? new Unit(++fight.nextId, def, cell, Direction.Down, 0, def.Hp)
-						: new Unit(++fight.nextId, def, cell, Direction.Down, ++order, Math.Max(1, def.Hp * tableau.HpPercent / 100 * scale.HpPercent / 100))
+						: new Unit(++fight.nextId, def, cell, Direction.Down, ++order, ScaledHp(def, tableau, scale))
 						{
 							Damage = (int)Math.Min(int.MaxValue, (long)def.Damage * scale.DamagePercent / 100),
 							Stage = scale.Stage,

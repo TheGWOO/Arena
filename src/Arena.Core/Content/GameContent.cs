@@ -20,7 +20,17 @@ public sealed partial class GameContent
 
 	public required Rules Rules { get; init; }
 	public required IReadOnlyDictionary<string, SpellDef> Spells { get; init; }
-	public required IReadOnlyDictionary<string, EnemyDef> Enemies { get; init; }
+	public required IReadOnlyDictionary<string, EnemyDef> Enemies
+	{
+		get;
+		init
+		{
+			field = value;
+			// CheckBoard reports duplicate glyphs. The rest of validation can still inspect the first record.
+			foreach (var enemy in value.Values)
+				byGlyph.TryAdd(enemy.Glyph, enemy);
+		}
+	}
 	public required IReadOnlyList<HeroDef> Heroes { get; init; }
 	public required IReadOnlyList<TableauDef> Tableaux { get; init; }
 	public IReadOnlyDictionary<string, RelicDef> Relics { get; init; } = new Dictionary<string, RelicDef>();

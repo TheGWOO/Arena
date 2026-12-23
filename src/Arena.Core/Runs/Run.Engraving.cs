@@ -17,7 +17,7 @@ public sealed partial class Run
 	Offer? DrawEngraving(TableauDef door, int index)
 	{
 		if (door.Boss || door.Reward != Reward.Rare || ShopRules.Engraving is not { } rules
-			|| Place(index).Stage + 1 < rules.FromStage)
+			|| route.Place(index).Stage + 1 < rules.FromStage)
 			return null;
 
 		var choices = new List<Offer>();
