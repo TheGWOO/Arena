@@ -120,12 +120,35 @@ comparisons, set `$env:ARENA_SIM = '1'` only for
 `dotnet test tests/Arena.Core.Tests --filter FullyQualifiedName~Trial --logger "console;verbosity=detailed"`.
 The original reference tests stay unchanged.
 
-| Branch | Responsibility |
+## Playable review · 2026-12-23
+
+The Windows trial is `f3324a3` in `build/Arena-Exploration/`. Keep its data directory beside
+`Arena.exe`. The separate ZIP contains the same 193 files by path and size. Main and the
+Silence build are unchanged.
+
+* The full check passed 444 active tests, skipping 15 optional simulations. A separate run
+  with simulations enabled passed all 46 tests matching `Trial`, including the six optional
+  comparisons for this phase. The original gameplay references passed without recapture.
+* Both the project and exported build passed five content and art checks and eight scripted
+  scenarios. Headless menu input entered and left all five starts in one session. Numbered
+  classic profiles stored hero choices separately. A short forced quit occasionally interrupted
+  the dummy audio generator's shutdown. Three further menu exits with more time all closed
+  cleanly. The packaged scenarios reported no such warning.
+* On the verified private desktop we inspected the menu, the transferred mark, blast area,
+  passage, path cost, ricochet, shop, both forecast totals and the resulting solo boss.
+  Stills and simulated input do not measure reaction time, sound or enjoyment. No external
+  playtest has taken place. Keep phase 1 open.
+
+The three specialist branches started from the same plan (`0b642fc`) and trial loader
+(`7957b85`). They were merged into the local exploration branch and retired after verification.
+Each experiment remains opt-in at runtime.
+
+| Branch or integrated commit | Responsibility |
 |---|---|
 | `codex/arena-exploration` | Scope, trial selection, control runs, combined verification and separate build |
-| `codex/arena-builds` | A, relic interactions and their feedback |
-| `codex/arena-tactics` | B, terrain, movement and spatial feedback |
-| `codex/arena-route` | C, the route, economy and decision displays |
+| `codex/arena-builds` · `c047e59` | A, relic interactions and their feedback |
+| `codex/arena-tactics` · `ed01822` | B, terrain, movement and spatial feedback |
+| `codex/arena-route` · `a095ae8` | C, the route, economy and decision displays |
 
 ## Fresh eyes before convergence
 
