@@ -48,7 +48,7 @@ sealed partial class Overlay
 		var run = s.Run;
 		void Print(string text, int y, Color colour) =>
 			Ui.Write(counter, text, 80, y, 10, colour, typeface: Hud.Detail);
-		Print($"Prochaine victoire  +{run.NextGold} or", 8, Ui.Gold);
+		Print($"Gain garanti  +{run.NextGold} or", 8, Ui.Gold);
 		if (counter.Size.Y <= 20)
 			return;
 		Ui.R(counter, 8, 21, 144, 1, Hud.Line);
@@ -98,7 +98,7 @@ sealed partial class Overlay
 		if (hero.Trait is { } trait && s.HasSignature)
 		{
 			var after = run.LoadoutWith(offer, slot);
-			if (!hero.CanUseSignature(after.Bar, s.Fight.Rules, after.RangeBonus, after.ImpactMarker is not null))
+			if (!after.CanUseSignature(s.Fight.Rules))
 				lines.Add($"{trait.Name} indisponible");
 		}
 		var vacated = run.VacatedCards(offer, slot);

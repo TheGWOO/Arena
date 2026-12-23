@@ -225,6 +225,11 @@ Spire's elites and bosses give theirs. Data: the tableaux' `reward`; the rhythm 
   rest. The forge has no pack; the **pact** is the forge's only.
 - `upgrade_price` (`shop.json`): an upgrade at the forge, 4 gold.
 
+**Team decision, 2026-12-23.** After a pact or another upgrade, keep the price and bonus of each
+remaining forge card, show the current spell and remove any upgrade that has reached its limit.
+An upgrade pact requires a possible gain before payment. [Controlled shop tests](../../tests/Arena.Core.Tests/RunTests.cs)
+compare the offered spell, purchase and balance with forced wins. No extra draw or stop is added.
+
 ### 9.2 Archetypes that open across runs
 
 **Team decision (2026-12-22), prototype defaults.** A defeat before the first boss still leaves a second

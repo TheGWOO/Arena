@@ -83,7 +83,7 @@ public sealed partial class FightScreen
 				return [pact.Name, PactLine(pact), "Jamais obligatoire."];
 			case { } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count:
 				var behind = run.Doors[door];
-				var gain = run.LegendaryPromised(behind) ? "Une légendaire" : behind.Reward switch
+				var gain = run.LegendaryPromised(behind) ? "Une légendaire" : behind.LootKind switch
 				{
 					Reward.Spell => "Sorts",
 					Reward.Relic => "Reliques",
@@ -93,7 +93,7 @@ public sealed partial class FightScreen
 				var foes = string.Concat(behind.Layout).Select(content.EnemyByGlyph)
 					.Where(enemy => enemy is { IsObject: false }).Select(enemy => enemy!.Name);
 				var details = new List<string> { gain, string.Join(" · ", foes), $"{{red:{Ui.Number(Route.DoorHp[door])} PV}} au total",
-					$"Victoire · {{gold:+{run.NextGold} or}}" };
+					$"Victoire · {{gold:+{run.ShopRules.GoldFor(behind)} or}}" };
 				if (behind.Challenge != Challenge.None)
 				{
 					details.Add($"Défi · {StageRoute.Feat(behind.Challenge)}");
@@ -104,7 +104,7 @@ public sealed partial class FightScreen
 					details.Add($"{{gold:Gravure · {service.Price} or}}");
 					details.Add($"{service.Name} · {CardText.EngravingEffect(service)}");
 				}
-				if (run.Reserved is { } held && Shortfall(held) is { } missing)
+				if (run.Reserved is { } held && Shortfall(held, behind) is { } missing)
 					details.Add(missing);
 				return details;
 			case "ap":
@@ -167,8 +167,7 @@ public sealed partial class FightScreen
 	internal SpellDef BarReading(SpellDef sp) =>
 		CardText.Effective(sp, Between ? run.Loadout.RangeBonus : 0, (Between ? run.Loadout : Fight.Loadout).PushBonus);
 
-	internal bool HasSignature => Fight.Loadout.Hero.CanUseSignature(Bar, Fight.Rules, Between ? run.Loadout.RangeBonus : 0,
-		(Between ? run.Loadout : Fight.Loadout).ImpactMarker is not null);
+	internal bool HasSignature => (Between ? run.Loadout : Fight.Loadout).CanUseSignature(Fight.Rules);
 
 	string SignatureTip(SpellDef spell, RelicDef trait)
 	{
@@ -197,9 +196,9 @@ public sealed partial class FightScreen
 		? $"{{gold:Solde · {run.Gold} → {run.Gold - price} or}}"
 		: $"{{red:Il manque {price - run.Gold} or.}}";
 
-	internal string? Shortfall(Offer held)
+	internal string? Shortfall(Offer held, TableauDef? door = null)
 	{
-		var gap = held.Price - run.NextGold - run.Gold;
+		var gap = run.ShortfallAfterWin(held, door);
 		return gap > 0 ? $"{{red:Il manquera {gap} or sans bonus.}}" : null;
 	}
 
@@ -259,7 +258,7 @@ public sealed partial class FightScreen
 	{
 		{ } r when r.StartsWith("relic") && int.Parse(r[5..]) is var i && i < run.Relics.Count => run.Relics[i].Rare,
 		{ } o when o.StartsWith("offer") && OfferAt(int.Parse(o[5..])) is { Relic: { } relic } => relic.Rare,
-		{ } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count => run.Doors[door].Reward == Reward.Rare,
+		{ } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count => run.Doors[door].LootKind == Reward.Rare,
 		_ => false,
 	};
 
@@ -282,7 +281,7 @@ public sealed partial class FightScreen
 			"pack" when run.Pack is { } pack => Holds(pack),
 			"opened" when run.OpenedPack is { } opened => Holds(opened),
 			"pact" => PlateKind.Pact,
-			{ } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count => run.Doors[door].Reward switch
+			{ } d when d.StartsWith("door") && int.Parse(d[4..]) is var door && door < run.Doors.Count => run.Doors[door].LootKind switch
 			{
 				Reward.Spell => PlateKind.Spell,
 				Reward.Upgrade => PlateKind.Upgrade,
@@ -322,7 +321,7 @@ public sealed partial class FightScreen
 				_ => names.Length == 0 ? "Aucun sort de ta barre ne marque de proie." : $"Marquage · {names}",
 			});
 		}
-		else if (e is { Kind: EffectKind.Times, Tags: ["collision"], Per: Per.None, Grow: null })
+		else if (e is { Kind: EffectKind.Times, Tags: HitTag.Collision, Per: Per.None, Grow: null })
 			info.Add($"Exemple · Si la collision porte le tour à ×2, ce seul coup passe à ×{2 * e.Amount}.");
 		else if (e.Kind == EffectKind.CollisionFigure)
 			info.Add("Une case perdue est une case de poussée bloquée.");

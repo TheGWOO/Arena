@@ -49,7 +49,7 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
   took a median three turns, versus two when every blast paid. All bosses stay heavy. Keep falls lethal. Giving
   the Chien in `s2a` an extra bridge removed the opening pull and cost 170 more casts over the 72 fights.
 - The landing danger of a spell means HP lost **after** it resolves if the player ends the turn there. Simulate
-  the cast and the enemy phase on a clone (`Fight.DangerAfterCast`). Transposition changes two positions.
+  the cast and the enemy phase on the same clone (`CastPreview.LandingDanger`). Transposition changes two positions.
   Checking the as-yet occupied destination alone always returned zero. The forecast reveals no enemy HP.
 
 ### Shield and pacing checks (team decision, 2026-12-22)
@@ -103,9 +103,14 @@ How often a new player spots them still needs playtesting.
 ### Leaving a passage (team decision, 2026-12-22)
 
 Rempart may block sight and force a detour. It cannot cut the last path between the hero and an enemy
-that still has one. The cell disappears from its valid targets. Éboulis skips the rock on a kill that
-would do the same. Check the terrain alone, ignoring units, objects and movement points. A path runs
+that still has one. The cell disappears from its valid targets. Éboulis follows the same rule.
+Check the terrain alone, ignoring units, objects and movement points. A path runs
 orthogonally around rocks and crates, and only a flier can cross holes.
+
+**Team decision, 2026-12-23.** Rempart and Éboulis require free floor. On the Choc replay
+(seed 1), a fall used to leave a rock over the hole at (1,2). That single placement disappears.
+The kill still counts. This preserves sight through holes without changing the pace of the replay.
+Other routes can now use that line of sight.
 
 On `s3h`, Le Masque could close himself into A1 by placing two rocks beside the crate in B2. With B1
 already blocked, either A2 or A3 would seal the pocket. The Géomancien bot stopped acting on turn 8 of

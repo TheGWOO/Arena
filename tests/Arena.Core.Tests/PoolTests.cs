@@ -186,7 +186,7 @@ public class PoolTests
 	[Fact]
 	public void A_relic_reads_the_prey_tag()
 	{
-		var fight = MakePool(Two, Relic(Number(EffectKind.Mult, 3, Per.None, "proie")));
+		var fight = MakePool(Two, Relic(Number(EffectKind.Mult, 3, Per.None, HitTag.Prey)));
 		fight.CastAt(MarkSlot, 3, 0);
 
 		Assert.Equal(5L, fight.CastAt(ThrowSlot, 3, 0).Hits()[0].Mult);
@@ -246,7 +246,7 @@ public class PoolTests
 	public void A_delayed_spell_lands_at_the_start_of_the_next_turn_in_its_mult()
 	{
 		var fight = MakePool(["...M...", ".......", "...M...", "...H...", ".......", ".......", "......."],
-			Relic(Number(EffectKind.Base, 5, Per.None, "delayed")));
+			Relic(Number(EffectKind.Base, 5, Per.None, HitTag.Delayed)));
 
 		var cast = fight.CastAt(KnellSlot, 3, 1);
 		Assert.Empty(cast.Hits());
@@ -295,7 +295,7 @@ public class PoolTests
 	public void A_heros_trait_acts_as_a_relic_without_a_slot()
 	{
 		var content = TestFights.Content();
-		var trait = new RelicDef("hunter", "Instinct", "", [], [Number(EffectKind.Mult, 2, Per.None, "proie")]);
+		var trait = new RelicDef("hunter", "Instinct", "", [], [Number(EffectKind.Mult, 2, Per.None, HitTag.Prey)]);
 		var hero = content.Heroes[0] with { Trait = trait };
 		var fight = Fight.Start(content, new TableauDef("pool", Two), new Loadout(hero, [.. All, .. Extra], [], 60));
 		fight.CastAt(MarkSlot, 3, 0);

@@ -61,7 +61,6 @@ public sealed partial class FightScreen
 		Replacement = null;
 		ConfirmSkip = false;
 		recordBefore = run.BestTurn;
-		castSpell = null;
 		CancelInput();
 		drawn.Clear();
 		vacated.Clear();

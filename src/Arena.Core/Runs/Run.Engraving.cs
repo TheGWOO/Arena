@@ -11,13 +11,12 @@ public sealed partial class Run
 	public bool CanEngrave => Status == RunStatus.Shop && Engraving is { } offer && Gold >= offer.Price;
 
 	/// <summary>The exact service ahead with today's bar. Reading a door never consumes a stock draw.</summary>
-	public Offer? EngravingFor(TableauDef door) =>
-		DrawEngraving(door, Status == RunStatus.Doors ? FightIndex : FightIndex + 1);
+	public Offer? EngravingFor(TableauDef door) => DrawEngraving(door, NextDoorIndex);
 
 	Offer? DrawEngraving(TableauDef door, int index)
 	{
 		if (door.Boss || door.Reward != Reward.Rare || ShopRules.Engraving is not { } rules
-			|| Place(index).Stage + 1 < rules.FromStage)
+			|| route.Place(index).Stage + 1 < rules.FromStage)
 			return null;
 
 		var choices = new List<Offer>();

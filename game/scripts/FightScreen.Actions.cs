@@ -122,7 +122,7 @@ public sealed partial class FightScreen
 
 	public async Task Cast(int slot, Cell target)
 	{
-		if (Busy || RewardOpen || !Fight.CastTargets(slot).Contains(target))
+		if (Busy || RewardOpen || !Fight.CanCastAt(slot, target))
 		{
 			audio.Play("nope");
 			return;
@@ -139,9 +139,8 @@ public sealed partial class FightScreen
 				case RockBurst burst: vacated.Add(burst.Cell); break;
 			}
 		}
-		castSpell = Fight.Bar[slot];
 		Selected = null;
-		await PlayCast(events);
+		await PlayCast(events, Fight.Bar[slot]);
 	}
 
 	public async Task EndTurn()

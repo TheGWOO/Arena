@@ -74,17 +74,17 @@ static class TestFights
 
 	public static RelicDef Relic(params RelicEffect[] effects) => new("r", "r", "", [], effects);
 
-	public static RelicEffect Number(EffectKind kind, int amount, Per per = Per.None, params string[] tags) =>
+	public static RelicEffect Number(EffectKind kind, int amount, Per per = Per.None, HitTag tags = HitTag.None) =>
 		new(kind, amount, tags, per, Stat.ActionPoints, TriggerEvent.Killed, TriggerAction.GainAp);
 
 	public static RelicEffect StatTrade(Stat stat, int amount) =>
-		new(EffectKind.Stat, amount, [], Per.None, stat, TriggerEvent.Killed, TriggerAction.GainAp);
+		new(EffectKind.Stat, amount, HitTag.None, Per.None, stat, TriggerEvent.Killed, TriggerAction.GainAp);
 
 	public static RelicEffect On(TriggerEvent @event, TriggerAction action, int amount = 1) =>
-		new(EffectKind.On, amount, [], Per.None, Stat.ActionPoints, @event, action);
+		new(EffectKind.On, amount, HitTag.None, Per.None, Stat.ActionPoints, @event, action);
 
 	public static RelicEffect Rule(EffectKind kind, int amount) =>
-		new(kind, amount, [], Per.None, Stat.ActionPoints, TriggerEvent.Killed, TriggerAction.GainAp);
+		new(kind, amount, HitTag.None, Per.None, Stat.ActionPoints, TriggerEvent.Killed, TriggerAction.GainAp);
 
 	/// <summary>A fight from a 7×7 layout, with the test bar and these relics; enemies start facing the hero.</summary>
 	public static Fight Make(string[] layout, params RelicDef[] relics) => Make(layout, Scale.One, relics);

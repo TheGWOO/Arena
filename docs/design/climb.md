@@ -65,6 +65,11 @@ only with that much HP. Damage alone does not harden the run: a coherent build k
   long fights.
 - Death in the endless climb ends a won run: the end card shows *won*, the stage reached and the record.
 
+**Team decision, 2026-12-23.** Scale each replay from the bosses selected by the seed, before any
+escort interception or pact. On a two-stage extension of the route trial, the same escorted boss
+used to return with 498 or 571 HP depending on the first interception. [The regression test](../../tests/Arena.Core.Tests/TrialRouteTests.cs)
+forces wins to compare identical later choices. It checks the HP forecast and fight start only.
+
 ## Data
 
 [Run data](../../game/content/run.json) sets the stage multipliers, heart and endless factors.

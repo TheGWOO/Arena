@@ -54,6 +54,11 @@ visible under the initiative list. `ReliefTests` checks both starting bars.
 For `grow.on` set to `killed_prey`, an optional `close_after` stack count and `radius`
 restrict further growth by distance from the hero. All charges still apply at any range.
 
+Hit tags combine as requirements. A bonus tagged `ranged` and `delayed` needs the same hit to meet both.
+The loader translates the words into [HitTag](../../src/Arena.Core/Content/Definitions.Build.cs) flags.
+For triggers, `push_on` needs the direction of `collided`. A `place_rock` needs a kill or a collision
+and can only use an empty floor cell that leaves a passage.
+
 A new word in one of these is code, not data: an enum value, its word in the `GameContent` part that reads it, the rule that uses it, and
 how the game shows it.
 

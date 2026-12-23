@@ -163,10 +163,10 @@ sealed partial class Overlay : Control
 		style.BorderColor = Ui.Gold;
 		toast.AddThemeStyleboxOverride("panel", style);
 		Centre(toast);
-		var shop = s.Content.Shop;
-		var gains = new List<int> { shop.GoldPerFight };
-		if (s.Run.LastClean)
-			gains.Add(shop.GoldClean);
+		var payout = s.Run.LastPayout;
+		var gains = new List<int> { payout.Win };
+		if (payout.Bonus > 0)
+			gains.Add(payout.Bonus);
 		var hero = Ui.CellCentre(s.Fight.Hero.X, s.Fight.Hero.Y);
 		var tokens = gains.Select((g, i) => Token(g, hero + new Vector2((i - (gains.Count - 1) / 2f) * 30, -44))).ToList();
 		s.BeginVictory();

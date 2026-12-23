@@ -131,8 +131,16 @@ public sealed record SpellDef(
 
 	public bool IsArea => Area != Area.Cell;
 
+	/// <summary>A cast that explicitly targets an occupant, including the hero.</summary>
+	public bool TargetsOccupant => OnSelf || Aim is Aim.Unit or Aim.Prey;
+
 	/// <summary>Range bonuses (relics, upgrades) reach it: it reaches 2 cells or more (docs/design/spells.md).</summary>
 	public bool RangeBoostable => RangeMax >= 2;
+
+	public int EffectiveRange(int bonus) => RangeMax + (RangeBoostable ? bonus : 0);
+
+	public SpellDef WithRangeBonus(int bonus) =>
+		RangeBoostable && bonus != 0 ? this with { RangeMax = EffectiveRange(bonus) } : this;
 
 	/// <summary>
 	/// The figures a cast of it can form, the sources of the turn's Mult: what its sheet shows in place of Dofus's
@@ -160,9 +168,29 @@ public sealed record SpellDef(
 	public bool TakesRecoil => Base > 0 && !IsMelee && Effect is SpellEffect.None or SpellEffect.Drain;
 
 	/// <summary>The tags its hits carry, for modifiers (docs/design/mechanics.md, « Three shapes »).</summary>
-	public IReadOnlyList<string> HitTags => Area == Area.Line
-		? [IsMelee ? "melee" : "ranged", "line", "area"]
-		: [IsMelee ? "melee" : "ranged", IsArea ? "area" : "single"];
+	public HitTag HitTags => HitTag.Spell | (IsMelee ? HitTag.Melee : HitTag.Ranged)
+		| (IsArea ? HitTag.Area : HitTag.Single) | (Area == Area.Line ? HitTag.Line : HitTag.None);
+}
+
+/// <summary>Conditions on one hit. A modifier requires every tag it names.</summary>
+[Flags]
+public enum HitTag
+{
+	None = 0,
+	Melee = 1 << 0,
+	Ranged = 1 << 1,
+	Line = 1 << 2,
+	Area = 1 << 3,
+	Single = 1 << 4,
+	Spell = 1 << 5,
+	Collision = 1 << 6,
+	Explosion = 1 << 7,
+	Rune = 1 << 8,
+	Back = 1 << 9,
+	Far = 1 << 10,
+	Prey = 1 << 11,
+	Slowed = 1 << 12,
+	Delayed = 1 << 13,
 }
 
 /// <summary>
@@ -201,10 +229,15 @@ public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, i
 	/// <summary>Is either route to the signature available on this bar, ignoring the current board?</summary>
 	public bool CanUseSignature(IReadOnlyList<SpellDef> bar, Rules rules, int rangeBonus = 0, bool impactMark = false)
 	{
-		if (Signature != EffectKind.Ricochet || impactMark || bar.Any(s => s.Status == SpellStatus.Prey))
-			return bar.Any(Supports);
-		return bar.Any(s => CanReturnUnmarked(s) && (s.RangeMax + (s.RangeBoostable ? rangeBonus : 0))
-			* (s.Pattern == Pattern.Diagonal ? 2 : 1) >= rules.FarDistance);
+		var needsDistance = Signature == EffectKind.Ricochet && !impactMark && !bar.Any(s => s.Status == SpellStatus.Prey);
+		foreach (var spell in bar)
+		{
+			var attack = spell.WithRangeBonus(rangeBonus);
+			var reach = attack.RangeMax * (attack.Pattern == Pattern.Diagonal ? 2 : 1);
+			if (needsDistance ? CanReturnUnmarked(attack) && reach >= rules.FarDistance : Supports(attack))
+				return true;
+		}
+		return false;
 	}
 }
 
@@ -336,7 +369,7 @@ public sealed record Growth(GrowOn On, TriggerEvent Event, int By, int CloseAfte
 public sealed record RelicEffect(
 	EffectKind Kind,
 	int Amount,
-	IReadOnlyList<string> Tags,
+	HitTag Tags,
 	Per Per,
 	Stat Stat,
 	TriggerEvent Event,

@@ -23,7 +23,7 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 		var choice = content.Run.Stages[stage % run.StageCount].Interception;
 		return new StageRoute(stage, step, steps.Count, lead?.Name ?? "Boss", hp, hint,
 			boss is not null && run.Status != RunStatus.Won && run.LegendaryPromised(boss),
-			Prices(run.ShopRules, next), next.Select(door => door.Boss ? hp : run.DoorHp(door)).ToList())
+			Prices(run.ShopRules, next), next.Select(run.DoorHp).ToList())
 		{
 			Fork = choice is null ? null : run.InterceptionAhead(),
 			Company = choice is null ? null : boss?.Id == choice.SoloBoss ? "seul" : $"et le {content.Enemies[choice.Enemy].Name}",
@@ -46,9 +46,9 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 		// Show a shared payout only if it holds for every door.
 		if (doors.Count == 0 || doors.Any(d => d.Boss != doors[0].Boss))
 			return null;
-		var forge = doors.Any(d => d.Reward == Reward.Upgrade);
-		var hard = doors.Any(d => !d.Boss && d.Reward == Reward.Rare);
-		return new Budget(doors[0].Boss ? shop.GoldBoss : shop.GoldPerFight, shop.GoldClean,
+		var forge = doors.Any(d => d.LootKind == Reward.Upgrade);
+		var hard = doors.Any(d => !d.Boss && d.LootKind == Reward.Rare);
+		return new Budget(shop.GoldFor(doors[0]), shop.GoldClean,
 			forge ? shop.UpgradePrice : null, hard ? shop.Packs.FirstOrDefault(p => p.Rare)?.Price : null);
 	}
 
@@ -68,7 +68,7 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 		_ => "",
 	};
 
-	public static string Label(TableauDef door) => door.Boss ? "Boss" : door.Reward switch
+	public static string Label(TableauDef door) => door.Boss ? "Boss" : door.LootKind switch
 	{
 		Reward.Spell => "Sort",
 		Reward.Upgrade => "Forge",

@@ -7,7 +7,6 @@ public sealed partial class Run
 {
 	readonly Dictionary<(string Id, UpgradeKind? Kind), int> seen = [];
 	int batch;
-	List<Offer> packContents = [];
 	readonly Dictionary<(bool Spell, string Id), int> visits = [];
 
 	void Remember(IEnumerable<Offer> shown)
@@ -46,39 +45,39 @@ public sealed partial class Run
 	}
 
 	IEnumerable<Offer> ForSale(IEnumerable<Offer> pool) =>
-		pool.Where(o => !IsReserved(o) && packContents.All(p => p.Id != o.Id));
+		pool.Where(o => !IsReserved(o) && (pack is null || pack.Contents.All(p => p.Id != o.Id)));
 
 	// Check new draws only. Visible pieces, locks and sealed packs keep their identity.
 	bool CanTrigger(RelicEffect effect)
 	{
 		// A +0 that first grows *after* winning cannot help with the final stage.
-		if (effect is { Grow.On: GrowOn.Boss, Amount: 0 } && !Victory && Place(FightIndex + 1).Stage >= StageCount - 1)
+		if (effect is { Grow.On: GrowOn.Boss, Amount: 0 } && !Victory && route.Place(FightIndex + 1).Stage >= StageCount - 1)
 			return false;
 		if (effect.Kind == EffectKind.ImpactBlast)
 			return CanBlastObstacles();
-		if (effect.Kind is EffectKind.BlastPush or EffectKind.BlastSafe || effect.Tags.Contains("explosion")
+		if (effect.Kind is EffectKind.BlastPush or EffectKind.BlastSafe || effect.Tags.HasFlag(HitTag.Explosion)
 			|| On(TriggerEvent.Exploded))
 			return CanExplode();
-		if (effect.Kind is EffectKind.PushTurns or EffectKind.CollisionFigure or EffectKind.ImpactMark || effect.Tags.Contains("collision")
+		if (effect.Kind is EffectKind.PushTurns or EffectKind.CollisionFigure or EffectKind.ImpactMark || effect.Tags.HasFlag(HitTag.Collision)
 			|| effect is { Kind: EffectKind.Stat, Stat: Stat.Push } || On(TriggerEvent.Collided))
 			return bar.Any(s => s.Effect is SpellEffect.Push or SpellEffect.Pull)
 				|| HasEffect(EffectKind.RangedPush) && CanRecoil()
 				|| HasEffect(EffectKind.BlastPush) && CanExplode();
 		if (effect.Kind == EffectKind.Runes)
 			return bar.Any(s => s.IsArea);
-		if (On(TriggerEvent.Rune) || effect.Tags.Contains("rune"))
+		if (On(TriggerEvent.Rune) || effect.Tags.HasFlag(HitTag.Rune))
 			return bar.Any(s => s.IsArea) && HasEffect(EffectKind.Runes);
 		if (On(TriggerEvent.Teleported))
 			return bar.Any(s => s.Effect is SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.Rewind);
-		if (effect.Tags.Contains("delayed"))
+		if (effect.Tags.HasFlag(HitTag.Delayed))
 			return bar.Any(s => s.Delay);
-		if (effect.Tags.Contains("slowed"))
+		if (effect.Tags.HasFlag(HitTag.Slowed))
 			return bar.Any(s => s.Status == SpellStatus.Slowed);
-		if (effect.Tags.Contains("melee"))
+		if (effect.Tags.HasFlag(HitTag.Melee))
 			return bar.Any(s => s.IsMelee && s.Base > 0);
-		if (effect.Tags.Contains("far"))
+		if (effect.Tags.HasFlag(HitTag.Far))
 			return bar.Any(s => s.Base > 0 && HasSource(Needs(s)) && FurthestHit(s) >= content.Rules.FarDistance);
-		if (effect.Tags.Contains("ranged"))
+		if (effect.Tags.HasFlag(HitTag.Ranged))
 			return bar.Any(s => !s.IsMelee && s.Base > 0 && HasSource(Needs(s)));
 		if (effect.Kind == EffectKind.RangedPush)
 			return CanRecoil();
@@ -93,7 +92,7 @@ public sealed partial class Run
 	// Target range and strike distance differ on diagonals and at the edge of an area.
 	int FurthestHit(SpellDef spell)
 	{
-		var reach = spell.RangeMax + (spell.RangeBoostable ? Loadout.RangeBonus : 0);
+		var reach = spell.EffectiveRange(Loadout.RangeBonus);
 		var edge = spell.Area switch { Area.Cross => 1, Area.Circle => 2, _ => 0 };
 		return reach * (spell.Pattern == Pattern.Diagonal ? 2 : 1) + edge;
 	}
@@ -175,33 +174,42 @@ public sealed partial class Run
 		return Weighted(pool);
 	}
 
-	/// <summary>Set aside a full, distinct pack. Rerolls change only the counter, never what is in the pack.</summary>
-	void StockPack()
+	sealed record StockedPack(PackDef Definition, IReadOnlyList<Offer> Contents);
+
+	/// <summary>Whether the shop can sell this pack in the current phase: of its kind (an archetype's pack takes the phase's), never at the forge, and of an open zone.</summary>
+	bool PackFits(PackDef pack) => Phase switch
 	{
-		Pack = null;
+		Phase.Spells => pack.Kind != PackKind.Relic && (pack.Zone == "" || IsOpen([pack.Zone])),
+		Phase.Relics => pack.Kind != PackKind.Spell && (pack.Zone == "" || IsOpen([pack.Zone])),
+		_ => false,
+	};
+
+	/// <summary>Set aside a full, distinct pack. Rerolls change only the counter, never what is in the pack.</summary>
+	StockedPack? StockPack()
+	{
 		if (Phase == Phase.Forge)
-			return;
+			return null;
 
 		var packs = content.Shop.Packs.Where(PackFits)
 			.Select(p => (Pack: p, Pool: PackOffers(p)))
 			.Where(p => p.Pool.Count >= p.Pack.Size).ToList();
 		if (packs.Count == 0)
-			return;
+			return null;
 
 		var held = HeldZones();
 		bool Preferred(PackDef pack)
 		{
 			if (FightIndex == 0)
 				return pack.Zone == "" && !pack.Rare;
-			if (RewardKind == Reward.Rare && !tableau.Boss)
+			if (RewardKind == Reward.Rare && !Fight.Tableau.Boss)
 				return pack.Rare;
 			return held.Contains(pack.Zone);
 		}
 		var preferred = packs.Where(p => Preferred(p.Pack)).ToList();
 		var from = preferred.Count > 0 ? preferred : packs;
-		var (pack, pool) = from[random.NextBelow(from.Count)];
-		Pack = pack with { Kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic };
-		packContents = ZoneOffers(pool, pack.Size);
+		var (definition, pool) = from[random.NextBelow(from.Count)];
+		var kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic;
+		return new StockedPack(definition with { Kind = kind }, ZoneOffers(pool, definition.Size));
 	}
 
 	List<Offer> PackOffers(PackDef pack)

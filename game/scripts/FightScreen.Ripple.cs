@@ -23,7 +23,7 @@ public sealed partial class FightScreen
 
 	internal bool Prism => ScreenFx && !hostile && (span >= 2 || radial || Heat > .25f) && Clock.Now - rippleAt < 400;
 
-	void SendRipple(Cell from, Cell target, bool enemy = false, int flight = 0)
+	void SendRipple(Cell from, Cell target, Core.Content.SpellDef? spell, int flight = 0)
 	{
 		rippleAt = Clock.Now;
 		rippleRelease = WindupMs;
@@ -32,8 +32,8 @@ public sealed partial class FightScreen
 		path = new Vector2(target.X, target.Y) - origin;
 		span = path.Length();
 		path = path.Normalized();
-		hostile = enemy;
-		radial = !enemy && castSpell?.Area is Core.Content.Area.Circle or Core.Content.Area.Cross;
+		hostile = spell is null;
+		radial = spell?.Area is Core.Content.Area.Circle or Core.Content.Area.Cross;
 	}
 
 	static float Beat(float t, float width) => MathF.Abs(t) >= width ? 0f : .5f + .5f * MathF.Cos(MathF.PI * t / width);

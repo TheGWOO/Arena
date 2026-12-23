@@ -7,7 +7,7 @@ namespace Arena.Core.Tests;
 /// <summary>Relics that grow while held and keep what they gained (docs/design/pool.md, « Growth »).</summary>
 public class GrowthTests
 {
-	static RelicEffect Growing(EffectKind kind, int amount, Growth grow, params string[] tags) =>
+	static RelicEffect Growing(EffectKind kind, int amount, Growth grow, HitTag tags = HitTag.None) =>
 		Number(kind, amount, Per.None, tags) with { Grow = grow };
 
 	static RelicDef Named(string id, params RelicEffect[] effects) => new(id, id, "", [], effects);

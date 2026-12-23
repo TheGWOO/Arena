@@ -13,20 +13,32 @@ public class RelicTests
 	[Fact]
 	public void A_number_adds_to_hits_with_its_tags_only()
 	{
-		var fight = Make(Pair, Relic(Number(EffectKind.Base, 8, Per.None, "melee")));
+		var fight = Make(Pair, Relic(Number(EffectKind.Base, 8, Per.None, HitTag.Melee)));
 
 		var hit = fight.CastAt(StrikeSlot, 3, 3).Hits()[0];
 		var thrown = Make(["...M...", ".......", ".......", ".......", "...H...", ".......", "......."],
-			Relic(Number(EffectKind.Base, 8, Per.None, "melee"))).CastAt(ThrowSlot, 3, 0).Hits()[0];
+			Relic(Number(EffectKind.Base, 8, Per.None, HitTag.Melee))).CastAt(ThrowSlot, 3, 0).Hits()[0];
 
 		Assert.Equal((18L, 10L), (hit.Base, thrown.Base));
+	}
+
+	[Fact]
+	public void Each_hit_must_match_all_the_tags_of_a_bonus()
+	{
+		var bonus = Relic(Number(EffectKind.Base, 7, tags: HitTag.Spell | HitTag.Line | HitTag.Area | HitTag.Ranged));
+		var pierce = Make(Pair, bonus).CastAt(PierceSlot, 3, 3).Hits();
+		Assert.Equal([17L, 17L], pierce.Select(h => h.Base));
+
+		// Ranged area, but no line. A spell's line of sight alone is not the line area.
+		var burst = Make(Pair, bonus).CastAt(BurstSlot, 2, 3).Hits();
+		Assert.Equal(10, Assert.Single(burst).Base);
 	}
 
 	[Fact]
 	public void A_number_can_scale_with_distance()
 	{
 		var fight = Make(["...M...", ".......", ".......", ".......", "...H...", ".......", "......."],
-			Relic(Number(EffectKind.Base, 3, Per.Distance, "ranged")));
+			Relic(Number(EffectKind.Base, 3, Per.Distance, HitTag.Ranged)));
 
 		Assert.Equal(22L, fight.CastAt(ThrowSlot, 3, 0).Hits()[0].Base);
 	}
@@ -47,6 +59,19 @@ public class RelicTests
 		var fight = Make(Pair, Relic(StatTrade(Stat.ActionPoints, 1), StatTrade(Stat.MaxHp, -10)));
 
 		Assert.Equal((7, 50, 50), (fight.ActionPoints, fight.MaxHp, fight.Hp));
+	}
+
+	[Theory]
+	[InlineData(false, 1)]
+	[InlineData(true, 2)]
+	public void A_collision_previews_its_own_raise_apart_from_other_modifiers(bool wall, int expected)
+	{
+		var onCast = On(TriggerEvent.Cast, TriggerAction.AddMult, 3);
+		var fight = Make(Pair, wall ? Relic(onCast, Rule(EffectKind.CollisionFigure, 15)) : Relic(onCast));
+		var preview = fight.Preview(ShoveSlot, new Cell(3, 3));
+		Assert.Equal(expected, preview.FigureGain(Figure.Collision));
+		var events = fight.CastAt(ShoveSlot, 3, 3);
+		Assert.Equal(expected, events.OfType<MultRaised>().Single(m => m.Source == Figure.Collision).By);
 	}
 
 	[Fact]
@@ -79,6 +104,22 @@ public class RelicTests
 	}
 
 	[Fact]
+	public void A_fall_counts_as_a_kill_but_cannot_leave_a_rock_in_the_hole()
+	{
+		var fight = Make([".......", ".......", ".......", ".HM_..M", ".......", ".......", "......."],
+			Relic(On(TriggerEvent.Killed, TriggerAction.GainAp, 2), On(TriggerEvent.Killed, TriggerAction.PlaceRock)));
+		var hole = new Cell(3, 3);
+		var ap = fight.ActionPoints;
+		var events = fight.CastAt(ShoveSlot, 2, 3);
+
+		Assert.Equal(ap - Shove.Cost + 2, fight.ActionPoints);
+		Assert.True(fight.IsHole(hole));
+		Assert.False(fight.IsRock(hole));
+		Assert.Empty(events.OfType<Placed>());
+		Assert.True(fight.HasLineOfSight(fight.Hero, new Cell(6, 3)));
+	}
+
+	[Fact]
 	public void A_teleport_can_give_mp()
 	{
 		var fight = Make(Pair, Relic(On(TriggerEvent.Teleported, TriggerAction.GainMp)));
@@ -93,7 +134,7 @@ public class RelicTests
 	public void A_times_mult_multiplies_the_hits_with_its_tags()
 	{
 		var fight = Make([".......", "...H...", "...M...", ".......", ".......", ".......", "......."],
-			Relic(Number(EffectKind.Times, 2, Per.None, "dos")));
+			Relic(Number(EffectKind.Times, 2, Per.None, HitTag.Back)));
 		fight.At(3, 2).Facing = Direction.Down;
 
 		Assert.Equal(4L, fight.CastAt(StrikeSlot, 3, 2).Hits()[0].Mult);

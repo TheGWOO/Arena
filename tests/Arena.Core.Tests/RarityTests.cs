@@ -51,6 +51,18 @@ public class RarityTests
 	}
 
 	[Fact]
+	public void A_boss_needs_a_rare_loot_slot_to_promise_a_legendary()
+	{
+		var shop = Shipped.Shop with { Rarity = Shipped.Shop.Rarity with { LegendaryBy = 1 } };
+		var run = Run.Start(WithShop(shop), 1);
+		var boss = run.StageBoss!;
+		Assert.True(run.LegendaryPromised(boss));
+		Assert.False(run.LegendaryPromised(boss with { Reward = Reward.Upgrade }));
+		var empty = Run.Start(WithShop(shop with { LootSize = 0 }), 1);
+		Assert.False(empty.LegendaryPromised(boss));
+	}
+
+	[Fact]
 	public void The_first_boss_shows_a_legendary_sometimes_and_promises_none()
 	{
 		var boss = Shipped.Run.Stages[0].Steps.Count - 1;

@@ -29,6 +29,10 @@ public sealed partial class Fight
 		Hero = landing;
 	}
 
+	/// <summary>Whether this spell can still bounce this turn, before choosing a victim.</summary>
+	public bool CanRicochet(SpellDef spell) =>
+		TraitReady && Loadout.Hero.Signature == EffectKind.Ricochet && Loadout.Hero.Supports(spell);
+
 	/// <summary>The prey keeps its local bounce. On a long shot, look for a visible back.</summary>
 	Unit? ReboundTarget(Unit target, SpellDef spell)
 	{

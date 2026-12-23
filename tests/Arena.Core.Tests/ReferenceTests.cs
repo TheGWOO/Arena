@@ -19,7 +19,8 @@ public class ReferenceTests
 
 	static readonly (ulong Seed, string Focus)[] Runs = [(1, "choc"), (2, "artificier")];
 
-	const string Expected = "C9F31944AB73E040";
+	// Choc, seed 1: a kill by falling leaves the hole open even with Éboulis.
+	const string Expected = "13FFA126BB68ECFC";
 
 	[Fact]
 	public void Repeating_a_seed_and_policy_replays_the_same_run()

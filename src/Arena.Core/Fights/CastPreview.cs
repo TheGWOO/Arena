@@ -39,37 +39,66 @@ public sealed record CastPreview(
 	/// <summary>AP left after this action, including those earned during the cast.</summary>
 	public int RemainingAp { get; init; }
 
-	internal static CastPreview From(SpellDef spell, IReadOnlyList<FightEvent> events, int remainingAp)
+	/// <summary>Net HP lost if the hero ends the turn after moving with this spell. Zero without a landing.</summary>
+	public int LandingDanger { get; init; }
+
+	IReadOnlyList<MultRaised> Raises { get; init; } = [];
+
+	/// <summary>The first increase due to this figure alone, including any rule changing its value.</summary>
+	public long FigureGain(Figure figure)
 	{
-		var hits = events.OfType<Hit>().ToList();
-		var first = hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
+		foreach (var raise in Raises)
+			if (raise.Source == figure)
+				return raise.By;
+		return 0;
+	}
+
+	internal static CastPreview From(SpellDef spell, IReadOnlyList<FightEvent> events, int remainingAp, int landingDanger)
+	{
+		var hits = new List<PreviewHit>();
+		var raises = new List<MultRaised>();
+		var pushes = new List<UnitMoved>();
+		var impacts = new List<Impact>();
+		var placed = new List<Placed>();
 		var blasts = new List<Cell>();
+		Hit? first = null;
+		HeroMoved? move = null;
+		Ricochet? bounce = null;
+		StatusApplied? mark = null;
+		var selfDamage = 0;
 		foreach (var e in events)
 		{
-			if (e is SpellCast { Spell: { Effect: SpellEffect.Burst, Aim: Aim.Empty } } burst)
-				blasts.Add(burst.Target);
-			else if (e is RockBurst rock)
-				blasts.Add(rock.Cell);
-			else if (e is Exploded bomb)
-				blasts.Add(bomb.Cell);
+			switch (e)
+			{
+				case Hit h:
+					if (h.Kind == HitKind.Spell)
+						first ??= h;
+					hits.Add(new PreviewHit(h.UnitId, h.Cell, h.Kind, h.Figures, h.Protection) { Prey = h.Prey, Side = h.Side });
+					break;
+				case MultRaised { Source: not Figure.Modifier } raise: raises.Add(raise); break;
+				case HeroMoved m: move = m; break;
+				case UnitMoved { Pushed: true } push: pushes.Add(push); break;
+				case Impact impact: impacts.Add(impact); break;
+				case Placed item: placed.Add(item); break;
+				case Ricochet shot: bounce ??= shot; break;
+				case StatusApplied { Status: SpellStatus.Prey, RelicId: not null, PassedFrom: null } prey: mark ??= prey; break;
+				case HeroHurt hurt: selfDamage += hurt.Amount; break;
+				case SpellCast { Spell: { Effect: SpellEffect.Burst, Aim: Aim.Empty } } burst: blasts.Add(burst.Target); break;
+				case RockBurst rock: blasts.Add(rock.Cell); break;
+				case Exploded bomb: blasts.Add(bomb.Cell); break;
+			}
 		}
-		return new CastPreview(
-			spell,
-			first?.Base ?? spell.Base,
-			first?.Mult ?? 1,
-			events.OfType<HeroMoved>().LastOrDefault()?.To,
-			hits.Select(h => new PreviewHit(h.UnitId, h.Cell, h.Kind, h.Figures, h.Protection) { Prey = h.Prey, Side = h.Side }).ToList(),
-			events.OfType<UnitMoved>().Where(m => m.Pushed).ToList(),
-			events.OfType<Impact>().ToList(),
-			events.OfType<Placed>().ToList())
+
+		return new CastPreview(spell, first?.Base ?? spell.Base, first?.Mult ?? 1, move?.To, hits, pushes, impacts, placed)
 		{
+			Raises = raises,
 			BlastCentres = blasts,
-			Crossing = events.OfType<HeroMoved>().Any(m => m.Crossing),
-			Ricochet = events.OfType<Ricochet>().FirstOrDefault(),
-			ImpactMark = events.OfType<StatusApplied>().FirstOrDefault(e =>
-				e is { Status: SpellStatus.Prey, RelicId: not null, PassedFrom: null }),
-			SelfDamage = events.OfType<HeroHurt>().Sum(h => h.Amount),
+			Crossing = move?.Crossing == true,
+			Ricochet = bounce,
+			ImpactMark = mark,
+			SelfDamage = selfDamage,
 			RemainingAp = remainingAp,
+			LandingDanger = landingDanger,
 		};
 	}
 }

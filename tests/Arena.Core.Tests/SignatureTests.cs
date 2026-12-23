@@ -48,6 +48,17 @@ public class SignatureTests
 	}
 
 	[Fact]
+	public void A_range_trade_can_leave_no_ranged_strike_even_with_a_mark()
+	{
+		var shot = Throw with { RangeMin = 1, RangeMax = 2 };
+		var kit = new Loadout(Silence, [shot, Mark], [Relic(StatTrade(Stat.Range, -1))], 50);
+		var fight = Fight.Start(Shipped, Shipped.Tableau("s1a"), kit);
+		Assert.Equal(1, fight.Bar[0].RangeMax);
+		Assert.False(fight.CanRicochet(fight.Bar[0]));
+		Assert.False(kit.CanUseSignature(fight.Rules));
+	}
+
+	[Fact]
 	public void A_long_shot_works_without_a_mark_but_a_prey_only_spell_does_not()
 	{
 		var rules = Rules();
@@ -262,7 +273,7 @@ public class SignatureTests
 	public void A_fatal_hit_bounces_to_the_first_enemy_even_before_a_barrel_in_reading_order()
 	{
 		var f = Scene(Silence, [".......", ".......", "..KM...", ".H.WM..", ".......", ".......", "......."],
-			Relic(Number(EffectKind.Base, 3, Per.Distance, "ranged"), On(TriggerEvent.Cast, TriggerAction.GainMp)));
+			Relic(Number(EffectKind.Base, 3, Per.Distance, HitTag.Ranged), On(TriggerEvent.Cast, TriggerAction.GainMp)));
 		f.CastAt(2, 3, 3);
 		var events = f.CastAt(1, 3, 3);
 		Assert.Single(events.OfType<UnitDefeated>());

@@ -32,11 +32,12 @@ public sealed partial class FightScreen
 
 	static Vector2 Pos(UnitView u) => Stage.Foot(u) - new Vector2(0, 10);
 
-	async Task PlayCast(IReadOnlyList<FightEvent> events)
+	async Task PlayCast(IReadOnlyList<FightEvent> events, SpellDef spell)
 	{
 		var started = Clock.Real;
 		Busy = true;
-		holdThreat = Fight.Status == FightStatus.Playing && !events.Any(e => e is HeroMoved);
+		var moves = events.Any(e => e is HeroMoved);
+		holdThreat = Fight.Status == FightStatus.Playing && !moves;
 		Refresh();
 		Meter.Done = false;
 		Meter.Label = "";
@@ -47,12 +48,12 @@ public sealed partial class FightScreen
 		heatTarget = Math.Max(heatTarget, 0.15f);
 		await Clock.Wait(140);
 		// In a cascade the player follows the moving pieces. Spend the longest stop on the final enemy hit.
-		var lastHit = events.OfType<Hit>().LastOrDefault(hit => !units[hit.UnitId].Inert);
 		var cascade = events.Count(e => e is Exploded or RockBurst) >= 2;
+		var lastHit = cascade ? events.OfType<Hit>().LastOrDefault(hit => !units[hit.UnitId].Inert) : null;
 		var chain = cascade || events.Any(e => e is Ricochet or PreyExploded) || events.Count(e => e is Hit) >= 3;
 		var gap = cascade ? 85.0 : chain ? 180.0 : 300.0;
 		// A spell that leaves the hand (not a dash, a blink or a placing) flies to its target when it is 2 cells or more away.
-		var flies = !events.Any(e => e is HeroMoved) && castSpell is { Effect: SpellEffect.None or SpellEffect.Push or SpellEffect.Pull };
+		var flies = !moves && spell.Effect is SpellEffect.None or SpellEffect.Push or SpellEffect.Pull;
 		async Task Beat()
 		{
 			await Clock.Wait(gap);
@@ -67,28 +68,7 @@ public sealed partial class FightScreen
 				case SpellCast cast:
 					var reach = Fight.Hero.Manhattan(cast.Target);
 					var flight = flies && reach >= 2 ? Math.Clamp(30 + 12 * reach, FlyMinMs, FlyMaxMs) : 0;
-					SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target, flight: flight);
-					var d = cast.Direction.Offset();
-					if (d.X != 0)
-						hero.Face = cast.Direction;
-					audio.Play("cast", WindupMs, who: cast.Spell.Id, other: cast.Spell.Effect.ToString());
-					var direct = NextStrike(events, i);
-					WindUp(direct);
-					hero.LungeUntil = Clock.Now + LungeMs;
-					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
-					await Clock.Wait(WindupMs);
-					Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 1, 0, 160);
-					if (flight > 0)
-					{
-						Multiply(direct);
-						var aim = Ui.CellCentre(cast.Target.X, cast.Target.Y);
-						var release = HighGuard ? GuardTip(hero) : Pos(hero).MoveToward(aim, 14);
-						// Wait resumes on a frame boundary. Start the wave on the actual release frame.
-						rippleRelease = (float)(Clock.Now - rippleAt);
-						Fx.Fly(release, aim, flight, Ui.Gold, cast.Spell.LineOfSight ? 0 : Ui.C * 0.8f, Clock.Now);
-						audio.Cue("whoosh", flight);
-						await Clock.Wait(flight);
-					}
+					await Launch(cast, NextStrike(events, i), flight);
 					if (cast.Spell is { Effect: SpellEffect.Burst, Aim: Aim.Empty })
 						await Explode(cast.Target, cascade);
 					break;
@@ -129,21 +109,10 @@ public sealed partial class FightScreen
 						await Beat();
 					break;
 				case MultRaised raised:
-					Raised(raised, castSpell?.Effect == SpellEffect.Rage);
+					Raised(raised, spell.Effect == SpellEffect.Rage);
 					break;
 				case UnitMoved { Swapped: true } swap:
 					await Blink(units[swap.UnitId], swap.To);
-					break;
-				case UnitMoved { Pushed: true } push:
-					var cells = Math.Max(1, push.From.Manhattan(push.To));
-					audio.Play("slide", 70 * cells);
-					await Slide(units[push.UnitId], push.To, 70, lift: true);
-					break;
-				case Placed placed:
-					await Place(placed);
-					break;
-				case RuneTriggered rune:
-					RuneFires(rune.Cell);
 					break;
 				case Gained gained:
 					Gain(gained);
@@ -158,9 +127,6 @@ public sealed partial class FightScreen
 					Pay(paid);
 					await Clock.Wait(160);
 					break;
-				case Impact impact:
-					Impact(impact, cascade);
-					break;
 				case UnitDefeated dead:
 					Kill(units[dead.UnitId], cascade && units[dead.UnitId].Inert);
 					if (!units[dead.UnitId].Inert)
@@ -171,41 +137,11 @@ public sealed partial class FightScreen
 							await Beat();
 					}
 					break;
-				case Exploded boom:
-					await Explode(boom.Cell, cascade);
-					break;
 				case HeroHurt hurt:
 					Hurt(hurt);
 					break;
-				case UnitFell fell:
-					await Fall(fell);
-					break;
-				case Grew grew:
-					hud.Grew(grew.RelicId, grew.Stacks);
-					audio.Cue("grew", grew.Stacks);
-					break;
-				case CellChanged changed:
-					await Change(changed);
-					break;
-				case Cracked cracked:
-					await Crack(cracked);
-					break;
-				case RockBurst burst:
-					await Burst(burst, cascade);
-					break;
-				case StatusApplied applied:
-					Status(applied);
-					await Clock.Wait(100);
-					break;
-				case DelayedPlaced placed:
-					await DelayedSet(placed);
-					break;
-				case DelayedLanded landed:
-					await Toll(landed);
-					break;
-				case Carried carried:
-					Carry(carried);
-					await Clock.Wait(150);
+				default:
+					await PlayShared(e, cascade);
 					break;
 			}
 		}
@@ -226,11 +162,36 @@ public sealed partial class FightScreen
 			MeterOn = 0;
 		if (OS.GetCmdlineUserArgs().Contains("--trace"))
 		{
-			GD.Print($"resolved {castSpell?.Id}: {Math.Round(Clock.Real - started)} ms, cause {Meter.LastRaise}");
+			GD.Print($"resolved {spell.Id}: {Math.Round(Clock.Real - started)} ms, cause {Meter.LastRaise}");
 			if (hud.LastAction.Count > 0)
-				GD.Print($"chain {castSpell?.Id}: {string.Join(" / ", hud.LastAction)}");
+				GD.Print($"chain {spell.Id}: {string.Join(" / ", hud.LastAction)}");
 		}
 		Done();
+	}
+
+	async Task Launch(SpellCast cast, Hit? direct, int flight)
+	{
+		SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target, cast.Spell, flight);
+		var d = cast.Direction.Offset();
+		if (d.X != 0)
+			hero.Face = cast.Direction;
+		audio.Play("cast", WindupMs, who: cast.Spell.Id, other: cast.Spell.Effect.ToString());
+		WindUp(direct);
+		hero.LungeUntil = Clock.Now + LungeMs;
+		Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 0, 1, 80);
+		await Clock.Wait(WindupMs);
+		Clock.Animate(t => (hero.Ox, hero.Oy) = (d.X * 7 * t, d.Y * 7 * t), 1, 0, 160);
+		if (flight > 0)
+		{
+			Multiply(direct);
+			var aim = Ui.CellCentre(cast.Target.X, cast.Target.Y);
+			var release = HighGuard ? GuardTip(hero) : Pos(hero).MoveToward(aim, 14);
+			// Wait resumes on a frame boundary. Start the wave on the actual release frame.
+			rippleRelease = (float)(Clock.Now - rippleAt);
+			Fx.Fly(release, aim, flight, Ui.Gold, cast.Spell.LineOfSight ? 0 : Ui.C * 0.8f, Clock.Now);
+			audio.Cue("whoosh", flight);
+			await Clock.Wait(flight);
+		}
 	}
 
 	/// <summary>Only the score's tail yields to the next order. The flight, hit-stop and sound stay in sync.</summary>
@@ -282,23 +243,12 @@ public sealed partial class FightScreen
 					await Hop(v, step.To, 150, 3);
 					audio.Play("tap", who: v.Kind);
 					break;
-				case RuneTriggered rune:
-					RuneFires(rune.Cell);
-					break;
-				case Placed placed:
-					await Place(placed);
-					break;
 				case Gained gained:
 					Gain(gained);
 					break;
-				case UnitMoved { Pushed: true } push:
-					audio.Play("slide", 70 * Math.Max(1, push.From.Manhattan(push.To)));
-					await Slide(units[push.UnitId], push.To, 70, lift: true);
-					break;
 				case HeroMoved slid:
 					// the crumbling edge slides you a cell inward
-					audio.Play("slide", 70 * Math.Max(1, slid.From.Manhattan(slid.To)));
-					await Slide(hero, slid.To, 70, lift: true);
+					await PushSlide(hero, slid.From, slid.To);
 					break;
 				case EnemyStruck strike:
 					await Strike(strike);
@@ -307,15 +257,9 @@ public sealed partial class FightScreen
 					HitLands(hit, inCast: hit.HeroTurn);
 					await Clock.Wait(150);
 					break;
-				case Impact impact:
-					Impact(impact);
-					break;
 				case UnitDefeated dead:
 					Kill(units[dead.UnitId]);
 					await Clock.Wait(120);
-					break;
-				case Exploded boom:
-					await Explode(boom.Cell);
 					break;
 				case HeroHurt hurt:
 					Hurt(hurt);
@@ -323,36 +267,6 @@ public sealed partial class FightScreen
 					break;
 				case UnitTurned turned:
 					units[turned.UnitId].Face = turned.Facing;
-					break;
-				case UnitFell fell:
-					await Fall(fell);
-					break;
-				case Grew grew:
-					hud.Grew(grew.RelicId, grew.Stacks);
-					audio.Cue("grew", grew.Stacks);
-					break;
-				case CellChanged changed:
-					await Change(changed);
-					break;
-				case Cracked cracked:
-					await Crack(cracked);
-					break;
-				case RockBurst burst:
-					await Burst(burst);
-					break;
-				case StatusApplied applied:
-					Status(applied);
-					await Clock.Wait(100);
-					break;
-				case DelayedPlaced placed:
-					await DelayedSet(placed);
-					break;
-				case DelayedLanded landed:
-					await Toll(landed);
-					break;
-				case Carried carried:
-					Carry(carried);
-					await Clock.Wait(150);
 					break;
 				case TurnStarted:
 					// Delayed spells can consume a fresh guard before the next input.
@@ -365,10 +279,63 @@ public sealed partial class FightScreen
 					heatTarget = 0;
 					Clock.Animate(t => MeterOn = t, MeterOn, 0, 150);
 					break;
+				default:
+					await PlayShared(e);
+					break;
 			}
 		}
 		enemyTurn = false;
 		Done();
+	}
+
+	// Both phases show the same board effects. Each keeps its own hit, defeat and resource timing.
+	Task PlayShared(FightEvent e, bool cascade = false)
+	{
+		switch (e)
+		{
+			case UnitMoved { Pushed: true } push:
+				return PushSlide(units[push.UnitId], push.From, push.To);
+			case Placed placed:
+				return Place(placed);
+			case RuneTriggered rune:
+				RuneFires(rune.Cell);
+				break;
+			case Impact impact:
+				Impact(impact, cascade);
+				break;
+			case Exploded boom:
+				return Explode(boom.Cell, cascade);
+			case UnitFell fell:
+				return Fall(fell);
+			case Grew grew:
+				hud.Grew(grew.RelicId, grew.Stacks);
+				audio.Cue("grew", grew.Stacks);
+				break;
+			case CellChanged changed:
+				return Change(changed);
+			case Cracked cracked:
+				return Crack(cracked);
+			case RockBurst burst:
+				return Burst(burst, cascade);
+			case StatusApplied applied:
+				Status(applied);
+				return Clock.Wait(100);
+			case DelayedPlaced placed:
+				return DelayedSet(placed);
+			case DelayedLanded landed:
+				return Toll(landed);
+			case Carried carried:
+				Carry(carried);
+				return Clock.Wait(150);
+		}
+		return Task.CompletedTask;
+	}
+
+	Task PushSlide(UnitView unit, Cell from, Cell to)
+	{
+		const int msPerCell = 70;
+		audio.Play("slide", msPerCell * Math.Max(1, from.Manhattan(to)));
+		return Slide(unit, to, msPerCell, lift: true);
 	}
 
 	void Done()
@@ -960,7 +927,7 @@ public sealed partial class FightScreen
 		var u = units[strike.UnitId];
 		var target = strike.Cells.Count > 0 ? strike.Cells[0] : new Cell((int)u.X, (int)u.Y);
 		var d = new Vector2(Math.Sign(target.X - u.X), Math.Sign(target.Y - u.Y));
-		SendRipple(new Cell((int)u.X, (int)u.Y), target, true);
+		SendRipple(new Cell((int)u.X, (int)u.Y), target, spell: null);
 		u.LungeUntil = Clock.Now + LungeMs;
 		Clock.Animate(t => (u.Ox, u.Oy) = (d.X * 6 * t, d.Y * 6 * t), 0, 1, 70);
 		await Clock.Wait(75);

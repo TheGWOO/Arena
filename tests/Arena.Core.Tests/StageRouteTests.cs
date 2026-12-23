@@ -136,10 +136,14 @@ public class StageRouteTests
 		run.Leave();
 		Assert.Equal(promised, run.Fight.StartEnemyHp);
 		Assert.Equal(promised, Read(run).BossHp);
+		var next = run.DoorHp(Assert.Single(run.NextDoors));
+		run.RetryFight();
+		Assert.Equal(promised, run.Fight.StartEnemyHp);
 		run.Win();
 		var second = Read(run);
 		run.Skip();
 		run.Leave();
+		Assert.Equal(next, run.Fight.StartEnemyHp);
 		Assert.Equal(run.StageBossHp, second.BossHp);
 	}
 

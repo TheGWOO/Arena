@@ -37,7 +37,18 @@ public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnl
 
 	static int StacksOf(RelicDef relic, IReadOnlyDictionary<string, int>? stacks) => stacks?.GetValueOrDefault(relic.Id) ?? 0;
 
-	int StatBonus(Stat stat) => Effects.Where(e => e.Kind == EffectKind.Stat && e.Stat == stat).Sum(e => e.Amount);
+	// Stats never grow. Reading a gauge need not materialise the combat effects or their stacks.
+	int StatBonus(Stat stat)
+	{
+		var bonus = 0;
+		foreach (var relic in Held)
+			foreach (var effect in relic.Effects)
+				if (effect.Kind == EffectKind.Stat && effect.Stat == stat)
+					bonus = checked(bonus + effect.Amount);
+		return bonus;
+	}
+
+	public bool CanUseSignature(Rules rules) => Hero.CanUseSignature(Bar, rules, RangeBonus, ImpactMarker is not null);
 
 	public int MaxHp => Math.Max(1, Hero.Hp + StatBonus(Stat.MaxHp) - MaxHpLost);
 	public int ActionPoints => Math.Max(1, Hero.ActionPoints + StatBonus(Stat.ActionPoints));

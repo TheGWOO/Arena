@@ -19,6 +19,18 @@ public class ReservationTests
 	}
 
 	[Fact]
+	public void A_door_uses_its_own_payout_when_pricing_a_reservation()
+	{
+		var shop = Content.Shop with { GoldPerFight = 3, GoldBoss = 6 };
+		var run = Run.Start(TestRuns.WithShop(shop), 1);
+		var offer = new Offer(run.Bar[0], null, Price: run.Gold + 5);
+		var normal = run.NextDoors[0];
+		Assert.Equal(2, run.ShortfallAfterWin(offer));
+		Assert.Equal(2, run.ShortfallAfterWin(offer, normal));
+		Assert.Equal(0, run.ShortfallAfterWin(offer, normal with { Boss = true }));
+	}
+
+	[Fact]
 	public void The_lock_is_free_and_reversible_even_when_the_card_is_too_dear()
 	{
 		var budget = 2 * Content.Shop.RerollPrice + Content.Shop.RerollStep;

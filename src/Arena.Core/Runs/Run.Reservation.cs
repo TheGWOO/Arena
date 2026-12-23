@@ -15,11 +15,15 @@ public sealed partial class Run
 
 	public int FreshSlots => ShopRules.Cards - (Reserved is null ? 0 : 1);
 
-	/// <summary>At the shop or doors, what the next win pays without the clean bonus.</summary>
-	public int NextGold => NextDoors is { Count: > 0 } doors && doors.All(d => d.Boss) ? ShopRules.GoldBoss : ShopRules.GoldPerFight;
+	/// <summary>At the shop or doors, the minimum paid by the next win without the clean bonus.</summary>
+	public int NextGold => NextDoors is { Count: > 0 } doors ? doors.Min(ShopRules.GoldFor) : ShopRules.GoldPerFight;
+
+	/// <summary>Gold still missing after a specific door, or on the least profitable route.</summary>
+	public int ShortfallAfterWin(Offer offer, TableauDef? door = null) =>
+		Math.Max(0, offer.Price - Gold - (door is null ? NextGold : ShopRules.GoldFor(door)));
 
 	/// <summary>Reaching the next shop will require continuing after victory.</summary>
-	public bool FinalShopAhead => (Status == RunStatus.Doors ? FightIndex : FightIndex + 1) == FightCount - 1;
+	public bool FinalShopAhead => NextDoorIndex == FightCount - 1;
 
 	static bool SameItem(Offer? a, Offer b) =>
 		a is not null && b.Upgrade is null && a.IsSpell == b.IsSpell && a.Id == b.Id;
@@ -62,7 +66,7 @@ public sealed partial class Run
 	};
 
 	static Requirement Needs(RelicDef relic) => relic.Effects.Any(e =>
-		e.Tags.Contains("proie") || e.Kind is EffectKind.PreyPasses or EffectKind.PreyExposed or EffectKind.PreyBlast
+		e.Tags.HasFlag(HitTag.Prey) || e.Kind is EffectKind.PreyPasses or EffectKind.PreyExposed or EffectKind.PreyBlast
 		|| e is { Kind: EffectKind.On, Event: TriggerEvent.KilledPrey }
 		|| e.Grow is { On: GrowOn.Event, Event: TriggerEvent.KilledPrey }) ? Requirement.Prey : Requirement.None;
 

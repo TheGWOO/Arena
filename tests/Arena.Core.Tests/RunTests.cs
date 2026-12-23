@@ -42,6 +42,28 @@ public class RunTests
 		Assert.Equal(Math.Min(start, wounded + Shipped.Rules.HealAfterFight), run.Fight.Hp);
 	}
 
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(false, true)]
+	[InlineData(true, false)]
+	[InlineData(true, true)]
+	public void Victory_tokens_account_for_the_entire_payment(bool boss, bool clean)
+	{
+		var shop = Shipped.Shop with { GoldPerFight = 4, GoldBoss = 9, GoldClean = 2 };
+		var run = Run.Start(WithShop(shop), 1, startAt: boss ? Run.StageStart(Shipped, 1) - 1 : 0);
+		if (!clean)
+		{
+			Assert.True(run.Grant("saignee"));
+			run.Fight.Cast(run.Bar.Count - 1, run.Fight.Hero);
+		}
+		var before = run.Gold;
+		run.Win();
+
+		Assert.Equal(boss ? 9 : 4, run.LastPayout.Win);
+		Assert.Equal(clean ? 2 : 0, run.LastPayout.Bonus);
+		Assert.Equal(run.Gold - before, run.LastPayout.Win + run.LastPayout.Bonus);
+	}
+
 	[Fact]
 	public void Skipping_the_reward_costs_nothing_and_opens_the_shop()
 	{
@@ -186,11 +208,13 @@ public class RunTests
 		var run = Visit(gold);
 		var pack = Assert.IsType<PackDef>(run.Pack);
 		Assert.Equal(PackPrice, pack.Price);
+		Assert.Empty(run.Offers);
 		Assert.True(run.CanOpenPack);
 
 		run.OpenPack();
 
 		Assert.Equal((RunStatus.Pack, gold - PackPrice), (run.Status, run.Gold));
+		Assert.Null(run.Pack);
 		Assert.Equal(pack, run.OpenedPack);
 		Assert.Equal(2, run.Offers.Count);
 		Assert.All(run.Offers, o => Assert.Contains("choc", o.Zones));
@@ -198,6 +222,7 @@ public class RunTests
 		Assert.Equal((RunStatus.Shop, gold - PackPrice), (run.Status, run.Gold));
 		Assert.Null(run.Pack);
 		Assert.Null(run.OpenedPack);
+		Assert.Empty(run.Offers);
 	}
 
 	[Fact]
@@ -214,6 +239,108 @@ public class RunTests
 		Assert.Equal(pack, run.Pack);
 		Assert.Null(run.OpenedPack);
 		Assert.Empty(run.Offers);
+	}
+
+	[Fact]
+	public void An_upgrade_pact_cannot_charge_for_an_empty_draw()
+	{
+		var shop = Shipped.Shop with
+		{
+			Pacts = [new PactDef("test", "Test", 0, 6, 0, 0, Reward.Upgrade)],
+			Upgrades = Shipped.Shop.Upgrades with { Offers = 0 },
+		};
+		var run = Run.Start(WithShop(shop), 1, startAt: 1);
+		run.Win();
+		Assert.Equal(RunStatus.Shop, run.Status);
+		var before = (run.MaxHp, run.Hp, run.Pact);
+		Assert.NotNull(run.Pact);
+		Assert.False(run.CanTakePact);
+		Assert.Throws<InvalidOperationException>(run.TakePact);
+		Assert.Equal(before, (run.MaxHp, run.Hp, run.Pact));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Only_the_first_purchase_or_pact_can_claim_the_last_upgrade(bool pactFirst)
+	{
+		var shop = Shipped.Shop with
+		{
+			Pacts = [new PactDef("test", "Test", 0, 6, 0, 0, Reward.Upgrade)],
+			Upgrades = Shipped.Shop.Upgrades with { BaseMin = 0, BasePercent = 0 },
+		};
+		var hero = Shipped.Heroes[0] with { Bar = ["entaille"] };
+		var run = Run.Start(WithShop(shop), 1, startAt: 1, hero: hero);
+		run.Win();
+		run.Skip();
+		Assert.Equal(UpgradeKind.Cost, Assert.Single(run.Cards)!.Upgrade!.Kind);
+		Assert.True(run.CanBuy(0));
+		Assert.True(run.CanTakePact);
+		if (pactFirst)
+			run.TakePact();
+		else
+		{
+			run.Buy(0);
+			var hp = run.MaxHp;
+			Assert.False(run.CanTakePact);
+			Assert.Throws<InvalidOperationException>(run.TakePact);
+			Assert.Equal(hp, run.MaxHp);
+		}
+
+		Assert.Equal(1, run.Bar[0].Cost);
+		Assert.Null(Assert.Single(run.Cards));
+		Assert.False(run.CanReroll);
+		var gold = run.Gold;
+		Assert.Throws<InvalidOperationException>(() => run.Buy(0));
+		Assert.Equal(gold, run.Gold);
+	}
+
+	[Fact]
+	public void A_pact_cannot_reprice_a_base_bonus_already_offered()
+	{
+		var shop = Shipped.Shop with
+		{
+			Pacts = [new PactDef("test", "Test", 0, 6, 0, 0, Reward.Upgrade)],
+			Upgrades = Shipped.Shop.Upgrades with { BaseMin = 0, BasePercent = 50 },
+		};
+		var run = Run.Start(WithShop(shop), 1, startAt: 1, hero: Shipped.Heroes[0] with { Bar = ["estoc"] });
+		run.Win();
+		run.Skip();
+		var initial = run.Bar[0].Base;
+		var quoted = Assert.Single(run.Cards)!.Upgrade!;
+		Assert.Equal(initial / 2, quoted.Amount);
+		run.TakePact();
+		Assert.Equal(initial + quoted.Amount, run.Bar[0].Base);
+		Assert.Equal(quoted, run.Cards[0]!.Upgrade);
+		run.Buy(0);
+		Assert.Equal(initial + 2 * quoted.Amount, run.Bar[0].Base);
+	}
+
+	[Fact]
+	public void A_forge_card_keeps_its_price_and_bonus_but_follows_the_spell_after_a_pact()
+	{
+		// Show all the upgrades so the pact necessarily changes a spell on the counter.
+		var shop = Shipped.Shop with
+		{
+			Pacts = [new PactDef("test", "Test", 0, 6, 0, 0, Reward.Upgrade)],
+			GoldStart = 100, Cards = 3, Upgrades = Shipped.Shop.Upgrades with { Offers = 3, MaxUses = 3 },
+		};
+		var run = Run.Start(WithShop(shop), 2, startAt: 1, hero: Shipped.Heroes[0] with { Bar = ["bourrade"] });
+		run.Win();
+		run.Skip();
+		var cards = run.Cards.ToArray();
+		Assert.Equal(3, cards.Length);
+		run.TakePact();
+		for (var index = 0; index < cards.Length; index++)
+		{
+			var card = Assert.IsType<Offer>(run.Cards[index]);
+			Assert.Equal(cards[index]! with { Spell = run.Bar[0] }, card);
+			var preview = run.LoadoutWith(card);
+			var balance = run.Gold;
+			run.Buy(index);
+			Assert.Equal(preview.Bar, run.Bar);
+			Assert.Equal(balance - card.Price, run.Gold);
+		}
 	}
 
 	[Theory]
