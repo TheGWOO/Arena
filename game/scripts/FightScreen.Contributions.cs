@@ -46,6 +46,14 @@ public sealed partial class FightScreen
 			case RockBurst burst:
 				hud.LightRelic(burst.RelicId);
 				break;
+			case StatusApplied { RelicId: { } marker, PassedFrom: null }:
+				hud.LightRelic(marker, "Proie");
+				Explain($"{RelicName(marker)} · Proie");
+				break;
+			case PreyExploded powder:
+				hud.LightRelic(powder.RelicId, "Boum");
+				Explain($"{RelicName(powder.RelicId)} · Explosion");
+				break;
 			case BlastBlocked block:
 				hud.LightRelic(block.RelicId, "PV", Ui.Teal);
 				Explain($"{RelicName(block.RelicId)} · {block.Amount} PV sauvés");

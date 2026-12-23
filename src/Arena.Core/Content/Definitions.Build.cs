@@ -199,9 +199,9 @@ public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, i
 		&& spell.Effect != SpellEffect.Pull && spell.Aim != Aim.Prey;
 
 	/// <summary>Is either route to the signature available on this bar, ignoring the current board?</summary>
-	public bool CanUseSignature(IReadOnlyList<SpellDef> bar, Rules rules, int rangeBonus = 0)
+	public bool CanUseSignature(IReadOnlyList<SpellDef> bar, Rules rules, int rangeBonus = 0, bool impactMark = false)
 	{
-		if (Signature != EffectKind.Ricochet || bar.Any(s => s.Status == SpellStatus.Prey))
+		if (Signature != EffectKind.Ricochet || impactMark || bar.Any(s => s.Status == SpellStatus.Prey))
 			return bar.Any(Supports);
 		return bar.Any(s => CanReturnUnmarked(s) && (s.RangeMax + (s.RangeBoostable ? rangeBonus : 0))
 			* (s.Pattern == Pattern.Diagonal ? 2 : 1) >= rules.FarDistance);
@@ -264,6 +264,12 @@ public enum EffectKind
 
 	/// <summary>A collision against a rock or crate spends the obstacle and adds its blast to the queue.</summary>
 	ImpactBlast,
+
+	/// <summary>The enemy driven into an obstacle becomes the prey before impact damage.</summary>
+	ImpactMark,
+
+	/// <summary>A prey killed by damage explodes once, even if it already carries powder.</summary>
+	PreyBlast,
 }
 
 /// <summary>A stat a number can scale with.</summary>

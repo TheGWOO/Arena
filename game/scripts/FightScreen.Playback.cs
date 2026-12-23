@@ -49,7 +49,7 @@ public sealed partial class FightScreen
 		// In a cascade the player follows the moving pieces. Spend the longest stop on the final enemy hit.
 		var lastHit = events.OfType<Hit>().LastOrDefault(hit => !units[hit.UnitId].Inert);
 		var cascade = events.Count(e => e is Exploded or RockBurst) >= 2;
-		var chain = cascade || events.Any(e => e is Ricochet) || events.Count(e => e is Hit) >= 3;
+		var chain = cascade || events.Any(e => e is Ricochet or PreyExploded) || events.Count(e => e is Hit) >= 3;
 		var gap = cascade ? 85.0 : chain ? 180.0 : 300.0;
 		// A spell that leaves the hand (not a dash, a blink or a placing) flies to its target when it is 2 cells or more away.
 		var flies = !events.Any(e => e is HeroMoved) && castSpell is { Effect: SpellEffect.None or SpellEffect.Push or SpellEffect.Pull };

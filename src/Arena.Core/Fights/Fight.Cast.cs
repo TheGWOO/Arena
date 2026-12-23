@@ -553,6 +553,8 @@ public sealed partial class Fight
 			return;
 		var other = UnitAt(against);
 		action.Events.Add(new Impact(unit.Id, cell, against, other?.Id, lost) { PushSources = path.Count == 0 ? sources : [] });
+		if (!unit.IsObject && !unit.Prey && Source(EffectKind.ImpactMark) is { } brand)
+			Mark(action, unit, SpellStatus.Prey, brand.Id);
 		var burst = rocks.Contains(against) ? Source(EffectKind.ImpactBlast) : null;
 		if (burst is null)
 			Shatter(action, against);
@@ -632,7 +634,12 @@ public sealed partial class Fight
 	{
 		while (action.Explosions.TryDequeue(out var centre))
 		{
-			action.Events.Add(centre.UnitId is { } id ? new Exploded(id, centre.Cell) : new RockBurst(centre.Cell) { RelicId = centre.RelicId });
+			action.Events.Add(centre switch
+			{
+				(null, var at, var source) => new RockBurst(at) { RelicId = source },
+				(int id, var at, string source) => new PreyExploded(id, at, source),
+				(int id, var at, _) => new Exploded(id, at),
+			});
 			Blast(action, centre.Cell);
 		}
 	}
@@ -712,6 +719,8 @@ public sealed partial class Fight
 		action.Events.Add(new UnitDefeated(unit.Id, unit.Cell));
 		if (unit.Def.Has(Quirk.Explodes))
 			action.Explosions.Enqueue((unit.Id, unit.Cell, null));
+		else if (unit.Prey && Source(EffectKind.PreyBlast) is { } powder)
+			action.Explosions.Enqueue((unit.Id, unit.Cell, powder.Id));
 		if (unit.IsObject)
 			return hit;
 		if (unit.Prey)

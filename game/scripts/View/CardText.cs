@@ -127,7 +127,7 @@ static class CardText
 		[{ Kind: EffectKind.On, Event: TriggerEvent.Teleported }] =>
 			s => s.Effect is SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.Rewind,
 		[{ Kind: EffectKind.Base, Per: Per.Distance, Tags: ["ranged"] }] => s => s.Base > 0 && !s.IsMelee,
-		[{ Tags: ["proie"] } or { Kind: EffectKind.PreyExposed or EffectKind.PreyPasses }
+		[{ Tags: ["proie"] } or { Kind: EffectKind.PreyExposed or EffectKind.PreyPasses or EffectKind.PreyBlast }
 			or { Kind: EffectKind.On, Event: TriggerEvent.KilledPrey }] => s => s.Status == SpellStatus.Prey,
 		_ => null,
 	};

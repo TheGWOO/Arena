@@ -98,7 +98,7 @@ sealed partial class Overlay
 		if (hero.Trait is { } trait && s.HasSignature)
 		{
 			var after = run.LoadoutWith(offer, slot);
-			if (!hero.CanUseSignature(after.Bar, s.Fight.Rules, after.RangeBonus))
+			if (!hero.CanUseSignature(after.Bar, s.Fight.Rules, after.RangeBonus, after.ImpactMarker is not null))
 				lines.Add($"{trait.Name} indisponible");
 		}
 		var vacated = run.VacatedCards(offer, slot);

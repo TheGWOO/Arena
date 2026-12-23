@@ -30,6 +30,9 @@ public sealed record CastPreview(
 	public bool Crossing { get; init; }
 	public Ricochet? Ricochet { get; init; }
 
+	/// <summary>The first new prey marked on collision. A death passing the mark is a separate effect.</summary>
+	public StatusApplied? ImpactMark { get; init; }
+
 	/// <summary>Incoming blast damage during the cast, before any healing and apart from voluntary HP costs.</summary>
 	public int SelfDamage { get; init; }
 
@@ -63,6 +66,8 @@ public sealed record CastPreview(
 			BlastCentres = blasts,
 			Crossing = events.OfType<HeroMoved>().Any(m => m.Crossing),
 			Ricochet = events.OfType<Ricochet>().FirstOrDefault(),
+			ImpactMark = events.OfType<StatusApplied>().FirstOrDefault(e =>
+				e is { Status: SpellStatus.Prey, RelicId: not null, PassedFrom: null }),
 			SelfDamage = events.OfType<HeroHurt>().Sum(h => h.Amount),
 			RemainingAp = remainingAp,
 		};
