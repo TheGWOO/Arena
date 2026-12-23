@@ -4,24 +4,23 @@
 > The [development plan](roadmap.md#from-proof-of-concept-to-production) starts with
 > [creative exploration](design/exploration.md). The trial rules and slice scope remain open.
 
-> Status: **draft** (2026-12-20). The owner chose the concept and its pillars; everything else here is a proposal.
-> Each section says which. Mechanics not yet agreed belong in [ideas.md](ideas.md) or in a design doc's open questions.
-> **Superseded in part:** after the first playtest, [design/foundations.md](design/foundations.md) holds the game's
-> foundations as macro intentions (its section 0) and the hypotheses the next prototypes test. This page will be
-> rewritten from those intentions once the prototypes have confirmed them.
+The [foundations, section 0](design/foundations.md#0-the-foundations-intentions) hold the owner's
+current intentions. This page records how the brief evolved. The [design index](README.md#find-a-rule)
+leads to the working rules and the [ideas inbox](ideas.md) keeps open suggestions.
 
 ## Decided by the owner (2026-12-20)
 
-### The concept: Arena
+### The concept and its first revision
 
 The owner picked « Arène » (now **Arena**) among the concepts of the [concept search](research/concept-search.md)
-(« ça me convient pas trop mal »). Its pillars, as chosen:
+(« ça me convient pas trop mal »). The pillars evolved through the first playtest.
 
 - **Action points.** The hero has a budget of AP each turn; every spell in hand costs AP.
 - **Placement multiplies damage.** Where the hero strikes from matters: from behind, into a wall, along a line of
   aligned targets.
-- **A round is a score attack.** A small grid, a few turns, a damage threshold to reach.
-- **Classes.** Each run embodies a class with its own way of playing.
+- **Short fights.** The original score target and three-turn round were retired after the first playtest.
+  Defeat the enemies on a small board, then move on. No default turn limit.
+- **Classes.** Each hero favours a different approach within the shared rules.
 - **Relics and a shop** between rounds, with modifiers that bend the rules.
 - **Bosses that change the rules** of a round.
 
@@ -57,8 +56,8 @@ asked for a clear information hierarchy: a clean first glance, details on hover 
 The owner then agreed the frame and four pillars that every part of the game leans on: **a pocket arena at night**, a
 small stone pit lit by braziers; **two tempos**, cosy at rest and galvanizing in the chain; **tiny toys, big light**,
 minimal assets made alive by shader effects; **everything answers** the player; **the number lives on the board**, one total
-that swells over the chain into the enemies' HP bar. Decided details and the remaining proposals are in
-[design/art-direction.md](design/art-direction.md).
+that swells over the chain into the enemies' HP bar. The [first art direction](design/art-direction.md) records that brief.
+[Ambre](design/ambre.md) later replaced the stone setting in the playable as a team decision.
 
 **2026-12-21:** phase 2's shaded redraw was a clear regression for the owner. The art is now **flat, minimalist pixel
 art** (in the spirit of Celeste or Fez): simple pictograms, flat sprites and drawn assets, outlines in a tone of each
@@ -86,45 +85,9 @@ with its tier. Built by phase 6 ([roadmap](roadmap.md)).
 The run climbs through levels up to a somewhat « final » boss; beating it wins the run, and the player may go on in an
 endless climb, as in Balatro (the owner's brief for phase 4). Built in [design/climb.md](design/climb.md).
 
-## Proposed, not decided
+## Still open
 
-Everything below is Claude's proposal, to confirm, change or drop.
-
-### In one sentence (draft)
-
-*Spend your action points, choose where you strike from, and turn a few seconds of positioning into an explosion of
-score; then bend the rules in the shop and go again.*
-
-### The name
-
-« Arena » is a **code name** (2026-12-20: the owner renamed the project from « Arène »). The final name is open.
-
-### The numbers (prototype defaults)
-
-6 AP per turn, a 7×7 grid, 3 turns per round. They come from the concept and live in `game/content/rules.json`;
-playtests will tune them. The first prototype's round was dropped for finite fights
-([foundations](design/foundations.md)); its design doc was removed in phase 3, git keeps it.
-
-### The classes (working names, original)
-
-The *Bretteur* (melee, pushes), the *Archer* (lines, damage growing with distance), the *Géomancien* (lays glyphs that
-trigger later), the *Invocateur* (allied pawns strike with you), the *Horloger* (replays or delays spells). The
-prototype needs one; the first proposed is the Bretteur. Phase 4 added a second hero, the *Rôdeur* (team decision,
-2026-12-21, [design/pool.md](design/pool.md)), chosen on the menu.
-
-### The engine
-
-Godot 4.7 .NET with an engine-free C# core, as in Emery: the scaffold is built on it
-([0001](decisions/0001-godot-dotnet.md), [0002](decisions/0002-engine-free-core.md)), awaiting the owner's confirmation.
-
-## Non-goals and guardrails (proposed)
-
-- **Not a tactical RPG.** The identified risk is a drift toward slow tactics: survival battles, long enemy turns,
-  complex enemy AI. A round stays a **short score attack**; targets stay simple and their intentions visible; the
-  enemy phase is a beat, not a turn to watch.
-- **No exposition.** No tutorial screens, no long intro, no story to read before playing. Rules show themselves on the
-  board (the score breakdown of each hit is the lesson).
-- **Not a transposed board game.**
-- **No hidden information that the player must deduce;** randomness comes from the draw and the shop, and placement
-  answers it.
-- Solo only.
+Arena is a code name. See the [roadmap](roadmap.md#open-decisions) for decisions still with the owner.
+The original pitches for the Archer, Géomancien, Invocateur and Horloger were possibilities.
+The [playable heroes](design/signature-plays.md) test how much one signature can change a shared kit.
+Keep the distinction between agreeing on an intention and accepting a prototype's exact solution.

@@ -1,6 +1,7 @@
 # Flow and display
 
-> Status: implemented (team decision, 2026-12-21; phase 1 of the roadmap)
+> The shell dates from the [full prototype](../history.md). See the [launch modes](#progress-between-runs)
+> for the distinction between the reference and the current trials.
 
 ## Purpose
 
@@ -9,10 +10,9 @@ screen. It serves "it plays at once and stays fast": one key from the menu to a 
 
 ## Player experience
 
-The game opens full screen in the antechamber: warm smoke, the lamp, the wordmark's letters dropping in, the hero on
-its pedestal, three slabs standing up. Espace plays. Échap pauses a run. A run's end stamps VICTOIRE or DÉFAITE with
-the run in three figures: Espace again, Échap the menu. No bars on any screen. The look of each screen is
-[graphic-grammar.md](graphic-grammar.md), "The shell's screens".
+Choose a hero and, in Exploration, a [starting setup](exploration.md#running-one-experiment).
+Espace plays. Échap pauses a run. The end card shows VICTOIRE or DÉFAITE and the run's figures.
+Press Espace to play again or Échap for the menu. [Ambre](ambre.md) defines the visual treatment.
 
 ## Rules
 
@@ -23,7 +23,7 @@ the run in three figures: Espace again, Échap the menu. No bars on any screen. 
 | Splash: the menu's intro | any key or click: the finished menu | about 0.85 s (`Menu.IntroMs`) |
 | Menu, with Jouer focused | Pick a portrait by click or keys 1 and 2. Espace or Entrée activates the focused slab. | The menu fades out over 0.2 s as the arena arrives. |
 | Run | Échap: cancel what is open, else pause; F11 | the game's own |
-| Pause: ▶ ÉCHAP, settings, menu, quit | Échap: resume; ↑/↓ | instant |
+| Pause with Reprendre, settings, menu and quit | Échap resumes, ↑/↓ moves | instant |
 | Settings, over the menu or the pause | ↑/↓ rows, ←/→ a slider, Entrée a box; Échap closes | changes apply and save at once |
 | End of a run: the word, fights, best turn, gold | Espace: again; Échap: menu | keys answer after 0.35 s |
 
@@ -45,20 +45,29 @@ skip the menus and play in a 1280×720 window.
 
 ### Progress between runs
 
-The save keeps one number in `user://run.cfg`, with the last hero: **the bosses beaten across all runs** (`run/bosses`).
-It opens archetypes and heroes (`Unlocks`, [pool.md §9.2](pool.md)). Team decision, 2026-12-22.
+**Team decision, 2026-12-23.** The [build](../roadmap.md#playable-versions) determines the
+Windows folder under `%APPDATA%`. A saved game records the last hero and cumulative boss
+victories (`run/bosses`). Settings live separately in `settings.cfg`.
 
-- **Menu.** Le Masque and Silence are both playable at zero bosses. A short action under each name distinguishes
-  their attacks. Start with the last eligible hero or the first in the catalogue. A replay keeps the same hero.
-- **End card.** An enamel disc and a short action describe each family opened for the next run. They appear in
-  the same beat as the result, with no extra input. The current run keeps its starting pool even in endless.
-- A run counts each boss once, the endless climb's included, even when the end card shows more than once.
-- The integrated build writes to its own `Arena-Convergence` directory. On first normal launch it reads the
-  original Arena, Ambre and Audio profiles if present. Keep the highest boss count without adding separate
-  playtests together, the last valid hero by file date and the most recent settings. Each local file takes
-  precedence on subsequent launches. Never write back to a source profile.
-- Dev launches open everything and save nothing; `--unlock N|all` sets the count for one launch. `--open menu
-  --unlock 0` shows the first menu, and `--open won --unlock N` shows what the Nth boss opens.
+| Launch | Progress | Initial selection |
+|---|---|---|
+| Silence on main, Reliefs, Angles and Convergence | `Arena-Convergence/run.cfg` | Last eligible hero and earned families |
+| Exploration menu or `--sample` | No stored progress | Fixed starts with all families open |
+| Exploration with `--classic N` | `Arena-Exploration/playtest-N.cfg` | Original hero menu, separate progression for each positive seat number |
+| Developer run with a seed, hero, script or trial | No stored progress | All families open unless `--unlock N` specifies a count |
+
+Exploration shares settings across its seats and imports no earlier saves. A developer launch
+bypasses progression even if a seat was specified. **Always supply one positive seat number.**
+The existing v2 export can fall back to `Arena-Exploration/run.cfg` with a bare `--classic`
+or take the first of two seats. The cleanup branch rejects both mistakes before opening settings.
+
+In the integrated build on main, the first normal launch can import the highest boss count
+and most recent valid hero and preferences from Arena, Ambre and Audio. Local files take
+precedence. Never write back to a source profile.
+
+**Team decision, 2026-12-22.** Both heroes are playable immediately. A replay keeps the hero.
+Count each boss once, including endless. Show the [families unlocked](first-runs.md#access-across-runs)
+on the end card. The current pool stays fixed until the next run.
 
 ### Tooltips
 
@@ -79,8 +88,8 @@ tooltip breaks the rule. `tools/check.ps1` runs it on the fight (also with ten r
 
 ### Settings
 
-Kept in `user://settings.cfg`, read through `Shell.Settings` (`Changed` fires after each change). A glyph a row, no
-words:
+[`SettingsPanel`](../../game/scripts/Shell/SettingsPanel.cs) labels each row beside its glyph.
+[`Settings`](../../game/scripts/Shell/Settings.cs) saves changes immediately and fires `Changed`.
 
 | Setting | Glyph | Range | Default | Applied by |
 |---------|-------|-------|---------|------------|
@@ -128,9 +137,9 @@ Every slab answers the hand: it rises a pixel when focused (pointer or keys, 70 
 
 ## Verification
 
-Captures: `pwsh tools/play.ps1 --open menu|settings|pause|end|won --shot FILE`, with `--window 1920x1200` (16:10),
-`2560x1080` (21:9), `1366x768`, `full`. The flow (menu → run → pause → settings → resume → pause → menu; end card → again, end card → menu) was driven
-by injected keys.
+The original checks covered 16:10, 21:9, 1366×768 and full screen. Injected keys exercised
+pause, settings, resume, menu and replay. For any new automated images follow the
+[private desktop procedure](desktop.md) and [project policy](../../AGENTS.md#unattended-checks-and-captures).
 
 ## Open questions
 

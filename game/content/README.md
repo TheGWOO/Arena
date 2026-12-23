@@ -4,6 +4,13 @@ Everything here is loaded and checked by the core (`src/Arena.Core/Content/GameC
 unknown word or a dangling id is a load error with its file, record and field, never a silent no-op. Its art must
 exist too: the game's `--smoke` counts what is missing. To check: `pwsh tools/check.ps1`.
 
+For [Exploration](../../docs/design/exploration.md#running-one-experiment), keep the baseline
+files intact. [Menu starts](exploration.json) select a catalogue, seeds and optional equipment.
+[`TrialSource`](../../src/Arena.Core/Content/TrialSource.cs) overlays the selected files.
+The [loader](../../src/Arena.Core/Content/GameContent.Exploration.cs) checks the result and each
+hero's starting kit. Exercise both the [content tests](../../tests/Arena.Core.Tests/ExplorationTests.cs)
+and the scripted starts in the full check.
+
 | Add | Data | Beside the data |
 |-----|------|-----------------|
 | A spell | a record in `spells.json`. If it shares a main action with another spell, group their IDs in `shop.json`'s `same_action` for later stage rewards. | its emblem, `game/art/emblems/spells/<id>.png` (`tools/art/emblems.py`) |
@@ -43,4 +50,4 @@ how the game shows it.
 | Cell of a layout | `Floor`, `Rock`, `Hole`, `Crate`, `HeroGlyph` (`.Board`) | `Fight.Start`, `Fight.EnterCell` | `View/Stage.cs` |
 | Reward | `Rewards`, `PactGains` (`.Run`) | `Runs/Run.cs` (`MakeOffers`, `TakePact`) | `Fx/DoorPlate.cs`, `FightScreen.Tips.cs` |
 | Rarity (`"rarity"` of a spell, relic, pack) | `Rarities` (`Rarity.cs`) | `Runs/Run.cs` (the draws, `RareLoot`) | the plates' tier |
-| Pack kind | `PackKinds` (`.Run`) | `Run.PackOffers` | `Fx/RelicPlate.cs`, `Fx/Art.cs` (`PackEmblem`) |
+| Pack kind | `PackKinds` (`.Run`) | [`Run.Stock.cs`](../../src/Arena.Core/Runs/Run.Stock.cs) (`StockPack`, `PackOffers`) | `Fx/RelicPlate.cs`, `Fx/Art.cs` (`PackEmblem`) |

@@ -1,31 +1,43 @@
-# Arena (code name)
+# Arena
 
-A private, personal game project: a short-round roguelike where a hero spends action points on spells and the place
-they strike from multiplies the damage. Short, finite fights on a small grid chain into a run; between fights, loot and
-a shop offer spells and relics that bend the rules. It takes Balatro's pillars (short fights, a shop, numbers that
-swell, bosses) onto a tactical grid.
+A short-round roguelike on a small grid. Spend action points on spells, find a better angle
+and turn a single hit into a chain. Between fights, take a free reward and decide what to
+buy or save for the next board. Arena is the working name of this private project.
 
-*Arena* is a code name (first called « Arène »); the final name is open.
+## Play
 
-The [integrated playable](docs/roadmap.md) has two heroes, three stages and an endless climb.
-Choose Le Masque or Silence with the mouse or keys 1 and 2. In combat select a spell and aim at a target.
-Le Masque can aim through an adjacent enemy at the empty cell behind it. Silence can mark a target with
-Harpon and bounce the next compatible shot. In the shop click the lock or press Shift + 1, 2 or 3 to
-keep a paid card through the next visit. The next free reward still comes first.
+**[Silence is the reference](docs/roadmap.md#playable-versions).** This checkout opens the
+**Exploration** menu. Choose Le Masque or Silence with the mouse or keys 1 and 2, select
+*Partie témoin* for the original rules or [try one experiment](docs/design/exploration.md#running-one-experiment),
+then press Space. The experiments stay separate.
 
-## Run
+Select a spell and aim. With Le Masque, try aiming through an adjacent enemy at the empty cell
+behind it. With Silence, look for a long Javelot that can bounce before using Harpon.
+Tab shows the next doors and the boss. In the shop, click a lock or use Shift + 1, 2 or 3
+to hold a paid offer through the next visit.
 
-Requirements: .NET SDK 10, Godot 4.7 (.NET edition).
+For the existing Windows builds, see [versions and folders](docs/roadmap.md#playable-versions).
+Keep each executable with its data. A fresh checkout contains source only.
+
+## From source on Windows
+
+Use PowerShell 7, the [.NET SDK](global.json) and [Godot .NET](game/Arena.csproj).
+The scripts use `GODOT` pointing to the engine's `_console.exe` or find its winget installation.
 
 ```powershell
-pwsh tools/check.ps1      # build, tests, Godot import, headless boot
-pwsh tools/play.ps1       # build and play (launch options: game/scripts/Main.cs)
-pwsh tools/godot.ps1      # open the Godot editor
+pwsh tools/check.ps1                 # first import and full verification
+pwsh tools/play.ps1                  # manual play
+pwsh tools/play.ps1 --classic 1      # manual play with numbered progression
 ```
 
-## Read
+[Profiles and saves](docs/design/flow.md#progress-between-runs) ·
+[Launch options](game/scripts/Main.cs) · [Verification and tools](docs/README.md#verification) ·
+[Project policy](AGENTS.md) (imported by [Claude](CLAUDE.md)).
 
-- [`docs/README.md`](docs/README.md): where everything is.
-- [`docs/vision.md`](docs/vision.md): what the game is, what the owner has decided and what is only proposed.
+## What remains open
 
-Working with AI agents: instructions live in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` imports it).
+Would a player come back with a different plan? The [first feedback](docs/playtests/2026-12-23.md)
+concerns Ricochet. The [comparisons](docs/design/exploration.md#what-earned-a-playtest)
+still need fresh players. No combination has been selected.
+
+[Design and evidence](docs/README.md) · [Vision](docs/vision.md) · [Roadmap](docs/roadmap.md)

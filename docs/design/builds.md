@@ -26,7 +26,7 @@ an empty lane as the run develops. No new resource, class shop or compulsory ope
 
 ## Why a larger catalogue can wait
 
-- The [owner's playtest](../roadmap.md#prepare-a-stage-2026-12-21) flagged a build that settled early. Later work already
+- The [owner's playtest](../playtests/2026-12-21.md) flagged a build that settled early. Later work already
   reduced repeated items **within** a visit. [Pool §11](pool.md#11-a-reason-to-shop-and-a-reason-to-save)
   reports that late spell use went from 58/133 to 100/127 in a bot comparison. Those results say little
   about whether a player felt they had a new way to attack.
@@ -87,7 +87,7 @@ duration, turns, HP lost and whether the player would repeat the trick. Count a 
    the held item actually changes a cast or a door.
 4. **Fresh eyes.** Use new players for the [first-run test](first-runs.md#how-to-reject-this-proposal).
    First compare the menu with identical unlocked content, then the pool and unlock schedule. Keep the
-   first move immediate and ordinary fights near the [3–5 turn, 1–2 minute target](../roadmap.md).
+   first move immediate and ordinary fights near the [3–5 turn, 1–2 minute target](exploration.md#comparing-like-with-like).
    A spectacular short fight is welcome. Flag longer pauses between actions as well as longer fights.
 
 The remaining unknowns are experiential. Can a player recognise the source of a chain in motion, invent

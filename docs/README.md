@@ -1,102 +1,62 @@
-# Arena docs
+# Arena guide
 
-Everything about what the game is and how it is built. These docs are the source of truth for the design: code
-follows them, not the other way around.
+[Play or build](../README.md) · [Which version?](roadmap.md#playable-versions) ·
+[What the owner wants](vision.md) · [Current investigation](design/exploration.md)
 
-## Current playable on main (2026-12-22)
+## Read the evidence
 
-The [Silence revision](design/signature-plays.md#silence-after-reliefs) keeps the starting
-bar and lets a long shot reach a second enemy without a pull. See the first board
-for two different openings with the same equipment.
+| Question | Source | Limit |
+|---|---|---|
+| What made the full prototype hard to read? | [Owner notes, 21 December](playtests/2026-12-21.md) | Before the revised shop, danger map and queue. The proposed fixes are interpretations. |
+| Why reconsider a successful build? | [Le Masque on Angles, 22 December](playtests/2026-12-22.md) | The exact kit and seed are unknown. The replay is a reconstruction. |
+| Why did Silence change? | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) | The owner switched to explosives. The subsequent comparisons use bots. |
+| What did the owner try in Exploration? | [First impressions, 23 December](playtests/2026-12-23.md) | A quick look at Ricochet. The v2 examples are scripted. |
+| Which experiment should stay? | [Builds](design/trial-builds.md), [tactics](design/trial-tactics.md), [route](design/trial-route.md) | The [first-session protocol](playtests/exploration.md) awaits outside players. |
 
-## After the Le Masque playtest (2026-12-22)
+## Find a rule
 
-The [Reliefs playable trial](design/reliefs.md) applies the study and measures whether the two
-heroes still find different ways to win. Its tuning remains a prototype default.
+Read the dated status of each section. The [intentions](design/foundations.md#0-the-foundations-intentions)
+guide the experiments. The rest of Foundations records hypotheses. The [catalogue](../game/content/README.md)
+holds actual tuning and the [core](../src/Arena.Core/) implements it.
 
-The [Le Masque playtest](playtests/2026-12-22.md) covered Arena Angles. The [design review](design/next-turn.md)
-links the [offline comparison](art/angles.html), [combat reading](design/combat-reading.md),
-[build transitions](design/build-transitions.md), [branching routes](design/branching-stage.md)
-and [difficulty measurements](design/difficulty.md). The proposed changes remain experiments.
-The [relic study](research/relics-and-surprises.md) and [interactive shot](art/sequence.html)
-explore visible synergies, ordering, quests and unexpected rewards.
+| Subject | Start here |
+|---|---|
+| A turn | [Mechanics](design/mechanics.md), [spells](design/spells.md), [board](design/board.md), [hero signatures](design/signature-plays.md), [chains](design/chain-reactions.md) |
+| A run | [Climb](design/climb.md), [forecast](design/stage-route.md), [pool and rarity](design/pool.md), [holds](design/shop-hold.md), [first runs](design/first-runs.md) |
+| Feedback | [Flow and saves](design/flow.md), [keywords](design/keywords.md), [feel](design/feel.md), [significance](design/significance.md), [relic playback](design/relic-playback.md) |
+| Picture | [Ambre](design/ambre.md) supersedes the [early direction](design/art-direction.md) and [layouts](design/graphic-grammar.md). See the [cast](design/ambre-cast.md), [HUD](design/ambre-hud.md) and [choices](design/ambre-prints.md). |
+| Sound | [Sound](design/sound.md), [score](design/score.md), [gestures](design/gestures.md), [listening study](research/audio.md) |
+| Earlier work | [Proof of concept](roadmap.md#proof-of-concept-history), [build study](design/builds.md), [Angles review](design/next-turn.md), [Reliefs](design/reliefs.md), [research](research/) |
 
-## Integrated playable (2026-12-22)
+## Verification
 
-**Team decision (2026-12-22).** [How a build changes a turn](design/builds.md) connects [hero attacks](design/signature-plays.md),
-[chain reactions](design/chain-reactions.md), [shop holds and variety](design/shop-hold.md) and
-[learning across runs](design/first-runs.md). Play either hero immediately. The two heroes and twelve
-opponents use the [Bestiaire artwork](design/ambre-cast.md). [Sourdine](design/score.md) carries the
-theme across screens, with [sound cues](design/gestures.md) for individual actions.
-The [shell](design/flow.md#progress-between-runs) imports previous progress into a separate profile.
+Run [the full check](../tools/check.ps1) from the repository root. It builds the solution, runs the
+C# tests and offline sound checks, imports the project and checks startup, combat, offers, tooltips
+and [all exploration starts](design/exploration.md#reproduce-the-checks). On an empty cache Godot
+may open the theme before its imports exist. The check preserves that first report under `build/`
+and requires the next import to be clean. See the [automation rules](../AGENTS.md#unattended-checks-and-captures).
 
-## Previous playable (2026-12-21)
+- **Core only.** `dotnet test tests/Arena.Core.Tests` needs no engine. The architecture guard enforces
+  the dependency boundary. [Two fixed runs](../tests/Arena.Core.Tests/ReferenceTests.cs) pin events and
+  choices. Set `ARENA_REFERENCE_DUMP` to a new directory for readable logs on both revisions.
+- **Before and after a refactor.** Use `pwsh tools/reference.ps1 -Only run,boss,sound -Out build/before`,
+  then a fresh `-Out build/after -Base build/before` with the same selection. This compares fights and
+  WAVs without rendering pictures. Inspect differences before updating any reference.
+- **Optional simulations.** Set `ARENA_SIM=1` for the selected test process only. See the
+  [difficulty procedure](design/difficulty.md) for run CSVs. `SignificanceSim` writes hits to
+  `ARENA_SIM_HITS_CSV`. Timings, forced victories and bot choices cannot establish enjoyment.
+- **Other tools.** The [art generator](../tools/art/make_art.py) needs fonttools. [Editor](../tools/godot.ps1)
+  and [play](../tools/play.ps1) are for manual use. [Windows export](../tools/export.ps1) needs matching
+  templates, an empty destination and a new ZIP path. Keep existing exports, listening renders,
+  observations and local worktree archives. Ignored `build/` can contain unique files. On the original
+  checkout, `build/archives/worktrees-0ee1577/README.md` describes recovery of earlier drafts.
+  `build/exploration-review/` holds the original menu scripts, logs and images.
+  `build/Arena-Ecoute*/` holds renders, measurements and listening notes.
 
-**Ambre branch · team decision (2026-12-21).** The [visual overhaul](design/ambre.md) covers the
-whole integrated prototype, including [combat and HUD](design/ambre-hud.md), the [cast](design/ambre-cast.md)
-and [illustrated choices](design/ambre-prints.md). The run's content and rules stay at the integrated
-revision. Ambre has its own save directory.
+## Changing the design
 
-- **The concept** was chosen by the owner on 2026-12-20, after a search across several directions
-  ([concept search](research/concept-search.md), in French). Only the concept and its pillars are decided; the name,
-  the numbers, the look and the engine are proposals ([vision](vision.md)).
-- **The first prototype** (one round with the Bretteur, a score to reach in three turns) was played.
-
-- **Foundations, after the playtest:** the owner rejected endless waves for finite fights chained like Dofus's dream
-  dungeons. Eight reference studies followed ([research/](research/)), and Claude's synthesis of them into the game's
-  foundations was revised with the owner: macro intentions (the foundations) and the hypotheses the next prototypes test:
-  [design/foundations.md](design/foundations.md).
-
-- **P1, « the first stage »** (agreed 2026-12-20): built, played and polished by a team of sessions (sound, visual,
-  design, implementation) on 2026-12-20/21.
-- **Four phases**, one at a time (flow and screens, look and feel, code cleanup, content), run autonomously under the
-  [autonomy mandate](../AGENTS.md#autonomy-mandate-owner-2026-12-21); see the [roadmap](roadmap.md). **Phase 1, flow
-  and screens,** done 2026-12-21: full screen, splash, menu, pause, settings, and the antechamber between fights.
-  **Phase 2, look and feel,** done 2026-12-21: figures and emblems, keywords, plates and rarity, feedback, touch
-  sounds. **Phase 3, code cleanup,** done 2026-12-21: legacy removed, large files split, content errors
-  and missing art fail the check, the game unchanged. **Phase 4, content,** done 2026-12-21: three stages up to a
-  final boss that wins the run, then endless; boards with holes and crates; two archetypes, a second hero, growing
-  relics; the art redrawn flat and minimal at the owner's word.
-- **Phase 5, reading** (owner's note, 2026-12-21), done 2026-12-21: tooltips beside what they describe, never over
-  it; a silhouette and a face per kind of offer, the spell's cost top left; one kind of offer per won fight, archetypes
-  that open across runs.
-- **Phase 6, rarity** (owner's note, 2026-12-21), done 2026-12-21: four tiers (common, uncommon, rare, legendary)
-  told apart at a glance by a seal, a metal and light; a pleasure that rises with the tier, up to the legendary's short
-  moment at a boss. Next: the owner plays the full prototype.
-
-A proposal is not a decision. Hypothetical mechanics belong in [ideas.md](ideas.md) until approved.
-
-## Index
-
-| Doc | What it holds |
-|-----|---------------|
-| [vision.md](vision.md) | What the game is, what the owner decided, what is only proposed, non-goals. |
-| [design/](design/) | One doc per game system, from [the template](design/_template.md). |
-| [design/foundations.md](design/foundations.md) | The foundations as macro intentions (genre, references, game feel, pacing), then the working hypotheses drawn from the studies: the core, the modifier layers, the systems, the candidate prototypes. |
-| [design/mechanics.md](design/mechanics.md) | Draft after P1's playtest: the core's verbs, events and tags; four families of modifiers; the next slice. |
-| [design/spells.md](design/spells.md) | The spell sheet: what a spell exposes, the hierarchy, the crit verdict. |
-| [design/significance.md](design/significance.md) | When a hit, a turn or a record deserves a celebration, from simulated runs. |
-| [design/climb.md](design/climb.md) | Team decision: the run's arc, three stages up to a final boss, the won run, the endless climb, the stages' factors tuned by bots. |
-| [design/board.md](design/board.md) | Team decision: board layouts (holes, crates, cracked cells, crumbling edge), enemies' quirks, the tableaux and bosses per stage. |
-| [design/pool.md](design/pool.md) | Team decision: phase 4's archetypes (Traque, Horloger), spells, relics that grow, the second hero and its trait; one kind of offer per fight; the four tiers of rarity and how often each shows. |
-| [design/art-direction.md](design/art-direction.md) | Art direction (Figurines; flat, minimal pixel art decided by the owner 2026-12-21), sound and game feel, with a [mock-up](art/mockup.html). |
-| [design/graphic-grammar.md](design/graphic-grammar.md) | Proposal: the graphic grammar and three layouts, compared in [art/layouts.html](art/layouts.html); the antechamber between fights ([art/between.html](art/between.html)) and the shell's screens; the plates and how each tier of rarity looks. |
-| [design/sound.md](design/sound.md) | One evolving [score](design/score.md), [gestures](design/gestures.md) by material and [listening study](research/audio.md). |
-| [design/keywords.md](design/keywords.md) | Team decision: the keyword grammar (pictogram, family colour, definitions beside the tooltip) and its closed vocabulary. |
-| [design/feel.md](design/feel.md) | Team decision: how the game answers the player (hover, aim, hits that escalate with significance), with its timings. |
-| [art/style.md](art/style.md) | The flat pixel style sheet (owner's words decided, the rest team decision): palette, figurines and their poses, emblems, with contact sheets. |
-| [design/flow.md](design/flow.md) | Team decision: the application around the runs (splash, menu, pause, settings, end card) and how the picture fills any screen. |
-| [roadmap.md](roadmap.md) | Phases, the next milestone, and the open decisions. |
-| [decisions/](decisions/README.md) | Records of decisions that are expensive to reverse. |
-| [glossary.md](glossary.md) | The project's vocabulary. |
-| [ideas.md](ideas.md) | Raw ideas inbox. Nothing here is decided. |
-| [research/concept-search.md](research/concept-search.md) | The concept search of 2026-12-20 (French): the options compared and the owner's feedback. |
-
-## How an idea becomes a feature
-
-1. **Idea:** jot it in `ideas.md`.
-2. **Vision:** if it changes what the game *is*, it goes in `vision.md` once agreed.
-3. **Design:** it gets a section in the matching `design/<system>.md`, or a new design doc, labelled decided or
-   prototype default.
-4. **Decision:** if it locks something in (format, architecture, scope), write a decision record.
-5. **Code:** implemented in the core with tests, then presented in the game, and judged through play.
+Keep raw [ideas](ideas.md) separate from the [vision](vision.md). Use the [glossary](glossary.md).
+Before coding a system update its design page or use the [template](design/_template.md). Label owner
+decisions, dated team decisions and prototype defaults. Record costly commitments and supersessions in
+[decisions](decisions/README.md). Keep historical observations tied to the version played. Follow the
+[mandate](../AGENTS.md#mandate) for approval and integration.

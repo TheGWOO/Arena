@@ -99,8 +99,9 @@ Scene 30 isolates passing, tally and hurt. 31 is the gesture strip. 32 is a dens
 with its own ending. 37 to 43 compare the same eight bars in seven situations.
 The optional Python dependencies are listed in the script. The fast sound checks
 run in `tools/check.ps1`. For an actual game mix, pass `--record-mix <absolute.wav>` with
-`--play` and a final `quit` to the game. Use real time, for example `--headless --max-fps 60`,
-and inspect the generator skip count. Recording taps the game master only.
+`--play` and a final `quit` to the game. Follow the [automation rules](../../AGENTS.md#unattended-checks-and-captures)
+with an isolated profile, `--headless --audio-driver Dummy --max-fps 60` and a hidden console.
+Inspect the generator skip count. Recording taps the game master only.
 
 ## Open listening questions
 

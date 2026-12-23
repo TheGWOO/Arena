@@ -5,7 +5,7 @@
 > text. Arena studies mechanics only: no names, art or content are to be taken from Isaac.
 
 The owner cites Isaac (with Balatro) as a favourite roguelike, for its **run structure, discovery and secrets**
-([vision](../vision.md)). This study answers the questions open in [ideas.md](../ideas.md#finite-fights-instead-of-endless-waves-playtest-feedback-2026-12-20):
+([vision](../vision.md)). This study explores the questions behind the [foundations](../design/foundations.md#0-the-foundations-intentions),
 finite fights, chaining, puzzle compositions, and the long tail that keeps runs fresh.
 
 ## 1. Origins in one paragraph

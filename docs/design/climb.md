@@ -92,8 +92,8 @@ boss1, then s2…, s3….
 - **Build**: the rare relics (one per loot of a hard door or a boss) and the legendaries (bosses), [pool.md](pool.md) §10.
 - **Garde**: a sound for crossing a stage, for the heart, for the win.
 - Game side (mine): `--stage N` starts at a stage, `--hero id` with a hero, for everyone's playtests.
-- **The hero** (team decision, 2026-12-21): a run starts with the hero chosen last (`Main.ChooseHero`, kept in
-  `user://run.cfg`); the Bretteur for who never chose. The choice screen (one click) is the vitrine's.
+- **The hero** (team decision, 2026-12-21). Start with the Bretteur on a fresh profile.
+  [Launch mode](flow.md#progress-between-runs) determines whether the last choice persists.
 
 ## Edge cases
 

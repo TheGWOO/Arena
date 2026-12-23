@@ -2,7 +2,8 @@
 
 > **Team decision (2026-12-22)** for the integrated playable. All changes and targets are **prototype
 > defaults**. Compare against `351133a` and [exposure in phase 5](pool.md#9-exposure-one-kind-at-a-time-archetypes-that-open).
-> The crate, both heroes and the new unlock schedule are live. The discovery test below needs new players.
+> The crate, both heroes and the new unlock schedule are live. For Exploration use the
+> [current observation protocol](../playtests/exploration.md).
 
 ## What should stick
 
@@ -83,6 +84,9 @@ family, such as « Pose une bombe », « Laisse des runes » and « Frappe au pr
 
 ## How to reject this proposal
 
+**Earlier proposal for the integrated playable.** The protocol below predates Exploration.
+For a new player's first visit, wait for the [unprompted account](../playtests/exploration.md#watch-before-asking).
+
 Start with five new players, no briefing or questions during combat. Time menu to board separately from
 board control to first deliberate move or cast. Log the first voluntary reaction and first reuse on a
 changed board. Ask what raised the number and which target could benefit next **after** the transfer
@@ -91,7 +95,7 @@ attempt, so the question cannot teach the answer. Count a missed opportunity sep
 Try for four of five acting within 15 seconds and four of five explaining a cause and deliberately reusing it
 by the first boss. Record who never reached it. If they only copy the opening, change the next board. If
 they never found the gesture, inspect aim and landing cues. Compare each hero on both layouts with returning
-players. Watch for one forced solution or a longer fight than the [1–2 minute target](../roadmap.md).
+players. Watch for one forced solution or a longer fight than the [1–2 minute target](exploration.md#comparing-like-with-like).
 
 Separately check the hold at 5 and 6 gold, both doors and a full bar. Ask what is free, which place is spent
 and what leaves on replacement. Reject any accidental loss. Verify fresh, one-boss and three-boss saves,

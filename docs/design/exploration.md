@@ -44,7 +44,7 @@ even when the code is discarded. Review A, B and C in order before suggesting an
 
 ## Comparing like with like
 
-Keep Silence on main, `build/Arena-Silence/` and existing saves intact. On the exploration branch,
+Keep the [reference build](../roadmap.md#playable-versions) and existing saves intact. On the exploration branch,
 use one optional trial per launch, isolated from the normal catalogue. Start with fixed seeds,
 both heroes and the same inputs where legal. Change one thing, then let a planner try a different
 move. Keep initial equipment and forced wins explicit. Record changed targets, origins, spell
@@ -65,11 +65,12 @@ reads the same catalogue as Silence except for files prefixed with that trial's 
 `game/content/`. A collection such as `builds.relics.json` replaces **whole records** by
 id in their original positions and appends new ids in file order. A rules, shop or run file
 replaces its whole counterpart. Validate the result through the ordinary content loader.
-An unknown or unavailable trial must fail visibly. Use a separate Arena-Exploration profile.
+An unknown or unavailable trial must fail visibly. See [profiles](flow.md#progress-between-runs).
 
 The exploration menu offers two starts for A, one each for B and C and the ordinary rules
 as a control. It remembers the chosen hero and experiment during this session. Switching
-trials always reloads from the original catalogue. Retry the same setup after defeat.
+trials always reloads from the original catalogue. **Rejouer** repeats a menu sample with its
+default seed and equipment. Relaunch the complete command to repeat a custom seed or `--kit`.
 Start with all archetypes open. The menu and `--sample <id>` read the same test setups from
 `exploration.json`. Direct `--trial` launches stay bare unless supplied with `--kit`.
 No experiment carries unlocks into another or writes to Silence's save.
@@ -111,20 +112,20 @@ spatial choice. Test the smallest correction on its own before any combination.
 
 ## Reproduce the checks
 
-Run `pwsh tools/check.ps1`, then `pwsh tools/exploration.ps1`. The latter runs all five
-starts headlessly with isolated profiles. It plays for the second relic with both heroes,
-checks movement and buffered input and forces two wins per path to inspect the door and
-the boss forecast. Repeat on the packaged game with
-`pwsh tools/exploration.ps1 -Exe build/Arena-Exploration/Arena.exe`. To inspect the bot
-comparisons, set `$env:ARENA_SIM = '1'` only for
+The [standard check](../README.md#verification) includes `tools/exploration.ps1`. It loads
+all five starts headlessly, plays for the second relic with both heroes and tests movement and
+buffered input. Two forced wins per route expose the door and boss forecasts. For a packaged
+[Windows trial](../roadmap.md#playable-versions), pass its executable to
+`pwsh tools/exploration.ps1 -Exe <path-to-Arena.exe>` from the source checkout.
+
+To inspect the bot comparisons, set `$env:ARENA_SIM = '1'` only for
 `dotnet test tests/Arena.Core.Tests --filter FullyQualifiedName~Trial --logger "console;verbosity=detailed"`.
 The original reference tests stay unchanged.
 
 ## Playable review · 2026-12-23
 
-The Windows trial is `f3324a3` in `build/Arena-Exploration/`. Keep its data directory beside
-`Arena.exe`. The separate ZIP contains the same 193 files by path and size. Main and the
-Silence build are unchanged.
+These results concern the [first Windows trial](../roadmap.md#playable-versions).
+Its ZIP contained the same 193 files by path and size. Silence stayed separate.
 
 * The full check passed 444 active tests, skipping 15 optional simulations. A separate run
   with simulations enabled passed all 46 tests matching `Trial`, including the six optional
@@ -157,7 +158,7 @@ Keep the talent readable independently of the spell that marks the target. Shari
 Ricochet and sending objects through portals are separate [ideas](../ideas.md#ricochet-across-heroes-2026-12-23)
 to investigate. The trial still gives the hero an optional step between rings.
 
-The separate `build/Arena-Exploration-v2/` export (`bc81a48`) updates the talent,
+The separate [v2 export](../roadmap.md#playable-versions) updates the talent,
 spell hint and compact description. Combat rules are unchanged. The full check
 passed, including 444 active tests. We inspected the talent, Harpon, Javelot and
 both aiming arcs on the private desktop. The packaged build passed all five
@@ -165,14 +166,5 @@ content checks and eight scripted scenarios. The ZIP matches all 193 paths and s
 
 ## Fresh eyes before convergence
 
-Invite three to five people unfamiliar with Arena when the owner arranges access. Give them
-Silence with a clean profile first. Let them choose, play and stop without instruction. Record
-the first deliberate use of placement, when a build intention appears, an offer they covet,
-the last real hesitation and where play becomes automatic. Note time to act and complete fights.
-Do they start again unprompted? Preserve their words about the run before mentioning any mechanic.
-
-Then offer a short matched pair, alternating which version comes first across people. Ask what
-they tried, what changed their mind, and what they would try next. With a returning player,
-check whether that idea survives several runs and ask again around run ten. A short session
-cannot establish long-term replayability. Keep raw observations separate from team interpretations.
-No recruitment, sharing or fabricated verdicts. The owner judges the experience before phase 2.
+Use the [first-session protocol](../playtests/exploration.md) when the owner arranges access.
+The owner judges the experience before phase 2. No recruitment or sharing.

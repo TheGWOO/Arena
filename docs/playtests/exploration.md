@@ -10,14 +10,10 @@ Start with three to five people who have never seen Arena. Give each a fresh, se
 Do not show the experimental menu or the worked solutions first. No remote logging. Ask before
 taking notes. Write an anonymous session number and the exact build. Leave unrelated save files alone.
 
-Use the exploration executable with `-- --classic 1` for the first person, `-- --classic 2` for
-the second, and so on. From the repository root in PowerShell, run
-`& ./build/Arena-Exploration/Arena.exe -- --classic 1` for a **manual** session.
-This keeps the original menu and saves progression separately for each number in the
-**Arena-Exploration** folder. Display and audio preferences are shared. Use the same number
-for repeat visits by that person. The regular exploration menu uses fixed deals and the whole
-catalogue and does not save boss progress. An ordinary play session and a controlled comparison
-answer different questions.
+For a **manual** session use the [Exploration v2 executable](../roadmap.md#playable-versions)
+with `-- --classic 1` for the first person, `-- --classic 2` for the second and so on.
+Pick an unused [seat](../design/flow.md#progress-between-runs) for each person and reuse it
+for their return visits. Leave the fixed menu starts for the controlled comparisons below.
 
 ## Watch before asking
 
@@ -52,7 +48,8 @@ Alternate the order for the next person. Observe a spontaneous attempt before de
 For A, launch the executable with `-- --sample builds --hero bretteur` in one case and
 `-- --seed 1 --hero bretteur --kit harpon,belier,fauve` in the other. For Silence replace
 `bretteur` with `rodeur` and `harpon` with `bourrade`. The two menu starts for A intentionally
-test different situations. The regular control has no extra equipment.
+test different situations. The regular control has no extra equipment. To repeat a custom setup,
+[relaunch with the same options](../design/exploration.md#running-one-experiment).
 
 ## Before proposing convergence
 

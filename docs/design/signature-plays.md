@@ -2,7 +2,7 @@
 
 > **Team decision (2026-12-22)**. Traversée and Ricochet are playable **prototype defaults**.
 > The Bretteur appears as Le Masque and the Rôdeur as Silence. The wall return, alternate spells and
-> third hero remain paper trials. The observations below come from automated play.
+> third hero remain paper trials. The owner played Reliefs. The bot comparisons below are separate.
 
 ## Silence after Reliefs
 

@@ -161,8 +161,8 @@ The cast is the product; the board is its stage; the rest is furniture.
 
 **What it asks of the core** (no code now, a note for later): the core's cast result should list every contribution
 in order, with its source (spell, figure, relic, echo), so the presentation can play it step by step. The first
-prototype already returns hits with a formula ([`SpellText.Formula`](../../game/scripts/SpellText.cs)); the sequencer
-needs the steps, not only the totals.
+prototype returned hits with a formula. The later [contribution playback](../../game/scripts/FightScreen.Contributions.cs)
+shows the individual steps.
 
 ### 1.3 The guardrail applies to feel too
 
@@ -756,7 +756,7 @@ game's grammar; they are written in code and data.
 
 ## 4. The first step for the next prototype
 
-The [foundations' next prototype](foundations.md#8-the-next-prototype) lists art as out of scope. This proposal agrees
+The [candidate prototypes](foundations.md#8-candidate-prototypes) leave art out of scope. This proposal agrees
 for drawn art but argues that **the feel kit belongs in it**: the prototype's question includes whether a one-shot
 feels like a one-shot, and Balatro shows that the feel *is* the scoring's appeal. Everything below is procedural or
 free: no paid generation while prototyping (decided). The Retro Diffusion style test waits for the production phase.
