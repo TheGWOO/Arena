@@ -36,7 +36,7 @@ public class TableauTests(ITestOutputHelper output)
 		Assert.True(result.Clean);
 	}
 
-	[Fact(Skip = "A tuning report, about 15 s: remove the skip to run it.")]
+	[SimFact]
 	public void Each_tableau_cleanly_with_the_start_kit()
 	{
 		var results = Shipped.Tableaux.AsParallel().AsOrdered()

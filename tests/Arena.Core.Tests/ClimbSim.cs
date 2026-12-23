@@ -4,16 +4,6 @@ using Xunit.Abstractions;
 
 namespace Arena.Core.Tests;
 
-/// <summary>A tuning report, not a rule test: runs only when <c>ARENA_SIM=1</c> (it takes minutes).</summary>
-public sealed class SimFactAttribute : FactAttribute
-{
-	public SimFactAttribute()
-	{
-		if (Environment.GetEnvironmentVariable("ARENA_SIM") != "1")
-			Skip = "A tuning report: set ARENA_SIM=1 to run it.";
-	}
-}
-
 /// <summary>
 /// Plays whole runs with <see cref="RunBot"/>, every archetype over several seeds, and prints what the climb looks
 /// like: per step of the run, the turns, the HP lost, the deaths and the best turn; per archetype, the wins

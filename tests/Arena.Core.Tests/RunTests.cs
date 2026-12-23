@@ -142,25 +142,72 @@ public class RunTests
 		Assert.Equal(gold - first - second, run.Gold);
 	}
 
-	[Fact]
-	public void A_pack_is_bought_then_opened_one_of_its_offers_or_none()
+	// Set the purse independently of combat, and use a single forge pact to inflict a known wound.
+	const int PackPrice = 5, RestPrice = 4, Heal = 10;
+
+	static Run Visit(int gold, int wound = 0)
 	{
-		var run = InShop(7);
-		run.TakePactIfGold();
-		while (!run.CanOpenPack && run.CanReroll)
-			run.Reroll();
-		if (!run.CanOpenPack)
-			return;
-		var pack = run.Pack!;
+		var shop = Shipped.Shop with
+		{
+			GoldStart = gold, GoldPerFight = 0, GoldClean = 0, RestPrice = RestPrice, RestHeal = Heal,
+			Packs = [new PackDef("test", "Test", PackPrice, PackKind.Spell, "choc", 2)],
+			Pacts = [new PactDef("test", "Test", wound, 0, 0, 0, Reward.None)],
+		};
+		var content = new GameContent
+		{
+			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
+			Relics = Shipped.Relics, Shop = shop, Archetypes = Shipped.Archetypes,
+			Tableaux = Shipped.Tableaux, Run = Shipped.Run,
+		};
+		var run = Run.Start(content, 7, startAt: wound > 0 ? 1 : 0);
+		run.Win();
+		run.Skip();
+		Assert.Equal(RunStatus.Shop, run.Status);
+		if (wound > 0)
+		{
+			Assert.True(run.CanTakePact);
+			run.TakePact();
+		}
+		Assert.Equal((gold, wound), (run.Gold, run.MaxHp - run.Hp));
+		return run;
+	}
+
+	[Theory]
+	[InlineData(PackPrice)]
+	[InlineData(PackPrice + 2)]
+	public void Opening_a_pack_charges_its_price_even_if_the_pick_is_skipped(int gold)
+	{
+		var run = Visit(gold);
+		var pack = Assert.IsType<PackDef>(run.Pack);
+		Assert.Equal(PackPrice, pack.Price);
+		Assert.True(run.CanOpenPack);
 
 		run.OpenPack();
 
-		Assert.Equal(RunStatus.Pack, run.Status);
-		Assert.InRange(run.Offers.Count, 1, pack.Size);
-		Assert.All(run.Offers, o => Assert.True(pack.Zone == "" || o.Zones.Contains(pack.Zone)));
+		Assert.Equal((RunStatus.Pack, gold - PackPrice), (run.Status, run.Gold));
+		Assert.Equal(pack, run.OpenedPack);
+		Assert.Equal(2, run.Offers.Count);
+		Assert.All(run.Offers, o => Assert.Contains("choc", o.Zones));
 		run.Skip();
-		Assert.Equal(RunStatus.Shop, run.Status);
+		Assert.Equal((RunStatus.Shop, gold - PackPrice), (run.Status, run.Gold));
 		Assert.Null(run.Pack);
+		Assert.Null(run.OpenedPack);
+	}
+
+	[Fact]
+	public void One_gold_short_leaves_the_pack_sealed()
+	{
+		var run = Visit(PackPrice - 1);
+		var pack = Assert.IsType<PackDef>(run.Pack);
+		Assert.Equal(PackPrice, pack.Price);
+		Assert.False(run.CanOpenPack);
+
+		Assert.Throws<InvalidOperationException>(run.OpenPack);
+
+		Assert.Equal((RunStatus.Shop, PackPrice - 1), (run.Status, run.Gold));
+		Assert.Equal(pack, run.Pack);
+		Assert.Null(run.OpenedPack);
+		Assert.Empty(run.Offers);
 	}
 
 	[Fact]
@@ -188,20 +235,57 @@ public class RunTests
 		Assert.Fail("no pact offered in 30 seeds");
 	}
 
-	[Fact]
-	public void Resting_costs_gold_and_heals_once_a_visit()
+	[Theory]
+	[InlineData(Heal - 1)]
+	[InlineData(Heal + 1)]
+	public void Resting_with_exact_change_heals_up_to_max_hp(int wound)
 	{
-		var run = InShop(8);
-		run.TakePactIfGold();
-		if (!run.CanRest)
-			return;
-		var (hp, gold) = (run.Hp, run.Gold);
+		var run = Visit(RestPrice, wound);
+		Assert.True(run.CanRest);
+		var hp = run.Hp;
 
 		run.Rest();
 
-		Assert.Equal(Math.Min(run.MaxHp, hp + Shipped.Shop.RestHeal), run.Hp);
-		Assert.Equal(gold - Shipped.Shop.RestPrice, run.Gold);
+		Assert.Equal(Math.Min(run.MaxHp, hp + Heal), run.Hp);
+		Assert.Equal(0, run.Gold);
+		Assert.True(run.Rested);
+	}
+
+	[Fact]
+	public void One_gold_short_leaves_the_wound_and_purse_untouched()
+	{
+		var run = Visit(RestPrice - 1, Heal);
+		Assert.False(run.Rested);
+		AssertRestRefused(run);
+	}
+
+	[Fact]
+	public void Resting_at_full_health_keeps_the_gold()
+	{
+		var run = Visit(RestPrice);
+		Assert.False(run.Rested);
+		AssertRestRefused(run);
+	}
+
+	[Fact]
+	public void A_second_rest_is_refused_even_when_still_wounded_and_able_to_pay()
+	{
+		var run = Visit(2 * RestPrice, 2 * Heal);
+		Assert.True(run.CanRest);
+		run.Rest();
+
+		Assert.Equal((RestPrice, Heal), (run.Gold, run.MaxHp - run.Hp));
+		Assert.Equal(RunStatus.Shop, run.Status);
+		Assert.True(run.Rested);
+		AssertRestRefused(run);
+	}
+
+	static void AssertRestRefused(Run run)
+	{
+		var before = (run.Status, run.Gold, run.Hp, run.Rested);
 		Assert.False(run.CanRest);
+		Assert.Throws<InvalidOperationException>(run.Rest);
+		Assert.Equal(before, (run.Status, run.Gold, run.Hp, run.Rested));
 	}
 
 	[Fact]
@@ -248,15 +332,5 @@ public class RunTests
 		Assert.Equal((7, 50), (after.ActionPoints, after.MaxHp));
 		Assert.Equal((6, 60), (run.Loadout.ActionPoints, run.MaxHp));
 		Assert.Empty(run.Relics);
-	}
-}
-
-static class RunTestExtensions
-{
-	/// <summary>Takes the pact when it gives gold, so a test has some to spend.</summary>
-	public static void TakePactIfGold(this Run run)
-	{
-		if (run.CanTakePact && run.Pact!.Gold > 0)
-			run.TakePact();
 	}
 }

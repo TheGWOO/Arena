@@ -6,8 +6,8 @@ namespace Arena.Core.Tests;
 
 /// <summary>
 /// Not a rule test: plays runs with <see cref="RunBot"/> and prints the distribution of hits, casts, turns and chains,
-/// to place the significance ladder (docs/design/significance.md). Remove the skip, then
-/// <c>dotnet test --filter SignificanceSim</c>; <c>ARENA_SIM_CSV</c> names a file to dump every hit into.
+/// to place the significance ladder (docs/design/significance.md). With <c>ARENA_SIM=1</c>, run
+/// <c>dotnet test --filter SignificanceSim</c>. <c>ARENA_SIM_HITS_CSV</c> names the hit log.
 /// </summary>
 public class SignificanceSim(ITestOutputHelper output)
 {
@@ -15,7 +15,7 @@ public class SignificanceSim(ITestOutputHelper output)
 
 	static readonly string[] Focuses = ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang"];
 
-	[Fact(Skip = "A tuning report, about a minute: remove the skip to run it.")]
+	[SimFact]
 	public void Distributions()
 	{
 		var hits = new List<(int Fight, long Damage, long Mult, double OfHp)>();
@@ -81,7 +81,7 @@ public class SignificanceSim(ITestOutputHelper output)
 			}
 		}
 
-		var dump = Environment.GetEnvironmentVariable("ARENA_SIM_CSV");
+		var dump = Environment.GetEnvironmentVariable("ARENA_SIM_HITS_CSV");
 		if (!string.IsNullOrEmpty(dump))
 			File.WriteAllLines(dump, csv);
 		output.WriteLine($"hits {hits.Count}, casts {casts.Count}, turns {turns.Count}");
@@ -94,7 +94,7 @@ public class SignificanceSim(ITestOutputHelper output)
 		Print("turn Mult", turns.Select(t => (double)t.Mult));
 		Print("turn figures", turns.Select(t => (double)t.Figures));
 		Print("turn share of fight HP", turns.Select(t => t.OfFight));
-		for (var f = 0; f < 7; f++)
+		for (var f = 0; f < Shipped.Run.Steps.Count; f++)
 		{
 			Print($"fight {f + 1} hit", hits.Where(h => h.Fight == f).Select(h => (double)h.Damage));
 			Print($"fight {f + 1} turn", turns.Where(t => t.Fight == f).Select(t => (double)t.Total));
