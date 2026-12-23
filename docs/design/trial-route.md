@@ -1,0 +1,115 @@
+# Trial C · Intercept the powder carrier
+
+**Team decision, 2026-12-23. Prototype defaults.** This is the [journey trial](exploration.md)
+on the Silence rules. Only the choice of when to fight an enemy changes between the two paths.
+
+## What makes a route worth remembering?
+
+On [Angles](../playtests/2026-12-22.md), a growing purse could coexist with little reason to
+risk the hard door. In the [Reliefs comparison](reliefs.md#can-the-last-risky-door-pay-for-itself)
+even winning every boss after that door would have left Plan behind the forge route. An item
+at the end cannot help a player who dies on the way. Try a consequence the player can use
+both on the way in and at the boss.
+
+| Candidate | What the player risks | Reason to hesitate | Weak point |
+|---|---|---|---|
+| An artificer's advance | Spend the price of a spell at the first shop to have a barrel waiting beside the boss. | A known opening later, or a new spell now? | A reliable discount on the boss can become a routine purchase. Losing the spell also changes the following shop's options. |
+| Intercept the Poudrier | Face one extra attacker before reaching the forge, or let him join the Scarabée. | An exploding enemy might be worth *keeping* as an escort. Where can I use him better? | One placement could make his explosion an automatic solution. |
+
+Try **interception** first. Both doors pay for the same work and lead to the same forge.
+Keep the timing of the threat as the only authored difference. A story to listen for after play
+is “I let him reach the boss so I could blow him up against its shell.” Never tell players that
+opening in the game.
+
+## One stage
+
+Use the ordinary first fight, then the existing reward, shop and two doors. Announce the Poudrier
+at the shop. Show the choice on the doors and carry its result through the forge and the boss
+forecast. Combat needs no new input or rule. The Poudrier's existing death blast hits neighbours,
+including the hero. An explosion opens the Scarabée's shell for the turn. Either starter kit can
+also use a collision, a barrel or an exposed back.
+
+* **Let him pass.** Fight the smaller group now. The Poudrier joins the Scarabée.
+* **Intercept.** Fight that same group plus the Poudrier now, before upgrading at the forge.
+  The Scarabée waits alone. Lose a potential trigger for a blast or a ricochet at the boss.
+
+Use a single three-fight stage in `route.run.json` with an optional interception linking the
+second encounter to the final boss. Its `enemy` names the exploding escort, `door` the interception
+and `solo_boss` the resulting boss board. Author the placements in `route.tableaux.json`. Both versions
+of each room share their layout apart from one Poudrier. Give him identical HP and attack
+strength in either fight. Keep the two rewards, prices and seeded draws identical for matching
+choices. The usual clean bonus and carried HP depend on play. Retry preserves the decision.
+Reaching the boss directly uses the escorted version. Replaying a stage in endless must never
+inherit an earlier interception.
+
+## Control and rejection tests
+
+Start with `--trial route --hero bretteur --seed 2` or `--trial route --hero rodeur --seed 5`,
+without a kit. Replay from the same first win,
+first pick, spending and remaining HP. Declining interception is the control. Compare the
+last two rooms together, including the loss of an easy enemy to bounce off at the boss.
+Check the foreseen boss total, a pact, the actual units in both rooms, their combined HP,
+rerolls, retry and the next cycle. Distinguish scripted wins from fought encounters.
+
+Try the starter bar and a different purchase. Record opening targets, turns and damage taken.
+If the Poudrier always dies for free in one room, move him and repeat. If one path dominates,
+the extra enemy stalls an ordinary fight beyond five turns, or players need another screen to
+understand what happened, revise the trial. Time spent weighing the doors and whether the
+payoff is memorable still need human observation.
+
+## What changed in play
+
+**Team decision, 2026-12-23.** Keep D5 for the Poudrier in either room. At C3 beside
+the Scarabée, pushing the D6 barrel with Bourrade let Le Masque win the escorted fight
+in one turn without losing HP. With Poussée the barrel could do it in a single cast.
+We tried moving the Poudrier to eleven empty cells in the boss room. B6 took five turns
+with Le Masque's starting bar. Removing the D6 barrel and trying C6 took six. D5
+puts the Poudrier in the way of the barrel. Now the one-turn win costs 8 HP.
+
+The fork's two doors show 76 and 111 HP. The boss starts at 277 and 242 respectively,
+before any pact. Both routes total **353 HP** after the opener. The extra 35 HP belongs
+to the Poudrier. Picking door 2 commits to facing him before the forge.
+
+### Can a purchase change which route wins faster?
+
+Run the [route tests](../../tests/Arena.Core.Tests/TrialRouteTests.cs) with `ARENA_SIM=1`
+and detailed console logging. FightBot plays the whole stage with default settings and
+the full catalogue. Skip free offers and leave the forge without spending. On the second
+pair, buy Poussée at the first shop for 4 gold. No forced wins in these eight runs.
+The table gives turns at the forge encounter plus turns at the boss. The common opener
+takes three turns for Le Masque, two for Silence.
+
+| Hero and seed | First shop | Door 1 · let him pass | Door 2 · intercept |
+|---|---|---|---|
+| Le Masque, 2 | Save | **3 + 1**, lose 8 HP | 2 + 4 |
+| Le Masque, 2 | Poussée, slot 1 | 3 + 1, lose 8 HP | **2 + 1** |
+| Silence, 5 | Save | **2 + 3** | 2 + 4 |
+| Silence, 5 | Poussée, slot 2 | 2 + 3 | **2 + 2** |
+
+Both heroes can finish either path. Both favour a different door by total turns after
+the purchase. All unmarked runs finish at full health. Saving leaves 10 gold at the boss
+and buying leaves 6. The faster path with a starting bar still asks Le Masque whether the
+8 HP are worth it. With 8 HP in a separate constructed boss start, he moves to F7 and
+throws at the barrel. He survives in three turns. Silence's three-turn escorted solution
+is unchanged at 8 HP. This isolates risk at the boss. Ordinary wins restore 10 HP, so
+an 8 HP start cannot follow a routine forge visit without further sacrifice.
+
+The comparison with Feinte added to the bar produced the same turn counts as saving.
+With Pétard granted instead, interception took three turns against four for Le Masque and
+two against four for Silence. Silence lost 8 HP on the faster route. Those grants only
+test the encounter. Real shopping, thinking time and the temptation to replay the other
+door still need human observation.
+
+### Two openings to try with Le Masque
+
+After skipping the free choices on seed 2, try the faster win on each path.
+
+* **Pass, no purchase.** Bourrade on the D6 barrel, Javelot at D3. Walk to D4. Entaille
+  into the Scarabée at D3 ends the turn with 52 HP and 350 damage if starting at full health.
+* **Intercept, buy Poussée.** Poussée on D6 from D7. Walk to D4. Aim Entaille at D2
+  to cross the boss, then strike its back at D3. Finish with 60 HP and 252 damage.
+
+Both one-turn wins were replayed headlessly through the game's ordinary inputs after
+forcing the first two victories. The forecast at the forge showed 277 and 242 HP.
+The longest single cast took 1.92 s in fixed frames at 60 fps. That measures playback
+with the script waiting between casts. It excludes time spent choosing.
