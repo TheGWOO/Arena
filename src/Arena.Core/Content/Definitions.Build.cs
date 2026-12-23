@@ -131,8 +131,16 @@ public sealed record SpellDef(
 
 	public bool IsArea => Area != Area.Cell;
 
+	/// <summary>A cast that explicitly targets an occupant, including the hero.</summary>
+	public bool TargetsOccupant => OnSelf || Aim is Aim.Unit or Aim.Prey;
+
 	/// <summary>Range bonuses (relics, upgrades) reach it: it reaches 2 cells or more (docs/design/spells.md).</summary>
 	public bool RangeBoostable => RangeMax >= 2;
+
+	public int EffectiveRange(int bonus) => RangeMax + (RangeBoostable ? bonus : 0);
+
+	public SpellDef WithRangeBonus(int bonus) =>
+		RangeBoostable && bonus != 0 ? this with { RangeMax = EffectiveRange(bonus) } : this;
 
 	/// <summary>
 	/// The figures a cast of it can form, the sources of the turn's Mult: what its sheet shows in place of Dofus's
@@ -221,10 +229,15 @@ public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, i
 	/// <summary>Is either route to the signature available on this bar, ignoring the current board?</summary>
 	public bool CanUseSignature(IReadOnlyList<SpellDef> bar, Rules rules, int rangeBonus = 0, bool impactMark = false)
 	{
-		if (Signature != EffectKind.Ricochet || impactMark || bar.Any(s => s.Status == SpellStatus.Prey))
-			return bar.Any(Supports);
-		return bar.Any(s => CanReturnUnmarked(s) && (s.RangeMax + (s.RangeBoostable ? rangeBonus : 0))
-			* (s.Pattern == Pattern.Diagonal ? 2 : 1) >= rules.FarDistance);
+		var needsDistance = Signature == EffectKind.Ricochet && !impactMark && !bar.Any(s => s.Status == SpellStatus.Prey);
+		foreach (var spell in bar)
+		{
+			var attack = spell.WithRangeBonus(rangeBonus);
+			var reach = attack.RangeMax * (attack.Pattern == Pattern.Diagonal ? 2 : 1);
+			if (needsDistance ? CanReturnUnmarked(attack) && reach >= rules.FarDistance : Supports(attack))
+				return true;
+		}
+		return false;
 	}
 }
 

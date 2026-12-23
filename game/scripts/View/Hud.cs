@@ -499,16 +499,17 @@ sealed partial class Hud : Control
 	void Hero(Fight f)
 	{
 		var between = s.Between;
-		var ready = (between || f.TraitReady) && s.HasSignature;
+		var loadout = between ? s.Run.Loadout : f.Loadout;
+		var ready = (between || f.TraitReady) && loadout.CanUseSignature(f.Rules);
 		trait.Modulate = ready ? Colors.White : new Color("867789");
 		stats.Hp = between ? s.Run.Hp : s.HeroHpShown;
-		stats.MaxHp = between ? s.Run.MaxHp : f.MaxHp;
+		stats.MaxHp = loadout.MaxHp;
 		var cost = between ? 0 : s.Selected is { } slot ? f.Bar[slot].Cost : s.HoverSlot is { } h && s.Planning ? f.Bar[h].Cost : 0;
-		stats.Ap = s.ActionPoints;
-		stats.ApMax = between ? s.ActionPoints : f.Loadout.ActionPoints;
-		stats.ApBlink = Math.Min(cost, s.ActionPoints);
-		stats.Mp = s.MovementPoints;
-		stats.MpMax = between ? s.MovementPoints : f.Loadout.MovementPoints;
+		stats.ApMax = loadout.ActionPoints;
+		stats.Ap = between ? stats.ApMax : f.ActionPoints;
+		stats.ApBlink = Math.Min(cost, stats.Ap);
+		stats.MpMax = loadout.MovementPoints;
+		stats.Mp = between ? stats.MpMax : f.MovementPoints;
 		stats.MpBlink = between ? 0 : Math.Min(s.HoverPath.Count, f.MovementPoints);
 		stats.HpNext = next?.Hp ?? (int)MathF.Round(stats.Hp);
 		stats.MaxHpNext = next?.MaxHp ?? stats.MaxHp;

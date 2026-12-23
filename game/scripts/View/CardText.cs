@@ -8,7 +8,7 @@ static class CardText
 {
 	public static SpellDef Effective(SpellDef spell, int range, int push) => spell with
 	{
-		RangeMax = spell.RangeMax + (spell.RangeBoostable ? range : 0),
+		RangeMax = spell.EffectiveRange(range),
 		Amount = spell.Amount + (spell.Effect is SpellEffect.Push or SpellEffect.Pull ? push : 0),
 	};
 

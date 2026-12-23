@@ -61,6 +61,19 @@ public class RelicTests
 		Assert.Equal((7, 50, 50), (fight.ActionPoints, fight.MaxHp, fight.Hp));
 	}
 
+	[Theory]
+	[InlineData(false, 1)]
+	[InlineData(true, 2)]
+	public void A_collision_previews_its_own_raise_apart_from_other_modifiers(bool wall, int expected)
+	{
+		var onCast = On(TriggerEvent.Cast, TriggerAction.AddMult, 3);
+		var fight = Make(Pair, wall ? Relic(onCast, Rule(EffectKind.CollisionFigure, 15)) : Relic(onCast));
+		var preview = fight.Preview(ShoveSlot, new Cell(3, 3));
+		Assert.Equal(expected, preview.FigureGain(Figure.Collision));
+		var events = fight.CastAt(ShoveSlot, 3, 3);
+		Assert.Equal(expected, events.OfType<MultRaised>().Single(m => m.Source == Figure.Collision).By);
+	}
+
 	[Fact]
 	public void The_collision_figure_rule_turns_collisions_into_multiplied_hits()
 	{

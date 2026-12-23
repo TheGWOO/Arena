@@ -107,7 +107,10 @@ public class CombatTests
 		var version = fight.Version;
 		var enemy = fight.UnitAt(target);
 		Assert.NotNull(enemy);
-		var loss = fight.DangerAfterCast(SwapSlot, target);
+		var preview = fight.Preview(SwapSlot, target);
+		var loss = preview.LandingDanger;
+		Assert.Equal(fight.DangerAfterCast(SwapSlot, target), loss);
+		Assert.Equal(fight.ActionPoints - Swap.Cost, preview.RemainingAp);
 
 		Assert.Equal(5, loss);
 		Assert.Equal(version, fight.Version);

@@ -37,7 +37,8 @@ public sealed partial class Fight
 		runes = [];
 		uses = [];
 		moves = [];
-		bar = loadout.Bar.Select(s => s.RangeBoostable && loadout.RangeBonus != 0 ? s with { RangeMax = s.RangeMax + loadout.RangeBonus } : s).ToList();
+		var range = loadout.RangeBonus;
+		bar = loadout.Bar.Select(s => s.WithRangeBonus(range)).ToList();
 	}
 
 	Fight(Fight other)
@@ -185,7 +186,6 @@ public sealed partial class Fight
 		fight.StartTurn();
 		foreach (var unit in fight.Enemies)
 			unit.Facing = unit.Cell.Toward(fight.Hero) ?? Direction.Down;
-		fight.FightStarting();
 		return fight;
 	}
 
@@ -196,7 +196,13 @@ public sealed partial class Fight
 
 	public bool InBounds(Cell c) => c.X >= 0 && c.Y >= 0 && c.X < Size && c.Y < Size;
 
-	public Unit? UnitAt(Cell c) => units.FirstOrDefault(u => u.Cell == c);
+	public Unit? UnitAt(Cell c)
+	{
+		foreach (var unit in units)
+			if (unit.Cell == c)
+				return unit;
+		return null;
+	}
 
 	public Unit? UnitById(int id) => units.FirstOrDefault(u => u.Id == id);
 
@@ -454,18 +460,6 @@ public sealed partial class Fight
 		return events;
 	}
 
-	/// <summary>
-	/// The spells' hook as the hero's turn begins (after <see cref="TurnStarted"/>), with the last turn's final Mult and
-	/// the AP left unspent: delayed hits, carried Mult and AP (Fight.Cast.cs, docs/design/pool.md).
-	/// </summary>
-	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft);
-
-	/// <summary>The spells' own state, copied by <see cref="Clone"/> (Fight.Cast.cs).</summary>
-	partial void CopyBuild(Fight other);
-
-	/// <summary>The spells' hook once the fight is set up, before the hero's first action (Fight.Cast.cs).</summary>
-	partial void FightStarting();
-
 	// ---- The cast's rules ----
 
 	/// <summary>
@@ -663,7 +657,8 @@ public sealed partial class Fight
 		return [];
 	}
 
-	IEnumerable<Cell> Around(Cell c)
+	/// <summary>The eight neighbours on the board, in reading order. Blasts never hit their centre.</summary>
+	public IEnumerable<Cell> Around(Cell c)
 	{
 		for (var dy = -1; dy <= 1; dy++)
 		{

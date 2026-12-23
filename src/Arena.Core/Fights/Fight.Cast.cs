@@ -22,7 +22,7 @@ public sealed partial class Fight
 
 	List<(string Id, RelicEffect Effect)> Held => held ??= Loadout.SourcedEffects(stacks ?? Loadout.Stacks).ToList();
 
-	partial void CopyBuild(Fight other)
+	void CopyBuild(Fight other)
 	{
 		TraitReady = other.TraitReady;
 		delayed.AddRange(other.delayed);
@@ -69,7 +69,7 @@ public sealed partial class Fight
 	/// The hero's turn begins: the Mult and AP carried over (their relics), then the delayed spells land, in the new
 	/// turn's Mult, from where the hero stands.
 	/// </summary>
-	partial void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft)
+	void HeroTurnStarting(List<FightEvent> events, long lastMult, int apLeft)
 	{
 		var action = HeroAction(events);
 		var percent = Math.Min(100, Sum(EffectKind.MultCarry));
@@ -93,164 +93,6 @@ public sealed partial class Fight
 			StrikeArea(action, strike.Spell, strike.Target, strike.Cells, strike.Direction, late: true);
 		}
 		Close(action);
-	}
-	/// <summary>How many times the spell in this slot has been cast this turn.</summary>
-	public int UsesThisTurn(int slot) => uses.GetValueOrDefault(slot);
-	public bool CanCast(int slot)
-	{
-		if (Status != FightStatus.Playing || slot < 0 || slot >= Bar.Count)
-			return false;
-		var spell = Bar[slot];
-		if (spell.Cost > ActionPoints || !spell.Unlimited && UsesThisTurn(slot) >= spell.Uses)
-			return false;
-		return spell.Effect switch
-		{
-			SpellEffect.Bleed or SpellEffect.Rage => Hp > spell.Amount,
-			SpellEffect.Detonate => Bombs().Any(),
-			SpellEffect.Rewind => TurnStartCell != Hero && IsFree(TurnStartCell),
-			_ => true,
-		};
-	}
-
-	/// <summary>The bombs on the board, in the order they were laid.</summary>
-	IEnumerable<Unit> Bombs() => units.Where(u => u.Def.Id == GameContent.BombId).OrderBy(u => u.Id);
-
-	/// <summary>The cells the player may aim the spell in this slot at (empty if it cannot be cast).</summary>
-	public IReadOnlyList<Cell> CastTargets(int slot)
-	{
-		if (!CanCast(slot))
-			return [];
-		var spell = Bar[slot];
-		return RangeCells(slot).Where(r => r.Sight && (Aimable(spell, r.Cell) || CrossingTarget(slot, r.Cell) is not null))
-			.Select(r => r.Cell).ToList();
-	}
-
-	/// <summary>Whether the spell in this slot can be aimed at this cell: one of <see cref="CastTargets"/>, checked alone.</summary>
-	public bool CanCastAt(int slot, Cell target)
-	{
-		if (!CanCast(slot))
-			return false;
-		var spell = Bar[slot];
-		if (spell.OnSelf)
-			return target == Hero && Aimable(spell, target);
-		if (CrossingTarget(slot, target) is not null)
-			return true;
-		return InBounds(target) && target != Hero && (spell.Aim == Aim.Rock || !rocks.Contains(target)) && InPattern(spell, target)
-			&& (!spell.LineOfSight || HasLineOfSight(Hero, target)) && Aimable(spell, target);
-	}
-
-	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
-	{
-		Aim.Unit => UnitAt(c) is not null && (spell.Effect != SpellEffect.Swap || !IsHole(c)),
-		Aim.Empty => spell.Effect == SpellEffect.PlaceRock ? CanPlaceRock(c) : IsFree(c),
-		Aim.Rock => rocks.Contains(c) && !crates.Contains(c),
-		Aim.Prey => UnitAt(c) is { Prey: true },
-		_ => !rocks.Contains(c),
-	};
-
-	bool CanPlaceRock(Cell cell) => IsFree(cell) && LeavesPassage(cell);
-
-	/// <summary>New rocks may force detours but must keep each connected enemy within reach.</summary>
-	bool LeavesPassage(Cell rock) => Enemies.All(enemy => HasPath(enemy, rock) || !HasPath(enemy, null));
-
-	// Follow the terrain alone. Units and objects can move or die, and next turn restores movement points.
-	bool HasPath(Unit enemy, Cell? rock)
-	{
-		var seen = new HashSet<Cell> { Hero };
-		var frontier = new Queue<Cell>();
-		frontier.Enqueue(Hero);
-		while (frontier.TryDequeue(out var cell))
-		{
-			foreach (var d in Directions.All)
-			{
-				var next = cell + d.Offset();
-				if (next == rock || !Walks(enemy, next) || !seen.Add(next))
-					continue;
-				if (next == enemy.Cell)
-					return true;
-				frontier.Enqueue(next);
-			}
-		}
-		return false;
-	}
-
-	/// <summary>
-	/// The spell's range from where the hero stands: every cell its range and pattern allow (rocks aside), and whether
-	/// its line of sight reaches it (always, for a spell that needs none). What hovering a spell shows.
-	/// </summary>
-	public IReadOnlyList<(Cell Cell, bool Sight)> RangeCells(int slot)
-	{
-		var spell = Bar[slot];
-		if (spell.OnSelf)
-			return [(Hero, true)];
-		var cells = new List<(Cell, bool)>();
-		for (var y = 0; y < Size; y++)
-		{
-			for (var x = 0; x < Size; x++)
-			{
-				var c = new Cell(x, y);
-				if (c == Hero || rocks.Contains(c) && spell.Aim != Aim.Rock || !InPattern(spell, c))
-					continue;
-				cells.Add((c, !spell.LineOfSight || HasLineOfSight(Hero, c)));
-			}
-		}
-		if (TraitReady && Loadout.Hero.Signature == EffectKind.Crossing && Loadout.Hero.Supports(spell))
-		{
-			foreach (var direction in Directions.All)
-			{
-				var landing = Hero + direction.Offset() * 2;
-				if (CrossingTarget(slot, landing) is not null)
-					cells.Add((landing, true));
-			}
-		}
-		return cells;
-	}
-
-	bool InPattern(SpellDef spell, Cell c)
-	{
-		var (dx, dy) = (Math.Abs(c.X - Hero.X), Math.Abs(c.Y - Hero.Y));
-		var (aligned, d) = spell.Pattern switch
-		{
-			Pattern.Line => (dx == 0 || dy == 0, dx + dy),
-			Pattern.Diagonal => (dx == dy, dx),
-			_ => (true, dx + dy),
-		};
-		return aligned && d >= spell.RangeMin && d <= spell.RangeMax;
-	}
-
-	/// <summary>The cells a spell aimed at a target covers: what the player sees highlighted, and what it hits.</summary>
-	public IReadOnlyList<Cell> AreaOf(int slot, Cell target)
-	{
-		var spell = Bar[slot];
-		target = CrossingTarget(slot, target) ?? target;
-		IEnumerable<Cell> cells = spell.Area switch
-		{
-			Area.Line when Hero.LineTo(target) is { } d => LineCells(Hero, d, spell.RangeMax),
-			Area.Cross => Directions.All.Select(d => target + d.Offset()).Prepend(target),
-			Area.Circle => Around(target).Prepend(target),
-			_ => [target],
-		};
-		return cells.Where(c => InBounds(c) && !rocks.Contains(c) && (c != Hero || !spell.IsArea)).Distinct().ToList();
-	}
-
-	/// <summary>HP lost to ending the turn after a legal cast, including the new positions after a swap.</summary>
-	public int DangerAfterCast(int slot, Cell target)
-	{
-		var trial = Clone();
-		trial.Cast(slot, target);
-		if (trial.Status != FightStatus.Playing)
-			return 0;
-		var hp = trial.Hp;
-		trial.EndTurn();
-		return hp - trial.Hp;
-	}
-
-	/// <summary>Replay on a clone so the preview follows the actual chain, including kills that change its path.</summary>
-	public CastPreview Preview(int slot, Cell target)
-	{
-		var trial = Clone();
-		var events = trial.Cast(slot, target);
-		return CastPreview.From(Bar[slot], events, trial.ActionPoints);
 	}
 
 	public IReadOnlyList<FightEvent> Cast(int slot, Cell target)
@@ -384,8 +226,7 @@ public sealed partial class Fight
 		var source = ricochetFrom ?? Hero;
 		var impact = unit.Cell;
 		var marked = unit.Prey;
-		var neighbour = ricochetFrom is null && TraitReady && !unit.IsObject
-			&& Loadout.Hero.Signature == EffectKind.Ricochet && Loadout.Hero.Supports(spell)
+		var neighbour = ricochetFrom is null && !unit.IsObject && CanRicochet(spell)
 			? ReboundTarget(unit, spell) : null;
 		var destination = neighbour?.Cell;
 		var recoil = spell.Effect != SpellEffect.Push && spell.TakesRecoil;

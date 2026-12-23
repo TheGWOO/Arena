@@ -167,8 +167,7 @@ public sealed partial class FightScreen
 	internal SpellDef BarReading(SpellDef sp) =>
 		CardText.Effective(sp, Between ? run.Loadout.RangeBonus : 0, (Between ? run.Loadout : Fight.Loadout).PushBonus);
 
-	internal bool HasSignature => Fight.Loadout.Hero.CanUseSignature(Bar, Fight.Rules, Between ? run.Loadout.RangeBonus : 0,
-		(Between ? run.Loadout : Fight.Loadout).ImpactMarker is not null);
+	internal bool HasSignature => (Between ? run.Loadout : Fight.Loadout).CanUseSignature(Fight.Rules);
 
 	string SignatureTip(SpellDef spell, RelicDef trait)
 	{

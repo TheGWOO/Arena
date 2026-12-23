@@ -203,6 +203,18 @@ public class CastTests
 	}
 
 	[Fact]
+	public void An_exhausted_spell_still_shows_its_range_but_offers_no_target()
+	{
+		var fight = Make([".......", "...M...", ".......", ".......", "...H...", ".......", "......."]);
+		var before = fight.AimOptions(ThrowSlot);
+		fight.Cast(ThrowSlot, Assert.Single(before.Targets));
+
+		var after = fight.AimOptions(ThrowSlot);
+		Assert.Equal(before.Range, after.Range);
+		Assert.Empty(after.Targets);
+	}
+
+	[Fact]
 	public void A_cell_checked_alone_is_a_target_exactly_when_the_targets_hold_it()
 	{
 		var fight = Make(["..M....", ".#..K..", "...M...", "M..H.#.", "....M..", ".#.....", "......M"]);

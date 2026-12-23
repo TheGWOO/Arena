@@ -122,7 +122,7 @@ public sealed partial class FightScreen
 
 	public async Task Cast(int slot, Cell target)
 	{
-		if (Busy || RewardOpen || !Fight.CastTargets(slot).Contains(target))
+		if (Busy || RewardOpen || !Fight.CanCastAt(slot, target))
 		{
 			audio.Play("nope");
 			return;

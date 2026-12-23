@@ -49,7 +49,7 @@ and the final boss that wins the run. It serves *placement is power* (new uses f
   took a median three turns, versus two when every blast paid. All bosses stay heavy. Keep falls lethal. Giving
   the Chien in `s2a` an extra bridge removed the opening pull and cost 170 more casts over the 72 fights.
 - The landing danger of a spell means HP lost **after** it resolves if the player ends the turn there. Simulate
-  the cast and the enemy phase on a clone (`Fight.DangerAfterCast`). Transposition changes two positions.
+  the cast and the enemy phase on the same clone (`CastPreview.LandingDanger`). Transposition changes two positions.
   Checking the as-yet occupied destination alone always returned zero. The forecast reveals no enemy HP.
 
 ### Shield and pacing checks (team decision, 2026-12-22)

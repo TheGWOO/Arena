@@ -93,7 +93,7 @@ public sealed partial class Run
 	// Target range and strike distance differ on diagonals and at the edge of an area.
 	int FurthestHit(SpellDef spell)
 	{
-		var reach = spell.RangeMax + (spell.RangeBoostable ? Loadout.RangeBonus : 0);
+		var reach = spell.EffectiveRange(Loadout.RangeBonus);
 		var edge = spell.Area switch { Area.Cross => 1, Area.Circle => 2, _ => 0 };
 		return reach * (spell.Pattern == Pattern.Diagonal ? 2 : 1) + edge;
 	}

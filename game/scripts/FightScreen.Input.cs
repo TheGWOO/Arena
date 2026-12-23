@@ -1,4 +1,3 @@
-using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
@@ -228,7 +227,7 @@ public sealed partial class FightScreen
 			// A bare cell spell cannot implicitly target a future occupant.
 			if (!drawn.TryGetValue(at, out var stamp) || stamp != (Fight, Fight.Version, id)
 				|| (Selected ?? HoverSlot) is not { } slot
-				|| !(Fight.Bar[slot].OnSelf || Fight.Bar[slot].Aim is Aim.Unit or Aim.Prey))
+				|| !Fight.Bar[slot].TargetsOccupant)
 				blocked.Add(at);
 		}
 	}

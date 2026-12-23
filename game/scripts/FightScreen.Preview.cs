@@ -12,7 +12,7 @@ public sealed partial class FightScreen
 	readonly Dictionary<Cell, Cell> crossings = [];
 	internal IReadOnlySet<Cell> Rebounds => rebounds;
 	readonly HashSet<Cell> rebounds = [];
-	readonly Dictionary<Cell, bool> reboundPreview = [];
+	readonly Dictionary<Cell, CastPreview> reboundPreview = [];
 	(Fight Fight, int Version, int Slot)? reboundState;
 
 	// A resolved aim belongs to one exact position. Movement on screen may update the list of
@@ -36,16 +36,16 @@ public sealed partial class FightScreen
 		rebounds.Clear();
 		if (playing && (Selected ?? HoverSlot) is { } hand)
 		{
-			RangeView = Fight.RangeCells(hand);
-			var canBounce = Fight.TraitReady && Fight.Loadout.Hero.Signature == EffectKind.Ricochet
-				&& Fight.Loadout.Hero.Supports(Fight.Bar[hand]);
+			var options = Fight.AimOptions(hand);
+			RangeView = options.Range;
+			var canBounce = Fight.CanRicochet(Fight.Bar[hand]);
 			if (canBounce && reboundState != (Fight, Fight.Version, hand))
 			{
 				reboundState = (Fight, Fight.Version, hand);
 				reboundPreview.Clear();
 			}
 			var targets = new List<Cell>();
-			foreach (var target in Fight.CastTargets(hand))
+			foreach (var target in options.Targets)
 			{
 				var victim = Fight.CrossingTarget(hand, target);
 				if (ShowNext && (blocked.Contains(target) || victim is { } unit && blocked.Contains(unit)))
@@ -55,9 +55,9 @@ public sealed partial class FightScreen
 				// Test the real hit, including recoil and a neighbour lost during its resolution.
 				if (canBounce && Fight.UnitAt(target) is { IsObject: false })
 				{
-					if (!reboundPreview.ContainsKey(target))
-						reboundPreview[target] = Fight.Preview(hand, target).Ricochet is { Missed: false };
-					if (reboundPreview[target])
+					if (!reboundPreview.TryGetValue(target, out var preview))
+						reboundPreview[target] = preview = Fight.Preview(hand, target);
+					if (preview.Ricochet is { Missed: false })
 						rebounds.Add(target);
 				}
 				targets.Add(target);
@@ -94,12 +94,12 @@ public sealed partial class FightScreen
 
 		if (candidate is { Slot: { } slot, Target: var target })
 		{
-			Preview = Fight.Preview(slot, target);
+			Preview = reboundState == (Fight, Fight.Version, slot) && reboundPreview.TryGetValue(target, out var shot)
+				? shot : Fight.Preview(slot, target);
 			PreviewArea = Fight.AreaOf(slot, target);
-			PreviewFigure = Figure(Preview);
+			PreviewFigure = FigureLabel(Preview);
 			HoverPath = [];
-			// A swapped unit still occupies the landing on the live board.
-			LandingDanger = Preview.HeroTo is { } to && to != Fight.Hero ? Fight.DangerAfterCast(slot, target) : 0;
+			LandingDanger = Preview.LandingDanger;
 			return;
 		}
 		Preview = null;
@@ -224,8 +224,7 @@ public sealed partial class FightScreen
 		}
 		else if (Selected is null && HoveredUnit is { } id && id != HeroId && Fight.UnitById(id) is { } u && u.Def.Has(Quirk.Explodes))
 			centres.Add(u.Cell);
-		return centres.SelectMany(c => Enumerable.Range(0, 9).Select(i => new Cell(c.X + i % 3 - 1, c.Y + i / 3 - 1)))
-			.Where(c => Fight.InBounds(c) && !centres.Contains(c)).Distinct().ToList();
+		return centres.SelectMany(Fight.Around).Except(centres).ToList();
 	}
 
 	// The first hit supplies the displayed Base and Mult. An object does not deplete the enemy HP bar.
@@ -233,24 +232,21 @@ public sealed partial class FightScreen
 		&& p.Hits.FirstOrDefault(hit => hit.Kind == HitKind.Spell) is { } first
 		&& Fight.UnitById(first.UnitId) is { IsObject: false };
 
-	string? Figure(CastPreview? preview)
+	string? FigureLabel(CastPreview preview)
 	{
-		if (preview is null)
-			return null;
-		var plus = Fight.Rules.FigureMult;
 		var first = preview.Hits.FirstOrDefault(h => h.Kind == HitKind.Spell);
 		if (first?.Protection == Protection.Guard)
 			return $"Garde −{Fight.Rules.ProtectionPercent} %";
 		if (first?.Protection == Protection.Shell)
 			return $"Carapace −{Fight.Rules.ProtectionPercent} %";
-		if (first is not null && first.Figures.Contains(Arena.Core.Fights.Figure.Dos))
-			return $"De dos +{plus}";
-		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Fall)))
-			return $"Chute +{plus}";
-		if (preview.Hits.Any(h => h.Figures.Contains(Arena.Core.Fights.Figure.Collision)))
-			return $"Collision +{plus}";
-		if (preview.Hits.Any(h => h.Kind == HitKind.Explosion && Fight.UnitById(h.UnitId) is { IsObject: false }))
-			return $"Explosion +{plus}";
+		if (first is not null && first.Figures.Contains(Figure.Dos))
+			return $"De dos +{preview.FigureGain(Figure.Dos)}";
+		if (preview.Hits.Any(h => h.Figures.Contains(Figure.Fall)))
+			return $"Chute +{preview.FigureGain(Figure.Fall)}";
+		if (preview.Hits.Any(h => h.Figures.Contains(Figure.Collision)))
+			return $"Collision +{preview.FigureGain(Figure.Collision)}";
+		if (preview.FigureGain(Figure.Explosion) > 0)
+			return $"Explosion +{preview.FigureGain(Figure.Explosion)}";
 		if (first?.Side is not { } side)
 			return null;
 		return side == AttackSide.Front ? "Face" : "Flanc";
