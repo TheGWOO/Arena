@@ -13,8 +13,16 @@ late and never early.
 
 ## The data
 
-`RunBot`, 21 runs (7 archetypes × 3 seeds), 2 040 hero hits, 543 turns (`tests/…/SignificanceSim.cs`). The bot is a
-floor: a human chains more, so tiers 2–3 will be a little more frequent in play.
+**Historical sample, 2026-12-20.** RunBot played 21 runs (7 archetypes × 3 seeds).
+The 2,040 hero hits and 543 turns below are the source of the original shares in both tables.
+They do not estimate player behaviour.
+
+[SignificanceSim](../../tests/Arena.Core.Tests/SignificanceSim.cs) now plays seeds 1–3 for every
+catalogue archetype with the first hero. It counts hero hits and positive `TurnEnded` totals.
+A kill that ends combat during a cast contributes hits without emitting a `TurnEnded`.
+In the [optional CSV](../README.md#verification), `dos` means a rear figure only. Earlier exports
+also counted other figures. Fight indices start at zero. Turns and casts start at one in each fight.
+Cast zero marks a hit outside a cast, such as a delayed strike or a fuse going off at turn end.
 
 | Measure | p25 | p50 | p75 | p90 | p97 | max |
 |---------|-----|-----|-----|-----|-----|-----|
@@ -45,8 +53,8 @@ A **figure** (`MultRaised`) is where the chain's tone belongs: one note per figu
 | Tier | When | Share | Meaning |
 |------|------|-------|---------|
 | 0 | under 25 % | 64 % | Counts up, no fanfare. |
-| 1 | 25–50 % | 25 % | A good turn. |
-| 2 | 50–100 % | 9 % | A big turn. |
+| 1 | 25 % to under 50 % | 25 % | A good turn. |
+| 2 | 50 % to under 100 % | 9 % | A big turn. |
 | 3 | 100 % or more | 2 % | A whole fight's worth in one turn. |
 
 **Record:** only when the turn beats the run's best by ×1.5 or more (2–3 a run). Beating it by less is silent.
@@ -54,4 +62,6 @@ A **figure** (`MultRaised`) is where the chain's tone belongs: one note per figu
 ## Rules for presentation
 
 - Tier 0 is quiet. Juice scales with the tier, not with the number of hits.
-- A higher tier may lengthen nothing: a celebration plays over the next action, a click skips it.
+- [Playback](relic-playback.md#rules-and-presentation) gives the first eligible peak in each fight
+  the long stop. Repeated peaks receive shorter accents. A count of peak hits measures the
+  classification alone.

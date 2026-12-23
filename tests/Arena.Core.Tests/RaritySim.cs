@@ -15,7 +15,7 @@ public sealed class RaritySim(ITestOutputHelper output)
 	public void Tiers()
 	{
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
-		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 8;
+		var seeds = SimFactAttribute.Seeds(8);
 		var heroId = Environment.GetEnvironmentVariable("ARENA_SIM_HERO");
 		var hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? content.Heroes[0];
 		var open = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_BOSSES"), out var bosses) ? Unlocks.Archetypes(content, bosses) : null;

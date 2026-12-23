@@ -16,9 +16,18 @@ static class RunBot
 	/// <summary>The focus that keeps the starting kit: it takes no reward, card or pack, and only rests.</summary>
 	public const string Kit = "kit";
 
+	// Keep the reference log format independent of how the reports count stalls and healing.
+	public sealed record Encounter(string Board, FightBot.Result Result)
+	{
+		public bool Stalled => Result.Status == FightStatus.Playing;
+		public int Turns => Result.TurnsPlayed;
+		public override string ToString() =>
+			$"{Board}:{Result.Turns}t/-{Result.HpLost}/{Result.BestTurn}" + (Stalled ? "(stall)" : "");
+	}
+
 	/// <param name="Victory">The final boss was beaten; <paramref name="Stage"/> is the last stage played, from 0.</param>
 	public sealed record Report(string Focus, ulong Seed, RunStatus Status, int Reached, long BestTurn,
-		IReadOnlyList<string> Fights, IReadOnlyList<string> Picks, bool Victory = false, int Stage = 0);
+		IReadOnlyList<Encounter> Fights, IReadOnlyList<string> Picks, bool Victory = false, int Stage = 0);
 
 	/// <param name="endless">How many stages of the endless climb to play after a win (0: stop at the win).</param>
 	/// <param name="hero">The hero (the first by default).</param>
@@ -31,7 +40,7 @@ static class RunBot
 		Func<Fight, List<FightEvent>?, FightBot.Result>? combat = null, int? alternateAt = null)
 	{
 		var run = Run.Start(content, seed, hero: hero, open: open);
-		var fights = new List<string>();
+		var fights = new List<Encounter>();
 		var picks = new List<string>();
 		Report Done(RunStatus status) => new(focus, seed, status, run.FightIndex, run.BestTurn, fights, picks, run.Victory, run.Stage);
 		while (run.Status is RunStatus.Fighting or RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors or RunStatus.Won)
@@ -55,12 +64,9 @@ static class RunBot
 				case RunStatus.Fighting:
 					log?.Add(new FightMarker(run.FightIndex, run.Fight.Enemies.Sum(u => u.Hp)));
 					var result = combat?.Invoke(run.Fight, log) ?? FightBot.Play(run.Fight, log: log);
-					fights.Add($"{run.Fight.Tableau.Id}:{result.Turns}t/-{result.HpLost}/{result.BestCast}");
+					fights.Add(new Encounter(run.Fight.Tableau.Id, result));
 					if (run.Fight.Status == FightStatus.Playing)
-					{
-						fights[^1] += "(stall)";
-						return Done(RunStatus.Lost);
-					}
+						return Done(run.Status);
 					run.FinishFight();
 					if (run.Stage >= run.StageCount + endless)
 						return Done(run.Status);

@@ -13,72 +13,63 @@ public class SignificanceSim(ITestOutputHelper output)
 {
 	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
 
-	static readonly string[] Focuses = ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang"];
-
 	[SimFact]
 	public void Distributions()
 	{
 		var hits = new List<(int Fight, long Damage, long Mult, double OfHp)>();
 		var casts = new List<(int Fight, long Total, int Hits)>();
-		var turns = new List<(int Fight, long Total, long Mult, double OfFight, int Figures)>();
+		var turns = new List<(int Fight, long Total, long Mult, long FightHp, int Figures)>();
 		var csv = new List<string> { "run,fight,turn,cast,damage,mult,dos,killed,kind,spell" };
-		var turnIndex = 0;
-		var castIndex = 0;
-		foreach (var focus in Focuses)
+
+		foreach (var focus in Shipped.Archetypes.Keys)
+		for (ulong seed = 1; seed <= 3; seed++)
 		{
-			for (ulong seed = 1; seed <= 3; seed++)
+			var index = 0;
+			RunBot.Play(Shipped, seed, focus, combat: (fight, _) => Measure(fight, index++, $"{focus}{seed}"));
+		}
+
+		FightBot.Result Measure(Fight fight, int index, string run)
+		{
+			int turn = 1, castsPlayed = 0, figures = 0;
+			return FightBot.Play(fight, onAction: events =>
 			{
-				var log = new List<FightEvent>();
-				RunBot.Play(Shipped, seed, focus, log);
-				var fight = 0;
-				long fightHp = 1;
-				long castTotal = 0;
-				var castHits = 0;
-				var figures = 0;
-				var inCast = false;
-				var spellId = "";
-				void CloseCast()
-				{
-					if (inCast && castHits > 0)
-						casts.Add((fight, castTotal, castHits));
-					(castTotal, castHits, inCast) = (0, 0, false);
-				}
-				foreach (var e in log)
+				// Fuses fire before TurnEnded. Only the events of a cast belong to its damage total.
+				int cast = 0, count = 0;
+				long total = 0;
+				var spell = "";
+				foreach (var e in events)
 				{
 					switch (e)
 					{
-						case RunBot.FightMarker m:
-							(fight, fightHp) = (m.Index, Math.Max(1, m.EnemyHp));
-							break;
 						case SpellCast sc:
-							spellId = sc.Spell.Id;
-							csv.Add($"{focus}{seed},{fight},{turnIndex},{castIndex + 1},0,0,0,0,Cast,{spellId}");
-							CloseCast();
-							inCast = true;
-							castIndex++;
+							spell = sc.Spell.Id;
+							cast = ++castsPlayed;
+							csv.Add($"{run},{index},{turn},{cast},0,0,0,0,Cast,{spell}");
+							break;
+						case DelayedLanded delayed:
+							spell = delayed.Spell.Id;
 							break;
 						case Hit h when h.HeroTurn:
-							csv.Add($"{focus}{seed},{fight},{turnIndex},{castIndex},{h.Damage},{h.Mult},{(h.Figures.Count > 0 ? 1 : 0)},{(h.HpLeft <= 0 ? 1 : 0)},{h.Kind},{spellId}");
-							hits.Add((fight, h.Damage, h.Mult, (double)h.Damage / Math.Max(1, h.Damage + h.HpLeft)));
-							castTotal += h.Damage;
-							castHits++;
+							var back = h.Figures.Contains(Figure.Dos) ? 1 : 0;
+							csv.Add($"{run},{index},{turn},{cast},{h.Damage},{h.Mult},{back},{(h.HpLeft <= 0 ? 1 : 0)},{h.Kind},{spell}");
+							hits.Add((index, h.Damage, h.Mult, (double)h.Damage / Math.Max(1, h.Damage + h.HpLeft)));
+							total += h.Damage;
+							count++;
 							break;
 						case MultRaised:
 							figures++;
 							break;
-						case TurnEnded t:
-							CloseCast();
-							if (t.Total > 0)
-								turns.Add((fight, t.Total, t.Mult, (double)t.Total / fightHp, figures));
-							figures = 0;
-							turnIndex++;
+						case TurnEnded t when t.Total > 0:
+							turns.Add((index, t.Total, t.Mult, fight.StartEnemyHp, figures));
 							break;
-						case TurnStarted or FightEnded:
-							CloseCast();
+						case TurnStarted started:
+							(turn, figures) = (started.Turn, 0);
 							break;
 					}
 				}
-			}
+				if (cast > 0 && count > 0)
+					casts.Add((index, total, count));
+			});
 		}
 
 		var dump = Environment.GetEnvironmentVariable("ARENA_SIM_HITS_CSV");
@@ -93,7 +84,7 @@ public class SignificanceSim(ITestOutputHelper output)
 		Print("turn total", turns.Select(t => (double)t.Total));
 		Print("turn Mult", turns.Select(t => (double)t.Mult));
 		Print("turn figures", turns.Select(t => (double)t.Figures));
-		Print("turn share of fight HP", turns.Select(t => t.OfFight));
+		Print("turn share of fight HP", turns.Select(t => (double)t.Total / t.FightHp));
 		for (var f = 0; f < Shipped.Run.Steps.Count; f++)
 		{
 			Print($"fight {f + 1} hit", hits.Where(h => h.Fight == f).Select(h => (double)h.Damage));
@@ -105,7 +96,7 @@ public class SignificanceSim(ITestOutputHelper output)
 			return string.Join(" ", Enum.GetValues<Tier>().Select(t => $"{t}:{100.0 * list.Count(x => x == t) / Math.Max(1, list.Count):0.#}%"));
 		}
 		output.WriteLine("hit tiers: " + Shares(hits.Select(h => Significance.OfHit(Shipped.Rules, h.Mult))));
-		output.WriteLine("turn tiers: " + Shares(turns.Select(t => Significance.OfTurn(Shipped.Rules, (long)(t.OfFight * 1_000_000), 1_000_000))));
+		output.WriteLine("turn tiers: " + Shares(turns.Select(t => Significance.OfTurn(Shipped.Rules, t.Total, t.FightHp))));
 		var mults = turns.GroupBy(t => t.Mult).OrderBy(g => g.Key).Select(g => $"x{g.Key}:{g.Count()}");
 		output.WriteLine("turn Mult counts: " + string.Join(" ", mults));
 		var hitMults = hits.GroupBy(h => h.Mult).OrderBy(g => g.Key).Select(g => $"x{g.Key}:{g.Count()}");

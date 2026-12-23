@@ -6,20 +6,24 @@ namespace Arena.Core.Tests;
 /// <summary>
 /// A simulated player for tuning fights. Each turn it plans: a beam over sequences of (walk, cast), each scored by the
 /// enemy HP it removes and the kills, minus what ending the turn would cost (walking to the safest reachable cell).
-/// It sees combos within a turn (a push that turns a back, then strikes in the turn's Mult) but not across turns. Not
-/// a great player: a floor that a human should beat.
+/// It sees combos within a turn (a push that turns a back, then strikes in the turn's Mult) but not across turns.
 /// </summary>
 static class FightBot
 {
-	public sealed record Result(FightStatus Status, int Turns, int HpLost, long BestCast);
+	public sealed record Result(FightStatus Status, int Turns, int HpLost, long BestTurn)
+	{
+		// At the limit the next turn has started, but the bot has played none of it.
+		public int TurnsPlayed => Status == FightStatus.Playing ? Turns - 1 : Turns;
+	}
 
 	/// <summary>A plan for the turn: the fight after it, the steps to replay on the real fight, and the script.</summary>
 	sealed record Plan(Fight Fight, List<Func<Fight, IReadOnlyList<FightEvent>>> Steps, List<string> Script, double Value);
 
 	/// <param name="script">Receives the bot's play as steps of the game's <c>--play</c> option, to watch it on screen.</param>
 	/// <param name="log">Receives every event of the real fight, for statistics.</param>
+	/// <param name="onAction">One batch per move, cast or end of turn, including any resulting chain.</param>
 	public static Result Play(Fight fight, int maxTurns = 15, List<string>? script = null, int width = 14, int depth = 5,
-		List<FightEvent>? log = null)
+		List<FightEvent>? log = null, Action<IReadOnlyList<FightEvent>>? onAction = null)
 	{
 		var startHp = fight.Hp;
 		while (fight.Status == FightStatus.Playing && fight.Turn <= maxTurns)
@@ -30,6 +34,7 @@ static class FightBot
 			{
 				var events = step(fight);
 				log?.AddRange(events);
+				onAction?.Invoke(events);
 			}
 		}
 		return new Result(fight.Status, fight.Turn, startHp - fight.Hp, fight.BestTurn);

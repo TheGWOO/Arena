@@ -16,9 +16,9 @@ public class DifficultySim(ITestOutputHelper output)
 	public void Compare_combat_policies()
 	{
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
-		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 6;
+		var seeds = SimFactAttribute.Seeds(6);
 		var bosses = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_BOSSES"), out var b) ? b : 0;
-		Assert.True(seeds > 0 && bosses >= 0);
+		Assert.True(bosses >= 0);
 		var open = Unlocks.Archetypes(content, bosses);
 		var snapshots = Environment.GetEnvironmentVariable("ARENA_SIM_SNAPSHOTS") == "1";
 		var openings = Environment.GetEnvironmentVariable("ARENA_SIM_OPENINGS");
@@ -119,7 +119,7 @@ public class DifficultySim(ITestOutputHelper output)
 	}
 
 	static bool Won(Row row) => row.Result.Status == FightStatus.Won;
-	static int Turns(Row row) => row.Result.Status == FightStatus.Playing ? row.Result.Turns - 1 : row.Result.Turns;
+	static int Turns(Row row) => row.Result.TurnsPlayed;
 
 	// Only Cover prices retaliation before committing. Setup also tries a mark or turn before the hit.
 	static FightBot.Result PlayGreedy(Fight f, Policy policy)

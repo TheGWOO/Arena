@@ -1,4 +1,5 @@
 using Arena.Core.Content;
+using Arena.Core.Fights;
 using Arena.Core.Runs;
 using Xunit.Abstractions;
 
@@ -6,14 +7,13 @@ namespace Arena.Core.Tests;
 
 /// <summary>
 /// Plays whole runs with <see cref="RunBot"/>, every archetype over several seeds, and prints what the climb looks
-/// like: per step of the run, the turns, the HP lost, the deaths and the best turn; per archetype, the wins
+/// like: per step of the run, the turns, the HP lost, deaths, stalls and the best turn; per archetype, the wins
 /// (docs/design/climb.md). <c>ARENA_SIM=1 dotnet test --filter ClimbSim</c>; <c>ARENA_SIM_SEEDS</c> sets the seeds,
 /// <c>ARENA_SIM_ENDLESS</c> how many stages of the endless climb a won run plays on.
 /// </summary>
 public class ClimbSim(ITestOutputHelper output)
 {
 	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
-
 
 	[SimFact]
 	public void Climb() => Report(WithRewards(WithStages(Shipped, Environment.GetEnvironmentVariable("ARENA_SIM_STAGES"),
@@ -59,7 +59,7 @@ public class ClimbSim(ITestOutputHelper output)
 
 	void Report(GameContent content)
 	{
-		var seeds = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 5;
+		var seeds = SimFactAttribute.Seeds(5);
 		var endless = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_ENDLESS"), out var e) ? e : 0;
 		// ARENA_SIM_HERO picks the hero (the first by default); every archetype of the content is a focus.
 		var heroId = Environment.GetEnvironmentVariable("ARENA_SIM_HERO");
@@ -89,46 +89,33 @@ public class ClimbSim(ITestOutputHelper output)
 			output.WriteLine($"{group.Key,-11} {won}/{group.Count()}  [{reached}]  [{best}]");
 		}
 
-		// Each fight line reads "id:Tt/-H/B": turns, HP lost, best cast.
-		var fights = reports.SelectMany(r => r.Fights.Select((f, i) => (Step: i, Line: f, Run: r))).ToList();
-		output.WriteLine("");
-		output.WriteLine("step  fights  turns p50/p90/max  hp lost mean/max  deaths  best cast p50/max");
-		foreach (var step in fights.GroupBy(f => f.Step).OrderBy(g => g.Key))
+		var fights = reports.SelectMany(r => r.Fights.Select((fight, i) => (Step: i, Fight: fight))).ToList();
+		void Summary(string label, IEnumerable<RunBot.Encounter> rows)
 		{
-			var parsed = step.Select(f => Parse(f.Line)).ToList();
-			var turns = parsed.Select(p => p.Turns).OrderBy(t => t).ToList();
-			var lost = parsed.Select(p => p.HpLost).ToList();
-			var best = parsed.Select(p => p.Best).OrderBy(b => b).ToList();
-			var deaths = step.Count(f => f.Run.Status != RunStatus.Won && f.Run.Fights.Count - 1 == f.Step);
-			output.WriteLine($"{step.Key,4}  {parsed.Count,6}  {At(turns, 50),5}/{At(turns, 90)}/{turns[^1]}"
-				+ $"  {lost.Average(),8:0.0}/{lost.Max()}  {deaths,6}  {At(best, 50),8}/{best[^1]}");
+			var group = rows.ToList();
+			var turns = group.Select(f => f.Turns).Order().ToList();
+			var lost = group.Select(f => f.Result.HpLost).ToList();
+			var best = group.Select(f => f.Result.BestTurn).Order().ToList();
+			var deaths = group.Count(f => f.Result.Status == FightStatus.Lost);
+			output.WriteLine($"{label,-8} {group.Count,6}  {At(turns, 50),5}/{At(turns, 90)}/{turns[^1]}"
+				+ $"  {lost.Average(),8:0.0}/{lost.Max()}  {deaths,6} {group.Count(f => f.Stalled),6}  {At(best, 50),8}/{best[^1]}");
 		}
 
-		output.WriteLine("");
-		output.WriteLine("tableau (to the final boss)  fights  turns p50/p90/max  hp lost mean/max  deaths");
-		foreach (var group in fights.Where(f => f.Step < content.Run.Steps.Count).GroupBy(f => f.Line[..f.Line.IndexOf(':')]).OrderBy(g => g.Min(f => f.Step)).ThenBy(g => g.Key))
-		{
-			var parsed = group.Select(f => Parse(f.Line)).ToList();
-			var turns = parsed.Select(p => p.Turns).OrderBy(t => t).ToList();
-			var deaths = group.Count(f => f.Run.Status != RunStatus.Won && !f.Run.Victory && f.Run.Fights.Count - 1 == f.Step);
-			output.WriteLine($"{group.Key,-8} {parsed.Count,6}  {At(turns, 50),5}/{At(turns, 90)}/{turns[^1]}"
-				+ $"  {parsed.Average(p => p.HpLost),8:0.0}/{parsed.Max(p => p.HpLost)}  {deaths,6}");
-		}
+		const string columns = "fights  turns p50/p90/max  hp lost mean/max  deaths stalls  best turn p50/max";
+		output.WriteLine($"step     {columns}");
+		foreach (var step in fights.GroupBy(f => f.Step).OrderBy(g => g.Key))
+			Summary(step.Key.ToString(), step.Select(f => f.Fight));
 
 		var steps = content.Run.Steps.Count;
-		var totals = reports.Select(r => r.Fights.Take(steps).Sum(f => Parse(f).Turns)).OrderBy(t => t).ToList();
-		output.WriteLine("");
-		output.WriteLine($"turns to the final boss's end p50/p90/max: {At(totals, 50)}/{At(totals, 90)}/{totals[^1]}");
+		output.WriteLine($"tableau  {columns} (through the final boss)");
+		foreach (var group in fights.Where(f => f.Step < steps).GroupBy(f => f.Fight.Board).OrderBy(g => g.Min(f => f.Step)).ThenBy(g => g.Key))
+			Summary(group.Key, group.Select(f => f.Fight));
+
+		var totals = reports.Select(r => r.Fights.Take(steps).Sum(f => f.Turns)).Order().ToList();
+		output.WriteLine($"turns played through victory, defeat or stall p50/p90/max: {At(totals, 50)}/{At(totals, 90)}/{totals[^1]}");
 		output.WriteLine($"won: {reports.Count(r => r.Victory)}/{reports.Count}");
 		if (endless > 0)
 			output.WriteLine($"stage reached by the won runs (from 1): {string.Join(" ", reports.Where(r => r.Victory).Select(r => r.Stage + 1).Order())}");
-	}
-
-	static (int Turns, int HpLost, long Best) Parse(string line)
-	{
-		var body = line[(line.IndexOf(':') + 1)..].Replace("(stall)", "");
-		var parts = body.Split('/');
-		return (int.Parse(parts[0].TrimEnd('t')), int.Parse(parts[1].TrimStart('-')), long.Parse(parts[2]));
 	}
 
 	static T At<T>(IReadOnlyList<T> sorted, int percent) => sorted[Math.Min(sorted.Count - 1, sorted.Count * percent / 100)];

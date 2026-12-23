@@ -67,7 +67,7 @@ public class TransitionSim(ITestOutputHelper output)
 	[SimFact]
 	public void Paired_boss_fights()
 	{
-		var count = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_SEEDS"), out var n) ? n : 16;
+		var count = SimFactAttribute.Seeds(16);
 		foreach (var hero in Content.Heroes)
 		foreach (var index in new[] { 4, 7 })
 		{

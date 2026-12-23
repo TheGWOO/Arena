@@ -18,14 +18,14 @@ public class TableauTests(ITestOutputHelper output)
 
 		var result = FightBot.Play(fight, script: script);
 
-		output.WriteLine($"{result.Status}, {result.Turns} turns, {result.HpLost} HP lost, best cast {result.BestCast}");
+		output.WriteLine($"{result.Status}, {result.Turns} turns, {result.HpLost} HP lost, best turn {result.BestTurn}");
 		output.WriteLine($"--play \"{string.Join(";", script)}\"");
 		Assert.Equal(FightStatus.Won, result.Status);
 		Assert.InRange(result.Turns, 2, 7);
 	}
 
 	[Fact]
-	public void A_good_player_wins_the_first_fight_without_a_scratch()
+	public void The_first_fight_has_a_solution_without_taking_damage()
 	{
 		var fight = Fight.Start(Shipped, Shipped.Tableau(Shipped.Run.Steps[0][0]));
 
@@ -58,17 +58,29 @@ public class TableauTests(ITestOutputHelper output)
 		Assert.All(results, r => Assert.NotEqual(FightStatus.Playing, r.Result.Status));
 	}
 
-	/// <summary>Every archetype's runs, seeds 1 to 3, played to their end in parallel: a smoke test of the whole run, and a tuning report.</summary>
+	[Fact]
+	public void A_bot_at_its_turn_limit_has_not_lost_the_fight()
+	{
+		var report = RunBot.Play(Shipped, 1, RunBot.Kit, combat: (fight, _) => FightBot.Play(fight, maxTurns: 0));
+		Assert.Equal(RunStatus.Fighting, report.Status);
+		var stopped = Assert.Single(report.Fights);
+		Assert.True(stopped.Stalled);
+		Assert.Equal(0, stopped.Turns);
+	}
+
+	// The tuning reports stop at 15 turns. This guard checks termination, including slower victories.
 	[Fact]
 	public void Runs_by_focus_come_to_an_end()
 	{
-		string[] focuses = ["choc", "ombre", "rafale", "artificier", "geomancien", "tireur", "sang"];
-		var reports = focuses.SelectMany(f => new ulong[] { 1, 2, 3 }.Select(seed => (f, seed)))
-			.AsParallel().AsOrdered().Select(r => RunBot.Play(Shipped, r.seed, r.f)).ToList();
-		foreach (var report in reports)
-			output.WriteLine($"{report.Focus} #{report.Seed}: {report.Status} at {report.Reached + 1}/{Shipped.Run.Steps.Count}, best turn {report.BestTurn} | {string.Join(" ", report.Fights)} | {string.Join(", ", report.Picks)}");
-		foreach (var focus in focuses)
-			output.WriteLine($"{focus}: {reports.Count(r => r.Focus == focus && r.Status == RunStatus.Won)}/3 won");
-		Assert.All(reports, r => Assert.Contains(r.Status, new[] { RunStatus.Won, RunStatus.Lost }));
+		var starts = from focus in Shipped.Archetypes.Keys from seed in Enumerable.Range(1, 3) select (focus, seed);
+		var reports = starts.AsParallel().AsOrdered().Select(start =>
+			RunBot.Play(Shipped, (ulong)start.seed, start.focus, combat: (fight, _) => FightBot.Play(fight, maxTurns: 30)));
+		Assert.NotEmpty(Shipped.Archetypes);
+		Assert.All(reports.ToList(), report =>
+		{
+			var last = report.Fights[^1];
+			Assert.True((report.Status is RunStatus.Won or RunStatus.Lost) && !last.Stalled,
+				$"{report.Focus} #{report.Seed} stopped on {last.Board} after {last.Turns} turns.");
+		});
 	}
 }
