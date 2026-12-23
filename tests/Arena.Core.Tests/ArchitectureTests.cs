@@ -16,12 +16,6 @@ public class ArchitectureTests
 		Assert.Empty(foreign);
 	}
 
-	[Fact]
-	public void Core_reports_a_version()
-	{
-		Assert.False(string.IsNullOrWhiteSpace(CoreInfo.Version));
-	}
-
 	static bool IsBaseClassLibrary(string name) =>
 		name is "System" or "netstandard" or "mscorlib" || name.StartsWith("System.", StringComparison.Ordinal);
 }

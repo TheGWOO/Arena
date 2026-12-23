@@ -32,7 +32,7 @@ Invoke-Step 'Godot boot' {
 	if ($conflict -notmatch 'Expected a single --trial or --sample') { throw 'Conflicting trial selectors.' }
 	$output = Invoke-ArenaHeadless $godot $profileDir ($smoke + @('--classic','1'))
 	if (!(Test-Path -LiteralPath "$profileDir/Arena-Exploration/logs/godot.log")) { throw 'Missing isolated Godot log.' }
-	if ($output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing' -or $output -notmatch 'Picking on projected floor: 441 matches') {
+	if ($output -notmatch 'Arena\.Core \d+\.\d+\.\d+' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing' -or $output -notmatch 'Picking on projected floor: 441 matches') {
 		Write-Host $output
 		throw 'The game did not boot cleanly: no Arena.Core banner, content problems or missing art.'
 	}
@@ -168,13 +168,13 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 	# Roll the barrel to the side barrels, then push the boss into the bird.
 	Test-ArenaScript 'cell:2,6;idle;key:3;hovercell:3,5;wait:0.2;cell:3,5;idle;key:3;cell:3,2;idle' @(
 		'aim javelot: .*blasts \[\(3,3\) \(2,3\) \(4,3\)\]'
-		'step quit: .*HP 80, .*AP 0, .*mult 5, total 278'
+		'step quit: .*AP 0, .*mult 5, total [1-9]\d*'
 	) @('--tableau', '6', '--kit', 'recul,elan') 'rodeur'
-	# One spell, two barrels and two rocks. Only enemy hits count towards the total.
+	# One spell, two barrels and two rocks. The core separately checks which hits score.
 	Test-ArenaScript 'key:4;cell:3,3;idle;key:5;cell:4,2;idle;cell:2,5;idle;key:6;hovercell:2,2;wait:0.25;cell:2,2;idle' @(
 		'aim petard: .*blasts \[\(2,2\) \(2,3\) \(4,2\) \(4,3\) \(1,2\)\]'
 		'resolved petard: \d+ ms,'
-		'step quit: .*HP 90, .*AP 1, .*mult 7, total 405'
+		'step quit: .*AP 1, .*mult 7, total [1-9]\d*'
 	) @('--tableau', '6', '--kit', 'ombre,rempart,petard,elan,fragmentation,reaction_en_chaine') -MaxCastMs 2550
 	# A blast can reach the shooter. The warning has to match the health actually lost.
 	Test-ArenaScript 'cell:3,4;idle;key:2;cell:3,2;idle;cell:1,4;idle;key:4;hovercell:3,3;wait:0.25;cell:3,3;idle' @(
@@ -209,23 +209,28 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 	Test-ArenaScript 'key:4;hovercell:3,4;wait:0.3' @(
 		'aim onde: .*figure -, values False'
 	) @('--tableau', '9', '--kit', 'onde')
+	$shop = Get-Content -Raw -LiteralPath (Join-Path $GameDir 'content/shop.json') | ConvertFrom-Json
+	$winGold = $shop.gold_per_fight + $shop.gold_clean
+	$firstGold = $shop.gold_start + $winGold
+	$afterPack = $firstGold - ($shop.packs | Where-Object id -eq 'sorts').price
 	# Reading Partie must leave the pick intact. Repeat with an affordable shop purchase and a reroll.
 	Test-ArenaScript 'win;wait:0.8;keyname:Tab;wait:0.3;key:2;keyname:Tab;wait:0.3;key:1;wait:0.9;keyname:Tab;wait:0.3;key:2;keyname:R;keyname:Tab;wait:0.3' @(
-		'step key:1: .*run Reward, .*gold 6,'
-		'step quit: .*run Shop, .*gold 6,'
+		"step key:1: .*run Reward, .*gold $firstGold,"
+		"step quit: .*run Shop, .*gold $firstGold,"
 	)
 	# A hurried space protects the reward. A paid pack asks again even after the deal has settled.
 	Test-ArenaScript 'win;wait:0.1;keyname:Space;wait:0.6;key:2;wait:0.7;pack;wait:0.7;keyname:Space;wait:0.3;key:1;wait:0.4' @(
-		'offer Reward: gold 6, .*confirm skip True'
-		'offer Pack: gold 3, .*confirm skip True'
-		'offer Shop: gold 3, .*confirm skip False'
+		"offer Reward: gold $firstGold, .*confirm skip True"
+		"offer Pack: gold $afterPack, .*confirm skip True"
+		"offer Shop: gold $afterPack, .*confirm skip False"
 	)
 	# Hold one paid card across a reroll and the next free choice, then release it at the forge.
 	Test-ArenaScript 'win;wait:0.8;key:1;wait:0.9;shift:2;wait:0.35;keyname:R;wait:0.8;keyname:Space;wait:0.65;key:1;idle;win;wait:0.8;keyname:Space;wait:0.9;shift:3;wait:0.3' @(
-		'counter Shop: hold saignee@4, fresh 2, last False, cards \[ombre saignee poussee\]'
-		'counter Doors: hold saignee@4, fresh 2, last False, cards \[\]'
-		'counter Shop: hold saignee@4, fresh 2, last True, cards \[bourrade entaille saignee\]'
-		'counter Shop: hold -, fresh 3, last False, cards \[bourrade entaille saignee\]'
+		# The same card and price move from the second slot to the last. Releasing it leaves the shelf intact.
+		('counter Shop: hold (?<held>\w+)@(?<price>\d+), fresh 2, last False, cards \[\w+ \k<held> \w+\]' +
+			'(?s:.*?)counter Doors: hold \k<held>@\k<price>, fresh 2, last False, cards \[\]' +
+			'(?s:.*?)counter Shop: hold \k<held>@\k<price>, fresh 2, last True, cards (?<shelf>\[\w+ \w+ \k<held>\])' +
+			'(?s:.*?)counter Shop: hold -, fresh 3, last False, cards \k<shelf>')
 	)
 	# Five relics. Slot six is invalid, R must keep the original offer, only a second press spends the gold.
 	Test-ArenaScript 'key:2;wait:0.7;key:6;keyname:R;key:1;wait:0.3;key:1;wait:0.4' @(
@@ -233,19 +238,21 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 		'offer Shop: gold 0, pending 0, slot 0'
 	) @('--screen', 'relics', '--kit', 'elan,dague,voile,quilles,crescendo')
 	Test-ArenaScript 'win;wait:0.6;key:1;wait:0.8;key:6;wait:0.5;keyname:Escape;wait:0.3' @(
-		'offer Reward: gold 6, pending 1, slot 6'
-		'step quit: .*\r?\noffer Reward: gold 6, pending 0, slot 0'
+		"offer Reward: gold $firstGold, pending 1, slot 6"
+		"step quit: .*\r?\noffer Reward: gold $firstGold, pending 0, slot 0"
 	) @('--kit', 'grappin,bombe,feinte')
 	# Save through the second fork. Only the engraved shove can aim at the empty cell beside the barrel.
+	$saved = $firstGold + $winGold
+	$afterEngraving = $saved - $shop.engraving.price
 	$hardShop = 'win;wait:0.8;keyname:Space;wait:0.8;keyname:Space;wait:0.8;key:2;idle;win;wait:0.8;keyname:Space;wait:0.8;'
 	$shove = 'keyname:Space;idle;cell:2,6;idle;key:2;hovercell:2,5;wait:0.3;cell:2,5;idle'
 	Test-ArenaScript ($hardShop + $shove) @(
-		'step quit: fight 6, .*AP 6, gold 10,'
+		"step quit: fight 6, .*AP 6, gold $saved,"
 	) @('--tableau', '4')
 	Test-ArenaScript ($hardShop + 'key:5;wait:0.5;' + $shove) @(
-		'offer Shop: gold 1, pending 0'
+		"offer Shop: gold $afterEngraving, pending 0"
 		'aim bourrade: .*blasts \[\(4,5\)\]'
-		'step quit: fight 6, .*AP 5, gold 1,'
+		"step quit: fight 6, .*AP 5, gold $afterEngraving,"
 	) @('--tableau', '4')
 	# Force only the victories. Visit all eight counters, follow the normal doors and reach the real end card.
 	$visit = 'win;wait:0.85;keyname:Space;wait:0.85;keyname:Space;wait:0.9;'

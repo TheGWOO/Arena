@@ -38,12 +38,16 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
 
 - **Core only.** `dotnet test tests/Arena.Core.Tests` needs no engine. It also exercises the
   [route display](../game/scripts/View/StageRoute.cs) and checks the dependency boundary.
-  [Two fixed runs](../tests/Arena.Core.Tests/ReferenceTests.cs) pin events and choices.
-  Use a different `ARENA_REFERENCE_DUMP` directory for each revision and inspect both logs.
-- **Before and after a refactor.** Use `pwsh tools/reference.ps1 -Only run,boss,sound -Out build/before`,
+  [Two seeded runs](../tests/Arena.Core.Tests/ReferenceTests.cs) must clear the opener, reach an
+  outcome and repeat the same choices and events on replay within the current build.
+- **Before and after a refactor.** In a fresh PowerShell session, set
+  `$env:ARENA_REFERENCE_DUMP = "$PWD/build/before/core"` and run the core tests. This also checks the
+  historical fingerprint and writes both event logs. Repeat with a new path for the second build.
+  Use `pwsh tools/reference.ps1 -Only run,boss,sound -Out build/before`,
   then a fresh `-Out build/after -Base build/before` with the same selection. This compares fights and
   WAVs without rendering pictures. Inspect differences before updating any reference.
-- **Optional simulations.** Tests marked [SimFact](../tests/Arena.Core.Tests/SimFactAttribute.cs) are skipped by default. See the
+- **Optional simulations and comparisons.** Tests marked
+  [SimFact](../tests/Arena.Core.Tests/SimFactAttribute.cs) are skipped by default. See the
   [difficulty procedure](design/difficulty.md) for run CSVs. `SignificanceSim` writes hits to
   `ARENA_SIM_HITS_CSV`. For every report, run the following in a fresh PowerShell process.
   Set `ARENA_SIM_SEEDS` to a positive integer only for reports with a configurable sample size.
@@ -63,15 +67,22 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
 
 ### What a passing test means
 
+**Team decision, 2026-12-23.** A failing default check should point to a rule, an observable
+interaction, an invalid catalogue or a broken playable example. Test the outcome independently.
+When two shortest paths cost the same, check the passage, cost and undo. Let the first step vary.
+The [discovery start](../tests/Arena.Core.Tests/ExplorationTests.cs) must let both heroes take
+Fauve. The position of unrelated offers can change.
+
 - A controlled board isolates a rule. A forced win (`Run.Win()`) exercises settlement, offers and
-  progression without proving that the board is beatable. Keep exact values for worked examples,
-  including the [three opening lines](design/signature-plays.md#ways-to-open).
-- [TableauTests](../tests/Arena.Core.Tests/TableauTests.cs) plays every archetype with the first
-  hero on seeds 1–3. Each run must reach victory or defeat.
-  **Team decision, 2026-12-23.** Allow 30 turns per fight in this test. On `2b01d8a` with all
-  archetypes open, the Rafale bot on seed 1 won `boss3` on turn 24. That is long for a game
-  meant to play quickly. [ClimbSim](../tests/Arena.Core.Tests/ClimbSim.cs) and the difficulty
-  study keep their 15-turn limit and report unfinished fights separately. This changes no game rule.
+  progression without proving that the board is beatable. Keep exact values where they explain
+  the rule, as in the [opening attacks](design/signature-plays.md#ways-to-open).
+- [TableauTests](../tests/Arena.Core.Tests/TableauTests.cs) checks by default that a bot stopping at
+  its limit never reports a defeat. Optional comparisons cover every starting board, clean solutions
+  and all archetypes for the first hero on seeds 1–3. The two replays and the archetype sweep allow
+  30 turns per fight. On `2b01d8a` with all archetypes open, Rafale on seed 1 won `boss3` on turn 24.
+  That is long for a game meant to play quickly. [ClimbSim](../tests/Arena.Core.Tests/ClimbSim.cs)
+  and the difficulty study keep their 15-turn measurement limit and report interruptions separately.
+  The bot limits do not change game rules or establish how fast a person will play.
 - A headless script checks the inputs, state and traces that it asserts. It cannot judge the
   picture, sound, pace or appeal to players.
 

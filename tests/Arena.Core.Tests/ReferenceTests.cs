@@ -4,15 +4,14 @@ using System.Security.Cryptography;
 using System.Text;
 using Arena.Core.Content;
 using Arena.Core.Fights;
+using Arena.Core.Runs;
 
 namespace Arena.Core.Tests;
 
 /// <summary>
-/// Behaviour guard for refactors: whole runs played by <see cref="RunBot"/> on fixed seeds, every fight event and
-/// choice reduced to one fingerprint. A change in the rules, the content or the randomness changes it. When the change
-/// is meant, set <see cref="Expected"/> to the new value. The text is hashed lower-cased (a string turned into an enum
-/// keeps its fingerprint). <c>ARENA_REFERENCE_DUMP</c> names a folder to write each run's readable log into, to diff
-/// two versions.
+/// Replaying a seed must repeat every choice and event within this build. For a refactor, set
+/// <c>ARENA_REFERENCE_DUMP</c> to also compare against the historical fingerprint and save both traces.
+/// Inspect the differences before accepting a new fingerprint after an intentional gameplay change.
 /// </summary>
 public class ReferenceTests
 {
@@ -23,20 +22,23 @@ public class ReferenceTests
 	const string Expected = "C9F31944AB73E040";
 
 	[Fact]
-	public void Bot_runs_match_the_reference()
+	public void Repeating_a_seed_and_policy_replays_the_same_run()
 	{
-		var all = new StringBuilder();
 		var dump = Environment.GetEnvironmentVariable("ARENA_REFERENCE_DUMP");
+		var all = new StringBuilder();
 		foreach (var (seed, focus) in Runs)
 		{
 			var text = Log(seed, focus);
-			all.Append(text);
+			Assert.Equal(text, Log(seed, focus));
 			if (!string.IsNullOrEmpty(dump))
 			{
+				all.Append(text);
 				Directory.CreateDirectory(dump);
 				File.WriteAllText(Path.Combine(dump, $"run-{seed}-{focus}.txt"), text);
 			}
 		}
+		if (string.IsNullOrEmpty(dump))
+			return;
 		var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString().ToLowerInvariant())))[..16];
 		Assert.True(hash == Expected,
 			$"Bot runs changed: fingerprint {hash}, reference {Expected}. Dump both versions with ARENA_REFERENCE_DUMP to see where.");
@@ -45,7 +47,10 @@ public class ReferenceTests
 	static string Log(ulong seed, string focus)
 	{
 		var log = new List<FightEvent>();
-		var report = RunBot.Play(Shipped, seed, focus, log);
+		var report = RunBot.Play(Shipped, seed, focus, log,
+			combat: (fight, events) => FightBot.Play(fight, maxTurns: 30, log: events));
+		Assert.True(report.Status is RunStatus.Won or RunStatus.Lost, $"{focus} #{seed} stopped on {report.Fights[^1]}.");
+		Assert.Equal(FightStatus.Won, report.Fights[0].Result.Status);
 		var text = new StringBuilder();
 		text.AppendLine($"{report.Status} reached {report.Reached} best {report.BestTurn}");
 		text.AppendLine(string.Join(" ", report.Fights));

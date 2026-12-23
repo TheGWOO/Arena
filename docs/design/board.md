@@ -243,11 +243,13 @@ numbers: the climb.
 
 ## Verification
 
-- One xUnit test per rule: fall (enemy scores its HP, object defused, powder-carrier silent, heavy collides, flier
+- Core checks cover fall (enemy scores its HP, object defused, powder-carrier silent, heavy collides, flier
   passes), crate (collision breaks it, explosion breaks it, blocks sight), carapace (closed, opened by a collision, shut
   next turn), charge (aligned, blocked, over a hole), crumble (order, hero slide, blocked destination), scale (HP, damage, mark).
 - Content checks: one hero, not on a hole; no walker or object on a hole; `crumble` only with a boss.
-- [TableauTests](../../tests/Arena.Core.Tests/TableauTests.cs) checks that the starting kit reaches a win or defeat within the bot limit on each board. [ClimbSim](../../tests/Arena.Core.Tests/ClimbSim.cs) measures pace across runs.
+- The [optional simulations](../README.md#verification) include a
+  [starting-kit sweep](../../tests/Arena.Core.Tests/TableauTests.cs) for a win or defeat on each
+  board and [ClimbSim](../../tests/Arena.Core.Tests/ClimbSim.cs) for pace across runs.
 
 ## Open questions
 
