@@ -10,7 +10,7 @@ Start with three to five people who have never seen Arena. Give each a fresh, se
 Do not show the experimental menu or the worked solutions first. No remote logging. Ask before
 taking notes. Write an anonymous session number and the exact build. Leave unrelated save files alone.
 
-For a **manual** session use the [Exploration v2 executable](../roadmap.md#playable-versions)
+For a **manual** session use the [Exploration v3 executable](../roadmap.md#playable-versions)
 with `-- --classic 1` for the first person, `-- --classic 2` for the second and so on.
 Pick an unused [seat](../design/flow.md#progress-between-runs) for each person and reuse it
 for their return visits. Leave the fixed menu starts for the controlled comparisons below.
@@ -45,6 +45,10 @@ Alternate the order for the next person. Observe a spontaneous attempt before de
 | A · Chasse explosive and the reference with the same equipment | Match the board, hero and kit with the commands below. Play Fer rouge separately to observe discovery. | Which enemy was worth keeping alive? What made the player move before finishing it? |
 | B · Partie témoin and Le passage | Same hero and seed, first fight. | Did they notice a new way to attack or retreat? Were there too many destinations to consider? |
 | C · Le convoi twice | Same hero, first pick, first shop and HP where possible. Change only the door. Later try a different purchase. | Did they anticipate who would be with the boss? Would they choose differently next time? |
+| [La meute](../design/trial-pack.md), first group and forge door | Keep the starting bar by skipping the counter once. Leave the choice of target and movement open. | Whose defeat changed another enemy's options? Did they notice before acting? |
+| [Tir de chasse](../design/trial-bounce.md) and the reference with Flair | Use Le Masque first. Add `-- --sample reference --kit flair` for the control. | What did they do after the shot? What reason remains to pick Silence? |
+| [Tir à travers](../design/trial-rings.md) and Le passage | Same first room, hero and equipment. | Did they anticipate the point of impact? What made them cross or stay? |
+| [Au complet and La place en plus](../design/trial-room.md) | Compare the first free offer. For the relic instead, skip that counter and take the dangerous door in both. Ignore paid shelves, which may differ. | What would they give up? Where did the new item first earn its place? Did reading the bar take longer? |
 
 For A, launch the executable with `-- --sample builds --hero bretteur` in one case and
 `-- --seed 1 --hero bretteur --kit harpon,belier,fauve` in the other. For Silence replace

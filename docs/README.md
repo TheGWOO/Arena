@@ -10,7 +10,8 @@
 | What made the full prototype hard to read? | [Owner notes, 21 December](playtests/2026-12-21.md) | Before the revised shop, danger map and queue. The proposed fixes are interpretations. |
 | Why reconsider a successful build? | [Le Masque on Angles, 22 December](playtests/2026-12-22.md) | The exact kit and seed are unknown. The replay is a reconstruction. |
 | Why did Silence change? | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) | The owner switched to explosives. The subsequent comparisons use bots. |
-| What did the owner try in Exploration? | [First impressions, 23 December](playtests/2026-12-23.md) | A quick look at Ricochet. The v2 examples are scripted. |
+| What did the owner try in Exploration? | [First impressions, 23 December](playtests/2026-12-23.md) | Ricochet, explosive enemies and full builds. The exact start is unknown. |
+| What changes in v3? | [Enemy cooperation](design/trial-pack.md), [shooting through rings](design/trial-rings.md), [sharing Ricochet](design/trial-bounce.md), [equipment limits](design/trial-room.md) | [Second round](design/exploration.md#second-round) with both heroes. No human timing yet. |
 | Which experiment should stay? | [Builds](design/trial-builds.md), [tactics](design/trial-tactics.md), [route](design/trial-route.md) | The [first-session protocol](playtests/exploration.md) awaits outside players. |
 
 ## Find a rule
@@ -63,6 +64,9 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
   observations and local worktree archives. Ignored `build/` can contain unique files. On the original
   checkout, `build/archives/worktrees-0ee1577/README.md` describes recovery of earlier drafts.
   `build/exploration-review/` holds the original menu scripts, logs and images.
+  `build/review-3/` holds the v3 comparisons, menu script and private desktop captures.
+  Its `studies/` directory preserves the three drafts based on `059ac8b`. The two
+  offline comparisons live in `lanes/` and `long-cable/` alongside their logs.
   `build/Arena-Ecoute*/` holds renders, measurements and listening notes.
 
 ### What a passing test means

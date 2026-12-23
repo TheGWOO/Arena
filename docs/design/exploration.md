@@ -59,23 +59,32 @@ desktop](desktop.md) for GPU stills.
 
 ## Running one experiment
 
-**Team decision, 2026-12-23.** Select one of `--trial builds`, `--trial tactics` or
-`--trial route`. Use the usual seed, hero, tableau, kit and scripted input options. The game
+**Team decision, 2026-12-23.** Choose one catalogue with `--trial` followed by
+`builds`, `tactics`, `route`, `pack`, `bounce`, `rings` or `room`.
+Use the usual seed, hero, tableau, kit and scripted input options. The game
 reads the same catalogue as Silence except for files prefixed with that trial's name in
 `game/content/`. A collection such as `builds.relics.json` replaces **whole records** by
 id in their original positions and appends new ids in file order. A rules, shop or run file
 replaces its whole counterpart. Validate the result through the ordinary content loader.
 An unknown or unavailable trial must fail visibly. See [profiles](flow.md#progress-between-runs).
 
-The exploration menu offers two starts for A, one each for B and C and the ordinary rules
-as a control. It remembers the chosen hero and experiment during this session. Switching
-trials always reloads from the original catalogue. **Rejouer** repeats a menu sample with its
+The two tabs keep the chosen hero and the last experiment on each page while switching.
+Each start reloads the original catalogue. Only `room` first applies the `builds` pair to
+match the equipment under test. **Rejouer** repeats a menu sample with its
 default seed and equipment. Relaunch the complete command to repeat a custom seed or `--kit`.
 Start with all archetypes open. The menu and `--sample <id>` read the same test setups from
 `exploration.json`. Direct `--trial` launches stay bare unless supplied with `--kit`.
 No experiment carries unlocks into another or writes to Silence's save.
 
-| Menu | Sample | Setup |
+| Nouveaux essais | Sample | Setup |
+|---|---|---|
+| [La meute](trial-pack.md) | `pack` | Seed 1. Take the forge door for a second group with the same positions. |
+| [Tir de chasse](trial-bounce.md) | `bounce` | Seed 1. Both heroes have Flair and can bounce off prey. |
+| [Tir à travers](trial-rings.md) | `rings` | Seed 1. Aim Javelot at an empty ring. Compare with Le passage. |
+| [Au complet](trial-room.md) | `full` | Seed 1356. Chasse explosive with six spells and five relics already equipped. |
+| [La place en plus](trial-room.md) | `room` | Same start and free choices with space for one more spell and one more relic. |
+
+| Premiers essais | Sample | Setup |
 |---|---|---|
 | Chasse explosive | `builds` | Seed 1. Both relics, plus Harpon for Le Masque or Bourrade for Silence. |
 | Fer rouge | `discovery` | Seed 22. Start with one piece. Look for an opportunity to complete the combo. |
@@ -113,8 +122,10 @@ spatial choice. Test the smallest correction on its own before any combination.
 ## Reproduce the checks
 
 The [standard check](../README.md#verification) includes `tools/exploration.ps1`. It loads
-all five starts headlessly, plays for the second relic with both heroes and tests movement and
-buffered input. Two forced wins per route expose the door and boss forecasts. For a packaged
+all ten starts headlessly. It checks the leader's effect, a bounce followed by a crossing,
+a shot through a ring, both extra slots and a two-click sacrifice. It also plays for the second
+relic with both heroes and tests movement and buffered input. Two forced wins per route
+expose the door and boss forecasts. For a packaged
 [Windows trial](../roadmap.md#playable-versions), pass its executable to
 `pwsh tools/exploration.ps1 -Exe <path-to-Arena.exe>` from the source checkout.
 
@@ -154,9 +165,10 @@ Each experiment remains opt-in at runtime.
 ## First owner feedback
 
 The [quick playtest](../playtests/2026-12-23.md) singled out the first unmarked bounce.
-Keep the talent readable independently of the spell that marks the target. Sharing
-Ricochet and [casting through portals](../ideas.md#portals-that-carry-momentum-2026-12-23)
-remain open ideas. The passage still gives only the hero an optional step between rings.
+Keep the talent readable independently of the spell that marks the target. The original
+passage gives only the hero an optional step between rings. The [second round](#second-round)
+tests shared Ricochet and [casting through portals](../ideas.md#portals-that-carry-momentum-2026-12-23)
+separately.
 
 The separate [v2 export](../roadmap.md#playable-versions) updates the talent,
 spell hint and compact description. Combat rules are unchanged. The full check
@@ -211,11 +223,46 @@ it. The same leader goes from the best target to the least useful one for
 preventing immediate damage. The check assumes a free removal. It says
 nothing about the cost of reaching the leader or the length of the fight.
 
-In a playable comparison, show which allies benefit and let the player
-discover the priority. Keep the forecast accurate as links break. Watch
+In [La meute](trial-pack.md), both heroes can now choose either target for
+the same 6 AP. The gold step on each ally shows the benefit. Watch
 whether the player predicts what changes, spends fewer turns on the rest
 of the group and recognises the relationship in a new room. Revisit if
 every group opens with the same kill or takes longer to read.
+
+## Second round
+
+**Team decision, 2026-12-23.** Start with [La meute](trial-pack.md). Keeping
+the positions fixed lets us see whether the player reads the group. With both
+heroes the better opening changed with the allies. With shopping the second
+fight could end in a single turn. Try it once before buying anything.
+
+| Other question | What changed | What could make it worse |
+|---|---|---|
+| [Can both heroes hunt?](trial-bounce.md) | Le Masque can bounce on a marked target and still cross an enemy. | On 21 isolated boards the planner opened with Flair and Javelot 14 times instead of nine. One win took an extra turn. |
+| [Should the hero or the spell cross?](trial-rings.md) | The same AP can buy a back hit or a direct shot with a second victim. | The planner used the new shot in three of eight comparisons. One fight was faster and another slower by a turn. |
+| [Does more space change what people try?](trial-room.md) | Keeping Pétard can save a costly swap. Élan changes how close a boss lands. | The seventh spell went unused in all six immediate checks. It saw use in three of 24 later fights. The fight before the sixth relic took six turns. |
+
+Two further comparisons stayed outside the executable. [Leaving a lane
+open](trial-pack.md#what-if-the-leader-left-a-lane-open) mattered until
+the hero moved. [Changing Harpon](trial-room.md#what-if-grappin-changed-harpon)
+altered more casts and targets than carrying Grappin alongside it. Both
+checks let the planner choose. A player may value the extra option even
+when it goes unused.
+
+**Windows v3, `5b1e81a`.** The full check passed 470 active tests with
+24 optional checks skipped. A separate simulation run passed all 83 tests
+matching `Trial`, `ExplorationTests` or `ReferenceTests`. Both core traces
+matched byte for byte. The scripted run and boss matched the reference
+fights. The editor project and Windows export each passed ten content
+checks and 17 scripted scenarios without saving progress. The ZIP matched
+all 193 files by path and content.
+
+Headless menu input entered and left all ten starts in one session. We
+inspected the menu, links, attack forecast, aiming lines, flight and full
+inventory on the verified private desktop. A click on the seventh card
+could confirm an earlier sacrifice. The cards now clear the button, and
+the script checks the selected slot and gold before and after confirmation.
+These checks establish neither human reading time nor the desire to replay.
 
 ## Fresh eyes before convergence
 

@@ -7,6 +7,12 @@ unknown fields, effects and missing references with the file, record and field. 
 For [Exploration](../../docs/design/exploration.md#running-one-experiment), keep the baseline
 files intact. [Menu starts](exploration.json) select a catalogue, seeds and optional equipment.
 [`TrialSource`](../../src/Arena.Core/Content/TrialSource.cs) overlays the selected files.
+The menu takes two pages of five unique sample IDs in file order. The `full`
+sample uses `builds`. Its `room` comparison loads the same relics before changing
+the two limits. Other experiments start from the original catalogue.
+Use `ally_steps` on a living enemy to support mobile allies, `passage_spell`
+on a paired board for a direct ranged strike and `shared_ricochet` in rules
+to let both heroes bounce a shot on prey.
 The [loader](../../src/Arena.Core/Content/GameContent.Exploration.cs) checks the result and each
 hero's starting kit. Exercise both the [content tests](../../tests/Arena.Core.Tests/ExplorationTests.cs)
 and the scripted starts in the full check.

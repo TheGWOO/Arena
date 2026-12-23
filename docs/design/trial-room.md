@@ -58,3 +58,30 @@ The bot rarely used the extra spell, and a narrow bar can make giving up
 an explosive genuinely costly. Neither check measures curiosity or regret.
 Compare with a change to an equipped spell that opens a different move
 without asking the player to give up that spell or read a seventh card.
+
+## What if Grappin changed Harpon?
+
+**Team hypothesis, 2026-12-23.** Try accepting Grappin as a longer cable on
+Harpon. Retain the damage, cost and mark. Pull three cells instead of two.
+Compare refusing, carrying both and taking the cable. A longer pull can
+bring a target into Entaille range or break a Javelot setup. Look for an
+actual change of aim or sequence and a reason to decline on a different board.
+
+**Offline check, 2026-12-23, outside v3.** Start each of the 21 boards
+independently at its stage scale. Use each hero's full `room` setup at full
+HP. Compare the original six spells, adding Grappin and changing only
+Harpon's `Amount` to 3. Count a change when FightBot casts a different
+sequence of spell IDs or aims at different cells.
+
+| Choice | Changed fights out of 42 | Wins | Cost to watch |
+|---|---:|---:|---|
+| Decline | Baseline | 40 | Le Masque lost on `s3h` and `tenaille` with all three kits. |
+| Keep both | 5 | 40 | Grappin was cast in only four. Silence won `breche` a turn faster without ever casting it. The extra option changed the planner's search. |
+| Longer cable | 10 | 40 | Le Masque took six turns instead of five on `s3a` and seven instead of six on `boss3`. |
+
+On the opening board Le Masque followed Harpon with Bourrade instead
+of Pétard. Both lines won on turn one. With Silence on `s1h`, the last
+Pétard moved from C4 to C5. On the first boss both heroes skipped Flair.
+This makes the altered spell worth comparing in play. It can also undo
+a familiar setup. The check grants the item even before the first offer
+and ignores the shop, presentation and a player's attachment to the old move.

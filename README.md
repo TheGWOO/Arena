@@ -7,9 +7,10 @@ buy or save for the next board. Arena is the working name of this private projec
 ## Play
 
 **[Silence is the reference](docs/roadmap.md#playable-versions).** This checkout opens the
-**Exploration** menu. Choose Le Masque or Silence with the mouse or keys 1 and 2, select
-*Partie témoin* for the original rules or [try one experiment](docs/design/exploration.md#running-one-experiment),
-then press Space. The experiments stay separate.
+**Exploration** menu. Choose Le Masque or Silence with the mouse or keys 1 and 2.
+Select [one experiment](docs/design/exploration.md#running-one-experiment) and press Space.
+Start with *La meute* and take the forge door to see the second group.
+The *Premiers essais* tab includes *Partie témoin* for the original rules.
 
 Select a spell and aim. With Le Masque, try aiming through an adjacent enemy at the empty cell
 behind it. With Silence, look for a long Javelot that can bounce before using Harpon.
@@ -37,7 +38,7 @@ pwsh tools/play.ps1 --classic 1      # manual play with numbered progression
 ## What remains open
 
 Would a player come back with a different plan? The [first feedback](docs/playtests/2026-12-23.md)
-concerns Ricochet. The [comparisons](docs/design/exploration.md#what-earned-a-playtest)
-still need fresh players. No combination has been selected.
+led to [new comparisons](docs/design/exploration.md#second-round) on target priority, shooting
+and keeping a favourite build. We still need fresh players. No combination has been selected.
 
 [Design and evidence](docs/README.md) · [Vision](docs/vision.md) · [Roadmap](docs/roadmap.md)

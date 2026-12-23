@@ -13,8 +13,8 @@ more encounters out of a small cast. Reward learning who enables whom. The
 player should be able to identify a priority target whose defeat makes the
 rest of the fight easier because it breaks the group's strategy.
 
-The [Meneur comparison](design/exploration.md#which-enemy-matters-first)
-tests one possible benefit. Another pairing could share a mark. One scout
+The [Meneur comparison](design/trial-pack.md) tests one benefit and a
+different approach to movement. Another pairing could share a mark. One scout
 sets up several shooters, or two scouts serve a single shooter. Would the
 player recognise when to go after the shooter first?
 
@@ -22,7 +22,8 @@ player recognise when to go after the shooter first?
 
 Could a shot at prey let any hero bounce, while Silence alone can skip the mark with a long
 shot into a visible back? Give Le Masque Flair and Javelot on the same board. Would the
-player seek a marking spell and still want to play Silence? [Owner feedback](playtests/2026-12-23.md).
+player seek a marking spell and still want to play Silence? [Owner feedback](playtests/2026-12-23.md)
+and [Tir de chasse](design/trial-bounce.md).
 
 ## Portals that carry momentum (2026-12-23)
 
@@ -32,7 +33,7 @@ resulting collision before acting? Check re-entry loops before adding more trave
 
 What if a spell could travel through the pair while the caster stays put?
 [The owner flagged the risk to encounters](playtests/2026-12-23.md#follow-up-on-explosions-and-portals).
-Try one Javelot through one pair. Can the player predict which side it hits?
+Try [one Javelot through one pair](design/trial-rings.md). Can the player predict which side it hits?
 On a board where walking to the far ring exposes the hero, does anyone still
 have a reason to cross?
 

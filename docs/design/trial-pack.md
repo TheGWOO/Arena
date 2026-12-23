@@ -65,3 +65,28 @@ on seed 2 in four turns here and eight in the reference. On seed 1 she
 cleared the Chiens in one turn after shopping. A purchase can erase the
 question. Watch for that in play. These small checks cannot establish
 whether players notice the link or whether the extra enemy slows them down.
+
+## What if the leader left a lane open?
+
+**Team check, 2026-12-23. Offline only on `5b1e81a`.** Give the same
+Meneur a different tie-break. Among equally good approaches of equal
+length, keep a straight lane open for a melee ally just able to reach
+the hero. Change no other priority, bonus or stat. Use the same half HP
+and first-stage scale as the playable pair. Put the hero on C4, a Chien on
+A6, the Meneur on F3 and a Brute on G4. The Meneur moves first.
+
+| First target, two Javelots, stay on C4 | Ordinary move to F4 | Leave the lane open via E3 |
+|---|---:|---:|
+| Chien | 0 HP lost | 12 HP lost |
+| Meneur | 10 HP lost | 10 HP lost |
+
+With the Meneur on E3 and a Golem on F4 in place of the Brute, killing
+the Chien costs 0 or 16 HP instead. The forecast matched the enemy phase
+at every reachable destination in both layouts for both heroes.
+
+**Team decision, 2026-12-23.** Leave this profile out of v3. Once allowed
+to move, the planner finished all 24 fights unharmed. Neither approach
+changed the turn count for the same hero, formation and first choice
+(leader, dog or free opening). A subtler rule would ask the player to
+read a detour that rarely matters here. Try a situation where the player
+already spent movement reaching a firing position before adding a new cue.
