@@ -82,7 +82,7 @@ public sealed partial class FightScreen
 				Refresh();
 		}
 		var aimed = Selected is not null && cell is { } a && Targets.Contains(a) ? cell : null;
-		var victim = aimed is { } on ? crossings.GetValueOrDefault(on, on) : (Cell?)null;
+		var victim = aimed is { } on ? Preview?.ThroughRing?.Target ?? crossings.GetValueOrDefault(on, on) : (Cell?)null;
 		int? aimedUnit = victim is { } tile ? (tile == Fight.Hero ? HeroId : Fight.UnitAt(tile)?.Id) : null;
 		if (aimed != Aimed || aimedUnit != AimedUnit)
 		{
@@ -374,7 +374,7 @@ public sealed partial class FightScreen
 	}
 
 	/// <summary>
-	/// Keys. The spell numbers are read by position (the physical key), so 1 to 6 work on any layout, AZERTY
+	/// Keys. The spell numbers are read by position (the physical key), so they work on any layout, AZERTY
 	/// included, as do the keypad's; letters are read by their label.
 	/// </summary>
 	void OnKey(InputEventKey key)
@@ -453,13 +453,13 @@ public sealed partial class FightScreen
 		}
 	}
 
-	static int? SlotOf(InputEventKey key)
+	int? SlotOf(InputEventKey key)
 	{
-		Key[] row = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6];
-		Key[] pad = [Key.Kp1, Key.Kp2, Key.Kp3, Key.Kp4, Key.Kp5, Key.Kp6];
-		for (var i = 0; i < row.Length; i++)
+		for (var i = 0; i < Math.Max(6, content.Rules.MaxSpells); i++)
 		{
-			if (key.PhysicalKeycode == row[i] || key.Keycode == row[i] || key.Keycode == pad[i] || key.PhysicalKeycode == pad[i])
+			var row = Key.Key1 + i;
+			var pad = Key.Kp1 + i;
+			if (key.PhysicalKeycode == row || key.Keycode == row || key.Keycode == pad || key.PhysicalKeycode == pad)
 				return i;
 		}
 		return null;

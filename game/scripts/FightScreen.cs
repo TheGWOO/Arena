@@ -13,7 +13,7 @@ namespace Arena.Game;
 /// The run's screen (scenes/fight.tscn): it forwards the player's input to the core's <see cref="Run"/> and its
 /// current <see cref="Fight"/>, and plays back the events the core returns, beat by beat. It holds no rule. The stage,
 /// the interface and the overlay are its child scenes; they read its state.
-/// Click a mint dot to walk. Click a spell (or press 1–6) then a gold cell to cast. Right click drops the
+/// Click a mint dot to walk. Click a spell (or press its number) then a gold cell to cast. Right click drops the
 /// spell. Space ends the turn, Z undoes a step, R restarts the fight, Tab opens the run panel. During playback
 /// one valid action can be queued. Between fights, numbers select cards, R rerolls the shop and Space continues.
 /// One screen plays one run: the shell makes a new one for each run and frees it after (<see cref="Ended"/>).

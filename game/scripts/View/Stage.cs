@@ -140,6 +140,9 @@ sealed partial class Stage : Node2D
 			}
 			foreach (var (exit, victim) in S.Crossings)
 				Crossing(victim, exit);
+			if (!aiming || (S.Selected ?? S.HoverSlot) is { } hand && S.Fight.Bar[hand].Id == S.Fight.Tableau.PassageSpell)
+				foreach (var (cell, ray) in S.RingAngles)
+					RingArrow(cell, ray.Entry);
 			if (S.Aimed is { } hit && hit != S.Fight.Hero && !S.Crossings.ContainsKey(hit))
 			{
 				var a = Centre(S.Fight.Hero);
@@ -243,7 +246,8 @@ sealed partial class Stage : Node2D
 			shade = S.LandingDanger > 0;
 		var ground = shade ? Risk : Jade;
 		var col = ground;
-		bool bracket = target && (exit || focus || S.Fight.UnitAt(c) is not null || hero);
+		bool ring = S.Fight.Tableau.PassageSpell is not null && S.Fight.Tableau.Passage is { } pair && (pair.A == c || pair.B == c);
+		bool bracket = target && (exit || focus || S.Fight.UnitAt(c) is not null || hero || ring);
 		if (aiming && !target && S.RangeView.Any(v => v.Cell == c && v.Sight))
 			col = col.Lerp(Gold, .086f);
 		col = col.Darkened(.14f * MathF.Abs(x - 3) / 3f);
@@ -263,7 +267,7 @@ sealed partial class Stage : Node2D
 		if (S.ShownCracks.Contains(c))
 			Crack(c, a - delta, b - delta, d - delta, e - delta);
 		if (S.Fight.Tableau.Passage is { } passage && (passage.A == c || passage.B == c))
-			PassageRing(m, S.Fight.PassageOpen, !aiming && (S.Hovered == passage.A || S.Hovered == passage.B));
+			PassageRing(m, S.Fight.PassageOpen, S.Preview?.ThroughRing is not null || !aiming && (S.Hovered == passage.A || S.Hovered == passage.B));
 		if (S.ShownRunes.Contains(c))
 		{
 			var r = new Vector2(10, 0);
@@ -380,6 +384,14 @@ sealed partial class Stage : Node2D
 			DrawArc(Centre(hit.Cell), 16, 0, Mathf.Tau, 48, Gold, 1.25f, true);
 		foreach (var placed in preview.Placed)
 			DrawArc(Centre(placed.Cell) + Vector2.Up * 2.5f, 9, 0, Mathf.Tau, 9, Ice, 1.7f, true);
+		if (preview.ThroughRing is { } route)
+		{
+			var start = Centre(route.Exit);
+			var end = Centre(route.Target);
+			var direction = (end - start).Normalized();
+			DrawDashedLine(start + direction * 10, end - direction * 13, PassageInk, 2, 4);
+			RingArrow(route.Exit, route.Target);
+		}
 		if (preview.Ricochet is { } shot)
 			Bounce(shot);
 		if (preview.HeroTo is { } landing && !preview.Crossing)
@@ -393,6 +405,16 @@ sealed partial class Stage : Node2D
 			Rect(at, 14, 3, Gold);
 			Rect(at, 5, 5, Ice);
 		}
+	}
+
+	void RingArrow(Cell from, Cell to)
+	{
+		var dir = (Centre(to) - Centre(from)).Normalized();
+		var tip = Centre(from) + dir * 13;
+		var side = dir.Orthogonal() * 6;
+		Vector2[] arrow = [tip - dir * 6 + side, tip, tip - dir * 6 - side];
+		DrawPolyline(arrow, Hud.Ink, 5, true);
+		DrawPolyline(arrow, PassageInk, 2.5f, true);
 	}
 
 	void Crossing(Cell victim, Cell exit)

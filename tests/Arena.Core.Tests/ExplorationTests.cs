@@ -13,16 +13,20 @@ public class ExplorationTests
 		var errors = new List<ContentError>();
 		var samples = GameContent.ReadTrials(Source, errors);
 		Assert.Empty(errors);
-		Assert.Equal(["builds", "discovery", "reference", "route", "tactics"], samples.Select(s => s.Id).Order(StringComparer.Ordinal));
+		Assert.Equal(["bounce", "builds", "discovery", "full", "pack", "reference", "rings", "room", "route", "tactics"],
+			samples.Select(s => s.Id).Order(StringComparer.Ordinal));
 		foreach (var start in samples)
 		{
 			var content = GameContent.LoadTrial(Source, start.Catalogue, errors);
 			content.CheckStart(start, errors);
 			Assert.Empty(errors);
-			var builds = start.Id is "builds" or "discovery";
+			var builds = start.Id is "builds" or "discovery" or "full" or "room";
 			Assert.Equal(builds, content.Relics["belier"].Effects.Any(e => e.Kind == EffectKind.ImpactMark));
 			Assert.Equal(builds, content.Relics["fauve"].Effects.Any(e => e.Kind == EffectKind.PreyBlast));
-			Assert.Equal(start.Id == "tactics", content.Tableau("s1a").Passage is not null);
+			Assert.Equal(start.Id is "tactics" or "rings", content.Tableau("s1a").Passage is not null);
+			Assert.Equal(start.Id == "rings", content.Tableau("s1a").PassageSpell is not null);
+			Assert.Equal(start.Id == "pack", content.Enemies.Values.Any(e => e.AllySteps > 0));
+			Assert.Equal(start.Id == "bounce", content.Rules.SharedRicochet);
 			Assert.Equal(start.Id == "route", content.Run.Stages[0].Interception is not null);
 			foreach (var hero in content.Heroes)
 			{
@@ -47,6 +51,21 @@ public class ExplorationTests
 				Assert.Equal(["belier", "fauve"], run.Relics.Select(r => r.Id));
 			}
 		}
+	}
+
+	[Fact]
+	public void The_menu_rejects_an_ambiguous_or_unreachable_selection()
+	{
+		var rows = Enumerable.Range(0, TrialStart.PageSize * 2 + 1)
+			.Select(i => new { id = $"s{i / 2}", catalogue = "reference", name = "A", text = "B", seed = 1 });
+		var source = new MemorySource(new Dictionary<string, string>
+		{
+			["exploration.json"] = System.Text.Json.JsonSerializer.Serialize(new { trials = rows }),
+		});
+		var errors = new List<ContentError>();
+		GameContent.ReadTrials(source, errors);
+		Assert.Contains(errors, e => e.Field == "id" && e.Reason.Contains("duplicate"));
+		Assert.Contains(errors, e => e.Field == "trials");
 	}
 
 	[Fact]

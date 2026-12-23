@@ -66,9 +66,12 @@ public sealed partial class FightScreen
 			switch (e)
 			{
 				case SpellCast cast:
-					var reach = Fight.Hero.Manhattan(cast.Target);
+					var ring = events.ElementAtOrDefault(i + 1) as RingShot;
+					if (ring is not null)
+						i++;
+					var reach = ring?.Distance ?? Fight.Hero.Manhattan(cast.Target);
 					var flight = flies && reach >= 2 ? Math.Clamp(30 + 12 * reach, FlyMinMs, FlyMaxMs) : 0;
-					await Launch(cast, NextStrike(events, i), flight);
+					await Launch(cast, NextStrike(events, i), flight, ring);
 					if (cast.Spell is { Effect: SpellEffect.Burst, Aim: Aim.Empty })
 						await Explode(cast.Target, cascade);
 					break;
@@ -169,9 +172,10 @@ public sealed partial class FightScreen
 		Done();
 	}
 
-	async Task Launch(SpellCast cast, Hit? direct, int flight)
+	async Task Launch(SpellCast cast, Hit? direct, int flight, RingShot? ring)
 	{
-		SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target, cast.Spell, flight);
+		var firstLeg = ring is null ? flight : flight / 2;
+		SendRipple(new Cell((int)hero.X, (int)hero.Y), cast.Target, cast.Spell, firstLeg);
 		var d = cast.Direction.Offset();
 		if (d.X != 0)
 			hero.Face = cast.Direction;
@@ -188,7 +192,16 @@ public sealed partial class FightScreen
 			var release = HighGuard ? GuardTip(hero) : Pos(hero).MoveToward(aim, 14);
 			// Wait resumes on a frame boundary. Start the wave on the actual release frame.
 			rippleRelease = (float)(Clock.Now - rippleAt);
-			Fx.Fly(release, aim, flight, Ui.Gold, cast.Spell.LineOfSight ? 0 : Ui.C * 0.8f, Clock.Now);
+			Fx.Fly(release, aim, firstLeg, Ui.Gold, cast.Spell.LineOfSight ? 0 : Ui.C * 0.8f, Clock.Now);
+			if (ring is not null)
+			{
+				var exit = Ui.CellCentre(ring.Exit.X, ring.Exit.Y);
+				var target = Ui.CellCentre(ring.Target.X, ring.Target.Y);
+				var jump = Clock.Now + firstLeg;
+				Fx.Ring(aim.X, aim.Y, Ui.Blue, jump);
+				Fx.Ring(exit.X, exit.Y, Ui.Blue, jump);
+				Fx.Fly(exit, target, flight - firstLeg, Ui.Blue, 0, jump);
+			}
 			audio.Cue("whoosh", flight);
 			await Clock.Wait(flight);
 		}

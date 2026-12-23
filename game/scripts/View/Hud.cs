@@ -12,9 +12,6 @@ sealed partial class Hud : Control
 	static readonly PackedScene CardScene = GD.Load<PackedScene>("res://scenes/ui/spell_card.tscn");
 	static readonly PackedScene RowScene = GD.Load<PackedScene>("res://scenes/ui/queue_row.tscn");
 
-	/// <summary>The bar's fixed number of spell slots.</summary>
-	public const int SlotCount = 6;
-
 	readonly List<SpellCard> cards = [];
 	readonly List<QueueRow> rows = [];
 	FightScreen s = null!;
@@ -126,11 +123,15 @@ sealed partial class Hud : Control
 		end.Pressed += () => s.OnEndButton();
 		undo.Pressed += () => s.Undo();
 		run.Pressed += () => s.ToggleRunPanel();
-		for (var i = 0; i < SlotCount; i++)
+	}
+
+	/// <summary>The screen supplies its catalogue after the HUD enters the tree.</summary>
+	void MakeSlots(int count)
+	{
+		for (var i = 0; i < count; i++)
 		{
 			var card = CardScene.Instantiate<SpellCard>();
 			slots.AddChild(card);
-			card.Position = new Vector2(i % 3, i / 3) * SpellCard.Spacing;
 			var slot = i;
 			card.Pressed += () => s.OnSlot(slot);
 			cards.Add(card);
@@ -140,7 +141,9 @@ sealed partial class Hud : Control
 	/// <summary>Fills the bar's slots with a fight's spells (the rest stay hollow), and the relics' icons.</summary>
 	public void Setup(IReadOnlyList<SpellDef> bar, IReadOnlyList<RelicDef> held)
 	{
-		for (var i = 0; i < SlotCount; i++)
+		if (cards.Count == 0)
+			MakeSlots(s.Content.Rules.MaxSpells);
+		for (var i = 0; i < cards.Count; i++)
 		{
 			if (i < bar.Count)
 				cards[i].Setup(i, bar[i]);
@@ -177,7 +180,7 @@ sealed partial class Hud : Control
 	}
 
 	/// <summary>The centre of a bar slot on the canvas: where a spell taken flies.</summary>
-	public Vector2 SlotCentre(int slot) => cards[Math.Clamp(slot, 0, SlotCount - 1)].GetGlobalRect().GetCenter();
+	public Vector2 SlotCentre(int slot) => cards[Math.Clamp(slot, 0, cards.Count - 1)].GetGlobalRect().GetCenter();
 
 	/// <summary>The centre of relic tile <paramref name="index"/> on the canvas, the next one's if it isn't there yet.</summary>
 	public Vector2 RelicCentre(int index)
@@ -423,7 +426,6 @@ sealed partial class Hud : Control
 		{
 			Place(box, 0, 297, 72, 63);
 			Place(stats, 72, 309, 132, 44);
-			Place(slots, 217, 312, 270, 40);
 			Place(end, 505, 311, 125, 41);
 			Place(purse, 7, 2, 46, 28);
 			Place(run, 53, 2, 63, 28);
@@ -433,14 +435,18 @@ sealed partial class Hud : Control
 		{
 			Place(box, 0, 1, 96, 84);
 			Place(stats, 0, 0, 150, 134);
-			Place(slots, 9, 140, 132, 86);
 			Place(end, 47, 260, 94, 41);
 			Place(purse, 9, 302, 65, 28);
 			Place(run, 78, 302, 63, 28);
 			Place(climb, 5, 331, 140, 24);
 			relics.Position = new Vector2(5, 231);
-			// Oversized development kits may exceed the run’s five medallions.
-			if (relicCount > 5)
+			if (relicCount == 6)
+			{
+				relics.Columns = 6;
+				relics.Scale = Vector2.One * (5f / 6);
+				relics.Position = new Vector2(5, 233);
+			}
+			else if (relicCount > 6)
 			{
 				relics.Columns = 10;
 				relics.Scale = Vector2.One * .5f;
@@ -451,8 +457,17 @@ sealed partial class Hud : Control
 		portrait.Size = box.Size;
 		// Pin the trait to the trailing shoulder, clear of the face in both layouts.
 		trait.Position = box.Position + new Vector2(2, box.Size.Y - trait.Size.Y - 1);
+		// Scale the hit areas and landing points with the prints in the larger inventory.
+		var columns = between ? cards.Count : (cards.Count + 1) / 2;
+		var width = (columns - 1) * SpellCard.Spacing + 40;
+		var scale = Math.Min(1f, (between ? 270f : 132f) / width);
+		slots.Scale = Vector2.One * scale;
+		if (between)
+			Place(slots, 217, 312 + Mathf.RoundToInt(20 * (1 - scale)), width, 40);
+		else
+			Place(slots, 9, 140 + Mathf.RoundToInt(43 * (1 - scale)), width, 86);
 		for (var i = 0; i < cards.Count; i++)
-			cards[i].Position = (between ? new Vector2(i, 0) : new Vector2(i % 3, i / 3)) * SpellCard.Spacing;
+			cards[i].Position = new Vector2(i % columns, i / columns) * SpellCard.Spacing;
 		end.QueueRedraw();
 	}
 
@@ -563,7 +578,15 @@ sealed partial class Hud : Control
 		{
 			var v = foes[i].View;
 			var health = v.IsHero ? s.HeroHpShown / Math.Max(1, s.Fight.MaxHp) : v.Max <= 0 ? 0 : Math.Max(0, v.Hpd) / v.Max;
-			rows[i].Show(v, health, foes[i].Damage, s.ShowStandingRisk && foes[i].Threat, s.HoveredUnit == v.Id);
+			string? support = null;
+			if (s.Fight.UnitById(v.Id) is { } unit)
+			{
+				if (unit.Def.AllySteps > 0)
+					support = unit.Def.Name;
+				else if (s.Fight.LeaderOf(unit) is { } leader)
+					support = $"+{leader.Def.AllySteps} pas";
+			}
+			rows[i].Show(v, health, foes[i].Damage, s.ShowStandingRisk && foes[i].Threat, s.HoveredUnit == v.Id, support);
 		}
 
 		incomingIcon.Visible = s.ShowStandingRisk;

@@ -1,3 +1,4 @@
+using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Game.View;
 
@@ -62,7 +63,8 @@ public sealed partial class FightScreen
 				Explain($"{RelicName(grew.RelicId)} · +1 charge");
 				break;
 			case Ricochet shot:
-				hud.LightTrait();
+				if (Fight.Loadout.Hero.Signature == EffectKind.Ricochet)
+					hud.LightTrait();
 				ricochet = !shot.Missed;
 				if (shot.Missed)
 					Explain("Ricochet manqué");

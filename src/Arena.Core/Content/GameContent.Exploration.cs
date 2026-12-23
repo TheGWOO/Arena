@@ -4,6 +4,8 @@ namespace Arena.Core.Content;
 public sealed record TrialStart(string Id, string Catalogue, string Name, string Text, ulong Seed, ulong RangedSeed,
 	IReadOnlyList<string> Kit)
 {
+	public const int PageSize = 5;
+
 	public ulong SeedFor(HeroDef hero) => hero.Id == "rodeur" ? RangedSeed : Seed;
 	public string[] Extras(HeroDef hero) => Kit.Except(hero.Bar).ToArray();
 }
@@ -36,8 +38,10 @@ public sealed partial class GameContent
 			return new TrialStart(id, catalogue, f.String("name"), f.String("text"), (ulong)seed,
 				(ulong)f.Int("rodeur_seed", 0, int.MaxValue, seed), kit);
 		});
-		if (starts.Count is 0 or > 5)
-			problems.Add(new ContentError(file, "(file)", "trials", "the menu holds one to five starts"));
+		if (starts.Count is 0 or > 2 * TrialStart.PageSize)
+			problems.Add(new ContentError(file, "(file)", "trials", "the menu holds two pages of five starts"));
+		if (starts.DistinctBy(start => start.Id).Count() != starts.Count)
+			problems.Add(new ContentError(file, "(file)", "trials", "duplicate sample id"));
 		return starts;
 	}
 

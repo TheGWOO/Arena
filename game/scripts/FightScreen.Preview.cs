@@ -10,6 +10,8 @@ public sealed partial class FightScreen
 	// Each exit pairs with the ordinary strike on the other side. The core decides which pairs are legal.
 	internal IReadOnlyDictionary<Cell, Cell> Crossings => crossings;
 	readonly Dictionary<Cell, Cell> crossings = [];
+	internal IReadOnlyDictionary<Cell, RingShot> RingAngles => ringAngles;
+	readonly Dictionary<Cell, RingShot> ringAngles = [];
 	internal IReadOnlySet<Cell> Rebounds => rebounds;
 	readonly HashSet<Cell> rebounds = [];
 	readonly Dictionary<Cell, CastPreview> reboundPreview = [];
@@ -33,6 +35,18 @@ public sealed partial class FightScreen
 		Targets = HoverTargets = [];
 		RangeView = [];
 		crossings.Clear();
+		ringAngles.Clear();
+		if (playing && !Busy && Fight.Tableau.PassageSpell is { } id && Fight.Tableau.Passage is { } pair)
+		{
+			for (int slot = 0; slot < Fight.Bar.Count; slot++)
+			{
+				if (Fight.Bar[slot].Id != id || !Fight.CanCast(slot))
+					continue;
+				foreach (var cell in Reach.Keys)
+					if ((Fight.ThroughRing(slot, pair.A, cell) ?? Fight.ThroughRing(slot, pair.B, cell)) is { } route)
+						ringAngles[cell] = route;
+			}
+		}
 		rebounds.Clear();
 		if (playing && (Selected ?? HoverSlot) is { } hand)
 		{
@@ -48,12 +62,15 @@ public sealed partial class FightScreen
 			foreach (var target in options.Targets)
 			{
 				var victim = Fight.CrossingTarget(hand, target);
+				var route = Fight.ThroughRing(hand, target);
+				if (ShowNext && route is not null && (blocked.Contains(route.Exit) || blocked.Contains(route.Target)))
+					continue;
 				if (ShowNext && (blocked.Contains(target) || victim is { } unit && blocked.Contains(unit)))
 					continue;
 				if (victim is { } enemy)
 					crossings.Add(target, enemy);
 				// Test the real hit, including recoil and a neighbour lost during its resolution.
-				if (canBounce && Fight.UnitAt(target) is { IsObject: false })
+				if (canBounce && Fight.UnitAt(route?.Target ?? target) is { IsObject: false })
 				{
 					if (!reboundPreview.TryGetValue(target, out var preview))
 						reboundPreview[target] = preview = Fight.Preview(hand, target);
@@ -159,6 +176,17 @@ public sealed partial class FightScreen
 			if (hit.Protection == Protection.Shell)
 				return "Ouvre la carapace de dos, par choc ou explosion";
 		}
+		if (Preview?.ThroughRing is { } ray)
+			return $"Par les anneaux · {ray.Distance} cases";
+		if (Preview is null && Fight.Bar[Selected.Value].Id == Fight.Tableau.PassageSpell)
+		{
+			if (!Fight.PassageOpen)
+				return "Passage bloqué";
+			if (Targets.Any(t => Fight.ThroughRing(Selected.Value, t) is not null))
+				return "Vise un anneau pour tirer au travers";
+			if (ringAngles.Count > 0)
+				return "Place-toi sur une flèche bleue pour tirer au travers";
+		}
 		if (crossings.Count > 0 && Preview is null)
 			return "Vise la flèche pour traverser";
 		if (rebounds.Count > 0 && Preview is null)
@@ -258,6 +286,10 @@ public sealed partial class FightScreen
 			return null;
 		if (!Fight.PassageOpen)
 			return "Passage bloqué";
+		if (Hovered is { } at && ringAngles.ContainsKey(at))
+			return "D’ici, vise l’anneau au Javelot";
+		if (ringAngles.Count > 0 && HoverPath.Count == 0)
+			return "Flèche bleue · angle de tir au Javelot";
 		var from = Fight.Hero;
 		foreach (var cell in HoverPath)
 		{

@@ -62,6 +62,8 @@ sealed partial class Overlay
 		Gap();
 		Title("Mots-clés", "Pixel", Ui.Gold);
 		KeywordGrid(f.Rules, "mult", "dos", "tourner", "collision", "explosion", "meche", "vue", "garde", "fureur");
+		if (f.Rules.SharedRicochet)
+			KeywordGrid(f.Rules, "proie");
 		into = right;
 		Title("Sorts équipés", "Pixel", Ui.Teal);
 		Grid(s.Bar.Select(s.BarReading).Select((sp, i) =>

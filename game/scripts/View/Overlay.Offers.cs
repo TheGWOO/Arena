@@ -357,7 +357,8 @@ sealed partial class Overlay
 				}
 			return;
 		}
-		var split = run.Status == RunStatus.Shop && s.Pending is null ? run.Cards.Count : cards.Count > 3 ? 3 : cards.Count;
+		var shop = run.Status == RunStatus.Shop && s.Pending is null;
+		var split = shop ? run.Cards.Count : cards.Count > 6 ? cards.Count / 2 : Math.Min(3, cards.Count);
 		var top = cards.Where(c => c.Index < split).ToList();
 		var under = cards.Where(c => c.Index >= split).ToList();
 		if (under.Count == 0 && run.Status != RunStatus.Shop)
@@ -366,9 +367,10 @@ sealed partial class Overlay
 			Row(top, top.Count, pack ? 240 : 257, pack ? 9 : 12, c => top.IndexOf(c));
 			return;
 		}
-		var shop = run.Status == RunStatus.Shop && s.Pending is null;
-		Row(top, split, shop ? 140 : 150, 14, c => c.Index);
-		Row(under, under.Count, shop ? 280 : 290, 14, c => under.IndexOf(c));
+		// Four plates need a wider shelf. Keep the last hit area clear of the confirm button at x=472.
+		var centre = s.Pending is not null && cards.Count > 6 ? 272 : ChoiceCentre;
+		Row(top, split, shop ? 140 : 150, 14, c => c.Index, centre);
+		Row(under, under.Count, shop ? 280 : 290, 14, c => under.IndexOf(c), centre);
 		// A short counter can put the return above the pack legend. The receipt always identifies it.
 		if (shop && top.FirstOrDefault(c => c.Index == split - 1 && run.IsLastChance(run.Cards[c.Index]!)) is { Position.X: > ChoiceCentre + 30 } last)
 		{
@@ -578,7 +580,7 @@ sealed partial class Overlay
 	/// A row of <paramref name="slots"/> places with its top at <paramref name="foot"/>, and the cards in them; a shelf
 	/// under each run of one kind. A purchased card leaves the other hit targets exactly where they were.
 	/// </summary>
-	void Row(List<OfferCard> cards, int slots, float foot, float gap, Func<OfferCard, int> slot)
+	void Row(List<OfferCard> cards, int slots, float foot, float gap, Func<OfferCard, int> slot, int centre = ChoiceCentre)
 	{
 		if (slots == 0)
 			return;
@@ -587,7 +589,7 @@ sealed partial class Overlay
 		for (var i = 0; i < slots; i++)
 			kinds[i] = cards.FirstOrDefault(c => slot(c) == i) is { } card ? KindOf(card) : i > 0 ? kinds[i - 1] : Kind.Other;
 		var pitch = width + gap;
-		var x0 = MathF.Round(ChoiceCentre - ((slots - 1) * pitch + width) / 2);
+		var x0 = MathF.Round(centre - ((slots - 1) * pitch + width) / 2);
 		if (width >= 110)
 			dealMargin = (int)x0;
 		for (var start = 0; width <= 82 && start < slots;)

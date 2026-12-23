@@ -169,6 +169,8 @@ public sealed partial class FightScreen
 
 	internal bool HasSignature => (Between ? run.Loadout : Fight.Loadout).CanUseSignature(Fight.Rules);
 
+	const string PreyShot = "{teal:Ricochet} · si la cible est déjà la {proie}.";
+
 	string SignatureTip(SpellDef spell, RelicDef trait)
 	{
 		if (!Between && !Fight.TraitReady)
@@ -176,7 +178,7 @@ public sealed partial class FightScreen
 		if (Fight.Loadout.Hero.CanReturnUnmarked(spell))
 			return $"{{teal:Ricochet}} · dès {Fight.Rules.FarDistance} cases vers un dos ({Fight.Rules.UnmarkedRicochetPercent} % de Base). Pleine Base sur la {{proie}}.";
 		if (Fight.Loadout.Hero.Signature == EffectKind.Ricochet)
-			return "{teal:Ricochet} · si la cible est déjà la {proie}.";
+			return PreyShot;
 		return $"{{teal:{trait.Name}}} · 1 fois par tour";
 	}
 
@@ -189,6 +191,8 @@ public sealed partial class FightScreen
 		.. slot is not null && Fight.Loadout.Hero.Supports(sp) && HasSignature
 			&& Fight.Loadout.Hero.Trait is { } trait
 			? new[] { SignatureTip(sp, trait) }
+			: Fight.Rules.SharedRicochet && sp.CanBounce
+			? new[] { Between || Fight.RicochetReady ? PreyShot : "Ricochet · déjà utilisé" }
 			: Array.Empty<string>(),
 	];
 
@@ -353,6 +357,8 @@ public sealed partial class FightScreen
 				info = CardText.WideOffer(from, content.Rules);
 				if (run.Hero.Supports(sp) && run.Hero.Trait is { } trait)
 					info.Add($"{{teal:{trait.Name}}}");
+				else if (content.Rules.SharedRicochet && from.CanBounce)
+					info.Add(PreyShot);
 			}
 			else
 				info = SpellInfo(from);
@@ -386,8 +392,12 @@ public sealed partial class FightScreen
 		{
 			Attack.Melee => $"{walk}{{red:frappe {Fight.DamageOf(u)}}} au contact",
 			Attack.Ranged => $"{walk}{{red:tire {Fight.DamageOf(u)}}} à {d.RangeMin}–{d.RangeMax}",
+			Attack.Charge when Fight.LeaderOf(u) is not null =>
+				$"{{blue:{steps} pas}} pour s’aligner\n{{red:charge {Fight.DamageOf(u)}}} dans l’axe",
 			_ => "",
 		});
+		if (Fight.LeaderOf(u) is { } leader)
+			lines.Add($"{{gold:{leader.Def.Name} · +{leader.Def.AllySteps} pas inclus}}");
 		if (!u.IsObject)
 		{
 			var facing = u.Facing switch
@@ -403,7 +413,7 @@ public sealed partial class FightScreen
 			lines.Add("{teal:Garde brisée ce tour}");
 		else if (u.Open)
 			lines.Add("{teal:Carapace ouverte}");
-		else if (Keywords.In(d.Text ?? "").Count > 0)
+		else if (d.AllySteps > 0 || Keywords.In(d.Text ?? "").Count > 0)
 			lines.Add(d.Text!);
 		return lines.Where(l => l != "").ToList();
 	}

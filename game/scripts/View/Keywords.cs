@@ -96,7 +96,8 @@ static partial class Keywords
 		"zone" => "frappe chaque case dessinée, même vide.",
 		"garde" => $"Chaque tour, le premier coup dans la ligne bleue perd {r.ProtectionPercent} % de Base. Un pas de côté suffit.",
 		"objet" => "n'agit pas ; inutile de l'abattre pour gagner.",
-		"proie" => $"un seul ennemi marqué. +{r.PreyMult} Mult par coup de sort sur lui.",
+		"proie" => $"un seul ennemi marqué. +{r.PreyMult} Mult par coup de sort sur lui."
+			+ (r.SharedRicochet ? " Un tir direct peut ricocher une fois par tour." : ""),
 		"entrave" => "ne marche pas au prochain tour. Peut encore frapper.",
 		"differe" => "la zone frappe au début de ton prochain tour.",
 		"trou" => "ni marche, ni obstacle à la vue ; poussé dedans, un ennemi tombe : {chute}.",

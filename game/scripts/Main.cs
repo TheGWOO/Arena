@@ -16,7 +16,7 @@ namespace Arena.Game;
 /// <para>
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>).
-/// <c>--trial builds|tactics|route</c> selects one experimental catalogue. <c>--sample ID</c> reproduces
+/// <c>--trial ID</c> selects one experimental catalogue. <c>--sample ID</c> reproduces
 /// the menu start including its seed and equipment. <c>--classic 1</c> keeps the original menu and
 /// separate progression per test seat in the exploration profile. <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before

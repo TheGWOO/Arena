@@ -18,9 +18,12 @@ $profileDir = (New-Item -ItemType Directory (Join-Path $folder 'profile')).FullN
 $starts = (Get-Content -Raw -LiteralPath (Join-Path $GameDir 'content/exploration.json') | ConvertFrom-Json).trials
 $relics = (Get-Content -Raw -LiteralPath (Join-Path $GameDir 'content/builds.relics.json') | ConvertFrom-Json).relics
 
-function Test-ExplorationStart([string] $Sample, [string] $Hero, [string] $Play, [string[]] $Expect) {
-	$log = Join-Path $folder "$Sample-$Hero.log"
+function Test-ExplorationStart([string] $Sample, [string] $Hero, [string] $Play, [string[]] $Expect,
+		[int] $Fight = 1, [string] $Case = '') {
+	if ($Fight -gt 1) { $Case += "-$Fight" }
+	$log = Join-Path $folder "$Sample-$Hero$Case.log"
 	$options = @('--sample', $Sample, '--trace')
+	if ($Fight -gt 1) { $options += @('--tableau', "$Fight") }
 	if ($Play) {
 		$options += @('--hero', $Hero, '--play', "wait:0.6;$Play;quit")
 		$start = $starts | Where-Object id -eq $Sample
@@ -37,12 +40,40 @@ function Test-ExplorationStart([string] $Sample, [string] $Hero, [string] $Play,
 	foreach ($pattern in $Expect + "trial: $Sample") {
 		if ($trace -notmatch $pattern) { throw "Missing $pattern in $log" }
 	}
-	Write-Host "$Sample · $Hero OK"
+	Write-Host "$Sample · $Hero$Case OK"
 }
 
-foreach ($id in 'builds','discovery','tactics','route','reference') {
+foreach ($id in $starts.id) {
 	Test-ExplorationStart $id 'smoke' '' @()
 }
+
+# The very same two throws at the leader stop the Brutes, but both Chiens still bite.
+$leader = 'key:3;cell:3,3;idle;key:3;cell:3,3;idle;keyname:Space;idle'
+Test-ExplorationStart pack bretteur $leader @('step quit: fight 1, turn 2, Playing, run Fighting, HP 60,')
+Test-ExplorationStart pack bretteur $leader @('step quit: fight 2, turn 2, Playing, run Fighting, HP 40,') 2
+Test-ExplorationStart pack rodeur 'key:3;cell:1,4;idle;key:3;cell:1,4;idle;keyname:Space;idle' @(
+	'step quit: fight 2, turn 2, Playing, run Fighting, HP 40,'
+) 2
+Test-ExplorationStart bounce bretteur 'key:4;cell:3,1;idle;key:3;hovercell:3,1;wait:0.2;cell:3,1;idle;cell:2,5;idle;key:1;cell:2,3;idle' @(
+	'path: cross False, bounce \(2,4\)', 'step quit: .*hero \(2,3\), AP 0, .*trait False, .*total 64'
+)
+Test-ExplorationStart rings bretteur 'cell:4,4;idle;key:3;hovercell:4,5;wait:0.25;cell:4,5;idle' @(
+	'path: .*first 12 x 2, hint Par les anneaux', 'step quit: .*hero \(4,4\), AP 3, .*MP 0, .*total 24'
+)
+$firstPick = 'auto;idle;wait:0.9;key:1;wait:0.85'
+Test-ExplorationStart full bretteur $firstPick @('counter Reward: .*cards \[grappin ', 'offer Reward: .*pending 1,')
+Test-ExplorationStart room bretteur "$firstPick;keyname:Space;wait:0.9;key:1;idle;wait:0.8;cell:1,6;idle;key:7;cell:1,3;idle" @(
+	'resolved grappin:', 'step quit: fight 2, .*hero \(1,6\), AP 4,'
+)
+# A click on the last card must never confirm the previous sacrifice.
+Test-ExplorationStart room bretteur "$firstPick;key:1;wait:0.7;key:2;wait:0.65;click:393,264;wait:0.6;click:393,264;wait:0.75" @(
+	'(?s)offer Shop: gold 6, pending 1, slot 2,.*offer Shop: gold 6, pending 1, slot 7,.*offer Shop: gold 2, pending 0,'
+) -Case '-swap'
+# Skip the first counter. Élan in relic slot six pulls the boss into melee range.
+$sixth = 'auto;idle;wait:0.9;keyname:Space;wait:0.85;keyname:Space;wait:0.8;key:2;idle;wait:0.6;auto;idle;wait:0.85;key:2;wait:0.9'
+Test-ExplorationStart room rodeur "$sixth;keyname:Space;idle;wait:1;key:2;cell:3,2;idle;key:1;cell:3,5;idle" @(
+	'counter Reward: .*cards \[\w+ elan ', 'resolved harpon:', 'resolved entaille:', 'step quit: fight 3, .*hero \(3,6\), AP 2,'
+)
 $pair = 'key:4;cell:3,1;idle;cell:3,4;idle;key:2;hovercell:2,4;wait:0.25;cell:2,4;idle;cell:4,4;idle;key:3;cell:2,4;idle'
 $mark = [regex]::Escape(($relics | Where-Object id -eq 'belier').name)
 $blast = [regex]::Escape(($relics | Where-Object id -eq 'fauve').name)

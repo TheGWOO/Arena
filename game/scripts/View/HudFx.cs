@@ -101,6 +101,15 @@ sealed partial class HudFx : Node2D
 			ThreatInk.Badge(this, u.Order, tx, ty);
 			if (mark > 0)
 				Chevrons(tx - 3, ty - 6, mark);
+			// A gold crown matches the order and its beneficiaries in the initiative list.
+			if (S.Fight.UnitById(u.Id)?.Def.AllySteps > 0)
+			{
+				var top = ty - 12 - Math.Min(mark, 3) * 3;
+				Hud.Stamp(this, tx - 6, top - 1, 12, 6, Hud.Ink);
+				Ui.R(this, tx - 5, top + 2, 10, 2, Hud.Amber);
+				for (int dx = -5; dx <= 3; dx += 4)
+					Ui.R(this, tx + dx, top, 2, 2, Hud.Amber);
+			}
 		}
 	}
 
@@ -234,6 +243,8 @@ sealed partial class HudFx : Node2D
 			return;
 		if (S.Crossings.TryGetValue(cell, out var struck))
 			cell = struck;
+		if (p.ThroughRing is { } ray)
+			cell = ray.Target;
 		var centre = Ui.CellCentre(cell.X, cell.Y);
 		var baseText = Ui.Badge(p.Base);
 		var mult = $"×{Ui.Badge(p.FirstMult)}";
@@ -264,7 +275,7 @@ sealed partial class HudFx : Node2D
 		bool Clear(Arena.Core.Grid.Cell c, float cx, float cy)
 		{
 			if (!S.Fight.InBounds(c) || S.Fight.UnitAt(c) is not null || c == S.Fight.Hero
-				|| c == p.HeroTo || S.ShownRocks.Contains(c) || S.Crossings.ContainsKey(c)
+				|| c == p.HeroTo || c == p.ThroughRing?.Exit || S.ShownRocks.Contains(c) || S.Crossings.ContainsKey(c)
 				|| S.Busy && S.AllViews().Any(v => !v.Gone && v.Tile == c)
 				|| p.Pushes.Any(q => q.To == c) || p.Placed.Any(q => q.Cell == c))
 				return false;

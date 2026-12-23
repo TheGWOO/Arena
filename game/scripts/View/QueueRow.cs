@@ -13,10 +13,11 @@ sealed partial class QueueRow : PanelContainer
 	float health;
 	int damage;
 	bool threat, hovered;
+	string? support;
 
 	public override void _Ready() => AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
 
-	public void Show(UnitView view, float health, int damage, bool threat, bool hovered)
+	public void Show(UnitView view, float health, int damage, bool threat, bool hovered, string? support)
 	{
 		if (view != unit)
 		{
@@ -27,6 +28,7 @@ sealed partial class QueueRow : PanelContainer
 			sprite = Art.Portrait(view.Kind);
 		}
 		(this.health, this.damage, this.threat, this.hovered) = (health, damage, threat, hovered);
+		this.support = support;
 		Modulate = Ui.A(Colors.White, view.Dead ? 0.35f : 1);
 		QueueRedraw();
 	}
@@ -52,6 +54,8 @@ sealed partial class QueueRow : PanelContainer
 			Hud.Caption(this, "TOI", 65, 17, 10, Hud.Amber);
 		else if (!unit.Dead)
 			Ui.Write(this, threat ? $"-{Ui.Badge(damage)}" : Ui.Badge(damage), 65, 17, threat && damage < 100 ? 13 : 10, threat ? tint : Hud.Quiet);
+		if (support is not null && !unit.Dead)
+			Ui.Write(this, support, 65, 31, 10, Hud.Amber, typeface: Hud.Detail);
 		Ui.R(this, 21, 33, 26, 1, Hud.Line);
 		Ui.R(this, 21, 33, MathF.Round(26 * Math.Clamp(health, 0, 1)), 1, tint);
 	}

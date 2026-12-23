@@ -1,0 +1,67 @@
+# La meute
+
+**Team decision, 2026-12-23. Prototype defaults.** Test the
+[Meneur hypothesis](exploration.md#which-enemy-matters-first) separately.
+Can the player recognise that one enemy makes two others dangerous, then
+spare that same enemy when its partners change?
+
+## What to try
+
+Use the Garde figurine for the Meneur. While alive it gives its allies one
+extra step. The forecast, movement and inspection must agree when it falls.
+Show the link in initiative order. Leave the choice to the player. Keep
+the attacks, AP, equipment and hero movement intact.
+
+Try two groups from the same cells. Brutes need the order to reach the
+hero, Chiens already have the speed. Can either hero spend the same AP to
+remove the leader or one ally? Try walking away too. If the answer is
+always the same, or the extra body costs a longer fight and explanation,
+revisit the composition.
+
+## Reading the order
+
+Start `--trial pack --seed 1` with either hero. Take the forge door or add
+`--tableau 2` for the second group with a fresh bar. The [Meneur](../../game/content/pack.enemies.json)
+replaces the Garde in this catalogue, including the later groups with a
+Golem and Taureau. It trades the shield for leadership. Look for its gold
+crown and the gold step bonus on allied rows. Inspect an ally for total
+steps including the bonus.
+
+Only the strongest living ally's `ally_steps` counts. A slowed recipient
+still cannot walk. A leader dying on a rune loses the order before the
+next enemy acts. [Core tests](../../tests/Arena.Core.Tests/TrialPackTests.cs)
+cover the forecast, reach and both cases.
+
+## Comparing the openings
+
+**Team check, 2026-12-23.** The open floor lets the hero slip away.
+An earlier leader at D3 left a safe escape for Silence against both Chiens.
+Putting it at D4 and keeping the flanks at B5 and F5 makes both heroes
+face the same choice. From D7 throw Javelot twice at one enemy for 6 AP.
+The [two rooms](../../game/content/pack.tableaux.json) use 50% of base HP
+before stage scaling so either target dies. End the turn
+without moving. These are HP lost by either hero.
+
+| Allies | No action | Kill Meneur at D4 | Kill ally at B5 |
+|---|---:|---:|---:|
+| Brutes | 24 | 0 | 12 |
+| Chiens | 20 | 20 | 10 |
+
+With movement, killing the left Brute and stepping to C7 can also avoid
+damage. Killing the Meneur against Chiens leaves no safe destination for
+either hero. Killing the left Chien and moving to B7 avoids both attacks.
+
+Run the optional `TrialPack` simulation to let FightBot finish after the
+two throws. Both heroes won in two turns at full health by going after
+the Meneur first against Brutes and B5 first against Chiens. Reversing
+those priorities cost Silence a third turn against Brutes and both heroes
+10 HP against Chiens. With a free opening the planner lost 10 HP against
+Chiens on both heroes. Keeping the leader stationary in a separate check
+gave the same four free opening results. Keep its ordinary one-step walk.
+
+In full RunBot climbs with Traque on seeds 1 and 2, both heroes won seed
+1 and Le Masque won seed 2 in both catalogues. Silence lost at Tenaille
+on seed 2 in four turns here and eight in the reference. On seed 1 she
+cleared the Chiens in one turn after shopping. A purchase can erase the
+question. Watch for that in play. These small checks cannot establish
+whether players notice the link or whether the extra enemy slows them down.

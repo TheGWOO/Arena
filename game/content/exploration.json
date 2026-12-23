@@ -1,5 +1,12 @@
 {
   "trials": [
+    { "id": "pack", "name": "La meute", "text": "Le Meneur accélère ses alliés.", "seed": 1 },
+    { "id": "bounce", "name": "Tir de chasse", "text": "Les tirs sur la proie ricochent.", "seed": 1, "kit": ["flair"] },
+    { "id": "rings", "name": "Tir à travers", "text": "Vise un anneau au Javelot.", "seed": 1 },
+    { "id": "full", "catalogue": "builds", "name": "Au complet", "text": "6 sorts et 5 reliques, tout est pris.", "seed": 1356,
+      "kit": ["harpon", "bourrade", "petard", "flair", "belier", "fauve", "quilles", "reaction_en_chaine", "fragmentation"] },
+    { "id": "room", "name": "La place en plus", "text": "+1 place de sort et de relique.", "seed": 1356,
+      "kit": ["harpon", "bourrade", "petard", "flair", "belier", "fauve", "quilles", "reaction_en_chaine", "fragmentation"] },
     { "id": "builds", "name": "Chasse explosive", "text": "Le duo de reliques est équipé.", "seed": 1,
       "kit": ["harpon", "bourrade", "belier", "fauve"] },
     { "id": "discovery", "catalogue": "builds", "name": "Fer rouge", "text": "Une seule relique pour commencer.", "seed": 22, "kit": ["belier"] },
