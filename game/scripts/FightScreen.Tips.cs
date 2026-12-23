@@ -177,7 +177,7 @@ public sealed partial class FightScreen
 		if (Fight.Loadout.Hero.CanReturnUnmarked(spell))
 			return $"{{teal:Ricochet}} · dès {Fight.Rules.FarDistance} cases vers un dos ({Fight.Rules.UnmarkedRicochetPercent} % de Base). Pleine Base sur la {{proie}}.";
 		if (Fight.Loadout.Hero.Signature == EffectKind.Ricochet)
-			return "{teal:Ricochet} · sur une cible déjà {proie}.";
+			return "{teal:Ricochet} · si la cible est déjà la {proie}.";
 		return $"{{teal:{trait.Name}}} · 1 fois par tour";
 	}
 

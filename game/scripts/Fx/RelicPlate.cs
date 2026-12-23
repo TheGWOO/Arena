@@ -270,7 +270,7 @@ public sealed partial class RelicPlate : Plate
 			EffectKind.BlastSafe => new("Immunité", "aux explosions"),
 			EffectKind.RangedPush => new($"Pousse de {e.Amount}", "à distance hors", "poussée/attraction"),
 			EffectKind.Crossing => new("Traverse", "vise au-delà", "1 fois par tour"),
-			EffectKind.Ricochet => new("Rebond", "tir sur la proie", "1 fois par tour"),
+			EffectKind.Ricochet => new("1 rebond", "par tour, de loin", "ou sur la proie"),
 			EffectKind.ImpactBlast => new("Explosion", "rocher ou caisse", "percuté"),
 			EffectKind.ImpactMark => new("Proie", "à la collision", "avant les dégâts"),
 			EffectKind.PreyBlast => new("Explosion", "à la mort", "de la proie"),
