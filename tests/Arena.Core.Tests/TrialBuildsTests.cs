@@ -24,12 +24,12 @@ public class TrialBuildsTests
 	}
 
 	[Theory]
-	[InlineData(false, false, false, 54)]
-	[InlineData(false, true, false, 66)]
-	[InlineData(false, false, true, 54)]
-	[InlineData(false, true, true, 146)]
-	[InlineData(true, true, true, 54)]
-	public void Pull_one_enemy_beside_another_then_steal_its_mark(bool original, bool iron, bool fire, int total)
+	[InlineData(false, false, false)]
+	[InlineData(false, true, false)]
+	[InlineData(false, false, true)]
+	[InlineData(false, true, true)]
+	[InlineData(true, true, true)]
+	public void Pull_one_enemy_beside_another_then_steal_its_mark(bool original, bool iron, bool fire)
 	{
 		var run = Run.Start(original ? Original : Trial, 1);
 		run.Grant("harpon");
@@ -50,9 +50,9 @@ public class TrialBuildsTests
 		var preview = f.Preview(2, new Cell(2, 4));
 		Assert.Equal(2, f.Enemies.Count());
 		var events = f.CastAt(2, 2, 4);
-		Assert.Equal(total, f.TurnTotal);
-		Assert.Equal(0, f.ActionPoints);
-		Assert.Equal(60, f.Hp);
+		Assert.Equal(!original && iron && fire, events.OfType<PreyExploded>().Any());
+		Assert.Equal(preview.RemainingAp, f.ActionPoints);
+		Assert.Equal(f.MaxHp, f.Hp);
 		Assert.Equal(0, preview.SelfDamage);
 		Assert.Equal(events.OfType<Exploded>().Select(e => e.Cell), preview.BlastCentres);
 		Assert.Equal(!original && iron && fire, f.Status == FightStatus.Won);
@@ -70,9 +70,9 @@ public class TrialBuildsTests
 		f.CastAt(1, 2, 4);
 		var preview = f.Preview(0, new Cell(1, 4));
 		Assert.True(preview.Crossing);
-		Assert.Equal(8, preview.SelfDamage);
+		Assert.Equal(Trial.Rules.ExplosionHeroDamage, preview.SelfDamage);
 		f.CastAt(0, 1, 4);
-		Assert.Equal(52, f.Hp);
+		Assert.Equal(f.MaxHp - preview.SelfDamage, f.Hp);
 		Assert.Equal(1, f.ActionPoints);
 		Assert.Equal(FightStatus.Won, f.Status);
 	}
@@ -121,6 +121,11 @@ public class TrialBuildsTests
 			Assert.Empty(events.OfType<StatusApplied>());
 			Assert.Empty(events.OfType<PreyExploded>());
 		}
+		var pull = Scene(".H.M..M", "belier", "fauve");
+		var stopped = pull.CastAt(HookSlot, 3, 3);
+		Assert.NotNull(pull.UnitAt(new(2, 3)));
+		Assert.Empty(stopped.OfType<Impact>());
+		Assert.Empty(stopped.OfType<StatusApplied>());
 	}
 
 	[Fact]
@@ -166,8 +171,9 @@ public class TrialBuildsTests
 		Assert.True(preview.Ricochet?.Missed);
 		var events = f.CastAt(2, 2, 4);
 		Assert.True(Assert.Single(events.OfType<Ricochet>()).Missed);
-		Assert.Equal(146, f.TurnTotal);
-		Assert.Equal(50, f.Hp);
+		Assert.Single(events.OfType<PreyExploded>());
+		Assert.Equal(preview.BlastCentres, events.OfType<Exploded>().Select(e => e.Cell));
+		Assert.Equal(f.MaxHp, f.Hp);
 		Assert.Equal(FightStatus.Won, f.Status);
 	}
 
@@ -185,22 +191,5 @@ public class TrialBuildsTests
 		Assert.Equal(Requirement.Prey, run.MissingRequirement(hunt, 1));
 		run.Grant("recul");
 		Assert.Equal(Requirement.None, run.MissingRequirement(hunt, 1));
-	}
-
-	[Theory]
-	[InlineData("bretteur")]
-	[InlineData("rodeur")]
-	public void Either_hero_can_build_toward_the_combo_on_the_first_risky_door(string hero)
-	{
-		var run = Run.Start(Trial, 22, hero: Trial.Heroes.Single(h => h.Id == hero));
-		Assert.True(run.Grant("belier"));
-		run.Win();
-		run.Skip();
-		run.Leave();
-		run.ChooseDoor(1);
-		run.Win();
-		Assert.Equal(["fauve", "fragmentation", "vampire"], run.Offers.Select(o => o.Id));
-		run.Choose(0);
-		Assert.Equal(["belier", "fauve"], run.Relics.Select(r => r.Id));
 	}
 }

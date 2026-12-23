@@ -119,7 +119,8 @@ buffered input. Two forced wins per route expose the door and boss forecasts. Fo
 `pwsh tools/exploration.ps1 -Exe <path-to-Arena.exe>` from the source checkout.
 
 To inspect the bot comparisons, use the [optional simulation command](../README.md#verification)
-with `--filter FullyQualifiedName~Trial`. The original reference tests stay unchanged.
+with `--filter FullyQualifiedName~Trial`. The two reference runs use the baseline catalogue.
+When testing an export, use the matching checkout for the expected seeds and relic names.
 
 ## Playable review · 2026-12-23
 

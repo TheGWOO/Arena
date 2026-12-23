@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Runs;
@@ -11,9 +12,9 @@ public class TrialRouteTests(ITestOutputHelper output)
 	static readonly DirectorySource Source = DirectorySource.FindRepositoryContent();
 	static readonly GameContent Content = GameContent.Load(new TrialSource(Source, "route"));
 
-	static Run Fork(ulong seed = 1)
+	static Run Fork(GameContent? content = null)
 	{
-		var run = Run.Start(Content, seed);
+		var run = Run.Start(content ?? Content, 1);
 		run.Win();
 		run.Skip();
 		run.Leave();
@@ -29,7 +30,8 @@ public class TrialRouteTests(ITestOutputHelper output)
 		var stop = Fork();
 		var fork = stop.InterceptionAhead()!.Value;
 		Assert.Equal(stop.Doors[1].Id, fork.Door);
-		Assert.Equal("Poudrier", fork.Escort);
+		var escort = Content.Run.Stages[0].Interception!.Enemy;
+		Assert.Equal(Content.Enemies[escort].Name, fork.Escort);
 		var forecast = StageRoute.Read(Content, stop);
 		Assert.Equal(fork, forecast.Fork);
 		var escortedHp = forecast.BossHp;
@@ -50,7 +52,7 @@ public class TrialRouteTests(ITestOutputHelper output)
 			run.Reroll();
 			var actual = StageRoute.Read(Content, run);
 			Assert.Equal(hp, actual.BossHp);
-			Assert.Equal(early ? "seul" : "et le Poudrier", actual.Company);
+			Assert.Equal(early ? "seul" : $"et le {fork.Escort}", actual.Company);
 			Assert.Same(run.StageBoss, Assert.Single(run.NextDoors));
 		}
 		Assert.Equal(pass.Gold, stop.Gold);
@@ -71,16 +73,16 @@ public class TrialRouteTests(ITestOutputHelper output)
 	[InlineData(1)]
 	public void The_forge_pact_applies_to_the_chosen_boss_and_the_next_cycle_starts_fresh(int door)
 	{
-		var run = Enumerable.Range(1, 50).Select(seed =>
+		var content = TestRuns.WithShop(Content, Content.Shop with
 		{
-			var r = Fork((ulong)seed);
-			r.ChooseDoor(door);
-			r.Win();
-			r.Skip();
-			return r;
-		}).First(r => r.Pact is { EnemyHp: > 0 });
+			Pacts = [new PactDef("test", "Test", 1, 0, 25, 1, Reward.None)],
+		});
+		var run = Fork(content);
+		run.ChooseDoor(door);
+		run.Win();
+		run.Skip();
 		run.TakePact();
-		var promised = StageRoute.Read(Content, run).BossHp;
+		var promised = StageRoute.Read(content, run).BossHp;
 		Assert.True(promised > run.StageBossHp);
 		run.Leave();
 		Assert.Equal(promised, run.Fight.StartEnemyHp);
@@ -99,21 +101,28 @@ public class TrialRouteTests(ITestOutputHelper output)
 	}
 
 	[Theory]
-	[InlineData("poudrier", "tonneau")]
-	[InlineData("poudrier", "missing")]
-	[InlineData("isole", "boss1")]
-	[InlineData("isole", "escorte")]
-	[InlineData("guet", "passage")]
-	public void Invalid_interceptions_are_rejected(string old, string replacement)
+	[InlineData("enemy", "tonneau")]
+	[InlineData("enemy", "missing")]
+	[InlineData("solo_boss", "boss1")]
+	[InlineData("solo_boss", "escorte")]
+	[InlineData("door", "s1a")]
+	public void Invalid_interceptions_are_rejected(string field, string replacement)
 	{
-		var content = GameContent.Load(new TrialSource(new InvalidRoute(old, replacement), "route"));
+		var content = GameContent.Load(new TrialSource(new InvalidRoute(field, replacement), "route"));
 		Assert.Contains(content.Problems, p => p.Field == "interception");
 	}
 
-	sealed class InvalidRoute(string old, string replacement) : IContentSource
+	sealed class InvalidRoute(string field, string replacement) : IContentSource
 	{
-		public string? Read(string name) => name == "route.run.json"
-			? Source.Read(name)?.Replace(old, replacement) : Source.Read(name);
+		public string? Read(string name)
+		{
+			var json = Source.Read(name);
+			if (name != "route.run.json")
+				return json;
+			var route = JsonNode.Parse(json!)!;
+			route["stages"]![0]!["interception"]![field] = replacement;
+			return route.ToJsonString();
+		}
 	}
 
 	[SimFact]

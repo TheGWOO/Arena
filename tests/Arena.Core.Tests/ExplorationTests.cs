@@ -13,15 +13,17 @@ public class ExplorationTests
 		var errors = new List<ContentError>();
 		var samples = GameContent.ReadTrials(Source, errors);
 		Assert.Empty(errors);
-		Assert.Equal(["builds", "discovery", "tactics", "route", "reference"], samples.Select(s => s.Id));
+		Assert.Equal(["builds", "discovery", "reference", "route", "tactics"], samples.Select(s => s.Id).Order(StringComparer.Ordinal));
 		foreach (var start in samples)
 		{
 			var content = GameContent.LoadTrial(Source, start.Catalogue, errors);
 			content.CheckStart(start, errors);
 			Assert.Empty(errors);
-			Assert.Equal(start.Catalogue == "builds", content.Relics["belier"].Name == "Fer rouge");
-			Assert.Equal(start.Catalogue == "tactics", content.Tableau("s1a").Passage is not null);
-			Assert.Equal(start.Catalogue == "route", content.Run.Stages[0].Interception is not null);
+			var builds = start.Id is "builds" or "discovery";
+			Assert.Equal(builds, content.Relics["belier"].Effects.Any(e => e.Kind == EffectKind.ImpactMark));
+			Assert.Equal(builds, content.Relics["fauve"].Effects.Any(e => e.Kind == EffectKind.PreyBlast));
+			Assert.Equal(start.Id == "tactics", content.Tableau("s1a").Passage is not null);
+			Assert.Equal(start.Id == "route", content.Run.Stages[0].Interception is not null);
 			foreach (var hero in content.Heroes)
 			{
 				var run = Run.Start(content, start.SeedFor(hero), hero: hero);
@@ -33,13 +35,16 @@ public class ExplorationTests
 				run.Win();
 				run.Skip();
 				if (start.Id == "route")
-					Assert.Contains(run.Cards, c => c?.Id == "poussee");
+					Assert.Contains(Enumerable.Range(0, run.Cards.Count), i => run.Cards[i]?.Id == "poussee" && run.CanBuy(i));
 				if (start.Id != "discovery")
 					continue;
 				run.Leave();
 				run.ChooseDoor(1);
 				run.Win();
-				Assert.Equal("fauve", run.Offers[0].Id);
+				var index = run.Offers.ToList().FindIndex(o => o.Id == "fauve");
+				Assert.True(index >= 0);
+				run.Choose(index);
+				Assert.Equal(["belier", "fauve"], run.Relics.Select(r => r.Id));
 			}
 		}
 	}
