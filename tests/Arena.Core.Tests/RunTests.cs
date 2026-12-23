@@ -1,20 +1,16 @@
 using Arena.Core.Content;
-using Arena.Core.Fights;
 using Arena.Core.Runs;
+using static Arena.Core.Tests.TestRuns;
 
 namespace Arena.Core.Tests;
 
-/// <summary>The run (docs/design/mechanics.md §7): fights in order, HP carried, a free pick, then the shop.</summary>
+/// <summary>The run (docs/design/climb.md): fights in order, HP carried, a free pick, then the shop.</summary>
 public class RunTests
 {
-	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
-
 	static Run WonFirstFight(ulong seed)
 	{
 		var run = Run.Start(Shipped, seed);
-		FightBot.Play(run.Fight);
-		Assert.Equal(FightStatus.Won, run.Fight.Status);
-		run.FinishFight();
+		run.Win();
 		return run;
 	}
 
@@ -38,14 +34,32 @@ public class RunTests
 		Assert.All(run.Offers, o => Assert.Equal(0, o.Price));
 	}
 
-	[Fact]
-	public void Winning_pays_gold_with_a_bonus_for_a_clean_fight()
+	[Theory]
+	[InlineData(0)]
+	[InlineData(1)]
+	[InlineData(2)]
+	public void The_clean_bonus_uses_the_balance_before_healing(int payments)
 	{
-		var run = WonFirstFight(1);
+		var run = Run.Start(Shipped, 1);
+		var spells = new[] { "saignee", "rage" }.Take(payments).ToArray();
+		var start = run.Hp;
+		var slot = run.Bar.Count;
+		foreach (var spell in spells)
+			Assert.True(run.Grant(spell));
+		for (var i = 0; i < payments; i++)
+			run.Fight.Cast(slot + i, run.Fight.Hero);
+		var wounded = run.Fight.Hp;
+		Assert.Equal(start - spells.Sum(id => Shipped.Spells[id].Amount), wounded);
 
-		var shop = Shipped.Shop;
-		Assert.Equal(shop.GoldPerFight + (run.LastClean ? shop.GoldClean : 0), run.LastGold);
-		Assert.Equal(shop.GoldStart + run.LastGold, run.Gold);
+		run.Win();
+
+		var gold = Shipped.Shop.GoldPerFight + (payments == 0 ? Shipped.Shop.GoldClean : 0);
+		Assert.Equal(payments == 0, run.LastClean);
+		Assert.Equal((gold, Shipped.Shop.GoldStart + gold), (run.LastGold, run.Gold));
+		run.Skip();
+		run.Leave();
+		run.ChooseDoor(0);
+		Assert.Equal(Math.Min(start, wounded + Shipped.Rules.HealAfterFight), run.Fight.Hp);
 	}
 
 	[Fact]
@@ -115,17 +129,40 @@ public class RunTests
 		Assert.Equal(Shipped.Rules.MaxSpells, run.Bar.Count);
 	}
 
-	[Fact]
-	public void Buying_spends_gold_and_empties_the_card()
+	[Theory]
+	[InlineData(CardPrice)]
+	[InlineData(2 * CardPrice)]
+	public void Buying_spends_gold_and_delivers_the_spell_only_once(int gold)
 	{
-		var run = InShop(4);
-		var index = Enumerable.Range(0, run.Cards.Count).First(run.CanBuy);
-		var (gold, price) = (run.Gold, run.Cards[index]!.Price);
+		var run = Visit(gold);
+		var card = Assert.IsType<Offer>(run.Cards[0]);
+		Assert.Equal(CardPrice, card.Price);
+		var bar = run.Bar.Append(card.Spell!).ToArray();
+		Assert.True(run.CanBuy(0));
 
-		run.Buy(index);
+		run.Buy(0);
 
-		Assert.Equal(gold - price, run.Gold);
-		Assert.Null(run.Cards[index]);
+		Assert.Null(run.Cards[0]);
+		Assert.False(run.CanBuy(0));
+		Assert.Throws<InvalidOperationException>(() => run.Buy(0));
+		Assert.Equal(gold - CardPrice, run.Gold);
+		Assert.Equal(bar, run.Bar);
+	}
+
+	[Fact]
+	public void One_gold_short_keeps_the_card_on_the_counter()
+	{
+		var run = Visit(CardPrice - 1);
+		var card = Assert.IsType<Offer>(run.Cards[0]);
+		Assert.Equal(CardPrice, card.Price);
+		var bar = run.Bar.ToArray();
+
+		Assert.False(run.CanBuy(0));
+		Assert.Throws<InvalidOperationException>(() => run.Buy(0));
+
+		Assert.Same(card, run.Cards[0]);
+		Assert.Equal(CardPrice - 1, run.Gold);
+		Assert.Equal(bar, run.Bar);
 	}
 
 	[Fact]
@@ -143,23 +180,18 @@ public class RunTests
 	}
 
 	// Set the purse independently of combat, and use a single forge pact to inflict a known wound.
-	const int PackPrice = 5, RestPrice = 4, Heal = 10;
+	const int CardPrice = 7, PackPrice = 5, RestPrice = 4, Heal = 10;
 
-	static Run Visit(int gold, int wound = 0)
+	static Run Visit(int gold, int wound = 0, PactDef? pact = null)
 	{
 		var shop = Shipped.Shop with
 		{
 			GoldStart = gold, GoldPerFight = 0, GoldClean = 0, RestPrice = RestPrice, RestHeal = Heal,
+			SpellPrice = CardPrice, Rarity = Shipped.Shop.Rarity with { UncommonPrice = 0, RarePrice = 0 },
 			Packs = [new PackDef("test", "Test", PackPrice, PackKind.Spell, "choc", 2)],
-			Pacts = [new PactDef("test", "Test", wound, 0, 0, 0, Reward.None)],
+			Pacts = [pact ?? new PactDef("test", "Test", wound, 0, 0, 0, Reward.None)],
 		};
-		var content = new GameContent
-		{
-			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
-			Relics = Shipped.Relics, Shop = shop, Archetypes = Shipped.Archetypes,
-			Tableaux = Shipped.Tableaux, Run = Shipped.Run,
-		};
-		var run = Run.Start(content, 7, startAt: wound > 0 ? 1 : 0);
+		var run = Run.Start(WithShop(shop), 7, startAt: wound > 0 || pact is not null ? 1 : 0);
 		run.Win();
 		run.Skip();
 		Assert.Equal(RunStatus.Shop, run.Status);
@@ -210,29 +242,58 @@ public class RunTests
 		Assert.Empty(run.Offers);
 	}
 
-	[Fact]
-	public void A_pact_pays_its_cost_for_its_gain_and_can_be_left()
+	[Theory]
+	[InlineData(Reward.Relic)]
+	[InlineData(Reward.Upgrade)]
+	public void A_pact_can_spend_all_but_one_hp_for_one_item(Reward gain)
 	{
-		for (ulong seed = 1; seed < 30; seed++)
-		{
-			// The pact is the forge's (docs/design/pool.md, « Exposure »).
-			var run = ExposureTests.WonInto(Phase.Forge, seed);
-			if (run is null)
-				continue;
-			run.Skip();
-			if (run.Pact is not { } pact || !run.CanTakePact)
-				continue;
-			var (hp, max, gold) = (run.Hp, run.MaxHp, run.Gold);
+		var pact = new PactDef("test", "Test", Shipped.Heroes[0].Hp - 1, 0, 0, 0, gain);
+		var run = Visit(0, pact: pact);
+		var before = run.Bar.ToArray();
+		Assert.True(run.CanTakePact);
 
+		run.TakePact();
+
+		Assert.Equal(1, run.Hp);
+		Assert.Equal((Shipped.Heroes[0].Hp, 0), (run.MaxHp, run.Gold));
+		Assert.Equal(before.Length, run.Bar.Count);
+		Assert.Equal(gain == Reward.Relic ? 1 : 0, run.Relics.Count);
+		Assert.Equal(gain == Reward.Upgrade ? 1 : 0, before.Zip(run.Bar).Count(p => p.First != p.Second));
+		Assert.Null(run.Pact);
+		Assert.False(run.CanTakePact);
+		Assert.Throws<InvalidOperationException>(run.TakePact);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void A_pact_cannot_take_the_last_hp_or_cross_the_max_hp_floor(bool lethal)
+	{
+		var hp = Shipped.Heroes[0].Hp;
+		var pact = new PactDef("test", "Test", lethal ? hp : 0, lethal ? 0 : hp - Shipped.Shop.PactMaxHpFloor + 1, 0, 5, Reward.None);
+		var run = Visit(1, pact: pact);
+
+		Assert.False(run.CanTakePact);
+		Assert.Throws<InvalidOperationException>(run.TakePact);
+		Assert.Equal(pact, run.Pact);
+		Assert.Equal((hp, hp, 1), (run.Hp, run.MaxHp, run.Gold));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void A_pact_at_the_max_hp_floor_can_be_taken_or_left(bool take)
+	{
+		var hp = Shipped.Heroes[0].Hp;
+		var floor = Shipped.Shop.PactMaxHpFloor;
+		var run = Visit(1, pact: new PactDef("test", "Test", 0, hp - floor, 0, 5, Reward.None));
+		Assert.True(run.CanTakePact);
+		if (take)
 			run.TakePact();
+		run.Leave();
 
-			Assert.Equal(Math.Min(hp - pact.Hp, max - pact.MaxHp), run.Hp);
-			Assert.Equal(max - pact.MaxHp, run.MaxHp);
-			Assert.Equal(gold + pact.Gold, run.Gold);
-			Assert.Null(run.Pact);
-			return;
-		}
-		Assert.Fail("no pact offered in 30 seeds");
+		Assert.Null(run.Pact);
+		Assert.Equal(take ? (floor, floor, 6) : (hp, hp, 1), (run.Fight.Hp, run.Fight.MaxHp, run.Gold));
 	}
 
 	[Theory]
@@ -289,26 +350,37 @@ public class RunTests
 	}
 
 	[Fact]
-	public void An_upgrade_improves_the_spell_in_its_slot()
+	public void The_forge_applies_the_announced_change_to_its_slot_alone()
 	{
-		var first = Shipped.Tableau(Shipped.Run.Steps[0][0]) with { Reward = Reward.Upgrade };
-		var content = new GameContent
+		// Offer the entire upgrade pool so coverage does not depend on a lucky draw.
+		UpgradeKind[] kinds = [UpgradeKind.Base, UpgradeKind.Cost, UpgradeKind.Uses, UpgradeKind.Range, UpgradeKind.Amount];
+		var rules = Shipped.Shop.Upgrades with { Offers = kinds.Length * Shipped.Heroes[0].Bar.Count };
+		var content = WithShop(Shipped.Shop with { Upgrades = rules });
+		foreach (var kind in kinds)
 		{
-			Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
-			Relics = Shipped.Relics, Shop = Shipped.Shop, Archetypes = Shipped.Archetypes,
-			Tableaux = [first, .. Shipped.Tableaux.Where(t => t.Id != first.Id)], Run = Shipped.Run,
-		};
-		var run = Run.Start(content, 7);
-		FightBot.Play(run.Fight);
-		run.FinishFight();
-		Assert.Equal(Reward.Upgrade, run.RewardKind);
-		var upgrade = run.Offers[0].Upgrade!;
-		var before = run.Bar[upgrade.Slot];
+			var run = Run.Start(content, 1, startAt: 1);
+			run.Win();
+			Assert.Equal(Reward.Upgrade, run.RewardKind);
+			var index = run.Offers.ToList().FindIndex(o => o.Upgrade?.Kind == kind);
+			Assert.True(index >= 0, $"Missing {kind} upgrade.");
+			var upgrade = run.Offers[index].Upgrade!;
+			var expected = run.Bar.ToArray();
+			var spell = expected[upgrade.Slot];
+			var amount = upgrade.Kind == UpgradeKind.Base ? Math.Max(rules.BaseMin, spell.Base * rules.BasePercent / 100) : 1;
+			Assert.Equal(amount, upgrade.Amount);
+			expected[upgrade.Slot] = upgrade.Kind switch
+			{
+				UpgradeKind.Base => spell with { Base = spell.Base + amount },
+				UpgradeKind.Cost => spell with { Cost = spell.Cost - 1 },
+				UpgradeKind.Uses => spell with { Uses = spell.Uses + 1 },
+				UpgradeKind.Range => spell with { RangeMax = spell.RangeMax + 1 },
+				UpgradeKind.Amount => spell with { Amount = spell.Amount + 1 },
+				_ => throw new InvalidOperationException("Unexpected engraving at the forge."),
+			};
 
-		run.Choose(0);
-
-		Assert.Equal(Run.Upgraded(before, upgrade), run.Bar[upgrade.Slot]);
-		Assert.NotEqual(before, run.Bar[upgrade.Slot]);
+			run.Choose(index);
+			Assert.Equal(expected, run.Bar);
+		}
 	}
 
 	[Fact]

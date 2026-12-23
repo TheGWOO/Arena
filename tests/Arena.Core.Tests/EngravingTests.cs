@@ -3,13 +3,12 @@ using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
 using static Arena.Core.Tests.TestFights;
+using static Arena.Core.Tests.TestRuns;
 
 namespace Arena.Core.Tests;
 
 public class EngravingTests
 {
-	static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
-
 	static Run BeforeFork(ulong seed = 1, HeroDef? hero = null, int stage = 1)
 	{
 		var run = Run.Start(Shipped, seed, Run.StageStart(Shipped, stage), hero);
@@ -57,10 +56,28 @@ public class EngravingTests
 		Assert.Equal(gold - offer.Price, run.Gold);
 		Assert.Equal(after.Bar, run.Bar);
 		Assert.NotNull(run.Reserved);
+		Assert.Null(run.Engraving);
 		Assert.True(run.Hero.CanUseSignature(run.Bar, Shipped.Rules));
 		Assert.Throws<InvalidOperationException>(run.Engrave);
 		run.Leave();
 		Assert.Equal(after.Bar, run.Fight.Bar);
+	}
+
+	[Fact]
+	public void The_service_is_consumed_even_with_money_for_another_engraving()
+	{
+		var content = WithShop(Shipped.Shop with { GoldStart = 2 * Shipped.Shop.Engraving!.Price });
+		var run = Run.Start(content, 1, Run.StageStart(content, 1) + 1, door: 1);
+		run.Win();
+		run.Skip();
+		var price = Assert.IsType<Offer>(run.Engraving).Price;
+		run.Engrave();
+		var gold = run.Gold;
+		Assert.True(gold >= price);
+		Assert.Null(run.Engraving);
+		Assert.False(run.CanEngrave);
+		Assert.Throws<InvalidOperationException>(run.Engrave);
+		Assert.Equal(gold, run.Gold);
 	}
 
 	[Fact]

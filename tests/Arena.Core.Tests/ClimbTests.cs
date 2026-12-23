@@ -63,7 +63,8 @@ public class ClimbTests
 		Assert.Equal(1, run.Hearts);
 		Assert.Equal(Shipped.Heroes[0].Hp + 30, run.MaxHp);
 		Assert.Equal(run.MaxHp, run.Hp);
-		Assert.Equal(Shipped.Shop.GoldBoss + (run.LastClean ? Shipped.Shop.GoldClean : 0), run.LastGold);
+		Assert.True(run.LastClean);
+		Assert.Equal(Shipped.Shop.GoldBoss + Shipped.Shop.GoldClean, run.LastGold);
 		Assert.Equal(Reward.Rare, run.RewardKind);
 	}
 
@@ -97,10 +98,12 @@ public class ClimbTests
 		Assert.Equal(RunStatus.Won, run.Status);
 		Assert.True(run.Victory);
 
+		Assert.Empty(run.Offers);
 		run.Continue();
+		Assert.Equal(RunStatus.Reward, run.Status);
 		Assert.Equal(Reward.Rare, run.RewardKind);
-		if (run.Status == RunStatus.Reward)
-			run.Skip();
+		Assert.NotEmpty(run.Offers);
+		run.Skip();
 		run.Leave();
 
 		Assert.Equal((2, 0, true), (run.Stage, run.Step, run.Endless));

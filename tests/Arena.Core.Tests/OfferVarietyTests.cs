@@ -171,7 +171,9 @@ public class OfferVarietyTests
 				}
 				if (run.Pact?.Gain == Reward.Relic && run.CanTakePact)
 				{
+					var before = run.Relics.Count;
 					run.TakePact();
+					Assert.Equal(before + 1, run.Relics.Count);
 					Assert.DoesNotContain(run.Relics, r => PreyRelics.Contains(r.Id));
 					pacts++;
 				}
