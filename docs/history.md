@@ -125,7 +125,7 @@ reference change. For present-day verification follow the [check procedure](READ
 ### Combat and progression together (2026-12-21)
 
 **Team decision (2026-12-21).** Accept the two reference runs after comparing their event logs against
-`9299a56`, then against the revised economy alone. Both still win. The first different picks come after
+`297251b`, then against the revised economy alone. Both still win. The first different picks come after
 the second fight. Choc (seed 1) upgrades Grappin instead of Entaille. Artificier (seed 2) takes Œil de
 faucon instead of Crescendo. With the new boards the first Brute starts its move from (2,4) instead of
 (5,3) in both openers. The best cast there rises from 38 to 74 in the same three turns. Neither bot changes

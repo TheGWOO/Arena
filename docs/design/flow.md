@@ -61,7 +61,7 @@ victories (`run/bosses`). Settings live separately in `settings.cfg`.
 Exploration shares settings across its seats and imports no earlier saves. A developer launch
 bypasses progression even if a seat was specified. **Always supply one positive seat number.**
 The existing v2 export can fall back to `Arena-Exploration/run.cfg` with a bare `--classic`
-or take the first of two seats. Source from `44e380d` onward rejects both mistakes before opening settings.
+or take the first of two seats. Source from `99644ca` onward rejects both mistakes before opening settings.
 
 In the integrated build on main, the first normal launch can import the highest boss count
 and most recent valid hero and preferences from Arena, Ambre and Audio. Local files take

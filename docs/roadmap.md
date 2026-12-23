@@ -8,10 +8,10 @@ depend on the executable and launch mode.
 
 | Use | Source | Windows folder | Evidence |
 |---|---|---|---|
-| **Reference on `main`** | Silence `0ee1577`, recorded at `4b560be` | `Arena-Silence/` | [Ranged ricochet](design/signature-plays.md#silence-after-reliefs) after the owner played Reliefs |
-| **Separate experiments** | Exploration v2 `bc81a48`, notes at `3fab292` on `codex/arena-exploration` | `Arena-Exploration-v2/` | [Five starts](design/exploration.md#running-one-experiment), revised descriptions and [scripted comparison](playtests/2026-12-23.md#checking-the-description) |
-| Earlier exploration | `f3324a3` | `Arena-Exploration/` | [Initial checks](design/exploration.md#playable-review--2026-12-23) |
-| Prior comparisons | Reliefs `5aed784` and Angles `225f203` | `Arena-Reliefs/` and `Arena-Angles/` | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) and [Le Masque on Angles](playtests/2026-12-22.md) |
+| **Reference on `main`** | Silence `3498f83`, recorded at `0dcdfa0` | `Arena-Silence/` | [Ranged ricochet](design/signature-plays.md#silence-after-reliefs) after the owner played Reliefs |
+| **Separate experiments** | Exploration v2 `395d501`, notes at `17f933a` on `codex/arena-exploration` | `Arena-Exploration-v2/` | [Five starts](design/exploration.md#running-one-experiment), revised descriptions and [scripted comparison](playtests/2026-12-23.md#checking-the-description) |
+| Earlier exploration | `b29d77c` | `Arena-Exploration/` | [Initial checks](design/exploration.md#playable-review--2026-12-23) |
+| Prior comparisons | Reliefs `fd6d227` and Angles `3a4048c` | `Arena-Reliefs/` and `Arena-Angles/` | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) and [Le Masque on Angles](playtests/2026-12-22.md) |
 
 *Partie témoin* reproduces the reference rules with a fixed start inside Exploration.
 Use the reference executable for the original menu and persistent profile.

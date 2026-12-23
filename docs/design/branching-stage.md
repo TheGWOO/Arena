@@ -2,7 +2,7 @@
 
 **Proposal, 2026-12-22.** Paper trial after the [Le Masque session](../playtests/2026-12-22.md).
 The owner asked for consequential routes, short runs and a payoff that grows through play.
-The rules are proposals. Only the trials have been selected. The comparison build is Arena Angles, `225f203`.
+The rules are proposals. Only the trials have been selected. The comparison build is Arena Angles, `3a4048c`.
 
 ## One choice the player can remember
 

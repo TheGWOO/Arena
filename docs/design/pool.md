@@ -17,7 +17,7 @@
 - **Archetypes become content:** `game/content/archetypes.json` (id, name, colour), in place of three lists in code
   (phase 3's track). The colours are the visuals' to pick.
 
-Before Pétard (`76fd939`), the pool held 9 archetypes, 29 spells and 48 relics. The tables below
+Before Pétard (`000ec5b`), the pool held 9 archetypes, 29 spells and 48 relics. The tables below
 record that pass and subsequent revisions. Use the current [spells](../../game/content/spells.json)
 and [relics](../../game/content/relics.json) for values, rarity and exact card text.
 

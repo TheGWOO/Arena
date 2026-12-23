@@ -62,7 +62,7 @@ skill choice from the actual shop. Arena keeps those expectations and limits the
 
 ## Why different names can still feel the same
 
-At `351133a`, [pool](pool.md) reports zero overlaps in the first visit's three checks on 1,000 seeds
+At `2329379`, [pool](pool.md) reports zero overlaps in the first visit's three checks on 1,000 seeds
 with a fixed sequence of choices. That check ends before the next visit. Here is a separate **count of
 content**, requiring every zone on the item to be open and excluding the three starting spells.
 Use `archetypes.json`, `heroes.json`, `spells.json` and `relics.json`.

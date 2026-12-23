@@ -1,7 +1,7 @@
 # The first runs
 
 > **Team decision (2026-12-22)** for the integrated playable. All changes and targets are **prototype
-> defaults**. Compare against `351133a` and [exposure in phase 5](pool.md#9-exposure-one-kind-at-a-time-archetypes-that-open).
+> defaults**. Compare against `2329379` and [exposure in phase 5](pool.md#9-exposure-one-kind-at-a-time-archetypes-that-open).
 > The crate, both heroes and the new unlock schedule are live. For Exploration use the
 > [current observation protocol](../playtests/exploration.md).
 

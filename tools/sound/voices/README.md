@@ -27,7 +27,7 @@ The octave underneath high notes uses the same bank at a lower level.
 
 ## Jade and Ambre
 
-**Archived listening study.** These voices are heard on the first hybrid mix at 791444f.
+**Archived listening study.** These voices are heard on the first hybrid mix at 5d8e0b7.
 Neither project embeds the archived `duo.pcm`.
 
 Original hybrid multisamples made for Arena, 2026-12-22. Produced in mono at 44.1 kHz.

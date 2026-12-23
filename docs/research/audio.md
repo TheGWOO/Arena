@@ -5,7 +5,7 @@
 **Owner feedback.** The third version works better. Bring back the low, muffled sounds
 that gave the original depth and calm intensity. Reconsider the synthesised lead.
 
-**Team decision.** Keep the pitches, timing and picked figure from e88b1b0. Start quietly,
+**Team decision.** Keep the pitches, timing and picked figure from 2ae6748. Start quietly,
 then play a rounded bass note with a shorter fifth on the second dotted beat. A second
 muted drum stroke sits under that fifth. Reduce the brush on the bridges. Bring back its
 upper edge with chain heat. Leave the warning pulse, record, victory and action timbres alone.
@@ -48,19 +48,19 @@ Listening and level measurements cannot settle comfort over an hour of actual pl
 
 ## The picked figure · 2026-12-22
 
-**Owner feedback.** The electronic revision at 1650dab sounds clean. The prototype retains a
+**Owner feedback.** The electronic revision at d71e088 sounds clean. The prototype retains a
 more attractive melody and effects. The effects in the new game and their musical integration
 work very well. **Team decision.** Keep that relationship fixed throughout the next studies.
 
-On the 40-second planning excerpt from 351133a the opening has an undulating six-note
+On the 40-second planning excerpt from 2329379 the opening has an undulating six-note
 figure. A dark echo repeats at two and four eighths. At 12.7 seconds a higher voice appears
-above it. In 1650dab the keyboard chords and the lower tune arrive almost together, and
+above it. In d71e088 the keyboard chords and the lower tune arrive almost together, and
 the long notes in that same register are harder to separate. Recover the space between
 the two lines. Keep the rounded keyboard, the bass articulation and the early entrance
-of the brushed kit. The artwork in 6ef682c is the visual baseline for this build.
+of the brushed kit. The artwork in 04e5108 is the visual baseline for this build.
 
 Two independent model listeners heard five anonymous 26-second excerpts at −22 LUFS
-in different orders. Both singled out the first three notes of 1650dab. One preferred
+in different orders. Both singled out the first three notes of d71e088. One preferred
 the soft electronic version overall. The other preferred take III, with more room between
 the picked notes and the lead. Neither ranked the unmodified prototype first. The owner's
 preference for its texture remains the reason to bring the figure back.
@@ -81,7 +81,7 @@ without the standalone ending. The snare's regularity remains worth testing over
 For comparison only, suppress additions to the music synthesizer during PlayStep, leaving
 the score clock, random calls, chord publication and responses to actions running. Render
 scenes 2, 3, 6–8, 10–12, 14, 15, 18–34 except 22 in both revisions. All 26 stereo PCM files
-(409.5 seconds) compare byte for byte with 1650dab. The check in tools/sound also exercises
+(409.5 seconds) compare byte for byte with d71e088. The check in tools/sound also exercises
 the figure over the whole form, validates note overlaps and verifies that playing the
 figure leaves the gesture sample cache and random stream untouched.
 
@@ -143,7 +143,7 @@ the writing and articulation. The probe alone does not say which moments the own
 
 The new checks exercise all 384 starting eighths for three different response lengths,
 the melody, the held upper voice, bass fifth, chord clock and dry bypass. A separate comparison
-matched 80 isolated stereo hit and collision renders sample for sample with 791444f. The
+matched 80 isolated stereo hit and collision renders sample for sample with 5d8e0b7. The
 sound of a full fight still depends on the evolving mix and timbral variation.
 
 Two fresh reviewers picked the same middle treatment from three shuffled, level-matched
@@ -155,7 +155,7 @@ varies the repeated rest, accents the backbeat and keeps a pulse under the closi
 A fresh listener heard the final performance in nine consecutive mono excerpts and flagged
 the regular keyboard near 0:50. The written ending and its reverberation are exclusive to
 the album. Live play goes straight back to the opening bar. The playable also includes the
-Mordant portraits from f88737e.
+Mordant portraits from ab3c72e.
 
 | Renderer at unity | Integrated LUFS | 4× peak estimate | Mono loss |
 | --- | ---: | ---: | ---: |
@@ -171,9 +171,9 @@ comfort, appeal or playback over a real device.
 ## First production study · superseded musical arrangement
 
 **Team study, 2026-12-22.** The gesture work remains in [sound](../design/sound.md).
-The listening room compares the work against 351133a, the live score alone, the hybrid, and a
-separate production. Auditions started on Estampe at 9ff40ed. The playable includes the
-centred offers, route and spell silhouettes of [Taille](../design/ambre.md#taille) at fd69e1a.
+The listening room compares the work against 2329379, the live score alone, the hybrid, and a
+separate production. Auditions started on Estampe at 4eda2f9. The playable includes the
+centred offers, route and spell silhouettes of [Taille](../design/ambre.md#taille) at 7f0d8e1.
 Future movement and spell proposals in design are outside this recording.
 
 ## Questions from other work

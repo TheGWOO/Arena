@@ -140,16 +140,16 @@ Its ZIP contained the same 193 files by path and size. Silence stayed separate.
   Stills and simulated input do not measure reaction time, sound or enjoyment. No external
   playtest has taken place. Keep phase 1 open.
 
-The three specialist branches started from the same plan (`0b642fc`) and trial loader
-(`7957b85`). They were merged into the local exploration branch and retired after verification.
+The three specialist branches started from the same plan (`b1e98ed`) and trial loader
+(`a6d9c4b`). They were merged into the local exploration branch and retired after verification.
 Each experiment remains opt-in at runtime.
 
 | Branch or integrated commit | Responsibility |
 |---|---|
 | `codex/arena-exploration` | Scope, trial selection, control runs, combined verification and separate build |
-| `codex/arena-builds` · `c047e59` | A, relic interactions and their feedback |
-| `codex/arena-tactics` · `ed01822` | B, terrain, movement and spatial feedback |
-| `codex/arena-route` · `a095ae8` | C, the route, economy and decision displays |
+| `codex/arena-builds` · `1de9b48` | A, relic interactions and their feedback |
+| `codex/arena-tactics` · `592ff26` | B, terrain, movement and spatial feedback |
+| `codex/arena-route` · `83258d4` | C, the route, economy and decision displays |
 
 ## First owner feedback
 

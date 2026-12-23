@@ -251,7 +251,7 @@ unexploded (Roublard); time: a spell that lands next turn for double (Xélor).
 
 ## 7. P1's run (third pass)
 
-**P1 notes, 2026-12-20.** In `d6a04a2` six fights led to the boss. The shop notes include later changes.
+**P1 notes, 2026-12-20.** In `4b93962` six fights led to the boss. The shop notes include later changes.
 For current values use the [climb](climb.md#rewards), [shop](../../game/content/shop.json)
 and [limits](../../game/content/rules.json).
 

@@ -2,7 +2,7 @@
 
 **Proposal, 2026-12-22.** The owner wants room to enjoy a short run straight away, a plausible first
 win with some luck, and a reason for experienced players to keep improving. These are design targets
-for discussion. Arena Angles (`225f203`) is the comparison build.
+for discussion. Arena Angles (`3a4048c`) is the comparison build.
 
 ## What we can measure without a player
 

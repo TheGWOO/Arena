@@ -11,7 +11,7 @@
 >
 > A playable mock-up of the chosen direction, with its [pillars](#pillars), its musical theme and its shader kit:
 > [docs/art/mockup.html](../art/mockup.html) (open it in a browser; no install, no network). The earlier mock-up that
-> compared the three directions is in the git history (commit `c572394`).
+> compared the three directions is in the git history (commit `941371e`).
 
 ## In short
 
@@ -56,7 +56,7 @@ words. Scenery fades over the existing smoke as the room changes, without adding
 backgrounds in `game/art/scenery/` are original flat pixel paintings. Keep the actors and emblems flat, the glow
 at the fires and the strongest motion for the hits.
 
-At rest, show the core's danger on every cell where the hero could stand. The first fight at `9299a56`, seed 1,
+At rest, show the core's danger on every cell where the hero could stand. The first fight at `297251b`, seed 1,
 had 37 such threats, including 9 in walking range and the hero's cell. Whole-cell hatching overwhelms this many cells.
 Reserve a narrow strip for the slashes instead. A faint mark still means danger, stronger where the hero can
 finish now, with the loss on hover. The blue MP disc takes the centre, the path takes over from the disc, aim

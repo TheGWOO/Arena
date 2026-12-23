@@ -35,7 +35,7 @@ available line against each spell in the content survey.
 
 ## Jade relief
 
-**Team decision (2026-12-21), following the owner's review of d801f4b.** At rest the old
+**Team decision (2026-12-21), following the owner's review of 7015d00.** At rest the old
 single-pixel joins broke into red steps on the side slopes. Draw the floor and its tactical
 marks on the window canvas under the existing pixel-art viewport. Share the snapped world
 translation, shake, projection, picking and lift. Leave character art and timing alone.

@@ -79,7 +79,7 @@ Fauve. The position of unrelated offers can change.
 - [TableauTests](../tests/Arena.Core.Tests/TableauTests.cs) checks by default that a bot stopping at
   its limit never reports a defeat. Optional comparisons cover every starting board, clean solutions
   and all archetypes for the first hero on seeds 1–3. The two replays and the archetype sweep allow
-  30 turns per fight. On `2b01d8a` with all archetypes open, Rafale on seed 1 won `boss3` on turn 24.
+  30 turns per fight. On `f704b5b` with all archetypes open, Rafale on seed 1 won `boss3` on turn 24.
   That is long for a game meant to play quickly. [ClimbSim](../tests/Arena.Core.Tests/ClimbSim.cs)
   and the difficulty study keep their 15-turn measurement limit and report interruptions separately.
   The bot limits do not change game rules or establish how fast a person will play.

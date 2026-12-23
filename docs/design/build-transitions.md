@@ -95,7 +95,7 @@ first three casts differs in slot or target. Merely adding damage to a cast does
 | Silence, 5 | 28 | 21 | 12 | 28 / 28 | 2 / 2 |
 | Silence, 8 | 48 | 39 | 25 | 46 / 47 | 4 / 3 |
 
-These are comparisons against the rooms at `0a8c4a3`. They isolate the purchase from
+These are comparisons against the rooms at `67facbf`. They isolate the purchase from
 actually reaching that shop. They cannot establish the value of the risk, how long
 players spend reading, or how often someone wants to buy. The two full reference
 runs still win. Seed 1 first changes at the Colosse reward (Encerclé replaces Assassin).

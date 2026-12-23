@@ -133,7 +133,7 @@ gave Cover six stalls instead of two and Silence only 59 late ricochets instead 
 
 Follow the [difficulty procedure](difficulty.md). In addition set `ARENA_SIM_OPENINGS`
 to a distinct CSV path for each run of DifficultySim. Compare Angles via the study
-at `0a8c4a3` with Reliefs, both heroes, seeds 1–24, six fresh focuses and Plan.
+at `67facbf` with Reliefs, both heroes, seeds 1–24, six fresh focuses and Plan.
 An opening is the ordered list of spell IDs before the first turn ends. This measure
 misses changes in movement, targets and equipment. Count a signature when the first
 turn actually crosses an enemy or the ricochet hits. Count each fight at most once.
