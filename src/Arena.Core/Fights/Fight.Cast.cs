@@ -24,7 +24,8 @@ public sealed partial class Fight
 
 	void CopyBuild(Fight other)
 	{
-		TraitReady = other.TraitReady;
+		crossingReady = other.crossingReady;
+		RicochetReady = other.RicochetReady;
 		delayed.AddRange(other.delayed);
 		if (other.stacks is not null)
 			stacks = new Dictionary<string, int>(other.stacks);
@@ -106,6 +107,9 @@ public sealed partial class Fight
 		var direction = Hero.LineTo(target) ?? Hero.Toward(target) ?? Direction.Down;
 		var action = HeroAction();
 		action.Events.Add(new SpellCast(slot, spell, target, direction));
+		var route = ThroughRing(slot, target);
+		if (route is not null)
+			action.Events.Add(route);
 
 		ActionPoints -= spell.Cost;
 		uses[slot] = UsesThisTurn(slot) + 1;
@@ -115,6 +119,9 @@ public sealed partial class Fight
 
 		switch (spell.Effect)
 		{
+			case SpellEffect.None when route is not null:
+				Strike(action, spell, UnitAt(route.Target)!, direction, route: route);
+				break;
 			case SpellEffect.Teleport or SpellEffect.PlaceRock or SpellEffect.PlaceBomb:
 				Place(action, spell, target);
 				break;
@@ -219,15 +226,17 @@ public sealed partial class Fight
 		}
 	}
 
-	void Strike(Action action, SpellDef spell, Unit unit, Direction direction, bool late = false, Cell? ricochetFrom = null)
+	void Strike(Action action, SpellDef spell, Unit unit, Direction direction, bool late = false, Cell? ricochetFrom = null,
+		RingShot? route = null)
 	{
 		if (!units.Contains(unit))
 			return;
-		var source = ricochetFrom ?? Hero;
+		var source = ricochetFrom ?? route?.Exit ?? Hero;
 		var impact = unit.Cell;
+		var distance = route?.Distance ?? source.Manhattan(impact);
 		var marked = unit.Prey;
 		var neighbour = ricochetFrom is null && !unit.IsObject && CanRicochet(spell)
-			? ReboundTarget(unit, spell) : null;
+			? ReboundTarget(unit, spell, distance) : null;
 		var destination = neighbour?.Cell;
 		var recoil = spell.Effect != SpellEffect.Push && spell.TakesRecoil;
 		var push = spell.Effect == SpellEffect.Push ? spell.Amount : recoil ? Sum(EffectKind.RangedPush) : 0;
@@ -251,7 +260,6 @@ public sealed partial class Fight
 			if (exposed is not null)
 				side = AttackSide.Back;
 			var behind = !unit.IsObject && side == AttackSide.Back;
-			var distance = source.Manhattan(impact);
 			var tags = spell.HitTags;
 			if (behind)
 				tags |= HitTag.Back;

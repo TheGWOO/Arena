@@ -5,13 +5,18 @@ namespace Arena.Core.Fights;
 
 public sealed partial class Fight
 {
-	/// <summary>One use across the whole bar. Ordinary melee aims and shots without a bounce leave it ready.</summary>
-	public bool TraitReady { get; private set; }
+	bool crossingReady;
+
+	/// <summary>The shared prey shot and Silence's long return draw from the same use.</summary>
+	public bool RicochetReady { get; private set; }
+
+	/// <summary>The hero's own talent on the HUD. A marked shot never spends a crossing.</summary>
+	public bool TraitReady => Loadout.Hero.Signature == EffectKind.Ricochet ? RicochetReady : crossingReady;
 
 	/// <summary>The enemy struck when aiming at a legal crossing's landing cell.</summary>
 	public Cell? CrossingTarget(int slot, Cell landing)
 	{
-		if (!TraitReady || Loadout.Hero.Signature != EffectKind.Crossing || Hero.Manhattan(landing) != 2
+		if (!crossingReady || Hero.Manhattan(landing) != 2
 			|| Hero.LineTo(landing) is not { } direction || !IsFree(landing) || !CanCast(slot))
 			return null;
 		var spell = Bar[slot];
@@ -22,7 +27,7 @@ public sealed partial class Fight
 
 	void Cross(Action action, Cell landing)
 	{
-		TraitReady = false;
+		crossingReady = false;
 		if (!IsFree(landing))
 			return;
 		action.Events.Add(new HeroMoved(Hero, landing) { Crossing = true });
@@ -30,16 +35,16 @@ public sealed partial class Fight
 	}
 
 	/// <summary>Whether this spell can still bounce this turn, before choosing a victim.</summary>
-	public bool CanRicochet(SpellDef spell) =>
-		TraitReady && Loadout.Hero.Signature == EffectKind.Ricochet && Loadout.Hero.Supports(spell);
+	public bool CanRicochet(SpellDef spell) => RicochetReady && spell.CanBounce;
 
 	/// <summary>The prey keeps its local bounce. On a long shot, look for a visible back.</summary>
-	Unit? ReboundTarget(Unit target, SpellDef spell)
+	Unit? ReboundTarget(Unit target, SpellDef spell, int distance)
 	{
+		if (!target.Prey && Loadout.Hero.Signature != EffectKind.Ricochet)
+			return null;
 		var from = target.Cell;
 		if (target.Prey && Neighbour(from) is { } neighbour)
 			return neighbour;
-		var distance = Hero.Manhattan(from);
 		if (distance < Rules.FarDistance || spell.Effect == SpellEffect.Pull)
 			return null;
 		return Enemies.Where(u => u != target && u.SideFrom(from) == AttackSide.Back && HasLineOfSight(from, u.Cell))
@@ -64,7 +69,7 @@ public sealed partial class Fight
 
 	void Bounce(Action action, SpellDef spell, Cell from, Cell to, Unit neighbour, bool marked)
 	{
-		TraitReady = false;
+		RicochetReady = false;
 		var missed = UnitAt(to) != neighbour;
 		action.Events.Add(new Ricochet(from, to, missed));
 		if (missed)

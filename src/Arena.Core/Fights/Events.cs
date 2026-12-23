@@ -15,6 +15,9 @@ public sealed record HeroMoved(Cell From, Cell To, bool Leap = false) : FightEve
 
 public sealed record SpellCast(int Slot, SpellDef Spell, Cell Target, Direction Direction) : FightEvent;
 
+/// <summary>One straight throw through a pair of rings. Distance excludes the jump.</summary>
+public sealed record RingShot(Cell Entry, Cell Exit, Cell Target, int Distance) : FightEvent;
+
 /// <summary>One step of the local hit calculation. Prey is a rule, the other sources are held relics.</summary>
 public enum HitBonus { Base, Mult, Times, Prey }
 

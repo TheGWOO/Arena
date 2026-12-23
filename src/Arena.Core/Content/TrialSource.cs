@@ -8,6 +8,8 @@ public sealed class TrialSource : IContentSource
 {
 	readonly IContentSource source;
 	readonly string trial;
+	readonly TrialSource? pair;
+	bool found;
 
 	public TrialSource(IContentSource source, string trial)
 	{
@@ -15,19 +17,23 @@ public sealed class TrialSource : IContentSource
 			throw new ArgumentException($"Unknown trial '{trial}'.", nameof(trial));
 		this.source = source;
 		this.trial = trial;
+		// The larger inventory is compared against the exact same explosive pair.
+		if (trial == "room")
+			pair = new TrialSource(source, "builds");
 	}
 
-	public static bool IsKnown(string? name) => name is "builds" or "tactics" or "route";
+	public static bool IsKnown(string? name) =>
+		name is "builds" or "tactics" or "route" or "pack" or "bounce" or "rings" or "room";
 
-	public bool Found { get; private set; }
+	public bool Found => found && pair is not { Found: false };
 
 	public string? Read(string name)
 	{
-		var original = source.Read(name);
+		var original = (pair ?? source).Read(name);
 		var change = source.Read($"{trial}.{name}");
 		if (change is null)
 			return original;
-		Found = true;
+		found = true;
 		if (original is null || name is GameContent.RulesFile or GameContent.ShopFile or GameContent.RunFile)
 			return change;
 

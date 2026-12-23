@@ -564,7 +564,8 @@ public sealed partial class Fight
 			unit.GuardReady = unit.Def.Has(Quirk.FrontGuard);
 		}
 		TurnStartCell = Hero;
-		TraitReady = Loadout.Hero.Signature is not null;
+		crossingReady = Loadout.Hero.Signature == EffectKind.Crossing;
+		RicochetReady = Rules.SharedRicochet || Loadout.Hero.Signature == EffectKind.Ricochet;
 		ActionPoints = Loadout.ActionPoints;
 		MovementPoints = Loadout.MovementPoints;
 		uses.Clear();

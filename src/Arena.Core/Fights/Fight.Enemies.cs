@@ -6,8 +6,21 @@ namespace Arena.Core.Fights;
 // The enemies: their steps and damage this turn, their reach, and where they go in the enemy phase.
 public sealed partial class Fight
 {
-	/// <summary>The steps an enemy walks this turn, with the fury; none while it is slowed.</summary>
-	public int StepsOf(Unit enemy) => enemy.Slowed ? 0 : enemy.Def.Steps + (enemy.Def.Steps > 0 ? Fury : 0);
+	/// <summary>The strongest living ally leading this unit. Recheck after each casualty, even mid-phase.</summary>
+	public Unit? LeaderOf(Unit enemy)
+	{
+		if (enemy.Slowed || enemy.Def.Steps == 0)
+			return null;
+		Unit? leader = null;
+		foreach (var other in units)
+			if (other != enemy && other.Def.AllySteps > (leader?.Def.AllySteps ?? 0))
+				leader = other;
+		return leader;
+	}
+
+	/// <summary>Fury and leadership extend a walk. Neither frees a slowed enemy.</summary>
+	public int StepsOf(Unit enemy) => enemy.Slowed || enemy.Def.Steps == 0
+		? 0 : enemy.Def.Steps + Fury + (LeaderOf(enemy)?.Def.AllySteps ?? 0);
 
 	/// <summary>The damage an enemy deals this turn, with the stage's scale and the fury.</summary>
 	public int DamageOf(Unit enemy) => (int)((long)enemy.Damage * (100 + Rules.FuryDamage * Fury) / 100);

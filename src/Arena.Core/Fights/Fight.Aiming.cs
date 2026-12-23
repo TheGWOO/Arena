@@ -46,7 +46,8 @@ public sealed partial class Fight
 	IReadOnlyList<Cell> TargetsInRange(int slot, IReadOnlyList<(Cell Cell, bool Sight)> range)
 	{
 		var spell = Bar[slot];
-		return range.Where(r => r.Sight && (Aimable(spell, r.Cell) || CrossingTarget(slot, r.Cell) is not null))
+		return range.Where(r => r.Sight && (Aimable(spell, r.Cell) || CrossingTarget(slot, r.Cell) is not null
+			|| ThroughRing(slot, r.Cell) is not null))
 			.Select(r => r.Cell).ToList();
 	}
 
@@ -58,10 +59,38 @@ public sealed partial class Fight
 		var spell = Bar[slot];
 		if (spell.OnSelf)
 			return target == Hero && Aimable(spell, target);
-		if (CrossingTarget(slot, target) is not null)
+		if (CrossingTarget(slot, target) is not null || ThroughRing(slot, target) is not null)
 			return true;
 		return InBounds(target) && target != Hero && (spell.Aim == Aim.Rock || !rocks.Contains(target)) && InPattern(spell, target)
 			&& (!spell.LineOfSight || HasLineOfSight(Hero, target)) && Aimable(spell, target);
+	}
+
+	/// <summary>Aim at an empty entrance. Previewing a walk uses the same ray from the proposed cell.</summary>
+	public RingShot? ThroughRing(int slot, Cell entry, Cell? standing = null)
+	{
+		if (Tableau.PassageSpell is null || Tableau.PassageSpell != Bar[slot].Id || Tableau.Passage is not { } pair
+			|| entry != pair.A && entry != pair.B || !PassageOpen || !CanCast(slot))
+			return null;
+		var from = standing ?? Hero;
+		var exit = entry == pair.A ? pair.B : pair.A;
+		if (from == exit || from.LineTo(entry) is not { } direction)
+			return null;
+
+		var delta = direction.Offset();
+		for (var c = from + delta; c != entry; c += delta)
+			if (c == exit || IsRock(c) || UnitAt(c) is not null)
+				return null;
+		var spell = Bar[slot];
+		var cell = exit;
+		for (var distance = from.Manhattan(entry) + 1; distance <= spell.RangeMax; distance++)
+		{
+			cell += delta;
+			if (!InBounds(cell) || IsRock(cell) || cell == from || cell == entry)
+				break;
+			if (UnitAt(cell) is not null)
+				return distance >= spell.RangeMin ? new RingShot(entry, exit, cell, distance) : null;
+		}
+		return null;
 	}
 
 	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
@@ -114,7 +143,8 @@ public sealed partial class Fight
 			for (var x = 0; x < Size; x++)
 			{
 				var c = new Cell(x, y);
-				if (c == Hero || rocks.Contains(c) && spell.Aim != Aim.Rock || !InPattern(spell, c))
+				if (c == Hero || rocks.Contains(c) && spell.Aim != Aim.Rock
+					|| !InPattern(spell, c) && ThroughRing(slot, c) is null)
 					continue;
 				cells.Add((c, !spell.LineOfSight || HasLineOfSight(Hero, c)));
 			}
@@ -147,7 +177,7 @@ public sealed partial class Fight
 	public IReadOnlyList<Cell> AreaOf(int slot, Cell target)
 	{
 		var spell = Bar[slot];
-		target = CrossingTarget(slot, target) ?? target;
+		target = CrossingTarget(slot, target) ?? ThroughRing(slot, target)?.Target ?? target;
 		IEnumerable<Cell> cells = spell.Area switch
 		{
 			Area.Line when Hero.LineTo(target) is { } d => LineCells(Hero, d, spell.RangeMax),

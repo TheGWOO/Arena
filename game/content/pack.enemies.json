@@ -1,0 +1,8 @@
+{
+  "enemies": [
+    {
+      "id": "garde", "name": "Meneur", "glyph": "G", "hp": 42, "attack": "melee", "steps": 1,
+      "damage": 6, "ally_steps": 1, "text": "Donne 1 pas à ses alliés tant qu’il vit."
+    }
+  ]
+}

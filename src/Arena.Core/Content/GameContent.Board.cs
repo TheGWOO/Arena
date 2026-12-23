@@ -60,7 +60,8 @@ public sealed partial class GameContent
 			UnmarkedRicochetPercent: f.Int("unmarked_ricochet_percent", 1, 100),
 			MissingHpStep: f.Int("missing_hp_step", 1, 1000),
 			PreyMult: f.Int("prey_mult", 0, 100, fallback: 1),
-			ProtectionPercent: f.Int("protection_percent", 1, 99));
+			ProtectionPercent: f.Int("protection_percent", 1, 99),
+			SharedRicochet: f.Bool("shared_ricochet", fallback: false));
 		if (rules.ChainMult > rules.BlazeMult)
 			f.Error("blaze_mult", "must be at least chain_mult");
 		if (rules.GoodTurn > rules.BigTurn || rules.BigTurn > rules.HugeTurn)
@@ -102,9 +103,12 @@ public sealed partial class GameContent
 			max,
 			quirks,
 			f.String("text", required: false),
-			f.Int("fuse", 0, 10, fallback: 0));
+			f.Int("fuse", 0, 10, fallback: 0),
+			f.Int("ally_steps", 0, 10, fallback: 0));
 		if (isObject && (enemy.Steps != 0 || enemy.Damage != 0))
 			f.Error("steps", "an object neither walks nor deals damage");
+		if (isObject && enemy.AllySteps != 0)
+			f.Error("ally_steps", "an object cannot lead enemies");
 		return enemy;
 	}
 
@@ -127,6 +131,7 @@ public sealed partial class GameContent
 			f.Bool("crumble", fallback: false))
 		{
 			Challenge = f.Choice("challenge", Challenges, Challenge.None),
+			PassageSpell = f.Has("passage_spell") ? f.String("passage_spell") : null,
 		};
 		if (tableau.Crumble && !tableau.Boss)
 			f.Error("crumble", "only a boss's tableau crumbles");
@@ -160,6 +165,9 @@ public sealed partial class GameContent
 		if (tableau.Layout.Count != size || tableau.Layout.Any(row => row.Length != size))
 			Error($"must be {size} rows of {size} cells");
 		var cells = string.Concat(tableau.Layout);
+		if (tableau.PassageSpell is { } id && (tableau.Passage is null || !content.Spells.TryGetValue(id, out var spell)
+			|| spell is not { IsArea: false, Aim: Aim.Unit, Base: > 0, IsMelee: false, Effect: SpellEffect.None, Delay: false }))
+			problems.Add(new ContentError(TableauxFile, tableau.Id, "passage_spell", "needs a passage and a direct ranged strike"));
 		if (cells.Count(c => c == HeroGlyph) != 1)
 			Error("must place the hero 'H' exactly once");
 		if (!cells.Any(c => content.EnemyByGlyph(c) is { IsObject: false }))

@@ -25,7 +25,8 @@ public sealed record Rules(
 	int UnmarkedRicochetPercent,
 	int MissingHpStep,
 	int PreyMult,
-	int ProtectionPercent);
+	int ProtectionPercent,
+	bool SharedRicochet = false);
 
 /// <summary>What a unit does in the enemy phase.</summary>
 public enum Attack
@@ -74,7 +75,8 @@ public sealed record EnemyDef(
 	int RangeMax,
 	IReadOnlySet<Quirk> Quirks,
 	string Text,
-	int Fuse = 0)
+	int Fuse = 0,
+	int AllySteps = 0)
 {
 	public bool Has(Quirk quirk) => Quirks.Contains(quirk);
 }
@@ -92,6 +94,7 @@ public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpP
 
 	public Challenge Challenge { get; init; }
 	public (Cell A, Cell B)? Passage { get; init; }
+	public string? PassageSpell { get; init; }
 }
 
 public enum Challenge { None, Pair, Back, Impact }

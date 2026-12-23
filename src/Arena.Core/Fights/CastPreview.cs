@@ -29,6 +29,7 @@ public sealed record CastPreview(
 
 	public bool Crossing { get; init; }
 	public Ricochet? Ricochet { get; init; }
+	public RingShot? ThroughRing { get; init; }
 
 	/// <summary>The first new prey marked on collision. A death passing the mark is a separate effect.</summary>
 	public StatusApplied? ImpactMark { get; init; }
@@ -64,6 +65,7 @@ public sealed record CastPreview(
 		Hit? first = null;
 		HeroMoved? move = null;
 		Ricochet? bounce = null;
+		RingShot? through = null;
 		StatusApplied? mark = null;
 		var selfDamage = 0;
 		foreach (var e in events)
@@ -81,6 +83,7 @@ public sealed record CastPreview(
 				case Impact impact: impacts.Add(impact); break;
 				case Placed item: placed.Add(item); break;
 				case Ricochet shot: bounce ??= shot; break;
+				case RingShot route: through = route; break;
 				case StatusApplied { Status: SpellStatus.Prey, RelicId: not null, PassedFrom: null } prey: mark ??= prey; break;
 				case HeroHurt hurt: selfDamage += hurt.Amount; break;
 				case SpellCast { Spell: { Effect: SpellEffect.Burst, Aim: Aim.Empty } } burst: blasts.Add(burst.Target); break;
@@ -95,6 +98,7 @@ public sealed record CastPreview(
 			BlastCentres = blasts,
 			Crossing = move?.Crossing == true,
 			Ricochet = bounce,
+			ThroughRing = through,
 			ImpactMark = mark,
 			SelfDamage = selfDamage,
 			RemainingAp = remainingAp,

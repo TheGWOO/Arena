@@ -164,6 +164,9 @@ public sealed record SpellDef(
 	/// <summary>A melee spell strikes next to the hero: range 1, or an area around the hero.</summary>
 	public bool IsMelee => RangeMax <= 1;
 
+	/// <summary>Only a direct, single-target ranged hit can launch a return shot.</summary>
+	public bool CanBounce => Base > 0 && !IsMelee && !IsArea && !Delay;
+
 	/// <summary>Recul pushes on these hits. Native pushes and pulls keep their own distance.</summary>
 	public bool TakesRecoil => Base > 0 && !IsMelee && Effect is SpellEffect.None or SpellEffect.Drain;
 
@@ -210,17 +213,13 @@ public sealed record HeroDef(string Id, string Name, int Hp, int ActionPoints, i
 	public EffectKind? Signature => Trait?.Effects is [{ Kind: EffectKind.Crossing or EffectKind.Ricochet } e] ? e.Kind : null;
 
 	/// <summary>Whether this spell can deliver the hero's special attack, regardless of board position.</summary>
-	public bool Supports(SpellDef spell)
+	public bool Supports(SpellDef spell) => Signature switch
 	{
-		if (spell.Base <= 0 || spell.IsArea || spell.Delay)
-			return false;
-		return Signature switch
-		{
-			EffectKind.Crossing => spell is { RangeMax: 1, Effect: SpellEffect.None or SpellEffect.Drain },
-			EffectKind.Ricochet => !spell.IsMelee,
-			_ => false,
-		};
-	}
+		EffectKind.Crossing => spell is { Base: > 0, IsArea: false, Delay: false, RangeMax: 1,
+			Effect: SpellEffect.None or SpellEffect.Drain },
+		EffectKind.Ricochet => spell.CanBounce,
+		_ => false,
+	};
 
 	/// <summary>A pull keeps its setup role. A prey-only spell still needs a source of marks.</summary>
 	public bool CanReturnUnmarked(SpellDef spell) => Signature == EffectKind.Ricochet && Supports(spell)
