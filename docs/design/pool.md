@@ -17,14 +17,15 @@
 - **Archetypes become content:** `game/content/archetypes.json` (id, name, colour), in place of three lists in code
   (phase 3's track). The colours are the visuals' to pick.
 
-After: 9 archetypes, 29 spells (+11), 48 relics (+23, 9 rare, 7 that grow, §8). Offers stay built, not drawn flat (§6), so finding
-your build holds.
+Before Pétard (`76fd939`), the pool held 9 archetypes, 29 spells and 48 relics. The tables below
+record that pass and subsequent revisions. Use the current [spells](../../game/content/spells.json)
+and [relics](../../game/content/relics.json) for values, rarity and exact card text.
 
 ## 2. The new archetypes
 
 | Archetype | Loop | Its stat | Feel to evoke | Emblem |
 |-----------|------|----------|---------------|--------|
-| **Traque** | Mark one enemy, the **prey**; everything hits it harder; its death pays and the mark moves on. | PO | dry grass, a hunter's ochre | a paw print, or a claw mark |
+| **Traque** | Mark one enemy, the **prey**; spell hits gain Mult. Relics can reward the kill or pass on the mark. | PO | dry grass, a hunter's ochre | a paw print, or a claw mark |
 | **Horloger** | Strike now for later (**delayed** hits), hold enemies in place (**slowed**), carry the turn's Mult and AP over. | PA | brass, sand, verdigris | an hourglass |
 
 **The prey** (*proie*): at most one enemy is the prey; marking another moves the mark. Core rule: a spell hit on the
@@ -38,7 +39,7 @@ then the state clears.
 the turn's first hits (Mult ×1, or what carries over), from where the hero stands then. A fight that ends first drops
 them.
 
-## 3. Spells (+11)
+## 3. Spells
 
 Fields as in `spells.json`. New words in **bold**.
 
@@ -111,7 +112,7 @@ Each is code in the core (`GameContent` word, rule, a test) and needs its render
   fires as with any hit. Two delayed areas land in cast order.
 - **Rewind:** not castable if the start cell is taken or already yours. It fires `teleported` (*Voile*).
 - **Detonate:** not castable with no bomb.
-- **Burst:** an explosion like a bomb's: +1 Mult, `exploded` triggers, hurts the hero next to it (unless *Pyromane*).
+- **Burst** can hurt an adjacent hero without *Pyromane*. Only a blast that reaches an enemy adds Mult and triggers `exploded`.
 - **Ranged push, blast push:** not echoes but pushes of their own hit (a blast pushes its four orthogonal neighbours only), so their collisions count as
   figures, but a push never chains another push (§3.4 rule 4 holds through `PushOn`).
 - **Mult carry:** half rounds down, never below ×1; it is shown as the next turn's starting Mult.
@@ -129,10 +130,10 @@ Their [distinct attacks](signature-plays.md) are a **team decision (2026-12-22)*
 
 - **The trait** is a relic built into the hero (`heroes.json`, `trait`: name, text, effects in the relic vocabulary):
   it never takes a slot, is never offered or sold, and stacks like any relic.
-- **The choice** happens once, before the run: two portraits, their stats and bar, one click. The last pick is the
-  default, so a returning player starts at once (the guardrail). The run, the screen and the figurine are the climb's
-  and the visuals'.
-- Every spell and relic stays open to both. Offers lean on held zones (§6), so the start bar is the leaning.
+- Choose a portrait before the run. [Launch mode](flow.md#progress-between-runs) determines
+  whether the last pick persists and which families are open.
+- Both heroes share the catalogue. The [current offer rules](#12-offers-that-work-on-the-next-board)
+  take the build and available sources into account.
 
 ## 8. Growth: relics that grow
 
@@ -153,7 +154,7 @@ relic is held, its amount gains N, and keeps it for the rest of the run. A ×Mul
 | Relic | Zones | Rare | Text | Effect (data) | Emblem |
 |-------|-------|------|------|---------------|--------|
 | **Ossuaire** | sang, rafale, ombre | | Chaque ennemi tué : +2 Base, pour toute la run. | base 0, grow killed 2 | a pile of skulls |
-| **Bélier** | choc | | Chaque {collision} : +3 Base aux collisions, pour toute la run. | base 0 collision, grow collided 3 | a ram's head |
+| **Bélier** | choc | | +3 Base to collisions for the run when a unit collides with another unit. Walls and echoes do not trigger growth. | base 0 collision, grow collided 3 | a ram's head |
 | **Poudrière** | artificier | | Chaque {explosion} : +3 Base aux explosions, pour toute la run. | base 0 explosion, grow exploded 3 | a hooped powder keg |
 | **Tableau de chasse** | traque | | Chaque {proie} tuée donne +1 Mult sur la proie. Dès +3, tue à 2 cases ou moins pour progresser. | mult 0 proie, grow killed_prey 1, [close after 3](reliefs.md#tableau-de-chasse) | notches on a board |
 | **Vétéran** | tireur, geomancien, horloger | | Chaque boss vaincu : +3 Mult, pour toute la run. | mult 0, grow boss 3 | a dented helmet |
@@ -213,8 +214,8 @@ reward kind before the fight. A [reservation](shop-hold.md) from the previous vi
 |-----------------|-------|---------------------|------|
 | opener | **Spells** | spells | spells, a spell pack |
 | normal door | **Forge** | upgrades | upgrades (4 gold), the pact |
-| hard door | **Relics** | relics, one rare | relics, a rare pack when enough stock remains |
-| boss | **Relics**, after its heart | relics, one rare, sometimes a legendary | relics, preferably a pack of a held archetype |
+| hard door | **Relics** | relics, one rare | relics, a rare pack when available, and a [compatible engraving](reliefs.md#what-does-nine-gold-buy) from stage 2 |
+| boss | **Relics**, after [Continue](climb.md#winning-and-the-endless-climb) for the final boss | relics, one rare, sometimes a legendary | relics, preferably a pack of a held archetype |
 
 A stage reads *spells → forge or relics → relics*. The door to step 2 is the clearest choice of the stage: an easy
 fight that sharpens what you hold, or a hard one for a rare relic. Relics are earned (hard doors, bosses), as Slay the
@@ -260,8 +261,7 @@ choice), not on numbers.
 ## 10. Rarity: four tiers
 
 *Team decision (2026-12-21), phase 6 « rareté ».* The owner wants more tiers, read at a glance, with a pleasure that
-grows with the tier. The study (Slay the Spire, Balatro, Monster Train, Hades, Diablo; notes
-`phase6/butin/etude-reference.md`) agrees on three or four tiers, each a kind of thing more than a size: a number, a
+grows with the tier. The earlier study of Slay the Spire, Balatro, Monster Train, Hades and Diablo agrees on three or four tiers, each a kind of thing more than a size: a number, a
 loop, a build, a rule bent. The top one is an appointment: Slay the Spire's boss relic, Monster Train's fixed rare
 packs, Diablo's pity.
 

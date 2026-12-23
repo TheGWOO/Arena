@@ -1,6 +1,8 @@
 # The board
 
-> Status: implemented and tuned at the end of phase 4 (cells, quirks, charge, crumble, scale, the 12 tableaux). Every rule and number here is a **team decision (2026-12-21)** unless marked otherwise.
+> **Prototype rules.** The 12 original boards date from 21 December. [Reliefs](reliefs.md#one-room-challenges)
+> added variants and optional challenges. The [reference catalogue](../../game/content/tableaux.json)
+> now holds 21 boards. [Exploration](exploration.md) overlays individual trials.
 
 ## Purpose
 
@@ -127,16 +129,18 @@ Le Masque can walk to on the first turn, it loses 10 of 1,368 placements, all on
 |----|------|-------|----|--------|-------|--------|--------|--------|
 | `taureau` | Taureau | `T` | 50 | charge | 2 | 8 | | Stay off its lines, or bait it across a hole. |
 | `corbeau` | Corbeau | `V` | 22 | melee | 4 | 4 | flies | Frail: kill it; holes don't help. |
-| `golem` | Golem | `M` | 90 | melee | 1 | 10 | heavy | Slow: outrun it, crush it on rocks with collisions. |
+| `golem` | Golem | `M` | 90 | melee | 1 | 8 | heavy | Slow: outrun it, crush it on rocks with collisions. |
 
 ### Bosses
 
-One sentence each (*foundations* §5.6, key and window). All are heavy.
+Each boss has one defining rule. All are heavy. [The seed](../../game/content/run.json)
+selects the first two as a pair. The Colosse can come before or after the Scarabée.
+The final boss is always the Béhémoth in the reference game.
 
 | Stage | Id | Name | Glyph | Sentence | Key → window |
 |-------|----|------|-------|----------|--------------|
-| 1 | `colosse` | Colosse | `C` | *Garde.* | a step off the shield line, a second hit or a back attack |
-| 2 | `scarabee` | Scarabée | `S` | *Carapace.* | a figure (collision, barrel, its back) → open for the rest of the turn |
+| 1 or 2 | `colosse` | Colosse | `C` | *Garde.* | a step off the shield line, a second hit or a back attack |
+| 1 or 2 | `scarabee` | Scarabée | `S` | *Carapace.* | a figure (collision, barrel, its back) → open for the rest of the turn |
 | 3, final | `behemoth` | Béhémoth | `W` | *Le bord s'effondre à chaque tour.* | the clock: the arena shrinks; heavy, it collides on the holes it leaves |
 
 - **The crumbling edge** (*le bord s'effondre*, a tableau flag `crumble`): at the start of the fight, one side of the
@@ -164,10 +168,15 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
 
 ### Tableaux by stage
 
-- **Stage 1** (no mark): rocks and, late, crates; the six known enemies; boss Colosse.
-- **Stage 2** (mark 1): holes and their shapes (island, bridge, central pit, cut corners); Taureau, Corbeau; boss
-  Scarabée among barrels.
-- **Stage 3** (mark 2): everything, plus Golem; boss Béhémoth, crumbling edge.
+- **Stage 1** introduces rocks, crates and a risky door with a powder carrier.
+  The Scarabée variant can introduce holes and Corbeau at the first boss.
+- **Stage 2** adds Taureau and more terrain hazards.
+- **Stage 3** adds Golem and the crumbling edge. Its hard door and boss layouts vary together.
+- [ReliefTests](../../tests/Arena.Core.Tests/ReliefTests.cs) exercises the seeded combinations
+  and checks that both starting bars can complete each marked room's challenge.
+
+**Earlier tuning, before the variants**
+
 - **Measured** (2026-12-21, `RunBot` on the shipped run, 7 archetypes × 10 seeds): 67 of 70 runs won. Turns
   p50/p90: openers and doors 3–5 / 3–8, stage 3's doors the longest (s3h 5/8, 2 deaths); boss1 4/6, boss2 2/4, boss3
   3/6. Deaths come from long fights, not big hits: at stage 3 fewer HP beat fewer enemies.
@@ -182,16 +191,14 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
 ## Data
 
 - `tableaux.json`: layout glyphs `_` and `X`; `"crumble": true`.
-- `enemies.json`: `"attack": "charge"`, quirks `flies`, `heavy`, `carapace`; the three enemies and two bosses above.
+- `enemies.json`: `"attack": "charge"`, quirks `flies`, `heavy`, `carapace`; the enemies and bosses above.
 - The scale: from the run (`run.json`, owned by the climb), passed to `Fight.Start`.
 
 ## Interactions
 
-- **Cast** (`Fight.Cast.cs`, build), five one-line hooks into the board (`Fight.cs`): `Displace` steps with
-  `CanPush(unit, cell)` and stops when `FallsInto(unit, cell)` (the fall itself happens in `EnterCell`); a collision
-  calls `Shatter(action, against)`; `Explode` calls `Shatter` on the eight neighbours; `Deal` asks
-  `Shielded(unit, kind)` for the carapace; a swap can't aim at a unit on a hole. Teleport and placing keep `IsFree`,
-  which excludes holes.
+- [Displacement and hits](../../src/Arena.Core/Fights/Fight.Cast.cs) use the
+  [board rules](../../src/Arena.Core/Fights/Fight.cs) for falls, collapsing edges and breaking crates.
+  `Protect` accounts for the side of impact and the kind of hit. A swap cannot leave the hero on a hole.
 - **Events** (new): `UnitFell(id, cell)`, `CellChanged(cell, Terrain)` (a crate breaks, a crack collapses),
   `Cracked(cells)`; `HitKind.Fall`, `Figure.Fall`. State: `Fight.Holes`, `Crates`, `Cracks`, `Unit.Open` (carapace).
 - **Bots** (`FightBot`, `BotMoves`, the climb's): they read the events and the danger map; a push into a hole is a
@@ -226,8 +233,8 @@ A fight starts with a **scale** from the stage (`climb.md` sets the numbers):
   not strike.
 - A crate next to an exploding barrel and a crate hit by a collision in the same cast break once.
 - Crumbling under a bomb: the bomb falls, defused.
-- The crumbling edge never takes the hero's cell; when the board is down to the hero's ring, the fight's par and fury
-  are already past.
+- When the hero can slide inward, the old cell collapses. If the destination is blocked,
+  the hero stays put and the crack remains for the next turn.
 
 ## Tuning
 
@@ -238,9 +245,9 @@ numbers: the climb.
 
 - One xUnit test per rule: fall (enemy scores its HP, object defused, powder-carrier silent, heavy collides, flier
   passes), crate (collision breaks it, explosion breaks it, blocks sight), carapace (closed, opened by a collision, shut
-  next turn), charge (aligned, blocked, over a hole), crumble (order, the hero's cell kept), scale (HP, damage, mark).
+  next turn), charge (aligned, blocked, over a hole), crumble (order, hero slide, blocked destination), scale (HP, damage, mark).
 - Content checks: one hero, not on a hole; no walker or object on a hole; `crumble` only with a boss.
-- The bots play each new tableau within 3 to 5 turns (the climb's simulations).
+- [TableauTests](../../tests/Arena.Core.Tests/TableauTests.cs) checks that the starting kit reaches a win or defeat within the bot limit on each board. [ClimbSim](../../tests/Arena.Core.Tests/ClimbSim.cs) measures pace across runs.
 
 ## Open questions
 

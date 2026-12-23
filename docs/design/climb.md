@@ -13,7 +13,7 @@ climb (Balatro's). It serves the foundations' *clear notches*, *titans* and *num
 - Three **stages** (étages) of three fights. Each ends on a boss; the third boss is the **final boss**.
 - From the first door the HUD shows the [stage route](stage-route.md), both possible rewards and a clue
   for the stage boss. The shop compares enemy HP and includes any accepted pact in the next fight's total.
-- Crossing a stage is the jump you feel: the same brute comes back with three times the HP and a mark of its stage.
+- Crossing a stage is the jump you feel: a familiar enemy returns with more HP and a mark of its stage.
 - Beating the final boss **wins the run**. Then: **continue** into the endless climb, or stop. Either way the run is won.
 - The endless climb has no end but death: stages keep coming, the numbers run to the absurd (12.4k, 3.1M…).
 
@@ -25,10 +25,11 @@ climb (Balatro's). It serves the foundations' *clear notches*, *titans* and *num
 |------|-------|------------------------------|--------|
 | 1 | one opener | per tableau | spells |
 | 2 | two doors: a normal one, a **hard** one | per tableau | normal: the **forge** (upgrades); hard: **rare** |
-| 3 | the stage's boss (one sentence) | the boss's own | **heart**, then **rare** |
+| 3 | the stage's boss (one sentence) | the boss's own | **heart**, then **rare** if play continues |
 
-A shop after every fight, the boss included, of the reward's kind (the phases, [pool.md](pool.md) §9). 9 fights, 3
-bosses.
+The climb lasts nine fights. Each reward leads to a shop of the [same phase](pool.md#91-a-phase-per-won-fight).
+At the final boss the player decides whether to continue before seeing the reward or shop.
+A [room challenge](reliefs.md#one-room-challenges) can earn a free reroll for that visit.
 
 ### Between stages
 
@@ -39,7 +40,8 @@ on top of the tableau's notch.
 |---|---|---|---|---|
 | Enemy HP | ×1.1 | ×4 | ×13 | ×1.3 (see below) |
 | Enemy damage | ×2 | ×2.5 | ×3.75 | ×1.75 |
-| Hero's max HP (start 60, +30 per heart) | 60 | 90 | 120 | no more hearts |
+| Le Masque, max HP before gear and pacts | 60 | 90 | 120 | 150 |
+| Silence, max HP before gear and pacts | 50 | 80 | 110 | 140 |
 
 Team decision (2026-12-21), measured with the growing relics (Tuning below). HP grows faster than the foundations'
 ×1 / ×2.5 / ×6: the build's relics and the growing ones outpace the ladder, and the stages keep a fight at 3–6 turns
@@ -47,15 +49,15 @@ only with that much HP. Damage alone does not harden the run: a coherent build k
 
 ### Rewards
 
-- **Heart** (after each boss): +30 max HP and a full heal.
+- Each **heart** adds 30 max HP and heals in full. Only bosses in the first three stages give one.
 - **Rare**: 1 of 3 relics, free (the hard door, the boss): one of them rare, at a boss sometimes a legendary
   ([pool.md](pool.md) §10). A reward kind beside spell, relic, upgrade.
 - **Gold** starts at 2. A win pays 3, a boss 6, plus 1 when the hero ends with at least the HP they started with.
 
 ### Winning and the endless climb
 
-- The final boss beaten: the run is **won** (`RunStatus.Won`), its heart and rare given, then the choice.
-- **Continue**: stage 4, 5… replay the three stages' tableaux in turn (stage *k* uses stage ((*k* − 1) mod 3) + 1's).
+- Defeat the final boss to receive the heart and **win** (`RunStatus.Won`). Stopping here keeps the victory.
+- **Continue** opens the final boss’s loot and shop. Stage 4 then replays stage 1, stage 5 replays stage 2 and so on.
   The replayed stage keeps its own HP scale, grown so its boss has the final boss's HP × the endless HP factor per
   stage past the last: the tableaux keep the notches made for their stage (stage 1's, at stage 3's scale, were a
   wall). Damage grows from stage 3's by the endless damage factor.
@@ -65,35 +67,19 @@ only with that much HP. Damage alone does not harden the run: a coherent build k
 
 ## Data
 
-`run.json` (mine), proposed shape:
-
-```json
-{
-  "stages": [
-    { "hp_percent": 110, "damage_percent": 200, "steps": [["s1a"], ["s1n", "s1h"], ["boss1"]] },
-    { "hp_percent": 400, "damage_percent": 250, "steps": [["s2a"], ["s2n", "s2h"], ["boss2"]] },
-    { "hp_percent": 1300, "damage_percent": 375, "steps": [["s3a"], ["s3n", "s3h"], ["boss3"]] }
-  ],
-  "endless": { "hp_percent": 130, "damage_percent": 175 },
-  "heart": 30
-}
-```
-
-`tableaux.json` (plateau): the notch stays `hp_percent`; the hard door is the one whose `reward` is `rare`; a boss
-without a `reward` gives rare. `shop.json`: `gold_boss`. The shipped run climbs the board's tableaux: s1a, s1n | s1h,
-boss1, then s2…, s3….
+[Run data](../../game/content/run.json) sets the stage multipliers, heart and endless factors.
+Each step has a `doors` list. [Variations](reliefs.md#one-room-challenges) replace one or more boards
+together at the start of a run. The same selection returns in endless play.
+[Tableaux](../../game/content/tableaux.json) supply the local HP percentage, boss flag and reward.
+A hard door has `reward` set to `rare`. Bosses default to rare loot.
+[Shop data](../../game/content/shop.json) sets gold for ordinary and boss fights.
 
 ## Interactions
 
-- **Plateau** writes the scaling into `Fight.Start` (a `Scale(HpPercent, DamagePercent, Stage)` passed by `Run`), the
-  tableaux of each stage, the bosses. `Stage` is the titan mark to draw.
-- **Vitrine** draws the stage route and its boss in the HUD, the stage mark on enemies, the win card with
-  *continue*, the rare reward on a door, abbreviated numbers past 10,000.
-- **Build**: the rare relics (one per loot of a hard door or a boss) and the legendaries (bosses), [pool.md](pool.md) §10.
-- **Garde**: a sound for crossing a stage, for the heart, for the win.
-- Game side (mine): `--stage N` starts at a stage, `--hero id` with a hero, for everyone's playtests.
-- **The hero** (team decision, 2026-12-21). Start with the Bretteur on a fresh profile.
-  [Launch mode](flow.md#progress-between-runs) determines whether the last choice persists.
+[Run](../../src/Arena.Core/Runs/Run.cs) supplies the scale to each fight. The [route](stage-route.md)
+shows the coming doors and boss. The [end card](flow.md#screens) offers the next action.
+Use `--stage N` and `--hero id` for a manual comparison. [Launch mode](flow.md#progress-between-runs)
+determines whether the last hero choice persists.
 
 ## Edge cases
 
@@ -103,7 +89,8 @@ boss1, then s2…, s3….
 
 ## Tuning
 
-Targets, measured by the bots (`ClimbSim`):
+The following targets and measurements belong to the December 21 prototype. See the later
+[difficulty study](difficulty.md) for paired policies and their limits.
 
 1. **Length:** ≤ 36 bot turns a run; fights 3–5 turns, bosses 5–6.
 2. **Ceilings** (foundations §5.6): the starting kit alone (`RunBot.Kit`: no reward, card or pack) clears stage 1,
@@ -142,9 +129,11 @@ Gaps left for the owner's play:
 
 ## Verification
 
-- `RunTests`: stage scaling, the heart, the rare reward, the win at the final boss, the endless stage's tableaux and
-  scale, `--stage`.
-- `ClimbSim` (`ARENA_SIM=1`): the table above, per stage, tableau and archetype.
+- [ClimbTests](../../tests/Arena.Core.Tests/ClimbTests.cs) checks scaling, hearts, rare rewards,
+  victory before the last loot choice and the endless climb.
+- [ClimbSim](../../tests/Arena.Core.Tests/ClimbSim.cs) reports each step, board and focus.
+  [Enable simulations](../README.md#verification) to run it. The report now separates a bot reaching
+  its turn limit from a death and preserves negative HP loss when the hero heals.
 
 ## Preparing the stage
 
@@ -180,5 +169,4 @@ keeping an established engine as well as risking a different one. Recheck after 
 
 ## Open questions
 
-- Per-fight challenges (`ideas.md`) as a third way to earn: after the arc plays.
-- 2×2 bodies from stage 2: the plateau's call.
+Would [larger bosses](../ideas.md) justify changing the movement and collision rules?

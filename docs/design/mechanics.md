@@ -1,10 +1,11 @@
 # Mechanics, modifiers and synergies
 
-> Status: **proposed** (2026-12-20). Claude's design pass after P1's playtest, from the owner's ideas on the call,
-> which were ideas, not a spec. Section 7 (P1's run, third pass) is built as **prototype defaults**, except what it
-> marks **decided**. Supersedes the
-> core and layers of [foundations §3](foundations.md#3-the-core-and-the-layers) where they differ; the stacking rules
-> of [§3.4](foundations.md#34-how-modifiers-insert-stack-and-combine) still hold.
+> **Early prototype, 2026-12-20.** Sections 1–2 and 4–8 preserve the first proposals and P1 examples.
+> Claude proposed these mechanics after the owner's P1 playtest.
+> For the current rules see [hero attacks](signature-plays.md), [offers and unlocks](pool.md),
+> [the nine fights](climb.md) and [the board](board.md). Section 3 includes the
+> [shield revision](#reading-a-turn-and-getting-past-a-shield) from 22 December.
+> Keep the [stacking rules](foundations.md#34-how-modifiers-insert-stack-and-combine) when combining effects.
 
 ## 1. What the owner brought (2026-12-20)
 
@@ -50,15 +51,15 @@ Three commitments follow:
 | **PV** (HP) | Carries over between fights; 0 ends the run. | Paid as a cost (*Saignée*); scales damage when missing (*Sang chaud*). |
 | **PA** (AP) | Spells' cost, refilled each turn. | +AP for −max HP (*Fièvre*); +AP on kill (*Curée*). |
 | **PM** (MP) | Steps, refilled each turn; unspent MP can scale damage. | +MP for −max HP (*Pas léger*); +MP after a teleport (*Voile*). |
-| **PO** (range) | A ranged spell's min–max range, **with line of sight**. | +damage per cell of distance (*Tir tendu*). |
+| **PO** (range) | Minimum and maximum distance. Each spell specifies whether it needs line of sight. | +damage per cell of distance (*Tir tendu*). |
 
-**Line of sight** (new): rocks and units block it. It gives terrain a second role and gives every placement verb a
-defensive use (hide from a slinger behind a rock).
+**Line of sight** depends on the spell. Rocks, crates and other enemies block it.
+The hero can shoot over barrels and bombs.
 
 ### Entities and marks
 
-An entity is a hero, an enemy or an **object** (rock, barrel, bomb). Objects never count toward winning. **Marks**
-(runes, later glyphs and portals) sit on cells, never block, and trigger when something enters them.
+Heroes, enemies and objects occupy cells. Barrels and bombs are objects and do not count
+toward victory. Rocks are terrain. See [the board](board.md#cells) for holes and crates.
 
 ### The verbs
 
@@ -77,14 +78,15 @@ straight lines only, diagonals only), **line of sight** or not, an **aim** (a un
 
 ### Hits, Base × Mult
 
-- A hit deals Base × Mult. Mult is the **turn's Mult** (*decided*, 2026-12-20): it starts at ×1 each turn, and each
-  **dos**, **collision** or **explosion** adds +1 for every later hit of the same turn. It drops back to ×1 when the
-  turn ends. Nothing else raises it, except modifiers. The turn's total swells over the board, then crashes into the
-  enemies' HP bar.
-- **Dos:** the hero strikes from the target's back half-plane. Strict: no flanks (*decided*). Tools reach the back:
-  teleports, swaps, *Tourner*.
-- **A collision** (a push or pull stopped early): +1 Mult, then Base 5 to both entities.
-- **Explosions** (barrels, bombs): +1 Mult, then Base 20 to the eight neighbours; the hero, if caught, loses 8 PV.
+- A hit normally deals Base × Mult. The **turn's Mult** (*decided*, 2026-12-20) starts at ×1
+  before carry bonuses. A figure adds +1 from that hit onward. A [prey bonus](pool.md#2-the-new-archetypes)
+  applies to the spell hit alone.
+- **Dos** requires a rear attack. Flanks do not count (*decided*).
+- A stopped push or pull can cause a **collision**. It raises Mult before dealing Base 5
+  to the moving unit and any unit it struck.
+- **Explosions** deal Base 20 to neighbouring units and cost the hero 8 HP if caught.
+  Only blasts that reach an enemy raise Mult. Each centre counts once.
+- A [fall](board.md#cells) raises Mult for an enemy and scores its remaining HP exactly.
 
 ### Reading a turn and getting past a shield
 
@@ -249,9 +251,12 @@ unexploded (Roublard); time: a spell that lands next turn for double (Xélor).
 
 ## 7. P1's run (third pass)
 
-*Prototype defaults, built, except what is marked decided.* It answers the owner's second playtest (2026-12-20). What
-it tests: **can fight 1 be won without a scratch, does the turn's Mult make numbers climb, and do seven archetypes
-feel different by the boss?**
+**P1 notes, 2026-12-20.** In `d6a04a2` six fights led to the boss. The shop notes include later changes.
+For current values use the [climb](climb.md#rewards), [shop](../../game/content/shop.json)
+and [limits](../../game/content/rules.json).
+
+After the owner's second playtest, the team wanted to know whether a player could win the first
+fight unscathed, see damage climb with the turn's Mult and tell seven archetypes apart by the boss.
 
 - **The Bretteur:** 60 PV, 6 PA, 3 PM. **Entaille** (2 PA, unlimited, melee, Base 8), **Bourrade** (1 PA, melee,
   Base 4, pushes 1 and turns the target), **Javelot** (3 PA, twice a turn, 2–5 in sight, Base 12).

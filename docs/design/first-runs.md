@@ -20,7 +20,7 @@ can move the aim to compare two outcomes, then commit immediately.
 ## One crate, three ways out
 
 The single crate in `s1a` moved from B4 to **B5**. A1 is the upper left. Keep the hero on D7,
-Brute on C5 and Lanceur on D2. The following lines are for designers. The game never asks players to follow one.
+Brute on C5 and Lanceuse on D2. The following lines are for designers. The game never asks players to follow one.
 
 | What the player does | What changes | What they can discover |
 |---|---|---|
@@ -30,19 +30,21 @@ Brute on C5 and Lanceur on D2. The following lines are for designers. The game n
 
 **A third answer emerged in review.** The broken crate opens B5. Aim the first Entaille **through** C5
 to B5. It still deals 24 from D5. From B5 a frontal Entaille deals another 24 at the retained ×3.
-Spend the last MP retreating to A5. The Lanceur is six cells away and can only take one step before
+Spend the last MP retreating to A5. The Lanceuse is six cells away and can only take one step before
 shooting at range 2–4. A player just spent a crate to make an escape route. Check whether this safe line
 crowds out splitting the damage between enemies.
 
-**Why a crate?** A barrel on B5 would give 4 + 10 + 60 against the Brute, then 36 on the Lanceur.
+**Why a crate?** A barrel on B5 would give 4 + 10 + 60 against the Brute, then 36 on the Lanceuse.
 That clears the board for 4 AP and removes the last choice. Save the barrel for a stronger enemy.
 
-- Two throws from D7 still deal 24. From C6 the Bretteur can [strike through the Brute](signature-plays.md)
-  to C4. Both heroes can also walk to D4 and throw twice into the Brute's back for 24 + 36. The Lanceur
+- From D7, aim both Javelots at the Lanceuse on D2. Le Masque deals 12 twice.
+  [Silence](signature-plays.md#ways-to-open) deals 12 to her and 12 to the Brute on the first throw,
+  then 24 to the Lanceuse. From C6 Le Masque can [strike through the Brute](signature-plays.md)
+  to C4. Both heroes can also walk to D4 and throw twice into the Brute's back for 24 + 36. The Lanceuse
   can retaliate for 8. Count this as a successful use of positioning and a missed opportunity to observe
   the trait. A win alone tells us little about discovery.
-- **The Rôdeur can see two different ×2s.** Harpon draws the Lanceur to D4 and marks it. Show the bounce
-  to C5 when aiming Javelot at D4, after the pull. Both hits deal 24. The first ×2 comes from the mark on the Lanceur
+- **Silence can see two different ×2s.** Harpon draws the Lanceuse to D4 and marks her. Show the bounce
+  to C5 when aiming Javelot at D4, after the pull. Both hits deal 24. The first ×2 comes from the mark on the Lanceuse
   alone. The second comes from striking the Brute's back from D4 and stays for the turn. This is the hardest
   reading test. Ask which hit would have helped a third target.
 - **Test transfer** on the original B4 layout. The same Bourrade from D5 now sends the Brute to B5.
@@ -53,7 +55,7 @@ That clears the board for 4 AP and removes the last choice. Save the barrel for 
 
 | Moment | What to expose | If missed |
 |---|---|---|
-| Menu | Both heroes available. Default to the Bretteur, remember the last pick. Give each portrait one promise, e.g. « Frappe et traverse » or « Attire et fais ricocher ton tir ». | Keep Jouer focused. Rejouer keeps the hero. Menu lets a losing player switch immediately. |
+| Menu | Both heroes available. Start with Le Masque and remember the last pick on [profiles with progression](flow.md#progress-between-runs). Give each portrait one promise, e.g. « Frappe et traverse » or « Attire et fais ricocher ton tir ». | Keep Jouer focused. Rejouer keeps the hero. Menu lets a losing player switch immediately. |
 | First aim | Walking spends MP, casting spends AP. Preview each cost on its own supply. Show the first hit's Base × Mult, the planned displacement and danger at the landing. | Undo a walk before casting. Preserve ordinary targeting and the full effect on focus. |
 | First reaction | Name the cause at impact, e.g. « Collision +1 ». Raise the shared Mult on that beat. For a relic, identify the piece that fired. | Keep the latest cause with the turn Mult until another raise or reset. No extra pause, predicted total or prompt to dismiss. |
 | Reward, then shop | Free spell first. Preview its destination. On the paid shelf show gold left and next income. A hold explains its cost on focus. | With 6 gold, spending 4 and earning 3 covers a held Percée at 5. At the forge, distinguish that spell from the two fresh upgrades. The free choice stays intact. See [shop](shop-hold.md). |
@@ -68,7 +70,7 @@ at rest. Preserve quick input. If a sequence needs a slower replay to make sense
 Phase 5 put the Rôdeur behind the first boss, citing 69 wins in 72 bot attempts. That sample cannot tell us
 whether a struggling player gets to try a second approach. Unlocking the hero at defeat would reward an
 intentional loss. Give both heroes the same six starting families, adding Traque to Choc, Ombre,
-Rafale, Tireur and Sang. Keep [the prerequisite for prey offers](shop-hold.md) so the Bretteur can find a
+Rafale, Tireur and Sang. Keep [the prerequisite for prey offers](shop-hold.md) so Le Masque can find a
 marking spell before being offered Hallali.
 
 Keep the existing cumulative boss count and freeze the pool at run start. The next run adds Artificier at

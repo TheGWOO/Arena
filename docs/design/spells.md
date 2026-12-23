@@ -1,8 +1,9 @@
 # The spell sheet
 
-> Status: **prototype default** (2026-12-20). What a spell exposes, after Dofus's spell sheet, and in what order the
-> eye meets it. Answers the owner's note 2 (2026-12-20). The crit (§3) is **decided**. The look is the visuals'
-> ([graphic-grammar.md](graphic-grammar.md)); this doc fixes the content and the hierarchy.
+> **First prototype, 2026-12-20.** Sections 1 and 2 record the P1 properties and layout proposal.
+> Keep the critical hit decision in §3. The current [card design](ambre-prints.md#taille) and
+> [tooltip rules](keywords.md#interactions) describe the action and its actual values.
+> Only keywords in the tooltip qualify for definitions.
 
 ## 1. The properties
 

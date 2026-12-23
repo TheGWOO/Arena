@@ -66,11 +66,11 @@ Whether players notice it and vary their openings remains a playtest question.
 The Bretteur looks for **an exit behind an enemy**. The Rôdeur looks for **a second line of fire**
 or two enemies worth bringing together. Start with six AP and the current three spells each. Columns A–G run left to right,
 rows 1–7 from the top. On `s1a` both start at D7, the Brute at C5 has 46 HP and the Lanceuse at D2 has 33.
-Both lines work with the crate at B4 or B5.
+All three lines work with the crate at B4 or B5.
 
 | Hero | Play it on paper | What remains to decide |
 |---|---|---|
-| Bretteur | Walk to C6 for 2 MP. Select Entaille and aim at **C4**. Cut the Brute for 8 on the way through. From C4, two ordinary Entailles into its back hit for 16 and 24. All 6 AP spent. | The Brute falls. The Lanceur can still hit for 8. Is that worth the kill, or would you rather keep your distance? |
+| Bretteur | Walk to C6 for 2 MP. Select Entaille and aim at **C4**. Cut the Brute for 8 on the way through. From C4, two ordinary Entailles into its back hit for 16 and 24. All 6 AP spent. | The Brute falls. The Lanceuse can still hit for 8. Is that worth the kill, or would you rather keep your distance? |
 | Silence, direct | Stay at D7. Aim Javelot at the Lanceuse on **D2**. The first hit deals 12. The Brute on C5 has its back to D2. The return hits for 6 × 2. | Keep 3 AP and 4 MP. Neither target moved. Another Javelot now hits for 24 and can finish the Lanceuse at range. |
 | Silence, prepared | Stay at D7. Harpon the Lanceuse for 2 AP and 4 damage. It lands at **D4**, marked. Javelot for 3 AP hits it for 24. The dart skips from D4 to C5, behind the south-facing Brute, for another 24. | Two wounded foes at 5 and 22 HP, 1 AP and all 4 MP left. Withdraw or set up the next shot. |
 
@@ -171,9 +171,9 @@ Repeat the opening with extra gear as a paper test. These items arrive **after**
 For timing and shared effects on secondary shots, use [the chain rules](chain-reactions.md#what-keeps-chains-finite-and-readable).
 
 - **Bretteur, Exécution + Curée.** The rear kill restores 2 + 1 AP. From C4, throw a Javelot at the
-  Lanceur on D2. The turn is already at ×3. That 36 ends the fight before the Lanceur acts.
+  Lanceuse on D2. The turn is already at ×3. That 36 ends the fight before the Lanceuse acts.
 - **Rôdeur, Rempart + Recul.** Spend the spare AP on a rock at C6 before firing Harpon and Javelot.
-  The Lanceur slides from D4 to D3. The dart skips from the original impact at D4, deals 24 to the
+  The Lanceuse slides from D4 to D3. The dart skips from the original impact at D4, deals 24 to the
   Brute and pushes it south into C6 for 5 × 3 more. It has 7 HP left. On a diagonal, the vertical
   push wins the tie.
 - **Wall trial.** Remove both barrels and the escort from the Colosse board. Harpon pulls the boss to D5.
