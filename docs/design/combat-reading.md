@@ -1,7 +1,7 @@
 # Reading the next attack
 
 **Team decision (2026-12-22).** Compare two layouts and two readings of the same turn against
-[Angles](../playtests/2026-12-22.md). The combat traces use the engine-free core at ff98e04.
+[Angles](../playtests/2026-12-22.md). The combat traces use the engine-free core at 51e38ed.
 The layouts started on paper. Keep the playtest thresholds as **proposals**.
 
 ## Reliefs trial

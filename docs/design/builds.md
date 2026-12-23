@@ -2,7 +2,7 @@
 
 > **Team decision (2026-12-22)** under the [owner's design mandate](../../AGENTS.md). The integrated
 > Windows build combines the experiments below with [Bestiaire](ambre-cast.md) and [Sourdine](score.md).
-> The gameplay rules and thresholds are **prototype defaults**. Patine `351133a` is the comparison point.
+> The gameplay rules and thresholds are **prototype defaults**. Patine `2329379` is the comparison point.
 > Automated checks cover outcomes and timing. Discovery and enjoyment still need a human playtest.
 
 ## Start with the same enemy

@@ -1,7 +1,7 @@
 # When one hit leads to another
 
 > **Team decision (2026-12-22)**. Recul rolls barrels on direct shots and ricochets. Réaction en chaîne
-> turns obstacles into ammunition. Both are playable **prototype defaults**. The baseline was `351133a`.
+> turns obstacles into ammunition. Both are playable **prototype defaults**. The baseline was `2329379`.
 > Assassin's second origin remains a paper trial.
 
 ## What should feel outrageous

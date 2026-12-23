@@ -1,6 +1,6 @@
 # What changes my next turn?
 
-**Design review, 2026-12-22.** The owner accepted Arena Angles (`225f203`) on `main`.
+**Design review, 2026-12-22.** The owner accepted Arena Angles (`3a4048c`) on `main`.
 The [playtest](../playtests/2026-12-22.md) records the experience. The comparisons below are
 **team decisions** for this study. Every change to play remains a **proposal**.
 

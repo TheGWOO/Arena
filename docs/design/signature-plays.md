@@ -46,7 +46,7 @@ any pull and six after one. In Reliefs all three such openings required Harpon.
 Replacing it with Flair in Reliefs yielded five but lost the grouping play on `s1a`.
 
 For continuous runs, use the [difficulty protocol](difficulty.md) with `ARENA_SIM_OPENINGS`
-and the Plan policy. Compare against Reliefs (`5aed784`). Count first turns in fights
+and the Plan policy. Compare against Reliefs (`fd6d227`). Count first turns in fights
 2–9 with a successful bounce and no Harpon cast. This includes other marks and local
 bounces onto objects. It measures independence from Harpon.
 

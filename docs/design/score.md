@@ -9,7 +9,7 @@ round body and digital texture. One fully composed theme carries the game. Chang
 filter and distortion with the action. Keep the new impacts. The foreground trumpet and the
 perceived pitch and timing of the earlier arrangement missed that direction.
 
-**Owner feedback, 2026-12-22.** Keep the rounded production of 1650dab and the way the
+**Owner feedback, 2026-12-22.** Keep the rounded production of d71e088 and the way the
 game's sounds answer the theme. Recover the prototype's melodic detail and effects.
 
 **Team decision, 2026-12-22.** Keep the V3 notes, pulse, picked figure and stereo echo.
@@ -29,7 +29,7 @@ bridge and comes forward with a chain. Keep the danger and boss pulse separate.
 
 D Dorian is home. One bar lasts six eighths at 76 dotted quarters per minute. Eight-bar
 sections move through head, answer, bridge, air, head, bridge, return and air. The last
-response recalls the 1650dab keyboard line in its original register. On the second of
+response recalls the d71e088 keyboard line in its original register. On the second of
 three passes the first two bars of the returning head move up an octave.
 The 64-bar score lasts about 101 seconds. Re-entering a fight never rewinds the piece.
 

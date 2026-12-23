@@ -12,7 +12,7 @@ with all game logic in an engine-free core library.
 
 **Current phase (2026-12-22).** The owner requested integration of [Reliefs](docs/design/reliefs.md)
 and the [Silence revision](docs/design/signature-plays.md#silence-after-reliefs) on `main`.
-The current playable is Arena Silence (`0ee1577`). Read `docs/README.md`, `docs/vision.md` and
+The current playable is Arena Silence (`3498f83`). Read `docs/README.md`, `docs/vision.md` and
 `docs/roadmap.md`. The [playtest notes](docs/playtests/2026-12-22.md) and
 [design review](docs/design/next-turn.md) describe the earlier Angles baseline.
 
@@ -135,7 +135,8 @@ approved the merge into `main`.
 - `main` is the integration branch. There is no remote yet: never create one or push unless the owner asks.
 - During a team phase, integrate on its own branch. The Angles delivery passed checks and shipped as
   a separate Windows build. Only the session holding `main` may merge there on the owner's instruction.
-- Commit messages: one imperative subject line (e.g. "Add the turn's Mult"), plus the attribution trailer.
+- Use an imperative subject for commits. Never credit an AI as author, co-author, committer or signatory,
+  or add AI attribution to commit messages. Preserve human credits and signatures.
 - Run `pwsh tools/check.ps1` before committing code. Remove a short-lived branch once merged.
 
 ## Unattended checks and captures (owner, 2026-12-21)

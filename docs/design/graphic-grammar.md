@@ -207,7 +207,7 @@ read cleaner and juicier than the same light on the texel grid (`--crisp`, kept 
 **On the card or around it.** The plate's own light (its face, its glow hugging its silhouette, its landing's sweep and
 flash) is the card's, here; what happens in the room (the dark, the charge, the rays, the ring, the sparks) is the
 screen's, `View/RarityFx` ([feel.md](feel.md)), on the same durations (`Tactile.RevealMs`). Since phase 2's flattening
-(de0c66f) the plate's shader drew no light at all: the rare's foil, glint and landing sweep were in the docs only.
+(57079ab) the plate's shader drew no light at all: the rare's foil, glint and landing sweep were in the docs only.
 
 **The seal** is the shape: an ink plaque astride the plate's foot, hanging 7 px under it (it breaks the silhouette),
 holding as many 9 px diamonds as the tier, in its metal, a legendary's under a crown of three points

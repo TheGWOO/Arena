@@ -50,7 +50,7 @@ whether another shot is possible at full speed.
 The [tests](../../tests/Arena.Core.Tests/ContributionTests.cs) reproduce all six outcomes
 in the study. On C the first throw deals 108, the bounce 66 and 4 AP remain. The first
 hit has no Tableau contribution. The second uses one stack before Fauve. The two reference
-logs from `0a8c4a3` keep their 544 and 326 lines respectively, with 231 and 103 extended
+logs from `67facbf` keep their 544 and 326 lines respectively, with 231 and 103 extended
 events. All pre-existing values match in these logs. The fingerprint changes because the
 reference includes the new fields.
 
