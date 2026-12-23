@@ -208,11 +208,13 @@ public class RunTests
 		var run = Visit(gold);
 		var pack = Assert.IsType<PackDef>(run.Pack);
 		Assert.Equal(PackPrice, pack.Price);
+		Assert.Empty(run.Offers);
 		Assert.True(run.CanOpenPack);
 
 		run.OpenPack();
 
 		Assert.Equal((RunStatus.Pack, gold - PackPrice), (run.Status, run.Gold));
+		Assert.Null(run.Pack);
 		Assert.Equal(pack, run.OpenedPack);
 		Assert.Equal(2, run.Offers.Count);
 		Assert.All(run.Offers, o => Assert.Contains("choc", o.Zones));
@@ -220,6 +222,7 @@ public class RunTests
 		Assert.Equal((RunStatus.Shop, gold - PackPrice), (run.Status, run.Gold));
 		Assert.Null(run.Pack);
 		Assert.Null(run.OpenedPack);
+		Assert.Empty(run.Offers);
 	}
 
 	[Fact]

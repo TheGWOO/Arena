@@ -23,7 +23,7 @@ public sealed partial class Run
 		Math.Max(0, offer.Price - Gold - (door is null ? NextGold : ShopRules.GoldFor(door)));
 
 	/// <summary>Reaching the next shop will require continuing after victory.</summary>
-	public bool FinalShopAhead => (Status == RunStatus.Doors ? FightIndex : FightIndex + 1) == FightCount - 1;
+	public bool FinalShopAhead => NextDoorIndex == FightCount - 1;
 
 	static bool SameItem(Offer? a, Offer b) =>
 		a is not null && b.Upgrade is null && a.IsSpell == b.IsSpell && a.Id == b.Id;

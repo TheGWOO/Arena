@@ -7,7 +7,6 @@ public sealed partial class Run
 {
 	readonly Dictionary<(string Id, UpgradeKind? Kind), int> seen = [];
 	int batch;
-	List<Offer> packContents = [];
 	readonly Dictionary<(bool Spell, string Id), int> visits = [];
 
 	void Remember(IEnumerable<Offer> shown)
@@ -46,7 +45,7 @@ public sealed partial class Run
 	}
 
 	IEnumerable<Offer> ForSale(IEnumerable<Offer> pool) =>
-		pool.Where(o => !IsReserved(o) && packContents.All(p => p.Id != o.Id));
+		pool.Where(o => !IsReserved(o) && (pack is null || pack.Contents.All(p => p.Id != o.Id)));
 
 	// Check new draws only. Visible pieces, locks and sealed packs keep their identity.
 	bool CanTrigger(RelicEffect effect)
@@ -175,33 +174,42 @@ public sealed partial class Run
 		return Weighted(pool);
 	}
 
-	/// <summary>Set aside a full, distinct pack. Rerolls change only the counter, never what is in the pack.</summary>
-	void StockPack()
+	sealed record StockedPack(PackDef Definition, IReadOnlyList<Offer> Contents);
+
+	/// <summary>Whether the shop can sell this pack in the current phase: of its kind (an archetype's pack takes the phase's), never at the forge, and of an open zone.</summary>
+	bool PackFits(PackDef pack) => Phase switch
 	{
-		Pack = null;
+		Phase.Spells => pack.Kind != PackKind.Relic && (pack.Zone == "" || IsOpen([pack.Zone])),
+		Phase.Relics => pack.Kind != PackKind.Spell && (pack.Zone == "" || IsOpen([pack.Zone])),
+		_ => false,
+	};
+
+	/// <summary>Set aside a full, distinct pack. Rerolls change only the counter, never what is in the pack.</summary>
+	StockedPack? StockPack()
+	{
 		if (Phase == Phase.Forge)
-			return;
+			return null;
 
 		var packs = content.Shop.Packs.Where(PackFits)
 			.Select(p => (Pack: p, Pool: PackOffers(p)))
 			.Where(p => p.Pool.Count >= p.Pack.Size).ToList();
 		if (packs.Count == 0)
-			return;
+			return null;
 
 		var held = HeldZones();
 		bool Preferred(PackDef pack)
 		{
 			if (FightIndex == 0)
 				return pack.Zone == "" && !pack.Rare;
-			if (RewardKind == Reward.Rare && !tableau.Boss)
+			if (RewardKind == Reward.Rare && !Fight.Tableau.Boss)
 				return pack.Rare;
 			return held.Contains(pack.Zone);
 		}
 		var preferred = packs.Where(p => Preferred(p.Pack)).ToList();
 		var from = preferred.Count > 0 ? preferred : packs;
-		var (pack, pool) = from[random.NextBelow(from.Count)];
-		Pack = pack with { Kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic };
-		packContents = ZoneOffers(pool, pack.Size);
+		var (definition, pool) = from[random.NextBelow(from.Count)];
+		var kind = Phase == Phase.Spells ? PackKind.Spell : PackKind.Relic;
+		return new StockedPack(definition with { Kind = kind }, ZoneOffers(pool, definition.Size));
 	}
 
 	List<Offer> PackOffers(PackDef pack)
