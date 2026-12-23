@@ -37,7 +37,7 @@ public sealed partial class DoorPlate : Plate
 		if (door is not { } d)
 			return;
 		var (w, h) = (Width, Height);
-		var rim = d.Boss ? Red : d.Reward == Reward.Rare ? Gold : Rim2;
+		var rim = d.Boss ? Red : d.LootKind == Reward.Rare ? Gold : Rim2;
 		if (Shadow)
 			Arch(0, 3, w, h, new Color(0, 0, 0, 0.45f));
 		Arch(0, 0, w, h, rim);
@@ -49,7 +49,7 @@ public sealed partial class DoorPlate : Plate
 		var c = new Vector2(MathF.Round(w / 2), Wide ? 26 : 30);
 		// a token stands upright, 11×14 at ×2 (art's), or the code's stand-in at that size
 		var upright = new Rect2(c.X - 11, c.Y - 14, 22, 28);
-		switch (d.Reward)
+		switch (d.LootKind)
 		{
 			case Reward.Relic:
 				KindToken(this, Kind.Relic, upright);
@@ -66,23 +66,23 @@ public sealed partial class DoorPlate : Plate
 			case Reward.None:
 				break;
 			default:
-				Missed($"door reward {d.Reward}", 0);
+				Missed($"door reward {d.LootKind}", 0);
 				break;
 		}
 
-		var gain = d.Reward switch
+		var gain = d.LootKind switch
 		{
 			Reward.Relic or Reward.Rare => "Relique",
 			Reward.Spell => "Sort",
 			Reward.Upgrade => "Forge",
 			_ => "",
 		};
-		Caption(gain, Wide ? 49 : 51, d.Reward == Reward.Rare ? Gold : Text, title: true);
+		Caption(gain, Wide ? 49 : 51, d.LootKind == Reward.Rare ? Gold : Text, title: true);
 
 		// Keep full-size silhouettes on a roomy arch and a separate footprint for each foe in a crowd.
 		var panorama = Wide && foes.Count <= 4;
 		if (panorama)
-			Horizon(d.Reward == Reward.Rare);
+			Horizon(d.LootKind == Reward.Rare);
 		var pitch = MathF.Min(Wide ? 32 : 22, MathF.Floor((w - 14) / Math.Max(1, Math.Min(4, foes.Count))));
 		for (var i = 0; i < foes.Count; i++)
 		{

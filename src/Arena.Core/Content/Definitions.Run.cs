@@ -109,6 +109,9 @@ public sealed record ShopDef(
 	public IReadOnlyDictionary<string, string> SharedActions { get; init; } = new Dictionary<string, string>();
 	public EngravingRules? Engraving { get; init; }
 
+	/// <summary>Guaranteed gold on victory, before any clean bonus.</summary>
+	public int GoldFor(TableauDef door) => door.Boss ? GoldBoss : GoldPerFight;
+
 	public string ActionOf(SpellDef spell) => SharedActions.GetValueOrDefault(spell.Id, spell.Id);
 
 	/// <summary>What an offer costs in the shop: its kind's price, plus its tier's.</summary>

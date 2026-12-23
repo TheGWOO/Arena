@@ -48,7 +48,7 @@ sealed partial class Overlay
 		var run = s.Run;
 		void Print(string text, int y, Color colour) =>
 			Ui.Write(counter, text, 80, y, 10, colour, typeface: Hud.Detail);
-		Print($"Prochaine victoire  +{run.NextGold} or", 8, Ui.Gold);
+		Print($"Gain garanti  +{run.NextGold} or", 8, Ui.Gold);
 		if (counter.Size.Y <= 20)
 			return;
 		Ui.R(counter, 8, 21, 144, 1, Hud.Line);

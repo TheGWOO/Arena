@@ -173,7 +173,7 @@ sealed partial class Overlay
 		// a door: the best its loot holds, a legendary when its boss promises one
 		if (s.HoverUi is { } d && d.StartsWith("door") && int.TryParse(d[4..], out var door) && door < s.Run.Doors.Count)
 			return s.Run.LegendaryPromised(s.Run.Doors[door]) ? Arena.Game.Fx.Tactile.Tier.Legendary
-				: s.Run.Doors[door].Reward == Arena.Core.Content.Reward.Rare ? Arena.Game.Fx.Tactile.Tier.Rare : Arena.Game.Fx.Tactile.Tier.Common;
+				: s.Run.Doors[door].LootKind == Arena.Core.Content.Reward.Rare ? Arena.Game.Fx.Tactile.Tier.Rare : Arena.Game.Fx.Tactile.Tier.Common;
 		return Arena.Game.Fx.Tactile.Tier.Common;
 	}
 

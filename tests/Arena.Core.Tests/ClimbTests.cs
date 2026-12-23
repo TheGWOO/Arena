@@ -191,7 +191,14 @@ public class ClimbTests
 		foreach (var other in content.Relics.Values.Where(r => !r.Rare).Take(content.Rules.MaxRelics - 1))
 			run.Grant(other.Id);
 		Assert.True(run.NeedsReplace(run.Offers[0]));
-		run.Choose(0, replace: run.Relics.ToList().IndexOf(veteran));
+		var slot = run.Relics.ToList().IndexOf(veteran);
+		var keep = run.LoadoutWith(run.Offers[0], (slot + 1) % run.Relics.Count);
+		var replace = run.LoadoutWith(run.Offers[0], slot);
+		Assert.Equal(0, replace.StacksOf(veteran));
+		Assert.Equal(2, run.StacksOf(veteran));
+
+		run.Choose(0, replace: slot);
+		Assert.Equal(2, keep.StacksOf(veteran));
 		Assert.Equal(0, run.StacksOf(veteran));
 	}
 

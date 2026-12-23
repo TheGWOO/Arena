@@ -159,7 +159,8 @@ public sealed partial class Run
 	public long BestTurn { get; private set; }
 
 	/// <summary>The gold the last won fight gave, and whether it was won without losing HP.</summary>
-	public int LastGold { get; private set; }
+	public (int Win, int Bonus) LastPayout { get; private set; }
+	public int LastGold => LastPayout.Win + LastPayout.Bonus;
 	public bool LastClean { get; private set; }
 
 	/// <summary>The step of the run the current (or next) fight belongs to, from 0; past <see cref="FightCount"/> in the endless climb.</summary>
@@ -241,7 +242,7 @@ public sealed partial class Run
 	}
 
 	/// <summary>The kind of reward the current free offers are: the won tableau's; a boss's is rare unless it names one.</summary>
-	public Reward RewardKind => tableau.Reward == Reward.None && tableau.Boss ? Reward.Rare : tableau.Reward;
+	public Reward RewardKind => tableau.LootKind;
 
 	/// <summary>The kind of thing the won fight opens, loot and shop alike: the reward's kind (a rare one opens relics).</summary>
 	public Phase Phase => RewardKind switch
@@ -297,8 +298,14 @@ public sealed partial class Run
 		int door = 0)
 	{
 		var run = new Run(content, seed, hero ?? content.Heroes[0], open) { FightIndex = startAt };
-		run.Hearts = Enumerable.Range(0, Math.Min(startAt, run.FightCount)).Count(i => run.route.DoorsAt(i).Any(d => d.Boss));
-		run.bossLoots = run.Hearts;
+		for (var i = 0; i < Math.Min(startAt, run.FightCount); i++)
+		{
+			if (run.route.DoorsAt(i).FirstOrDefault(d => d.Boss) is not { } boss)
+				continue;
+			run.Hearts++;
+			if (boss.LootKind == Reward.Rare)
+				run.bossLoots++;
+		}
 		run.Victory = startAt >= run.FightCount;
 		run.Hp = run.MaxHp;
 		var doors = run.route.DoorsAt(startAt);
@@ -385,7 +392,7 @@ public sealed partial class Run
 		FreeReroll = Fight.ChallengeMet;
 		stacks = new Dictionary<string, int>(Fight.Stacks);
 		var shop = content.Shop;
-		LastGold = (tableau.Boss ? shop.GoldBoss : shop.GoldPerFight) + (LastClean ? shop.GoldClean : 0);
+		LastPayout = (shop.GoldFor(tableau), LastClean ? shop.GoldClean : 0);
 		Gold += LastGold;
 		Hp = Math.Min(MaxHp, Fight.Hp + content.Rules.HealAfterFight);
 		enemyHpNext = 0;
@@ -468,22 +475,29 @@ public sealed partial class Run
 	{
 		var newBar = bar.ToList();
 		var newRelics = relics.ToList();
-		Apply(newBar, newRelics, offer, replace);
-		var loadout = new Loadout(Grown, newBar, newRelics, Hp, MaxHpLost, stacks);
+		var newStacks = new Dictionary<string, int>(stacks);
+		Apply(newBar, newRelics, newStacks, offer, replace);
+		var loadout = new Loadout(Grown, newBar, newRelics, Hp, MaxHpLost, newStacks);
 		return loadout with { Hp = Math.Min(Hp, loadout.MaxHp) };
 	}
 
 	/// <summary>Puts the offer in the bar or the relics; false if they are full and <paramref name="replace"/> names none.</summary>
-	bool Apply(List<SpellDef> spells, List<RelicDef> held, Offer offer, int replace)
+	bool Apply(List<SpellDef> spells, List<RelicDef> held, Dictionary<string, int> growth, Offer offer, int replace)
 	{
 		if (offer.Upgrade is { } upgrade)
 		{
 			spells[upgrade.Slot] = Upgraded(spells[upgrade.Slot], upgrade);
 			return true;
 		}
-		return offer.Spell is { } spell
-			? Put(spells, spell, replace, content.Rules.MaxSpells)
-			: Put(held, offer.Relic!, replace, content.Rules.MaxRelics);
+		if (offer.Spell is { } spell)
+			return Put(spells, spell, replace, content.Rules.MaxSpells);
+
+		var given = held.Count >= content.Rules.MaxRelics && replace >= 0 && replace < held.Count ? held[replace] : null;
+		if (!Put(held, offer.Relic!, replace, content.Rules.MaxRelics))
+			return false;
+		if (given is not null)
+			growth.Remove(given.Id);
+		return true;
 	}
 
 	static bool Put<T>(List<T> list, T item, int replace, int max)
@@ -513,14 +527,12 @@ public sealed partial class Run
 
 	void Take(Offer offer, int replace)
 	{
-		// A relic given up loses what it grew.
-		var given = offer.IsRelic && NeedsReplace(offer) && replace >= 0 && replace < relics.Count ? relics[replace].Id : null;
-		if (!Apply(bar, relics, offer, replace))
+		if (!Apply(bar, relics, stacks, offer, replace))
 			throw new InvalidOperationException("Full: name what it replaces.");
+		if (Status == RunStatus.Shop && Phase == Phase.Forge && offer.Upgrade is { } upgrade)
+			RefreshForge(upgrade.Slot);
 		if (IsReserved(offer))
 			Reserved = null;
-		if (given is not null)
-			stacks.Remove(given);
 		Hp = Math.Min(Hp, MaxHp);
 	}
 
@@ -579,9 +591,15 @@ public sealed partial class Run
 
 	IEnumerable<RelicDef> PactRelics() => RelicPool(Plain).Where(r => cards.All(c => c?.Relic != r));
 
-	/// <summary>Whether the pact can be taken: it must leave the hero alive, with some max HP.</summary>
-	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp && MaxHp - p.MaxHp >= content.Shop.PactMaxHpFloor
-		&& (p.Gain != Reward.Relic || relics.Count < content.Rules.MaxRelics && PactRelics().Any());
+	/// <summary>Check both the cost and the promised gain without consuming a draw.</summary>
+	public bool CanTakePact => Status == RunStatus.Shop && Pact is { } p && Hp > p.Hp
+		&& MaxHp - p.MaxHp >= ShopRules.PactMaxHpFloor && (p.Gain switch
+		{
+			Reward.None => true,
+			Reward.Relic => relics.Count < content.Rules.MaxRelics && PactRelics().Any(),
+			Reward.Upgrade => ShopRules.Upgrades.Offers > 0 && UpgradePool().Count > 0,
+			_ => false,
+		});
 
 	/// <summary>Takes the pact: pays its cost, gets its gain.</summary>
 	public void TakePact()
@@ -599,8 +617,8 @@ public sealed partial class Run
 			var pool = PactRelics().ToList();
 			relics.Add(pool[random.NextBelow(pool.Count)]);
 		}
-		else if (pact.Gain == Reward.Upgrade && UpgradeOffers().FirstOrDefault() is { } upgrade)
-			Take(upgrade, -1);
+		else if (pact.Gain == Reward.Upgrade)
+			Take(UpgradeOffers().First(), -1);
 		Hp = Math.Min(Hp, MaxHp);
 	}
 
@@ -671,21 +689,6 @@ public sealed partial class Run
 		StartFight(doors[index]);
 	}
 
-	/// <summary>The spell with one upgrade applied.</summary>
-	public static SpellDef Upgraded(SpellDef spell, SpellUpgrade upgrade) => upgrade.Kind switch
-	{
-		UpgradeKind.Base => spell with { Base = spell.Base + upgrade.Amount },
-		UpgradeKind.Cost => spell with { Cost = Math.Max(1, spell.Cost - upgrade.Amount) },
-		UpgradeKind.Uses => spell with { Uses = spell.Uses + upgrade.Amount },
-		UpgradeKind.Range => spell with { RangeMax = spell.RangeMax + upgrade.Amount },
-		UpgradeKind.Amount => spell with { Amount = spell.Amount + upgrade.Amount },
-		UpgradeKind.Cross => spell with { Area = Area.Cross, Aim = Aim.Cell },
-		UpgradeKind.Mark => spell with { Status = SpellStatus.Prey },
-		UpgradeKind.Turn => spell with { Turns = true },
-		UpgradeKind.Push => spell with { Effect = SpellEffect.Push, Amount = upgrade.Amount },
-		_ => throw new ArgumentOutOfRangeException(nameof(upgrade)),
-	};
-
 	// ---- What is offered ----
 
 	IEnumerable<Offer> SpellPool(string zone = "") => content.Spells.Values
@@ -710,7 +713,9 @@ public sealed partial class Run
 	/// Whether this door is a boss whose loot will surely show a legendary: none shown yet in the run, and it is the
 	/// run's <see cref="RarityRules.LegendaryBy"/>th boss or later.
 	/// </summary>
-	public bool LegendaryPromised(TableauDef door) => door.Boss && LegendaryDue(bossLoots + 1) && RelicPool(LegendaryOnly).Any();
+	public bool LegendaryPromised(TableauDef door) =>
+		door.Boss && door.LootKind == Reward.Rare && ShopRules.LootSize > 0
+		&& LegendaryDue(bossLoots + 1) && RelicPool(LegendaryOnly).Any();
 
 	bool LegendaryDue(int boss) => LegendariesShown == 0 && content.Shop.Rarity.LegendaryBy > 0 && boss >= content.Shop.Rarity.LegendaryBy;
 
@@ -853,46 +858,5 @@ public sealed partial class Run
 				return offer;
 		}
 		return choices[^1];
-	}
-
-	List<SpellUpgrade> UpgradePool()
-	{
-		var rules = content.Shop.Upgrades;
-		var pool = new List<SpellUpgrade>();
-		for (var slot = 0; slot < bar.Count; slot++)
-		{
-			var s = bar[slot];
-			if (s.Base > 0)
-				pool.Add(new SpellUpgrade(slot, UpgradeKind.Base, Math.Max(rules.BaseMin, s.Base * rules.BasePercent / 100)));
-			if (s.Cost > 1)
-				pool.Add(new SpellUpgrade(slot, UpgradeKind.Cost, 1));
-			if (!s.Unlimited && s.Uses < rules.MaxUses)
-				pool.Add(new SpellUpgrade(slot, UpgradeKind.Uses, 1));
-			if (s.RangeBoostable && s.RangeMax < rules.MaxRange)
-				pool.Add(new SpellUpgrade(slot, UpgradeKind.Range, 1));
-			if (s.Effect is SpellEffect.Push or SpellEffect.Pull)
-				pool.Add(new SpellUpgrade(slot, UpgradeKind.Amount, 1));
-		}
-		return pool;
-	}
-
-	/// <summary>Upgrades of the spells held, on different spells while there are enough (<see cref="UpgradeRules"/>).</summary>
-	List<Offer> UpgradeOffers()
-	{
-		var rules = content.Shop.Upgrades;
-		var pool = UpgradePool();
-		int Seen(SpellUpgrade u) => seen.GetValueOrDefault((bar[u.Slot].Id, u.Kind));
-		var picks = new List<SpellUpgrade>();
-		while (picks.Count < rules.Offers && pool.Count > 0)
-		{
-			var oldest = pool.Min(Seen);
-			var fresh = pool.Where(u => Seen(u) == oldest).ToList();
-			var different = fresh.Where(u => picks.All(p => p.Slot != u.Slot)).ToList();
-			var from = different.Count > 0 ? different : fresh;
-			var pick = from[random.NextBelow(from.Count)];
-			picks.Add(pick);
-			pool.Remove(pick);
-		}
-		return picks.Select(u => new Offer(bar[u.Slot], null, u)).ToList();
 	}
 }

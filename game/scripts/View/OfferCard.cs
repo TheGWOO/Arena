@@ -202,7 +202,7 @@ sealed partial class OfferCard : Button
 	{
 		SetMeta("tip", $"door{index}");
 		Key(index, 0, true);
-		var promise = legendary ? Rarity.Legendary : door.Reward == Reward.Rare ? Rarity.Rare : Rarity.Common;
+		var promise = legendary ? Rarity.Legendary : door.LootKind == Reward.Rare ? Rarity.Rare : Rarity.Common;
 		var plate = Lay<DoorPlate>("door", promise);
 		plate.Rarity = Tactile.TierOf(promise);
 		plate.Setup(door, content, enemyHp);

@@ -87,6 +87,9 @@ public sealed record EnemyDef(
 /// </summary>
 public sealed record TableauDef(string Id, IReadOnlyList<string> Layout, int HpPercent = 100, bool Boss = false, Reward Reward = Reward.None, int Par = 0, bool Crumble = false)
 {
+	/// <summary>A boss gives rare loot unless the room specifies another reward.</summary>
+	public Reward LootKind => Boss && Reward == Reward.None ? Reward.Rare : Reward;
+
 	public Challenge Challenge { get; init; }
 	public (Cell A, Cell B)? Passage { get; init; }
 }
