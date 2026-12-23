@@ -103,6 +103,7 @@ public sealed partial class Run
 	readonly List<SpellDef> bar;
 	readonly List<RelicDef> relics;
 	readonly Dictionary<int, long> bossHp = [];
+	readonly HashSet<int> interceptions = [];
 
 	/// <summary>The archetypes open to this run's offers, or null for all (docs/design/pool.md, « Exposure »).</summary>
 	readonly IReadOnlySet<string>? open;
@@ -226,8 +227,24 @@ public sealed partial class Run
 	/// <summary>The boss of this stage, including its replay in the endless climb. Null for a stage without a boss.</summary>
 	public TableauDef? StageBoss => BossOf(Stage);
 
-	TableauDef? BossOf(int stage) => content.Run.Stages[stage % StageCount].Steps
-		.SelectMany(step => step).Select(BoardId).Select(content.Tableau).FirstOrDefault(t => t.Boss);
+	TableauDef? BossOf(int stage)
+	{
+		var definition = content.Run.Stages[stage % StageCount];
+		if (interceptions.Contains(stage))
+			return content.Tableau(definition.Interception!.SoloBoss);
+		return definition.Steps.SelectMany(step => step).Select(BoardId).Select(content.Tableau).FirstOrDefault(t => t.Boss);
+	}
+
+	/// <summary>Two possible boss totals before a fork. The escort normally reaches the boss.</summary>
+	public (string Door, string Escort, long SoloHp)? InterceptionAhead()
+	{
+		var (stage, step, defined) = Place(Status == RunStatus.Doors ? FightIndex : FightIndex + 1);
+		var route = content.Run.Stages[defined];
+		if (route.Interception is not { } choice || step != route.Steps.Count - 2 || NextDoors.Count != 2)
+			return null;
+		var solo = Fight.Start(content, content.Tableau(choice.SoloBoss), Loadout, ScaleOf(stage));
+		return (choice.Door, content.Enemies[choice.Enemy].Name, solo.StartEnemyHp);
+	}
 
 	/// <summary>What to prepare for. Loot and purchases look ahead, even at a stage boundary.
 	/// The live boss keeps its actual starting total. Endless scaling always uses the unmodified totals.</summary>
@@ -340,7 +357,9 @@ public sealed partial class Run
 
 	IReadOnlyList<string> DoorsAt(int index)
 	{
-		var (_, step, defined) = Place(index);
+		var (stage, step, defined) = Place(index);
+		if (interceptions.Contains(stage) && step == content.Run.Stages[defined].Steps.Count - 1)
+			return [content.Run.Stages[defined].Interception!.SoloBoss];
 		return content.Run.Stages[defined].Steps[step].Select(BoardId).ToArray();
 	}
 
@@ -378,6 +397,13 @@ public sealed partial class Run
 
 	void StartFight(TableauDef next)
 	{
+		var (stage, step, defined) = Place(FightIndex);
+		var route = content.Run.Stages[defined];
+		if (route.Interception is { } choice && step == route.Steps.Count - 2 && next.Id == choice.Door)
+		{
+			interceptions.Add(stage);
+			bossHp.Remove(stage);
+		}
 		tableau = next;
 		Status = RunStatus.Fighting;
 		Fight = Fight.Start(content, WithPact(tableau), Loadout, Scale);

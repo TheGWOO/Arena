@@ -119,7 +119,10 @@ sealed partial class Overlay
 		if (route.BossHp > 0)
 		{
 			var pact = route.Stage == run.Stage && route.BossHp != run.StageBossHp ? " · Pacte inclus" : "";
-			Line($"Boss · {{gold:{route.Boss}}} et alliés · {Ui.Number(route.BossHp)} PV au départ{pact}");
+			if (route.Fork is { } fork)
+				Line($"{{gold:{route.Boss}}} · {Ui.Number(fork.SoloHp)} PV seul ou {Ui.Number(route.BossHp)} PV avec le {fork.Escort}.");
+			else
+				Line($"Boss · {{gold:{route.Boss}}} {route.Company ?? "et alliés"} · {Ui.Number(route.BossHp)} PV au départ{pact}");
 			if (route.Hint.Length > 0)
 				Line(route.Hint);
 			if (route.Promised)

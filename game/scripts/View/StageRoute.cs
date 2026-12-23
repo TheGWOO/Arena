@@ -7,6 +7,9 @@ namespace Arena.Game.View;
 sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long BossHp, string Hint, bool Promised,
 	StageRoute.Budget? Plan, IReadOnlyList<long> DoorHp)
 {
+	public (string Door, string Escort, long SoloHp)? Fork { get; init; }
+	public string? Company { get; init; }
+
 	/// <summary>Prices to plan for, independent of the actual stock drawn after the next fight.</summary>
 	public sealed record Budget(int Win, int Clean, int? Forge, int? RarePack);
 
@@ -17,9 +20,14 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 		var next = run.Status is RunStatus.Reward or RunStatus.Shop or RunStatus.Pack or RunStatus.Doors ? run.NextDoors : [];
 		var lead = boss is null ? null : Lead(content, boss);
 		var hint = HintFor(content, boss, lead);
+		var choice = content.Run.Stages[stage % run.StageCount].Interception;
 		return new StageRoute(stage, step, steps.Count, lead?.Name ?? "Boss", hp, hint,
 			boss is not null && run.Status != RunStatus.Won && run.LegendaryPromised(boss),
-			Prices(run.ShopRules, next), next.Select(door => door.Boss ? hp : run.DoorHp(door)).ToList());
+			Prices(run.ShopRules, next), next.Select(door => door.Boss ? hp : run.DoorHp(door)).ToList())
+		{
+			Fork = choice is null ? null : run.InterceptionAhead(),
+			Company = choice is null ? null : boss?.Id == choice.SoloBoss ? "seul" : $"et le {content.Enemies[choice.Enemy].Name}",
+		};
 	}
 
 	static string HintFor(GameContent content, TableauDef? boss, EnemyDef? lead)

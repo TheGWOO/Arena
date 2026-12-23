@@ -40,7 +40,14 @@ public sealed partial class GameContent
 			}
 			if (steps.Count == 0)
 				stage.Error("steps", "a stage needs at least one step");
-			stages.Add(new StageDef(stage.Int("hp_percent", 10, 100_000), stage.Int("damage_percent", 10, 10_000), steps));
+			var definition = new StageDef(stage.Int("hp_percent", 10, 100_000), stage.Int("damage_percent", 10, 10_000), steps);
+			if (stage.Has("interception"))
+			{
+				var i = stage.Object("interception");
+				definition = definition with { Interception = new Interception(i.String("enemy"), i.String("door"), i.String("solo_boss")) };
+				i.RejectUnknown();
+			}
+			stages.Add(definition);
 			stage.RejectUnknown();
 		}
 		if (stages.Count == 0)
@@ -195,6 +202,9 @@ public sealed partial class GameContent
 
 	static void CheckRun(GameContent content, List<ContentError> problems)
 	{
+		foreach (var stage in content.Run.Stages)
+			if (stage.Interception is { } choice)
+				CheckInterception(content, stage, choice, problems);
 		foreach (var spell in content.Shop.SharedActions.Keys)
 		{
 			if (!content.Spells.ContainsKey(spell))
@@ -229,5 +239,40 @@ public sealed partial class GameContent
 					problems.Add(new ContentError(TableauxFile, id, "reward", "a fight before the last needs a reward (a boss's is rare)"));
 			}
 		}
+	}
+
+	static void CheckInterception(GameContent content, StageDef stage, Interception choice, List<ContentError> problems)
+	{
+		void Error(string reason) => problems.Add(new ContentError(RunFile, "stage", "interception", reason));
+
+		if (!content.Enemies.TryGetValue(choice.Enemy, out var enemy) || enemy.IsObject || !enemy.Has(Quirk.Explodes))
+		{
+			Error($"expected an exploding enemy for the escort, got '{choice.Enemy}'");
+			return;
+		}
+		var fork = stage.Steps.TakeLast(2).SelectMany(s => s).ToHashSet();
+		if (stage.Steps.Count < 3 || stage.Steps[^2].Count != 2 || !stage.Steps[^2].Contains(choice.Door)
+			|| stage.Steps[^1] is not [var boss] || fork.Count != 3 || content.Run.Variations.Any(v => fork.Overlaps(v.Boards)))
+		{
+			Error("use two fixed doors including the interception, then one fixed boss");
+			return;
+		}
+		var pass = stage.Steps[^2].Single(id => id != choice.Door);
+		TableauDef? Board(string id) => content.Tableaux.FirstOrDefault(t => t.Id == id);
+		if (Board(pass) is not { Boss: false } earlier || Board(choice.Door) is not { Boss: false } stop
+			|| Board(boss) is not { Boss: true } escorted || Board(choice.SoloBoss) is not { Boss: true } alone)
+		{
+			Error("supply valid fork and boss tableaux");
+			return;
+		}
+		bool AddsEscort(TableauDef withEscort, TableauDef without)
+		{
+			var cells = string.Concat(withEscort.Layout);
+			return cells.Count(c => c == enemy.Glyph) == 1 && cells.Replace(enemy.Glyph, Floor) == string.Concat(without.Layout)
+				&& (withEscort with { Id = without.Id, Layout = without.Layout }) == without;
+		}
+		if (!AddsEscort(stop, earlier) || !AddsEscort(escorted, alone) || stop.HpPercent != escorted.HpPercent
+			|| string.Concat(alone.Layout).Count(c => content.EnemyByGlyph(c) is { IsObject: false }) != 1)
+			Error("move exactly one escort between matching encounters and leave the boss alone");
 	}
 }

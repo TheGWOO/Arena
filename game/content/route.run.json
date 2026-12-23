@@ -1,0 +1,11 @@
+{
+  "stages": [
+    {
+      "hp_percent": 110, "damage_percent": 200,
+      "steps": [{ "doors": ["s1a"] }, { "doors": ["passage", "guet"] }, { "doors": ["escorte"] }],
+      "interception": { "enemy": "poudrier", "door": "guet", "solo_boss": "isole" }
+    }
+  ],
+  "endless": { "hp_percent": 130, "damage_percent": 175 },
+  "heart": 30
+}

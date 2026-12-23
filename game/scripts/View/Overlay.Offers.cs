@@ -345,6 +345,16 @@ sealed partial class Overlay
 		if (s.DoorsOpen)
 		{
 			Row(cards, cards.Count, 248, 20, c => cards.IndexOf(c));
+			if (s.Route.Fork is { } fork)
+				foreach (var card in cards)
+				{
+					var here = run.Doors[card.Index].Id == fork.Door;
+					var label = Header(shelves, card.Position.X, 65, card.Width);
+					label.AddThemeFontOverride("font", Hud.Detail);
+					label.AddThemeFontSizeOverride("font_size", 11);
+					label.Modulate = here ? Ui.Teal : Ui.Gold;
+					label.Text = here ? "Ici · boss seul" : "Avec le boss";
+				}
 			return;
 		}
 		var split = run.Status == RunStatus.Shop && s.Pending is null ? run.Cards.Count : cards.Count > 3 ? 3 : cards.Count;
@@ -433,6 +443,22 @@ sealed partial class Overlay
 			return;
 		Hud.RoundBox(reward, 468, 90, 168, 102 + counter.Size.Y, Hud.Ink, 4);
 		var run = s.Run;
+		if (s.Route.Fork is { } fork)
+		{
+			Hud.RoundBox(reward, 468, 28, 168, 56, Hud.Ink, 4);
+			Hud.Caption(reward, fork.Escort.ToUpperInvariant(), 552, 39, 9, Ui.Gold);
+			Hud.Caption(reward, "L’intercepter à la forge", 552, 55, 10, Ui.Text);
+			Hud.Caption(reward, "ou le laisser au boss ?", 552, 70, 10, Ui.Text);
+			return;
+		}
+		if (s.Route.Company is { } company && run.NextDoors is [{ Boss: true }])
+		{
+			Hud.RoundBox(reward, 468, 28, 168, 56, Hud.Ink, 4);
+			Hud.Caption(reward, "BOSS", 552, 39, 9, Ui.Gold);
+			Hud.Caption(reward, $"{s.Route.Boss} {company}", 552, 55, 10, Ui.Text);
+			Hud.Caption(reward, $"{Ui.Number(s.Route.BossHp)} PV", 552, 70, 10, Ui.Teal);
+			return;
+		}
 		if (run.NextDoors.Select(run.EngravingFor).FirstOrDefault(o => o is not null) is not { } service)
 			return;
 		Hud.RoundBox(reward, 468, 28, 168, 56, Hud.Ink, 4);
@@ -465,7 +491,7 @@ sealed partial class Overlay
 		confirm.Visible = false;
 		if (s.DoorsOpen)
 		{
-			heading.Text = "Choisis ton combat";
+			heading.Text = s.Route.Fork is { } fork ? $"Où affronter le {fork.Escort} ?" : "Choisis ton combat";
 			if (run.Doors.Select(run.EngravingFor).FirstOrDefault(o => o is not null) is { } service)
 			{
 				detail.Text = $"Porte Relique · Gravure · {CardText.Engraving(service)}";
@@ -478,6 +504,8 @@ sealed partial class Overlay
 				detail.Text = ReservationLine(run, held);
 				detail.Modulate = Ui.Teal;
 			}
+			else if (s.Route.Fork is not null)
+				detail.Text = "Il explose à sa mort.";
 			return;
 		}
 		if (s.Pending is { } p && s.PendingOffer is { } offer)

@@ -22,7 +22,13 @@ public enum Reward
 /// A stage of the climb (docs/design/climb.md): its steps in order, each holding the doors (tableaux) the next fight is
 /// picked from, and how much it grows the enemies, in percent.
 /// </summary>
-public sealed record StageDef(int HpPercent, int DamagePercent, IReadOnlyList<IReadOnlyList<string>> Steps);
+public sealed record StageDef(int HpPercent, int DamagePercent, IReadOnlyList<IReadOnlyList<string>> Steps)
+{
+	public Interception? Interception { get; init; }
+}
+
+/// <summary>Fighting the escort at this fork leaves the stage boss alone.</summary>
+public sealed record Interception(string Enemy, string Door, string SoloBoss);
 
 /// <summary>Boards that change together. Each alternative replaces the listed boards one for one.</summary>
 public sealed record Variation(IReadOnlyList<string> Boards, IReadOnlyList<IReadOnlyList<string>> Alternatives);
