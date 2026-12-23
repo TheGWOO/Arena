@@ -155,14 +155,31 @@ Each experiment remains opt-in at runtime.
 
 The [quick playtest](../playtests/2026-12-23.md) singled out the first unmarked bounce.
 Keep the talent readable independently of the spell that marks the target. Sharing
-Ricochet and sending objects through portals are separate [ideas](../ideas.md#ricochet-across-heroes-2026-12-23)
-to investigate. The trial still gives the hero an optional step between rings.
+Ricochet and [casting through portals](../ideas.md#portals-that-carry-momentum-2026-12-23)
+remain open ideas. The passage still gives only the hero an optional step between rings.
 
 The separate [v2 export](../roadmap.md#playable-versions) updates the talent,
 spell hint and compact description. Combat rules are unchanged. The full check
 passed, including 444 active tests. We inspected the talent, Harpon, Javelot and
 both aiming arcs on the private desktop. The packaged build passed all five
 content checks and eight scripted scenarios. The ZIP matches all 193 paths and sizes.
+
+The [follow-up](../playtests/2026-12-23.md#follow-up-on-explosions-and-portals)
+separates the pleasure of blowing up an enemy from the reluctance to give up a
+working piece. [Early saturation](../playtests/2026-12-21.md#44-the-build-settles-too-fast-then-stops-growing)
+also came up in the first prototype. The exact start played is unknown.
+
+**Catalogue check, 2026-12-23.** In [Chasse explosive](../../game/content/exploration.json)
+on v2 (`395d501`), either hero starts with four of six spells and two of five
+relics. Together they cover six families. After applying the trial's two relic
+replacements, 22 of the other 26 spells and 38 of the other 49 relics share at
+least one of those families. This counts tags across the catalogue. It cannot
+tell us which offers appeared or how well they worked together.
+
+At the first tempting swap, record what the player wants to do with the new
+piece and what they would lose. Try the same offer with one extra slot for
+that kind of item. Does the player try a different move in the next fight,
+or does the same sequence just hit harder? Check again when that slot fills.
 
 ## Fresh eyes before convergence
 

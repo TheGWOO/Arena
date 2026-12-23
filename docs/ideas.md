@@ -18,6 +18,12 @@ Entering a ring could cause immediate transit. Try pushing a barrel through the 
 one step left to hit an enemy. Can the player see the landing, a blocked exit and the
 resulting collision before acting? Check re-entry loops before adding more travellers.
 
+What if a spell could travel through the pair while the caster stays put?
+[The owner flagged the risk to encounters](playtests/2026-12-23.md#follow-up-on-explosions-and-portals).
+Try one Javelot through one pair. Can the player predict which side it hits?
+On a board where walking to the far ring exposes the hero, does anyone still
+have a reason to cross?
+
 ## Seeing a build play out (2026-12-22)
 
 The owner wants to see each contributing relic act, including effects that set up the next
