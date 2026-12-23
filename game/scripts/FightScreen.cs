@@ -257,8 +257,6 @@ public sealed partial class FightScreen : Node2D
 
 	Node2D[] worldNodes = [];
 
-	SpellDef? castSpell;
-
 	/// <summary>The enemies' beat is playing (the music growls).</summary>
 	bool enemyTurn;
 

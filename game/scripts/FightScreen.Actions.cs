@@ -139,9 +139,8 @@ public sealed partial class FightScreen
 				case RockBurst burst: vacated.Add(burst.Cell); break;
 			}
 		}
-		castSpell = Fight.Bar[slot];
 		Selected = null;
-		await PlayCast(events);
+		await PlayCast(events, Fight.Bar[slot]);
 	}
 
 	public async Task EndTurn()
