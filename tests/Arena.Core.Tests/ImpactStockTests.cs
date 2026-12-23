@@ -48,12 +48,13 @@ public class ImpactStockTests
 	[Fact]
 	public void The_hard_doors_pack_uses_the_same_prerequisites_as_the_counter()
 	{
+		var content = TestRuns.WithShop(Content.Shop with { GoldStart = Content.Shop.Packs.Max(p => p.Price) });
 		var chainsInPacks = 0;
 		for (ulong seed = 1; seed <= 40; seed++)
 		{
 			foreach (var hero in Content.Heroes)
 			{
-				var run = Run.Start(Content, seed, hero: hero);
+				var run = Run.Start(content, seed, hero: hero);
 				run.Win();
 				run.Skip();
 				run.Leave();
@@ -64,7 +65,7 @@ public class ImpactStockTests
 				run.OpenPack();
 				if (run.Offers.Any(o => o.Id == Chain))
 				{
-					Assert.Equal("bretteur", hero.Id);
+					Assert.Contains(run.Bar, s => s.Effect == SpellEffect.Push);
 					chainsInPacks++;
 				}
 			}
@@ -80,9 +81,10 @@ public class ImpactStockTests
 			var run = Run.Start(Content, seed, 1, open: new HashSet<string> { "choc", "artificier", "ombre" }, door: 1);
 			run.Win();
 			run.Skip();
-			if (run.Cards[0]?.Id != Chain)
+			var slot = run.Cards.ToList().FindIndex(c => c?.Id == Chain);
+			if (slot < 0)
 				continue;
-			run.ToggleReservation(0);
+			run.ToggleReservation(slot);
 			run.Leave();
 			// The Goulet variant has a rock and can offer the reserved relic for free.
 			if (run.NextDoors.Single().Layout.Any(row => row.Contains('#') || row.Contains('X')))

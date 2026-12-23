@@ -7,10 +7,12 @@ static class TestRuns
 {
 	public static readonly GameContent Shipped = GameContent.Load(DirectorySource.FindRepositoryContent());
 
-	public static GameContent WithShop(ShopDef shop) => new()
+	public static GameContent WithShop(ShopDef shop) => WithShop(Shipped, shop);
+
+	public static GameContent WithShop(GameContent source, ShopDef shop) => new()
 	{
-		Rules = Shipped.Rules, Spells = Shipped.Spells, Enemies = Shipped.Enemies, Heroes = Shipped.Heroes,
-		Relics = Shipped.Relics, Shop = shop, Archetypes = Shipped.Archetypes,
-		Tableaux = Shipped.Tableaux, Run = Shipped.Run,
+		Rules = source.Rules, Spells = source.Spells, Enemies = source.Enemies, Heroes = source.Heroes,
+		Relics = source.Relics, Shop = shop, Archetypes = source.Archetypes,
+		Tableaux = source.Tableaux, Run = source.Run,
 	};
 }

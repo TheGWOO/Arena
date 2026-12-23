@@ -21,17 +21,26 @@ public class ReservationTests
 	[Fact]
 	public void The_lock_is_free_and_reversible_even_when_the_card_is_too_dear()
 	{
-		var run = Shop();
-		var control = Shop();
+		var budget = 2 * Content.Shop.RerollPrice + Content.Shop.RerollStep;
+		var content = TestRuns.WithShop(Content.Shop with { GoldStart = budget, GoldPerFight = 0, GoldClean = 0 });
+		Run Visit()
+		{
+			var visit = Run.Start(content, 1);
+			visit.Win();
+			visit.Skip();
+			return visit;
+		}
+		var run = Visit();
+		var control = Visit();
 		Assert.False(run.CanToggleReservation(-1));
 		Assert.Throws<InvalidOperationException>(() => run.ToggleReservation(run.Cards.Count));
 		run.ToggleReservation(0);
 		run.ToggleReservation(1);
 		Assert.Same(run.Cards[1], run.Reserved);
-		Assert.Equal(2, run.FreshSlots);
+		Assert.Equal(Content.Shop.Cards - 1, run.FreshSlots);
 		run.ToggleReservation(1);
 		Assert.Null(run.Reserved);
-		Assert.Equal(3, run.FreshSlots);
+		Assert.Equal(Content.Shop.Cards, run.FreshSlots);
 		Assert.Equal(control.Gold, run.Gold);
 		Assert.Equal(control.Cards, run.Cards);
 		run.Reroll();
@@ -41,7 +50,7 @@ public class ReservationTests
 		Assert.False(run.CanBuy(0));
 		run.ToggleReservation(0);
 		Assert.Same(run.Cards[0], run.Reserved);
-		Assert.Equal(3, run.Gold);
+		Assert.Equal(0, run.Gold);
 	}
 
 	[Theory]
@@ -58,9 +67,9 @@ public class ReservationTests
 		Assert.False(run.CanToggleReservation(1));
 		Assert.DoesNotContain(run.Offers, run.IsReserved);
 		run.Choose(0);
-		Assert.Equal(3, run.NextGold);
+		Assert.Equal(Content.Shop.GoldPerFight, run.NextGold);
 		run.Leave();
-		Assert.Equal(3, run.NextGold);
+		Assert.Equal(Content.Shop.GoldPerFight, run.NextGold);
 		Assert.False(run.CanToggleReservation(1));
 		run.ChooseDoor(door);
 		run.RetryFight();
@@ -69,13 +78,13 @@ public class ReservationTests
 		Assert.Same(held, run.Reserved);
 		Assert.DoesNotContain(run.Offers, o => o.IsSpell);
 		run.Skip();
-		Assert.Equal(6, run.NextGold);
+		Assert.Equal(Content.Shop.GoldBoss, run.NextGold);
 		Assert.Equal(Content.Shop.RerollPrice, run.RerollCost);
-		Assert.Equal(3, run.Cards.Count);
+		Assert.Equal(Content.Shop.Cards, run.Cards.Count);
 		Assert.Same(held, run.Cards[^1]);
 		Assert.True(run.IsLastChance(held));
 		Assert.Equal(door == 1, run.CanToggleReservation(0));
-		Assert.All(run.Cards.Take(2), o => Assert.True(door == 0 ? o?.Upgrade is not null : o?.IsRelic));
+		Assert.All(run.Cards.SkipLast(1), o => Assert.True(door == 0 ? o?.Upgrade is not null : o?.IsRelic));
 		run.Reroll();
 		Assert.Same(held, run.Cards[^1]);
 		run.Leave();
@@ -93,18 +102,18 @@ public class ReservationTests
 		run.Skip();
 		var replacement = run.Cards[0]!;
 		run.ToggleReservation(0);
-		Assert.False(run.CanToggleReservation(2));
-		Assert.True(run.CanBuy(2));
+		Assert.False(run.CanToggleReservation(run.Cards.Count - 1));
+		Assert.True(run.CanBuy(run.Cards.Count - 1));
 		run.Leave();
 		run.Win();
 		run.Skip();
 		Assert.Same(replacement, run.Reserved);
 		Assert.Same(replacement, run.Cards[^1]);
 		Assert.Single(run.Cards.OfType<Offer>(), run.IsReserved);
-		run.ToggleReservation(2);
-		Assert.False(run.CanToggleReservation(2));
+		run.ToggleReservation(run.Cards.Count - 1);
+		Assert.False(run.CanToggleReservation(run.Cards.Count - 1));
 		run.Reroll();
-		Assert.Equal(3, run.FreshSlots);
+		Assert.Equal(Content.Shop.Cards, run.FreshSlots);
 		Assert.Null(run.Reserved);
 	}
 
@@ -251,11 +260,13 @@ public class ReservationTests
 		run.Win();
 		run.Skip();
 		var only = Assert.Single(run.Cards);
-		Assert.Equal("poussee", only!.Id);
+		Assert.True(only!.IsSpell);
+		Assert.Contains("choc", only.Zones);
+		var gold = run.Gold;
 		Assert.Null(run.Pack);
 		Assert.False(run.CanReroll);
 		run.ToggleReservation(0);
 		Assert.Throws<InvalidOperationException>(run.Reroll);
-		Assert.Equal(6, run.Gold);
+		Assert.Equal(gold, run.Gold);
 	}
 }

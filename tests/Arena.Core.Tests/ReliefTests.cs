@@ -13,6 +13,14 @@ public class ReliefTests(ITestOutputHelper output)
 	[Fact]
 	public void The_boss_pair_is_known_at_the_start_and_replayed_in_the_climb()
 	{
+		var steps = Content.Run.Steps;
+		HashSet<(string, string)> Options(string a, string b)
+		{
+			var group = Content.Run.Variations.Single(v => v.Boards.SequenceEqual([a, b]));
+			return group.Alternatives.Prepend(group.Boards).Select(pair => (pair[0], pair[1])).ToHashSet();
+		}
+		var expected = Options(steps[2][0], steps[5][0]);
+		var finishes = Options(steps[7][1], steps[8][0]);
 		var pairs = new HashSet<(string, string)>();
 		for (ulong seed = 1; seed <= 32; seed++)
 		{
@@ -26,11 +34,11 @@ public class ReliefTests(ITestOutputHelper output)
 			var final = Run.Start(Content, seed, 7, door: 1);
 			var boss = Run.Start(Content, seed, 8);
 			Assert.True(boss.Fight.Tableau.Crumble);
-			Assert.Equal(final.Fight.Tableau.Id == "tenaille" ? "breche" : "boss3", boss.Fight.Tableau.Id);
+			Assert.Contains((final.Fight.Tableau.Id, boss.Fight.Tableau.Id), finishes);
 			Assert.Equal(final.StageBossHp, boss.Fight.StartEnemyHp);
 			pairs.Add((last.Fight.Tableau.Id, next.Fight.Tableau.Id));
 		}
-		Assert.True(pairs.SetEquals([("boss1", "boss2"), ("boss1", "nid"), ("coque", "rempart")]));
+		Assert.True(expected.SetEquals(pairs));
 	}
 
 	[Fact]
@@ -72,8 +80,8 @@ public class ReliefTests(ITestOutputHelper output)
 	[InlineData(false)]
 	public void A_free_refresh_expires_on_leaving_and_never_raises_the_paid_price(bool use)
 	{
-		var run = Run.Start(Content, 2, 4, door: 1);
-		Assert.Equal("meche", run.Fight.Tableau.Id);
+		var run = Enumerable.Range(1, 32).Select(seed => Run.Start(Content, (ulong)seed, 4, door: 1))
+			.First(r => r.Fight.Tableau.Challenge != Challenge.None);
 		void Meet()
 		{
 			foreach (var cast in Witness(run.Fight, 2)!)
@@ -139,9 +147,8 @@ public class ReliefTests(ITestOutputHelper output)
 	[Fact]
 	public void Hitting_a_barrel_and_one_foe_is_not_a_pair()
 	{
-		var f = Fight.Start(Content, new TableauDef("barrel",
-			[".......", ".......", "..BK...", ".......", ".......", ".......", "...H..."]) { Challenge = Challenge.Pair });
-		Assert.True(f.Cast(2, new(3, 2)).OfType<Hit>().Count() >= 2);
+		var f = Pair(".HKM...");
+		Assert.True(f.CastAt(StrikeSlot, 2, 3).Hits().Count >= 2);
 		Assert.False(f.ChallengeMet);
 	}
 }

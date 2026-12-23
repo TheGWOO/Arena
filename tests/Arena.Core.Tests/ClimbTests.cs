@@ -47,6 +47,9 @@ public class ClimbTests
 		var run = Run.Start(Climb, 1, startAt: 3);
 
 		Assert.Equal((1, 0, 3), (run.Stage, run.Step, run.StepCount));
+		Assert.Equal(1, run.Hearts);
+		Assert.Equal(run.MaxHp, run.Hp);
+		Assert.False(run.Victory);
 		Assert.All(run.Fight.Enemies, u =>
 		{
 			Assert.Equal(Math.Max(1, u.Def.Hp * 10 / 100 * 300 / 100), u.Hp);
@@ -58,36 +61,17 @@ public class ClimbTests
 	[Fact]
 	public void A_beaten_boss_gives_a_heart_heals_in_full_and_pays_more()
 	{
-		var run = Won(Run.Start(Climb, 1, startAt: 2));
+		var run = Run.Start(Climb, 1, startAt: 2);
+		Assert.Equal(0, run.BossesBeaten);
+		Won(run);
 
+		Assert.Equal(1, run.BossesBeaten);
 		Assert.Equal(1, run.Hearts);
 		Assert.Equal(Shipped.Heroes[0].Hp + 30, run.MaxHp);
 		Assert.Equal(run.MaxHp, run.Hp);
 		Assert.True(run.LastClean);
 		Assert.Equal(Shipped.Shop.GoldBoss + Shipped.Shop.GoldClean, run.LastGold);
 		Assert.Equal(Reward.Rare, run.RewardKind);
-	}
-
-	[Fact]
-	public void A_hard_door_offers_one_rare_relic_and_the_rest_below()
-	{
-		var run = Won(Run.Start(Climb, 1, startAt: 1));
-
-		Assert.Equal(RunStatus.Reward, run.Status);
-		Assert.Equal(Shipped.Shop.LootSize, run.Offers.Count);
-		Assert.All(run.Offers, o => Assert.True(o.IsRelic));
-		Assert.Single(run.Offers, o => o.Rarity == Rarity.Rare);
-		Assert.Equal(run.Offers.Count - 1, run.Offers.Count(o => o.Rarity <= Rarity.Uncommon));
-	}
-
-	[Fact]
-	public void Starting_at_a_later_stage_gives_the_hearts_of_the_bosses_before()
-	{
-		var run = Run.Start(Climb, 1, startAt: 3);
-
-		Assert.Equal(1, run.Hearts);
-		Assert.Equal(run.MaxHp, run.Hp);
-		Assert.False(run.Victory);
 	}
 
 	[Fact]
@@ -109,15 +93,10 @@ public class ClimbTests
 		Assert.Equal((2, 0, true), (run.Stage, run.Step, run.Endless));
 		Assert.Equal("easy", run.Fight.Tableau.Id);
 		Assert.Equal(new Scale(1200, 300, 2), run.Fight.Scale);
-	}
 
-	[Fact]
-	public void Each_endless_stage_grows_on_the_last()
-	{
-		var run = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 3));
-
-		Assert.Equal(new Scale(4800, 450, 3), run.Scale);
-		Assert.True(run.Victory);
+		var next = Run.Start(Climb, 1, startAt: Run.StageStart(Climb, 3));
+		Assert.Equal(new Scale(4800, 450, 3), next.Scale);
+		Assert.True(next.Victory);
 	}
 
 	[Fact]

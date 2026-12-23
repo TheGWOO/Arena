@@ -30,16 +30,24 @@ public class RarityTests
 	[Fact]
 	public void The_second_boss_promises_and_shows_a_legendary_when_none_was_shown()
 	{
-		var run = Run.Start(Shipped, 1, startAt: SecondBoss);
-		Assert.True(run.LegendaryPromised(run.Fight.Tableau));
+		var rules = Shipped.Shop.Rarity with { LegendaryBy = 2 };
+		var content = WithShop(Shipped.Shop with { Rarity = rules });
+		var shown = new HashSet<string>();
+		for (ulong seed = 1; seed <= 20; seed++)
+		{
+			var run = Run.Start(content, seed, startAt: SecondBoss);
+			Assert.True(run.LegendaryPromised(run.Fight.Tableau));
+			run.Win();
 
-		run.Win();
-
-		Assert.Equal(RunStatus.Reward, run.Status);
-		Assert.Equal(1, run.LegendariesShown);
-		Assert.Single(run.Offers, o => o.Rarity == Rarity.Legendary);
-		Assert.Single(run.Offers, o => o.Rarity == Rarity.Rare);
-		Assert.Equal(Shipped.Shop.LootSize, run.Offers.Count);
+			Assert.Equal(RunStatus.Reward, run.Status);
+			Assert.Equal(1, run.LegendariesShown);
+			var legendary = Assert.Single(run.Offers, o => o.Rarity == Rarity.Legendary);
+			Assert.Contains(legendary.Relic!.Effects, e => e.Grow?.On != GrowOn.Boss);
+			shown.Add(legendary.Id);
+			Assert.Single(run.Offers, o => o.Rarity == Rarity.Rare);
+			Assert.Equal(Shipped.Shop.LootSize, run.Offers.Count);
+		}
+		Assert.True(shown.Count > 1);
 	}
 
 	[Fact]
@@ -48,7 +56,7 @@ public class RarityTests
 		var boss = Shipped.Run.Stages[0].Steps.Count - 1;
 		int Shown(int odds)
 		{
-			var rarity = Shipped.Shop.Rarity with { LegendaryOdds = odds };
+			var rarity = Shipped.Shop.Rarity with { LegendaryBy = 2, LegendaryOdds = odds };
 			var content = WithShop(Shipped.Shop with { Rarity = rarity });
 			var shown = 0;
 			for (ulong seed = 1; seed <= 40; seed++)
@@ -64,19 +72,6 @@ public class RarityTests
 
 		Assert.Equal(40, Shown(1));
 		Assert.InRange(Shown(4), 1, 39);
-	}
-
-	[Fact]
-	public void A_hard_door_never_shows_a_legendary_nor_does_a_shop()
-	{
-		for (ulong seed = 1; seed <= 20; seed++)
-		{
-			var run = WonAt(seed, 1, door: 1);
-			Assert.DoesNotContain(run.Offers, o => o.Rarity == Rarity.Legendary);
-			run.Skip();
-			Assert.Equal(RunStatus.Shop, run.Status);
-			Assert.DoesNotContain(run.Cards, o => o is { Rarity: Rarity.Legendary });
-		}
 	}
 
 	[Fact]

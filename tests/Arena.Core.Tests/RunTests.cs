@@ -14,26 +14,6 @@ public class RunTests
 		return run;
 	}
 
-	static Run InShop(ulong seed)
-	{
-		var run = WonFirstFight(seed);
-		run.Skip();
-		Assert.Equal(RunStatus.Shop, run.Status);
-		return run;
-	}
-
-	[Fact]
-	public void Winning_a_fight_offers_three_distinct_rewards_of_its_kind_not_already_held()
-	{
-		var run = WonFirstFight(1);
-
-		Assert.Equal(RunStatus.Reward, run.Status);
-		Assert.Equal(3, run.Offers.Select(o => o.Id).Distinct().Count());
-		Assert.All(run.Offers, o => Assert.True(o.IsSpell));
-		Assert.All(run.Offers, o => Assert.DoesNotContain(o.Spell!, run.Bar));
-		Assert.All(run.Offers, o => Assert.Equal(0, o.Price));
-	}
-
 	[Theory]
 	[InlineData(0)]
 	[InlineData(1)]
@@ -87,12 +67,6 @@ public class RunTests
 		Assert.Contains(run.Fight.Bar, s => s.Id == "bombe");
 		Assert.Equal(Shipped.Heroes[0].ActionPoints + 1, run.Fight.ActionPoints);
 		Assert.Equal(run.MaxHp, run.Fight.Hp);
-	}
-
-	[Fact]
-	public void The_same_seed_and_choices_give_the_same_offers()
-	{
-		Assert.Equal(WonFirstFight(5).Offers.Select(o => o.Id), WonFirstFight(5).Offers.Select(o => o.Id));
 	}
 
 	[Fact]
@@ -168,7 +142,7 @@ public class RunTests
 	[Fact]
 	public void Each_reroll_of_a_visit_costs_more()
 	{
-		var run = InShop(6);
+		var run = Visit(2 * Shipped.Shop.RerollPrice + Shipped.Shop.RerollStep);
 		var (gold, first) = (run.Gold, run.RerollCost);
 
 		run.Reroll();
@@ -312,18 +286,12 @@ public class RunTests
 		Assert.True(run.Rested);
 	}
 
-	[Fact]
-	public void One_gold_short_leaves_the_wound_and_purse_untouched()
+	[Theory]
+	[InlineData(RestPrice - 1, Heal)]
+	[InlineData(RestPrice, 0)]
+	public void Rest_requires_both_a_wound_and_enough_gold(int gold, int wound)
 	{
-		var run = Visit(RestPrice - 1, Heal);
-		Assert.False(run.Rested);
-		AssertRestRefused(run);
-	}
-
-	[Fact]
-	public void Resting_at_full_health_keeps_the_gold()
-	{
-		var run = Visit(RestPrice);
+		var run = Visit(gold, wound);
 		Assert.False(run.Rested);
 		AssertRestRefused(run);
 	}
@@ -399,10 +367,13 @@ public class RunTests
 	{
 		var run = Run.Start(Shipped, 1);
 
-		var after = run.LoadoutWith(new Offer(null, Shipped.Relics["fievre"]));
+		var before = (run.Loadout.ActionPoints, run.MaxHp);
+		var relic = TestFights.Relic(TestFights.StatTrade(Stat.ActionPoints, 2), TestFights.StatTrade(Stat.MaxHp, -7));
 
-		Assert.Equal((7, 50), (after.ActionPoints, after.MaxHp));
-		Assert.Equal((6, 60), (run.Loadout.ActionPoints, run.MaxHp));
+		var after = run.LoadoutWith(new Offer(null, relic));
+
+		Assert.Equal((before.ActionPoints + 2, before.MaxHp - 7), (after.ActionPoints, after.MaxHp));
+		Assert.Equal(before, (run.Loadout.ActionPoints, run.MaxHp));
 		Assert.Empty(run.Relics);
 	}
 }

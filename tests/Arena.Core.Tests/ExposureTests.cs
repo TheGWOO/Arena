@@ -1,5 +1,4 @@
 using Arena.Core.Content;
-using Arena.Core.Fights;
 using Arena.Core.Runs;
 using static Arena.Core.Tests.TestRuns;
 
@@ -13,21 +12,31 @@ public class ExposureTests
 {
 	// The first stage offers spells at the opener, upgrades on the normal door and relics at the boss.
 	// Fund the visit up front so the pack contents are checked even when the price changes.
-	static readonly GameContent Funded = WithShop(Shipped.Shop with { GoldStart = Shipped.Shop.Packs.Max(p => p.Price) });
-
-	static Run WonInto(Phase phase, ulong seed, IReadOnlySet<string>? open = null)
+	static readonly GameContent Funded = WithShop(Shipped.Shop with
 	{
-		var step = phase switch
+		GoldStart = Shipped.Shop.Packs.Max(p => p.Price) + 2 * Shipped.Shop.RerollPrice + Shipped.Shop.RerollStep,
+	});
+
+	static Run WonInto(Phase phase, ulong seed, IReadOnlySet<string>? open = null, int door = 0)
+	{
+		var step = door == 1 ? 1 : phase switch
 		{
 			Phase.Spells => 0,
 			Phase.Forge => 1,
 			Phase.Relics => 2,
 			_ => throw new ArgumentOutOfRangeException(nameof(phase)),
 		};
-		var run = Run.Start(Funded, seed, startAt: step, open: open);
+		var run = Run.Start(Funded, seed, startAt: step, door: door, open: open);
+		if (door == 1)
+		{
+			Assert.Equal(Run.Start(Funded, seed, open: open).NextDoors[door], run.Fight.Tableau);
+			Assert.Equal(Reward.Rare, run.Fight.Tableau.Reward);
+		}
+		var gold = run.Gold;
 		run.Win();
 		Assert.Equal(RunStatus.Reward, run.Status);
 		Assert.Equal(phase, run.Phase);
+		Assert.True(run.Gold > gold);
 		Assert.NotEmpty(run.Offers);
 		return run;
 	}
@@ -40,18 +49,31 @@ public class ExposureTests
 	};
 
 	[Theory]
-	[InlineData(Phase.Spells)]
-	[InlineData(Phase.Relics)]
-	[InlineData(Phase.Forge)]
-	public void A_won_fight_opens_one_kind_of_thing_in_its_loot_its_cards_and_its_pack(Phase phase)
+	[InlineData(Phase.Spells, 0)]
+	[InlineData(Phase.Relics, 0)]
+	[InlineData(Phase.Relics, 1)]
+	[InlineData(Phase.Forge, 0)]
+	public void A_won_fight_opens_one_kind_of_thing_in_its_loot_its_cards_and_its_pack(Phase phase, int door)
 	{
 		for (ulong seed = 1; seed <= 4; seed++)
 		{
-			var run = WonInto(phase, seed);
+			var run = WonInto(phase, seed, door: door);
+			var size = phase == Phase.Forge ? Shipped.Shop.Upgrades.Offers : Shipped.Shop.LootSize;
+			Assert.Equal(size, run.Offers.Count);
+			Assert.Equal(size, run.Offers.Select(o => (o.Id, o.Upgrade?.Kind)).Distinct().Count());
+			Assert.All(run.Offers, o => Assert.Equal(0, o.Price));
+			if (phase == Phase.Spells)
+				Assert.All(run.Offers, o => Assert.DoesNotContain(o.Spell!, run.Bar));
+			if (door == 1)
+			{
+				Assert.Single(run.Offers, o => o.Rarity == Rarity.Rare);
+				Assert.Equal(size - 1, run.Offers.Count(o => o.Rarity <= Rarity.Uncommon));
+			}
 			Assert.All(run.Offers, o => Assert.True(OfKind(o, phase), $"{o.Id} in {phase}"));
 			run.Skip();
 			Assert.Equal(phase, run.Phase);
 			Assert.Equal(Shipped.Shop.Cards, run.Cards.Count);
+			Assert.DoesNotContain(run.Cards, c => c is { Rarity: Rarity.Legendary });
 			Assert.All(run.Cards, c => Assert.True(OfKind(c!, phase), $"{c!.Id} sold in {phase}"));
 			Assert.Equal(phase == Phase.Forge, run.Pact is not null);
 			if (phase == Phase.Forge)
@@ -64,6 +86,7 @@ public class ExposureTests
 			Assert.Equal(phase == Phase.Spells ? PackKind.Spell : PackKind.Relic, pack.Kind);
 			run.OpenPack();
 			Assert.Equal(pack.Size, run.Offers.Count);
+			Assert.DoesNotContain(run.Offers, o => o.Rarity == Rarity.Legendary);
 			Assert.All(run.Offers, o => Assert.True(OfKind(o, phase), $"{o.Id} in pack {pack.Id}"));
 		}
 	}
@@ -76,7 +99,7 @@ public class ExposureTests
 		Assert.Equal(["artificier"], Unlocks.Opened(Shipped, 0, 1).Select(a => a.Id));
 		Assert.Equal(["geomancien"], Unlocks.Opened(Shipped, 1, 2).Select(a => a.Id));
 		Assert.Equal(["horloger"], Unlocks.Opened(Shipped, 2, 3).Select(a => a.Id));
-		Assert.Equal(["geomancien", "horloger"], Unlocks.Opened(Shipped, 1, 3).Select(a => a.Id));
+		Assert.Equal(["geomancien", "horloger"], Unlocks.Opened(Shipped, 1, 3).Select(a => a.Id).Order(StringComparer.Ordinal));
 		Assert.Equal(3, Unlocks.All(Shipped));
 		Assert.Equal(Shipped.Archetypes.Count, Unlocks.Archetypes(Shipped, Unlocks.All(Shipped)).Count);
 		Assert.Empty(Unlocks.Opened(Shipped, Unlocks.All(Shipped), 100));
@@ -85,8 +108,9 @@ public class ExposureTests
 	[Fact]
 	public void Both_heroes_are_open_from_the_start()
 	{
-		Assert.Equal(["bretteur", "rodeur"], Unlocks.Heroes(Shipped, 0).Select(h => h.Id));
-		Assert.Equal(["bretteur", "rodeur"], Unlocks.Heroes(Shipped, 1).Select(h => h.Id));
+		Assert.NotEmpty(Shipped.Heroes);
+		Assert.Equal(Shipped.Heroes, Unlocks.Heroes(Shipped, 0));
+		Assert.Equal(Shipped.Heroes, Unlocks.Heroes(Shipped, 1));
 	}
 
 	[Fact]
@@ -115,34 +139,5 @@ public class ExposureTests
 				Assert.All(run.Offers, o => Assert.True(o.Zones.All(open.Contains), o.Id));
 			}
 		}
-	}
-
-	[Fact]
-	public void A_run_counts_the_bosses_it_beats()
-	{
-		var boss = Enumerable.Range(0, Shipped.Run.Steps.Count).First(i => Shipped.Tableau(Shipped.Run.Steps[i][0]).Boss);
-		var run = Run.Start(Shipped, 3, startAt: boss);
-		Assert.Equal(0, run.BossesBeaten);
-		FightBot.Play(run.Fight);
-		Assert.Equal(FightStatus.Won, run.Fight.Status);
-		run.FinishFight();
-		Assert.Equal(1, run.BossesBeaten);
-	}
-
-	[Fact]
-	public void A_playtest_can_start_at_a_door_and_win_its_fight_into_the_door_s_phase()
-	{
-		var run = Run.Start(Shipped, 5, startAt: 1, door: 1);
-		Assert.Equal("couloir", run.Fight.Tableau.Id);
-		Assert.Equal(Reward.Rare, run.Fight.Tableau.Reward);
-		var gold = run.Gold;
-
-		run.Win();
-
-		Assert.Equal(RunStatus.Reward, run.Status);
-		Assert.Equal(Phase.Relics, run.Phase);
-		Assert.True(run.Gold > gold);
-		Assert.All(run.Offers, o => Assert.True(o.IsRelic));
-		Assert.Contains(run.Offers, o => o.Relic!.Rare);
 	}
 }

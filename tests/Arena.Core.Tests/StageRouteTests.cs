@@ -95,6 +95,9 @@ public class StageRouteTests
 				if (run.Status == RunStatus.Doors)
 					run.ChooseDoor(0);
 			}
+			var final = stage == Shipped.Run.Stages.Count - 1;
+			if (final)
+				Assert.Empty(run.NextDoors);
 			Assert.Equal(start.Boss, Read(run).Boss);
 			Assert.Equal(start.BossHp, run.Fight.StartEnemyHp);
 			Assert.Equal(run.LegendaryPromised(run.Fight.Tableau), start.Promised);
@@ -104,7 +107,9 @@ public class StageRouteTests
 				Assert.Equal(stage, Read(run).Stage);
 				Assert.False(Read(run).Promised);
 				Assert.Empty(Read(run).DoorHp);
+				Assert.Empty(run.NextDoors);
 				run.Continue();
+				Assert.Equal(Shipped.Run.Steps[0][0], Assert.Single(run.NextDoors).Id);
 			}
 			Assert.Equal(stage + 1, Read(run).Stage);
 			run.Skip();
@@ -114,10 +119,13 @@ public class StageRouteTests
 	[Fact]
 	public void A_pact_changes_the_announced_total_only_for_its_fight()
 	{
-		var run = Run.Start(Shipped, 1, startAt: 1, open: Unlocks.Archetypes(Shipped, 0));
+		var content = TestRuns.WithShop(Shipped.Shop with
+		{
+			Pacts = [new PactDef("test", "Test", 1, 0, 25, 1, Reward.None)],
+		});
+		var run = Run.Start(content, 1, startAt: 1);
 		run.Win();
 		run.Skip();
-		Assert.Equal("fardeau", run.Pact?.Id);
 		var before = Read(run).BossHp;
 		Assert.Equal(run.StageBossHp, before);
 		run.TakePact();
@@ -150,5 +158,21 @@ public class StageRouteTests
 		Read(viewed);
 		Assert.Equal(baseline.Cards, viewed.Cards);
 		Assert.Equal(baseline.Pack, viewed.Pack);
+		var peek = viewed.NextDoors;
+		Assert.Empty(viewed.Doors);
+		Assert.Equal(2, peek.Count);
+		viewed.Leave();
+		Assert.Equal(peek, viewed.Doors);
+		Assert.Equal(peek, viewed.NextDoors);
+		baseline.Leave();
+		foreach (var run in new[] { viewed, baseline })
+		{
+			run.ChooseDoor(0);
+			run.Win();
+			run.Skip();
+		}
+		Assert.Equal(viewed.StageBoss, Assert.Single(viewed.NextDoors));
+		Assert.Equal(baseline.Cards, viewed.Cards);
+		Assert.Equal(baseline.Pact, viewed.Pact);
 	}
 }

@@ -9,9 +9,10 @@ namespace Arena.Core.Tests;
 
 public class EngravingTests
 {
-	static Run BeforeFork(ulong seed = 1, HeroDef? hero = null, int stage = 1)
+	static Run BeforeFork(ulong seed = 1, HeroDef? hero = null, int stage = 1, GameContent? content = null)
 	{
-		var run = Run.Start(Shipped, seed, Run.StageStart(Shipped, stage), hero);
+		content ??= Shipped;
+		var run = Run.Start(content, seed, Run.StageStart(content, stage), hero);
 		run.Win();
 		run.Skip();
 		return run;
@@ -30,11 +31,17 @@ public class EngravingTests
 	[InlineData(1, 2)]
 	public void The_door_promises_the_actual_upgrade_without_changing_the_draw(int hero, int stage)
 	{
-		var run = BeforeFork(7, Shipped.Heroes[hero], stage);
-		var control = BeforeFork(7, Shipped.Heroes[hero], stage);
+		const int price = 7;
+		var content = WithShop(Shipped.Shop with
+		{
+			GoldStart = 2 * price + Shipped.Shop.RerollPrice,
+			Engraving = Shipped.Shop.Engraving! with { Price = price },
+		});
+		var run = BeforeFork(7, Shipped.Heroes[hero], stage, content);
+		var control = BeforeFork(7, Shipped.Heroes[hero], stage, content);
 		Assert.Null(run.EngravingFor(run.NextDoors[0]));
 		var offer = Assert.IsType<Offer>(run.EngravingFor(run.NextDoors[1]));
-		Assert.Equal(9, offer.Price);
+		Assert.Equal(price, offer.Price);
 		run.Leave();
 		Assert.Equal(offer, run.EngravingFor(run.Doors[1]));
 		run.ChooseDoor(1);
@@ -58,26 +65,12 @@ public class EngravingTests
 		Assert.NotNull(run.Reserved);
 		Assert.Null(run.Engraving);
 		Assert.True(run.Hero.CanUseSignature(run.Bar, Shipped.Rules));
-		Assert.Throws<InvalidOperationException>(run.Engrave);
-		run.Leave();
-		Assert.Equal(after.Bar, run.Fight.Bar);
-	}
-
-	[Fact]
-	public void The_service_is_consumed_even_with_money_for_another_engraving()
-	{
-		var content = WithShop(Shipped.Shop with { GoldStart = 2 * Shipped.Shop.Engraving!.Price });
-		var run = Run.Start(content, 1, Run.StageStart(content, 1) + 1, door: 1);
-		run.Win();
-		run.Skip();
-		var price = Assert.IsType<Offer>(run.Engraving).Price;
-		run.Engrave();
-		var gold = run.Gold;
-		Assert.True(gold >= price);
-		Assert.Null(run.Engraving);
+		Assert.True(run.Gold >= price);
 		Assert.False(run.CanEngrave);
 		Assert.Throws<InvalidOperationException>(run.Engrave);
-		Assert.Equal(gold, run.Gold);
+		Assert.Equal(gold - price, run.Gold);
+		run.Leave();
+		Assert.Equal(after.Bar, run.Fight.Bar);
 	}
 
 	[Fact]
@@ -97,7 +90,8 @@ public class EngravingTests
 	[Fact]
 	public void Buying_the_pack_first_keeps_the_engraving_but_spends_the_budget()
 	{
-		var run = BeforeFork();
+		var budget = Shipped.Shop.Packs.Single(p => p.Rare).Price + Shipped.Shop.Engraving!.Price - 1;
+		var run = BeforeFork(content: WithShop(Shipped.Shop with { GoldStart = budget, GoldPerFight = 0, GoldClean = 0 }));
 		HardShop(run);
 		var offer = run.Engraving;
 		Assert.True(run.CanEngrave);

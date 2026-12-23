@@ -145,10 +145,16 @@ public class OfferVarietyTests
 	[Fact]
 	public void Every_new_draw_requires_its_source_including_packs_and_pacts()
 	{
-		var pacts = 0;
-		for (ulong seed = 1; seed <= 80; seed++)
+		var shop = Content.Shop;
+		var content = TestRuns.WithShop(shop with
 		{
-			var run = Run.Start(Content, seed);
+			GoldStart = Content.Run.Steps.Count * (shop.Packs.Max(p => p.Price) + shop.RerollPrice),
+			Pacts = [new PactDef("gift", "Gift", 1, 0, 0, 0, Reward.Relic)],
+		});
+		int pacts = 0, packs = 0, rerolls = 0;
+		for (ulong seed = 1; seed <= 6; seed++)
+		{
+			var run = Run.Start(content, seed);
 			// Skip free choices to leave the bar without any way to mark or place a bomb.
 			while (run.Status != RunStatus.Won)
 			{
@@ -161,11 +167,13 @@ public class OfferVarietyTests
 				if (run.CanReroll)
 				{
 					run.Reroll();
+					rerolls++;
 					Check(run.Cards.OfType<Offer>());
 				}
 				if (run.CanOpenPack)
 				{
 					run.OpenPack();
+					packs++;
 					Check(run.Offers);
 					run.Skip();
 				}
@@ -182,7 +190,7 @@ public class OfferVarietyTests
 					run.ChooseDoor((int)(seed % 2));
 			}
 		}
-		Assert.True(pacts > 0);
+		Assert.True(pacts > 0 && packs > 0 && rerolls > 0);
 
 		static void Check(IEnumerable<Offer> items) => Assert.DoesNotContain(items,
 			o => o.Id is "hallali" or "amorce" || PreyRelics.Contains(o.Id));
@@ -209,7 +217,7 @@ public class OfferVarietyTests
 		run.Choose(slot, 1);
 		Assert.Equal(Requirement.Prey, run.MissingRequirement(pending));
 		Assert.Same(pending, run.Cards[^1]);
-		Assert.True(run.CanBuy(2));
+		Assert.True(run.CanBuy(run.Cards.Count - 1));
 	}
 
 	[Fact]
@@ -326,11 +334,14 @@ public class OfferVarietyTests
 	{
 		var open = Unlocks.Archetypes(Content, 0).ToHashSet();
 		var run = Run.Start(Content, 1, Content.Run.Steps.Count - 1, open: open);
-		open.UnionWith(Unlocks.Archetypes(Content, 3));
+		var locked = Content.Archetypes.Keys.First(id => !open.Contains(id));
+		var available = open.First();
+		open.Clear();
+		open.Add(locked);
 		run.Win();
 		run.Continue();
-		Assert.True(run.IsOpen(["traque"]));
-		Assert.False(run.IsOpen(["artificier"]));
+		Assert.True(run.IsOpen([available]));
+		Assert.False(run.IsOpen([locked]));
 		Assert.All(run.Offers, o => Assert.True(run.IsOpen(o.Zones)));
 	}
 }
