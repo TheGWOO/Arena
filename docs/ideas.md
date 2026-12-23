@@ -5,6 +5,18 @@ it here. Format: a short title and a line or two, with the date if it helps.
 
 ---
 
+## Ricochet across heroes (2026-12-23)
+
+Could a shot at prey let any hero bounce, while Silence alone can skip the mark with a long
+shot into a visible back? Give Le Masque Flair and Javelot on the same board. Would the
+player seek a marking spell and still want to play Silence? [Owner feedback](playtests/2026-12-23.md).
+
+## Portals that carry momentum (2026-12-23)
+
+Entering a ring could cause immediate transit. Try pushing a barrel through the pair with
+one step left to hit an enemy. Can the player see the landing, a blocked exit and the
+resulting collision before acting? Check re-entry loops before adding more travellers.
+
 ## Seeing a build play out (2026-12-22)
 
 The owner wants to see each contributing relic act, including effects that set up the next

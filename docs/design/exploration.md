@@ -150,6 +150,19 @@ Each experiment remains opt-in at runtime.
 | `codex/arena-tactics` · `ed01822` | B, terrain, movement and spatial feedback |
 | `codex/arena-route` · `a095ae8` | C, the route, economy and decision displays |
 
+## First owner feedback
+
+The [quick playtest](../playtests/2026-12-23.md) singled out the first unmarked bounce.
+Keep the talent readable independently of the spell that marks the target. Sharing
+Ricochet and sending objects through portals are separate [ideas](../ideas.md#ricochet-across-heroes-2026-12-23)
+to investigate. The trial still gives the hero an optional step between rings.
+
+The separate `build/Arena-Exploration-v2/` export (`bc81a48`) updates the talent,
+spell hint and compact description. Combat rules are unchanged. The full check
+passed, including 444 active tests. We inspected the talent, Harpon, Javelot and
+both aiming arcs on the private desktop. The packaged build passed all five
+content checks and eight scripted scenarios. The ZIP matches all 193 paths and sizes.
+
 ## Fresh eyes before convergence
 
 Invite three to five people unfamiliar with Arena when the owner arranges access. Give them
