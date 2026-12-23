@@ -59,7 +59,7 @@ public sealed partial class Run
 		if (effect.Kind is EffectKind.BlastPush or EffectKind.BlastSafe || effect.Tags.Contains("explosion")
 			|| On(TriggerEvent.Exploded))
 			return CanExplode();
-		if (effect.Kind is EffectKind.PushTurns or EffectKind.CollisionFigure || effect.Tags.Contains("collision")
+		if (effect.Kind is EffectKind.PushTurns or EffectKind.CollisionFigure or EffectKind.ImpactMark || effect.Tags.Contains("collision")
 			|| effect is { Kind: EffectKind.Stat, Stat: Stat.Push } || On(TriggerEvent.Collided))
 			return bar.Any(s => s.Effect is SpellEffect.Push or SpellEffect.Pull)
 				|| HasEffect(EffectKind.RangedPush) && CanRecoil()
@@ -102,7 +102,8 @@ public sealed partial class Run
 
 	bool CanRecoil() => bar.Any(s => s.TakesRecoil && HasSource(Needs(s)));
 
-	bool CanExplode() => NextDoors.Any(HasBlastSource) || HasEffect(EffectKind.ImpactBlast) && CanBlastObstacles();
+	bool CanExplode() => NextDoors.Any(HasBlastSource) || HasEffect(EffectKind.ImpactBlast) && CanBlastObstacles()
+		|| HasEffect(EffectKind.PreyBlast) && HasSource(Requirement.Prey);
 
 	bool HasBlastSource(TableauDef door) =>
 		bar.Any(s => s.Effect == SpellEffect.PlaceBomb || s is { Effect: SpellEffect.Burst, Aim: Aim.Empty })

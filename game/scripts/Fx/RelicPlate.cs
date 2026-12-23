@@ -272,6 +272,8 @@ public sealed partial class RelicPlate : Plate
 			EffectKind.Crossing => new("Traverse", "vise au-delà", "1 fois par tour"),
 			EffectKind.Ricochet => new("Rebond", "tir sur la proie", "1 fois par tour"),
 			EffectKind.ImpactBlast => new("Explosion", "rocher ou caisse", "percuté"),
+			EffectKind.ImpactMark => new("Proie", "à la collision", "avant les dégâts"),
+			EffectKind.PreyBlast => new("Explosion", "à la mort", "de la proie"),
 			EffectKind.PreyPasses => new("Proie tuée", "marque l’ennemi", "le plus proche"),
 			EffectKind.PreyExposed => new("Proie de dos", "de tous les côtés"),
 			EffectKind.ApCarry => new($"{e.Amount} PA max", "inutilisés gardés", "au tour suivant"),

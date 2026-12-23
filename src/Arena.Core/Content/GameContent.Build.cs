@@ -74,6 +74,8 @@ public sealed partial class GameContent
 		["crossing"] = EffectKind.Crossing,
 		["ricochet"] = EffectKind.Ricochet,
 		["impact_blast"] = EffectKind.ImpactBlast,
+		["impact_mark"] = EffectKind.ImpactMark,
+		["prey_blast"] = EffectKind.PreyBlast,
 	};
 
 	static readonly Dictionary<string, Per> Pers = new()
@@ -254,6 +256,7 @@ public sealed partial class GameContent
 				e.Error("amount", "a Mult carried over is a percentage, 1 to 100");
 			if ((kind is EffectKind.PushTurns or EffectKind.BlastSafe or EffectKind.PreyPasses or EffectKind.PreyExposed
 				or EffectKind.Crossing or EffectKind.Ricochet or EffectKind.ImpactBlast
+				or EffectKind.ImpactMark or EffectKind.PreyBlast
 				|| kind is EffectKind.On && effect.Do is TriggerAction.PlaceRock) && effect.Amount != 0)
 				e.Error("amount", "this effect takes no amount");
 			e.RejectUnknown();

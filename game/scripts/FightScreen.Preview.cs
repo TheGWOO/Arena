@@ -142,8 +142,16 @@ public sealed partial class FightScreen
 			return Preview?.Crossing == true ? "Frappe et traverse" : "Frappe · passage bloqué";
 		if (Hovered is { } at && crossings.ContainsValue(at))
 			return "Frappe sur place · vise la flèche pour traverser";
+		if (Preview?.ImpactMark is { RelicId: { } marker } impact
+			&& Fight.UnitById(impact.UnitId) is { } victim)
+			return $"{RelicName(marker)} · Proie → {victim.Def.Name}";
 		if (Preview?.Ricochet is { } shot)
+		{
+			// A blast can remove the return target before the dart gets there.
+			if (shot.Missed && Preview.BlastCentres.Count > 0)
+				return "Ricochet · cible perdue";
 			return shot.Missed ? "Ricochet · cible déplacée" : $"Ricochet{ReboundHint(Preview)}";
+		}
 		if (Preview?.Hits.FirstOrDefault() is { } hit)
 		{
 			if (hit.Protection == Protection.Guard)

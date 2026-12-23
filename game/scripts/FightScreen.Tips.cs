@@ -167,7 +167,8 @@ public sealed partial class FightScreen
 	internal SpellDef BarReading(SpellDef sp) =>
 		CardText.Effective(sp, Between ? run.Loadout.RangeBonus : 0, (Between ? run.Loadout : Fight.Loadout).PushBonus);
 
-	internal bool HasSignature => Fight.Loadout.Hero.CanUseSignature(Bar, Fight.Rules, Between ? run.Loadout.RangeBonus : 0);
+	internal bool HasSignature => Fight.Loadout.Hero.CanUseSignature(Bar, Fight.Rules, Between ? run.Loadout.RangeBonus : 0,
+		(Between ? run.Loadout : Fight.Loadout).ImpactMarker is not null);
 
 	string SignatureTip(SpellDef spell, RelicDef trait)
 	{
@@ -317,6 +318,7 @@ public sealed partial class FightScreen
 					: $"À 4 cases, ce bonus donne +{4 * e.Amount} Base.",
 				{ Event: TriggerEvent.Teleported } => names.Length == 0 ? "Aucun téléport dans ta barre."
 					: $"Téléport · {names}",
+				_ when names.Length == 0 && run.Loadout.ImpactMarker is { } brand => $"Marquage · {brand.Name}",
 				_ => names.Length == 0 ? "Aucun sort de ta barre ne marque de proie." : $"Marquage · {names}",
 			});
 		}

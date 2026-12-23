@@ -1,0 +1,14 @@
+{
+  "relics": [
+    {
+      "id": "belier", "name": "Fer rouge", "rarity": "uncommon",
+      "text": "En cas de {collision}, l’ennemi poussé ou attiré devient la {proie} avant les dégâts.",
+      "zones": ["choc", "traque"], "effects": [ { "kind": "impact_mark" } ]
+    },
+    {
+      "id": "fauve", "name": "Fauve ardent", "rarity": "rare",
+      "text": "La {proie} tuée {explosion|explose}, sauf en cas de {chute}.",
+      "zones": ["traque", "artificier"], "effects": [ { "kind": "prey_blast" } ]
+    }
+  ]
+}

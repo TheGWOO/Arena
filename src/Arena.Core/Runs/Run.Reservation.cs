@@ -62,11 +62,12 @@ public sealed partial class Run
 	};
 
 	static Requirement Needs(RelicDef relic) => relic.Effects.Any(e =>
-		e.Tags.Contains("proie") || e.Kind is EffectKind.PreyPasses or EffectKind.PreyExposed
+		e.Tags.Contains("proie") || e.Kind is EffectKind.PreyPasses or EffectKind.PreyExposed or EffectKind.PreyBlast
 		|| e is { Kind: EffectKind.On, Event: TriggerEvent.KilledPrey }
 		|| e.Grow is { On: GrowOn.Event, Event: TriggerEvent.KilledPrey }) ? Requirement.Prey : Requirement.None;
 
-	bool HasSource(Requirement need) => need == Requirement.None || bar.Any(s => Source(s) == need);
+	bool HasSource(Requirement need) => need == Requirement.None || bar.Any(s => Source(s) == need)
+		|| need == Requirement.Prey && HasEffect(EffectKind.ImpactMark) && Loadout.ImpactMarker is not null;
 
 	/// <summary>Check again on inspection. A visible card survives losing its source.</summary>
 	public Requirement MissingRequirement(Offer offer, int replace = -1)
@@ -81,6 +82,12 @@ public sealed partial class Run
 		if (!offer.IsSpell || !NeedsReplace(offer) || replace < 0 || replace >= bar.Count)
 			return Requirement.None;
 		var source = Source(bar[replace]);
+		if (source != Requirement.Bomb && HasEffect(EffectKind.ImpactMark))
+		{
+			var after = LoadoutWith(offer, replace);
+			return HasSource(Requirement.Prey) && after.ImpactMarker is null && after.Bar.All(s => Source(s) != Requirement.Prey)
+				? Requirement.Prey : Requirement.None;
+		}
 		return source != Requirement.None && Source(offer.Spell!) != source && bar.Count(s => Source(s) == source) == 1
 			? source : Requirement.None;
 	}

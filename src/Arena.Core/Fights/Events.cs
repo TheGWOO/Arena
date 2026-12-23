@@ -76,7 +76,10 @@ public sealed record Impact(int UnitId, Cell Cell, Cell Against, int? OtherId, i
 
 public sealed record UnitDefeated(int UnitId, Cell Cell) : FightEvent;
 
-public sealed record Exploded(int UnitId, Cell Cell) : FightEvent;
+public record Exploded(int UnitId, Cell Cell) : FightEvent;
+
+/// <summary>A marked enemy supplied a blast through a relic instead of its own powder.</summary>
+public sealed record PreyExploded(int UnitId, Cell Cell, string RelicId) : Exploded(UnitId, Cell);
 
 public sealed record UnitTurned(int UnitId, Direction Facing) : FightEvent
 {

@@ -44,4 +44,19 @@ public sealed record Loadout(HeroDef Hero, IReadOnlyList<SpellDef> Bar, IReadOnl
 	public int MovementPoints => Math.Max(0, Hero.MovementPoints + StatBonus(Stat.MovementPoints));
 	public int PushBonus => StatBonus(Stat.Push);
 	public int RangeBonus => StatBonus(Stat.Range);
+
+	/// <summary>Can this kit produce a mark from a collision without needing a marked target first?</summary>
+	public RelicDef? ImpactMarker
+	{
+		get
+		{
+			var marker = Relics.FirstOrDefault(r => r.Effects.Any(e => e.Kind == EffectKind.ImpactMark));
+			if (marker is null)
+				return null;
+			// Like a pull through a barrel, a blast push can still depend on the room.
+			return Bar.Any(s => s.Effect is SpellEffect.Push or SpellEffect.Pull)
+				|| Effects.Any(e => e.Kind == EffectKind.RangedPush) && Bar.Any(s => s.TakesRecoil && s.Aim != Aim.Prey)
+				|| Effects.Any(e => e.Kind == EffectKind.BlastPush) ? marker : null;
+		}
+	}
 }
