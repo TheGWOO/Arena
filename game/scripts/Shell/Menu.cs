@@ -11,6 +11,9 @@ public partial class Menu : Control
 	public event Action? Play;
 	public event Action? OpenSettings;
 	public event Action? Quit;
+	public required IReadOnlyList<TrialStart> Samples { get; init; }
+	public required TrialStart Selected { get; set; }
+	readonly List<Button> choices = [];
 
 	/// <summary>A hero was clicked: it is the hero of the next runs.</summary>
 	public event Action<Arena.Core.Content.HeroDef>? HeroChosen;
@@ -44,10 +47,13 @@ public partial class Menu : Control
 		mark = new Wordmark();
 		area.AddChild(mark);
 		mark.Size = mark.GetCombinedMinimumSize();
-		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), 27);
+		var classic = Samples.Count == 0;
+		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), classic ? 27 : 8);
 
 		for (var i = 0; i < Heroes.Count; i++)
-			Figure(Heroes[i], Display.Base.X / 2f + (i - (Heroes.Count - 1) / 2f) * 154);
+			Figure(Heroes[i], (classic ? Display.Base.X / 2f : 169) + (i - (Heroes.Count - 1) / 2f) * 154);
+		for (var i = 0; i < Samples.Count; i++)
+			Trial(Samples[i], i);
 
 		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
 		row.AddThemeConstantOverride("separation", 8);
@@ -60,11 +66,54 @@ public partial class Menu : Control
 		row.AddChild(quit);
 		area.AddChild(row);
 		row.Size = row.GetCombinedMinimumSize();
-		row.Position = new Vector2(Mathf.Round((Display.Base.X - row.Size.X) / 2), 286);
+		row.Position = new Vector2(Mathf.Round((Display.Base.X - row.Size.X) / 2), classic ? 286 : 305);
 		Light();
 		Look.Focus(play);
 		if (Intro)
 			RunIntro(settings, play, quit);
+	}
+
+	void Trial(TrialStart sample, int index)
+	{
+		var (symbol, ink) = sample.Id switch
+		{
+			"builds" => ("explosion", Ui.Ember),
+			"discovery" => ("kw_collision", Ui.Ember),
+			"tactics" => ("kw_teleport", Ui.Teal),
+			"route" => ("flag", Ui.Gold),
+			_ => ("home", Ui.Dim),
+		};
+		var b = new Button
+		{
+			Position = new Vector2(342, 79 + 43 * index), Size = new Vector2(264, 40),
+			FocusMode = FocusModeEnum.All, AccessibilityName = sample.Name,
+		};
+		Hud.Bare(b);
+		b.Draw += () =>
+		{
+			var active = sample == Selected;
+			var lit = b.IsHovered() || b.HasFocus();
+			var edge = active ? ink : lit ? Ui.Text : Ui.Line;
+			Hud.RoundBox(b, 0, 0, 264, 40, edge);
+			Hud.RoundBox(b, 1, 1, 262, 37, active ? Ui.Panel2.Lerp(ink, .12f) : Ui.Panel);
+			b.DrawCircle(new Vector2(22, 19), 13, Ui.Ink);
+			Glyphs.Draw(b, symbol, 15, 12, ink, 2);
+			Ui.Write(b, sample.Name, 44, 12, 13, active ? ink : Ui.Text, align: HorizontalAlignment.Left);
+			Ui.Write(b, sample.Text, 44, 27, 11, active ? Ui.Text : Ui.Dim, align: HorizontalAlignment.Left, typeface: Hud.Detail);
+			if (active)
+				Glyphs.Draw(b, "play", 240, 13, ink, 2);
+		};
+		b.MouseEntered += Look.Hover;
+		b.Pressed += () =>
+		{
+			Selected = sample;
+			Look.Audio?.Cue("click");
+			foreach (var choice in choices)
+				choice.QueueRedraw();
+			Look.Focus(play);
+		};
+		choices.Add(b);
+		area.AddChild(b);
 	}
 
 	void Figure(Arena.Core.Content.HeroDef hero, float cx)

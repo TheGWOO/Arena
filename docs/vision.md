@@ -1,5 +1,9 @@
 # Vision
 
+> **Owner direction, 2026-12-23.** Treat the current game as an early, promising proof of concept.
+> The [development plan](roadmap.md#from-proof-of-concept-to-production) starts with
+> [creative exploration](design/exploration.md). The trial rules and slice scope remain open.
+
 > Status: **draft** (2026-12-20). The owner chose the concept and its pillars; everything else here is a proposal.
 > Each section says which. Mechanics not yet agreed belong in [ideas.md](ideas.md) or in a design doc's open questions.
 > **Superseded in part:** after the first playtest, [design/foundations.md](design/foundations.md) holds the game's

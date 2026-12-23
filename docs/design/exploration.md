@@ -67,15 +67,58 @@ id in their original positions and appends new ids in file order. A rules, shop 
 replaces its whole counterpart. Validate the result through the ordinary content loader.
 An unknown or unavailable trial must fail visibly. Use a separate Arena-Exploration profile.
 
-The exploration menu offers three separate starts and the ordinary rules as a control.
-It remembers the chosen hero and experiment during this session. Switching trials always
-reloads from the original catalogue. Retry the same setup from the end card. The three
-menu starts use seed 1 and the full catalogue. The control uses the same seed and no
-extra gear. A starts with both trial pieces and the missing displacement spell for that
-hero. Compare individual pieces and the old pair through the command line. B and C start
-with the ordinary bar. The menu and `--sample <id>` read the same test setups from
+The exploration menu offers two starts for A, one each for B and C and the ordinary rules
+as a control. It remembers the chosen hero and experiment during this session. Switching
+trials always reloads from the original catalogue. Retry the same setup after defeat.
+Start with all archetypes open. The menu and `--sample <id>` read the same test setups from
 `exploration.json`. Direct `--trial` launches stay bare unless supplied with `--kit`.
 No experiment carries unlocks into another or writes to Silence's save.
+
+| Menu | Sample | Setup |
+|---|---|---|
+| Chasse explosive | `builds` | Seed 1. Both relics, plus Harpon for Le Masque or Bourrade for Silence. |
+| Fer rouge | `discovery` | Seed 22. Start with one piece. Look for an opportunity to complete the combo. |
+| Le passage | `tactics` | Seed 1. Ordinary bar. Compare movement with the control. |
+| Le convoi | `route` | Seed 2 for Le Masque, 5 for Silence. Both can buy Poussée in the first shop. |
+| Partie témoin | `reference` | Seed 1. Original rules and starting bar. Use the same kit as A on the command line for a matched pair. |
+
+## What earned a playtest
+
+**Team review, 2026-12-23.** These are reasons to try the experiments separately. No rule
+has been promoted into the vision.
+
+1. **[Chasse explosive](trial-builds.md).** A collision can turn one enemy into ammunition.
+   The same three casts score 54 with the old pair and 146 with the trial pair. A different
+   attack with Fer rouge alone can win without the extra 8 HP of self-damage. Try both before
+   deciding whether the player is choosing where to finish or following a recipe. Across 21
+   isolated, sparsely equipped boards per hero, Le Masque's median rose from four turns to five.
+   Even the quick win adds 334–467 ms of playback if every animation finishes. Watch actual pace.
+2. **[Le passage](trial-tactics.md).** In one room movement buys a new opening. In another,
+   saving the last MP can avoid 20 damage. Four opening layouts let each starter win without
+   losing HP in paired planner runs. Silence can clear the first one in a single turn. If that
+   becomes automatic, the best use of the passage may be to offer a way out later in the fight.
+3. **[Le convoi](trial-route.md).** The same Poudrier can be a threat before the forge or a
+   weapon against the boss. Both routes ask for 353 enemy HP beyond the first fight. In eight
+   full simulated stages, buying Poussée reversed the quicker door for each hero. This is the
+   clearest test of a purchase changing a future decision. It does not show that players can
+   foresee or care about that outcome.
+
+The [first-session protocol](../playtests/exploration.md) separates unaided discovery from
+matched comparisons. Keep the player’s own reason for a second run as the main evidence.
+If the combo is fun but the recipe repeats, look at discovery. If the route is understood
+too late, revisit the forecast. If players spend longer counting than acting, simplify the
+spatial choice. Test the smallest correction on its own before any combination.
+
+## Reproduce the checks
+
+Run `pwsh tools/check.ps1`, then `pwsh tools/exploration.ps1`. The latter runs all five
+starts headlessly with isolated profiles. It plays for the second relic with both heroes,
+checks movement and buffered input and forces two wins per path to inspect the door and
+the boss forecast. Repeat on the packaged game with
+`pwsh tools/exploration.ps1 -Exe build/Arena-Exploration/Arena.exe`. To inspect the bot
+comparisons, set `$env:ARENA_SIM = '1'` only for
+`dotnet test tests/Arena.Core.Tests --filter FullyQualifiedName~Trial --logger "console;verbosity=detailed"`.
+The original reference tests stay unchanged.
 
 | Branch | Responsibility |
 |---|---|

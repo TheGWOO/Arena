@@ -1,0 +1,10 @@
+{
+  "trials": [
+    { "id": "builds", "name": "Chasse explosive", "text": "Le duo de reliques est équipé.", "seed": 1,
+      "kit": ["harpon", "bourrade", "belier", "fauve"] },
+    { "id": "discovery", "catalogue": "builds", "name": "Fer rouge", "text": "Une seule relique pour commencer.", "seed": 22, "kit": ["belier"] },
+    { "id": "tactics", "name": "Le passage", "text": "Deux cases ouvrent un raccourci.", "seed": 1 },
+    { "id": "route", "name": "Le convoi", "text": "Un Poudrier en route vers le boss.", "seed": 2, "rodeur_seed": 5 },
+    { "id": "reference", "name": "Partie témoin", "text": "Les règles de la version Silence.", "seed": 1 }
+  ]
+}

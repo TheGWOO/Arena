@@ -21,6 +21,16 @@ bosses and a 15–25 minute run. Revisit the name, world, personality and commer
 at that milestone. Defer fine balance, a broad catalogue, new classes, achievements, large-scale
 metaprogression and another visual overhaul during exploration.
 
+### Phase 1 playtest
+
+**Team decision, 2026-12-23.** Keep one exploration executable on
+`codex/arena-exploration`, separate from Silence. Each menu choice starts a fresh comparison.
+Try [the pair, then its first piece](design/trial-builds.md), [the passage](design/trial-tactics.md)
+and [the Poudrier's route](design/trial-route.md). The [trial review](design/exploration.md#what-earned-a-playtest)
+records what changed, what slowed down and what would make us reconsider. The
+[first-session protocol](playtests/exploration.md) describes how to observe newcomers without
+showing them the experiments first. Phase 1 stays open for play. No combination is selected.
+
 ## Proof of concept history
 
 > **Integrated at the owner's request (2026-12-22).** Arena Silence (`0ee1577`) is the playable on `main`.

@@ -16,7 +16,9 @@ namespace Arena.Game;
 /// <para>
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>).
-/// <c>--trial builds|tactics|route</c> selects one experimental catalogue. <c>--tableau N</c>
+/// <c>--trial builds|tactics|route</c> selects one experimental catalogue. <c>--sample ID</c> reproduces
+/// the menu start including its seed and equipment. <c>--classic 1</c> keeps the original menu and
+/// separate progression per test seat in the exploration profile. <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
 /// it); <c>--hero rodeur</c> with that hero (for this launch); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
 /// gives spells and relics at the start (playtest); <c>--play "cell:3,4;idle;key:2;cell:3,3"</c> runs scripted input
@@ -34,7 +36,7 @@ namespace Arena.Game;
 public partial class Main : Node
 {
 	/// <summary>The options for working on the game: they skip the menus and play in a window.</summary>
-	static readonly string[] DevOptions = ["--trial", "--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock", "--tiers"];
+	static readonly string[] DevOptions = ["--trial", "--sample", "--screen", "--play", "--shot", "--seed", "--tableau", "--stage", "--hero", "--kit", "--trace", "--window", "--open", "--unlock", "--tiers"];
 
 	/// <summary>A cut between two screens through the dark: the veil closes, the screens swap, it opens.</summary>
 	const double CutSeconds = 0.14;
@@ -43,11 +45,13 @@ public partial class Main : Node
 	const double LeaveMenuSeconds = 0.2;
 
 	GameContent content = null!;
+	IReadOnlyList<TrialStart> samples = [];
+	TrialStart? sample;
 
 	/// <summary>The hero runs start with: the last one chosen, kept between sessions (docs/design/pool.md §7).</summary>
 	HeroDef hero = null!;
 
-	const string RunFile = "user://run.cfg";
+	string runFile = "user://run.cfg";
 
 	/// <summary>
 	/// The bosses beaten across all runs, the save's one number (docs/design/pool.md §9.2): what is open. A dev launch
@@ -82,56 +86,69 @@ public partial class Main : Node
 		AddChild(new Display());
 		var args = OS.GetCmdlineUserArgs();
 		var source = new GodotContent();
-		if (args.Contains("--trial"))
+		var dev = args.Any(DevOptions.Contains);
+		keepProgress = !dev && args.Contains("--classic");
+		if (args.Contains("--classic") && Arg(args, "--classic") is { } seat)
 		{
-			var id = Arg(args, "--trial");
-			if (!TrialSource.IsKnown(id) || args.Count(a => a == "--trial") != 1)
+			if (!int.TryParse(seat, out var number) || number < 1)
 			{
-				GD.PrintErr("Expected one --trial builds|tactics|route.");
+				GD.PrintErr("Expected a positive seat number after --classic.");
 				GetTree().Quit(1);
 				return;
 			}
-			var trial = new TrialSource(source, id!);
-			content = GameContent.Load(trial);
-			if (!trial.Found)
-			{
-				GD.PrintErr($"Missing content for trial '{id}'.");
-				GetTree().Quit(1);
-				return;
-			}
-			GD.Print($"trial: {id}");
+			runFile = $"user://playtest-{number}.cfg";
 		}
-		else
-			content = GameContent.Load(source);
-		foreach (var problem in content.Problems)
+		var errors = new List<ContentError>();
+		samples = GameContent.ReadTrials(source, errors);
+		var id = Arg(args, "--sample") ?? Arg(args, "--trial");
+		if (args.Count(a => a is "--sample" or "--trial") > 1
+			|| args.Contains("--sample") && samples.All(s => s.Id != id)
+			|| args.Contains("--trial") && !TrialSource.IsKnown(id))
+		{
+			GD.PrintErr("Expected a single --trial or --sample with a valid id.");
+			GetTree().Quit(1);
+			return;
+		}
+		if (errors.Count != 0)
+		{
+			GD.PrintErr(string.Join("\n", errors));
+			GetTree().Quit(1);
+			return;
+		}
+		if (args.Contains("--sample"))
+			sample = samples.First(s => s.Id == id);
+		content = GameContent.LoadTrial(source, sample?.Catalogue ?? id ?? "reference", errors);
+		if (sample is not null)
+			content.CheckStart(sample, errors);
+		foreach (var problem in errors)
 			GD.PrintErr(problem.ToString());
+		if (id is not null)
+			GD.Print($"trial: {id}");
 
 		// Until the shell is built (below), nothing turns: the smoke check and invalid content stop before it.
 		SetProcess(false);
 		if (args.Contains("--smoke"))
 		{
-			GD.Print($"content: {content.Problems.Count} problems");
+			GD.Print($"content: {errors.Count} problems");
 			AmberGrid.Check();
 			var missing = Art.Missing(content);
 			GD.Print($"art: {missing} missing");
-			GetTree().Quit(content.Problems.Count == 0 && missing == 0 ? 0 : 1);
+			GetTree().Quit(errors.Count == 0 && missing == 0 ? 0 : 1);
 			return;
 		}
-		if (content.Problems.Count > 0)
+		if (errors.Count > 0)
 		{
-			AddChild(new Label { Text = "Contenu invalide :\n" + string.Join("\n", content.Problems), Position = new Vector2(40, 40) });
+			AddChild(new Label { Text = "Contenu invalide :\n" + string.Join("\n", errors), Position = new Vector2(40, 40) });
+			GetTree().Quit(1);
 			return;
 		}
 
 		// The smoke check above never opens the player's settings or progress.
-		var dev = args.Any(DevOptions.Contains);
-		keepProgress = !dev;
-		if (keepProgress)
-			Profiles.Import(content);
+		// Each experiment starts with the same unlocks, independent of the last session.
 		Settings.Load();
-		bosses = !dev ? Bosses()
+		bosses = keepProgress ? Bosses()
 			: Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
-		hero = LastHero();
+		hero = keepProgress ? LastHero() : Unlocks.Heroes(content, bosses).First();
 
 		// The sound and the smoke live from the splash to quit, under every screen and run.
 		audio = new Audio();
@@ -177,8 +194,8 @@ public partial class Main : Node
 			// the forge's shop follows the second fight's normal door, the relics' its hard door
 			: Arg(args, "--screen") is "forge" or "relics" ? 1 : 0;
 		var door = Arg(args, "--screen") == "relics" ? 1 : 0;
-		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : (ulong)Time.GetUnixTimeFromSystem();
-		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [], door);
+		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : sample?.SeedFor(hero) ?? (ulong)Time.GetUnixTimeFromSystem();
+		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? sample?.Extras(hero) ?? [], door);
 		// Dev overlays freeze the board before its first frame. Fill in the combat values first.
 		if (open is "pause" or "end" or "won")
 			screen.Hud.UpdateDisplay();
@@ -204,15 +221,39 @@ public partial class Main : Node
 	void ShowMenu(bool intro)
 	{
 		var open = Unlocks.Heroes(content, bosses);
-		menu = new Menu { Intro = intro, Heroes = content.Heroes, Locked = content.Heroes.Except(open).ToHashSet(), Hero = hero };
+		menu = new Menu { Intro = intro, Heroes = content.Heroes, Locked = content.Heroes.Except(open).ToHashSet(),
+			Hero = hero, Samples = keepProgress ? [] : samples, Selected = sample ?? samples[0] };
 		menu.HeroChosen += ChooseHero;
-		menu.Play += () => StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
+		menu.Play += () =>
+		{
+			if (keepProgress)
+				StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
+			else
+				PlaySample(menu.Selected);
+		};
 		menu.OpenSettings += ShowSettings;
 		menu.Quit += Quit;
 		layer.AddChild(menu);
 		layer.MoveChild(menu, 0);
 		audio.Context.Room = Room.Title;
 		Mood(Backdrop.Between);
+	}
+
+	void PlaySample(TrialStart chosen)
+	{
+		var errors = new List<ContentError>();
+		content = GameContent.LoadTrial(new GodotContent(), chosen.Catalogue, errors);
+		content.CheckStart(chosen, errors);
+		if (errors.Count > 0)
+		{
+			GD.PrintErr(string.Join("\n", errors));
+			GetTree().Quit(1);
+			return;
+		}
+		sample = chosen;
+		hero = content.Heroes.First(h => h.Id == hero.Id);
+		bosses = Unlocks.All(content);
+		StartRun(0, chosen.SeedFor(hero), chosen.Extras(hero));
 	}
 
 	/// <summary>Starts a run beneath the menu, if any, which fades off it.</summary>
@@ -268,25 +309,25 @@ public partial class Main : Node
 		if (!keepProgress)
 			return;
 		var file = new ConfigFile();
-		file.Load(RunFile);
+		file.Load(runFile);
 		file.SetValue("run", "hero", chosen.Id);
-		file.Save(RunFile);
+		file.Save(runFile);
 	}
 
 	/// <summary>The hero chosen last time if it is open, or the first open hero.</summary>
 	HeroDef LastHero()
 	{
 		var file = new ConfigFile();
-		var id = file.Load(RunFile) == Error.Ok ? (string)file.GetValue("run", "hero", "") : "";
+		var id = file.Load(runFile) == Error.Ok ? (string)file.GetValue("run", "hero", "") : "";
 		var open = Unlocks.Heroes(content, bosses);
 		return open.FirstOrDefault(h => h.Id == id) ?? open.FirstOrDefault() ?? content.Heroes[0];
 	}
 
 	/// <summary>The bosses beaten so far, from the save.</summary>
-	static int Bosses()
+	int Bosses()
 	{
 		var file = new ConfigFile();
-		return file.Load(RunFile) == Error.Ok ? (int)file.GetValue("run", "bosses", 0) : 0;
+		return file.Load(runFile) == Error.Ok ? (int)file.GetValue("run", "bosses", 0) : 0;
 	}
 
 	/// <summary>
@@ -304,9 +345,9 @@ public partial class Main : Node
 		if (!keepProgress)
 			return before;
 		var file = new ConfigFile();
-		file.Load(RunFile);
+		file.Load(runFile);
 		file.SetValue("run", "bosses", bosses);
-		file.Save(RunFile);
+		file.Save(runFile);
 		return before;
 	}
 
@@ -344,7 +385,10 @@ public partial class Main : Node
 		{
 			CloseEnd();
 			EndRun();
-			StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
+			if (sample is not null)
+				PlaySample(sample);
+			else
+				StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
 		});
 		end.ToMenu += () => Cut(() =>
 		{
