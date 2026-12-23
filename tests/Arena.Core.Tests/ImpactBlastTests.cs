@@ -14,7 +14,7 @@ public class ImpactBlastTests
 	public void The_original_double_multiplier_does_not_create_new_centres()
 	{
 		var setup = ShippedFight("boss2", "bretteur", ["ombre", "rempart", "petard"], "elan", "fragmentation");
-		var old = Relic(Number(EffectKind.Times, 2, Per.None, "explosion"));
+		var old = Relic(Number(EffectKind.Times, 2, Per.None, HitTag.Explosion));
 		var kit = setup.Loadout with { Relics = [.. setup.Loadout.Relics, old] };
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
 		var f = Fight.Start(content, setup.Tableau, kit, setup.Scale);

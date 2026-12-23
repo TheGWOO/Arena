@@ -82,7 +82,7 @@ public class CombatTests
 	[Fact]
 	public void Only_the_blast_reaching_enemies_triggers_relics_and_it_does_so_once()
 	{
-		var bonus = Number(EffectKind.Base, 0, Per.None, "explosion") with { Grow = new Growth(GrowOn.Event, TriggerEvent.Exploded, 3) };
+		var bonus = Number(EffectKind.Base, 0, Per.None, HitTag.Explosion) with { Grow = new Growth(GrowOn.Event, TriggerEvent.Exploded, 3) };
 		var fight = Make([".......", ".......", "....M..", ".HKKM..", ".......", ".......", "......."],
 			Relic(bonus, On(TriggerEvent.Exploded, TriggerAction.GainAp)));
 

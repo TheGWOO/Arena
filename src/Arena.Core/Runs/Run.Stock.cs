@@ -56,29 +56,29 @@ public sealed partial class Run
 			return false;
 		if (effect.Kind == EffectKind.ImpactBlast)
 			return CanBlastObstacles();
-		if (effect.Kind is EffectKind.BlastPush or EffectKind.BlastSafe || effect.Tags.Contains("explosion")
+		if (effect.Kind is EffectKind.BlastPush or EffectKind.BlastSafe || effect.Tags.HasFlag(HitTag.Explosion)
 			|| On(TriggerEvent.Exploded))
 			return CanExplode();
-		if (effect.Kind is EffectKind.PushTurns or EffectKind.CollisionFigure or EffectKind.ImpactMark || effect.Tags.Contains("collision")
+		if (effect.Kind is EffectKind.PushTurns or EffectKind.CollisionFigure or EffectKind.ImpactMark || effect.Tags.HasFlag(HitTag.Collision)
 			|| effect is { Kind: EffectKind.Stat, Stat: Stat.Push } || On(TriggerEvent.Collided))
 			return bar.Any(s => s.Effect is SpellEffect.Push or SpellEffect.Pull)
 				|| HasEffect(EffectKind.RangedPush) && CanRecoil()
 				|| HasEffect(EffectKind.BlastPush) && CanExplode();
 		if (effect.Kind == EffectKind.Runes)
 			return bar.Any(s => s.IsArea);
-		if (On(TriggerEvent.Rune) || effect.Tags.Contains("rune"))
+		if (On(TriggerEvent.Rune) || effect.Tags.HasFlag(HitTag.Rune))
 			return bar.Any(s => s.IsArea) && HasEffect(EffectKind.Runes);
 		if (On(TriggerEvent.Teleported))
 			return bar.Any(s => s.Effect is SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.Rewind);
-		if (effect.Tags.Contains("delayed"))
+		if (effect.Tags.HasFlag(HitTag.Delayed))
 			return bar.Any(s => s.Delay);
-		if (effect.Tags.Contains("slowed"))
+		if (effect.Tags.HasFlag(HitTag.Slowed))
 			return bar.Any(s => s.Status == SpellStatus.Slowed);
-		if (effect.Tags.Contains("melee"))
+		if (effect.Tags.HasFlag(HitTag.Melee))
 			return bar.Any(s => s.IsMelee && s.Base > 0);
-		if (effect.Tags.Contains("far"))
+		if (effect.Tags.HasFlag(HitTag.Far))
 			return bar.Any(s => s.Base > 0 && HasSource(Needs(s)) && FurthestHit(s) >= content.Rules.FarDistance);
-		if (effect.Tags.Contains("ranged"))
+		if (effect.Tags.HasFlag(HitTag.Ranged))
 			return bar.Any(s => !s.IsMelee && s.Base > 0 && HasSource(Needs(s)));
 		if (effect.Kind == EffectKind.RangedPush)
 			return CanRecoil();

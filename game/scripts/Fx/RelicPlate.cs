@@ -338,33 +338,33 @@ public sealed partial class RelicPlate : Plate
 				return new(gain, "par combat", "pour la run");
 			return (growth.Event, e.Tags) switch
 			{
-				(TriggerEvent.Killed, []) => new(gain, "par ennemi tué", "pour la run"),
-				(TriggerEvent.Collided, ["collision"]) => new(gain, "aux collisions", "par choc d’unités"),
-				(TriggerEvent.Exploded, ["explosion"]) => new($"{gain} explosive", "par explosion", "si ennemi touché"),
-				(TriggerEvent.KilledPrey, ["proie"]) => new(gain, "sur la proie", "par proie tuée"),
-				(TriggerEvent.Cast, ["melee"]) => new(gain, "au corps à corps", "par sort lancé"),
+				(TriggerEvent.Killed, HitTag.None) => new(gain, "par ennemi tué", "pour la run"),
+				(TriggerEvent.Collided, HitTag.Collision) => new(gain, "aux collisions", "par choc d’unités"),
+				(TriggerEvent.Exploded, HitTag.Explosion) => new($"{gain} explosive", "par explosion", "si ennemi touché"),
+				(TriggerEvent.KilledPrey, HitTag.Prey) => new(gain, "sur la proie", "par proie tuée"),
+				(TriggerEvent.Cast, HitTag.Melee) => new(gain, "au corps à corps", "par sort lancé"),
 				_ => Missed($"relic growth {growth.Event}", new Reading("?")),
 			};
 		}
 
 		return (e.Per, e.Tags) switch
 		{
-			(Per.Distance, ["ranged"]) => new($"{gain} / case", "dès la première", "sur sort à distance"),
-			(Per.MissingHp, []) => new(gain, $"par {rules.MissingHpStep} PV", "manquants"),
-			(Per.MpLeft, []) => new(gain, "par PM restant"),
-			(Per.AdjacentEnemies, []) => new(gain, "par ennemi", "à ton contact"),
-			(Per.None, ["far"]) => new(gain, $"à {rules.FarDistance} cases", "ou plus"),
-			(Per.None, ["dos"]) => new(gain, "de dos"),
-			(Per.None, ["melee"]) => new(gain, "au corps à corps"),
-			(Per.None, ["ranged"]) => new(gain, "à distance"),
-			(Per.None, ["rune"]) => new(gain, "sur les runes"),
-			(Per.None, ["proie"]) => new(gain, "sur la proie"),
-			(Per.None, ["slowed"]) => new(gain, "sur cible", "entravée"),
-			(Per.None, ["delayed"]) => new(gain, "sur les coups", "différés"),
-			(Per.None, ["explosion"]) => new(gain, "sur explosion"),
-			(Per.None, ["collision"]) => new(gain, "sur collision"),
-			(Per.None, []) => new(gain),
-			_ => Missed($"relic bonus {e.Per} {string.Join(",", e.Tags)}", new Reading("?")),
+			(Per.Distance, HitTag.Ranged) => new($"{gain} / case", "dès la première", "sur sort à distance"),
+			(Per.MissingHp, HitTag.None) => new(gain, $"par {rules.MissingHpStep} PV", "manquants"),
+			(Per.MpLeft, HitTag.None) => new(gain, "par PM restant"),
+			(Per.AdjacentEnemies, HitTag.None) => new(gain, "par ennemi", "à ton contact"),
+			(Per.None, HitTag.Far) => new(gain, $"à {rules.FarDistance} cases", "ou plus"),
+			(Per.None, HitTag.Back) => new(gain, "de dos"),
+			(Per.None, HitTag.Melee) => new(gain, "au corps à corps"),
+			(Per.None, HitTag.Ranged) => new(gain, "à distance"),
+			(Per.None, HitTag.Rune) => new(gain, "sur les runes"),
+			(Per.None, HitTag.Prey) => new(gain, "sur la proie"),
+			(Per.None, HitTag.Slowed) => new(gain, "sur cible", "entravée"),
+			(Per.None, HitTag.Delayed) => new(gain, "sur les coups", "différés"),
+			(Per.None, HitTag.Explosion) => new(gain, "sur explosion"),
+			(Per.None, HitTag.Collision) => new(gain, "sur collision"),
+			(Per.None, HitTag.None) => new(gain),
+			_ => Missed($"relic bonus {e.Per} {e.Tags}", new Reading("?")),
 		};
 	}
 }

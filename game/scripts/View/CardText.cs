@@ -126,8 +126,8 @@ static class CardText
 	{
 		[{ Kind: EffectKind.On, Event: TriggerEvent.Teleported }] =>
 			s => s.Effect is SpellEffect.Teleport or SpellEffect.Swap or SpellEffect.Rewind,
-		[{ Kind: EffectKind.Base, Per: Per.Distance, Tags: ["ranged"] }] => s => s.Base > 0 && !s.IsMelee,
-		[{ Tags: ["proie"] } or { Kind: EffectKind.PreyExposed or EffectKind.PreyPasses or EffectKind.PreyBlast }
+		[{ Kind: EffectKind.Base, Per: Per.Distance, Tags: HitTag.Ranged }] => s => s.Base > 0 && !s.IsMelee,
+		[{ Tags: HitTag.Prey } or { Kind: EffectKind.PreyExposed or EffectKind.PreyPasses or EffectKind.PreyBlast }
 			or { Kind: EffectKind.On, Event: TriggerEvent.KilledPrey }] => s => s.Status == SpellStatus.Prey,
 		_ => null,
 	};
@@ -138,7 +138,7 @@ static class CardText
 			$"Garde jusqu’à {e.Amount} PA pour le tour suivant.",
 		[{ Kind: EffectKind.On, Event: TriggerEvent.Cast, Do: TriggerAction.AddMult, Grow: null } e] =>
 			$"Chaque lancer donne +{e.Amount} {{mult|Mult du tour}} avant les dégâts.",
-		[{ Kind: EffectKind.Times, Tags: ["collision"], Grow: null, Per: Per.None } e] =>
+		[{ Kind: EffectKind.Times, Tags: HitTag.Collision, Grow: null, Per: Per.None } e] =>
 			$"Mult ×{e.Amount} sur les {{collision|collisions}} seulement.",
 		_ => relic.Text,
 	};

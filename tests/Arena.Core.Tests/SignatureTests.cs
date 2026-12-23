@@ -262,7 +262,7 @@ public class SignatureTests
 	public void A_fatal_hit_bounces_to_the_first_enemy_even_before_a_barrel_in_reading_order()
 	{
 		var f = Scene(Silence, [".......", ".......", "..KM...", ".H.WM..", ".......", ".......", "......."],
-			Relic(Number(EffectKind.Base, 3, Per.Distance, "ranged"), On(TriggerEvent.Cast, TriggerAction.GainMp)));
+			Relic(Number(EffectKind.Base, 3, Per.Distance, HitTag.Ranged), On(TriggerEvent.Cast, TriggerAction.GainMp)));
 		f.CastAt(2, 3, 3);
 		var events = f.CastAt(1, 3, 3);
 		Assert.Single(events.OfType<UnitDefeated>());

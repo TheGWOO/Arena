@@ -7,7 +7,7 @@ public sealed partial class Fight
 {
 	readonly record struct HitValues(long Base, long Mult, IReadOnlyList<Contribution> Contributions);
 
-	HitValues CalculateHit(Action action, long @base, List<string> tags, int distance = 0, bool prey = false)
+	HitValues CalculateHit(Action action, long @base, HitTag tags, int distance = 0)
 	{
 		var mult = action.Mult;
 		List<Contribution>? steps = null;
@@ -16,7 +16,7 @@ public sealed partial class Fight
 		{
 			foreach (var (id, effect) in Held)
 			{
-				if (effect.Kind != kind || !effect.Tags.All(tags.Contains))
+				if (effect.Kind != kind || !tags.HasFlag(effect.Tags))
 					continue;
 				var times = kind == EffectKind.Times;
 				var amount = times ? effect.Amount : (long)effect.Amount * PerValue(effect.Per, distance);
@@ -31,7 +31,7 @@ public sealed partial class Fight
 				(steps ??= []).Add(new Contribution(id, bonus, amount, kind == EffectKind.Base ? @base : mult, charges));
 			}
 		}
-		if (prey && Rules.PreyMult != 0)
+		if (tags.HasFlag(HitTag.Prey) && Rules.PreyMult != 0)
 		{
 			mult += Rules.PreyMult;
 			(steps ??= []).Add(new Contribution(null, HitBonus.Prey, Rules.PreyMult, mult, 0));

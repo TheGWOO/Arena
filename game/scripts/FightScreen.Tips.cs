@@ -322,7 +322,7 @@ public sealed partial class FightScreen
 				_ => names.Length == 0 ? "Aucun sort de ta barre ne marque de proie." : $"Marquage · {names}",
 			});
 		}
-		else if (e is { Kind: EffectKind.Times, Tags: ["collision"], Per: Per.None, Grow: null })
+		else if (e is { Kind: EffectKind.Times, Tags: HitTag.Collision, Per: Per.None, Grow: null })
 			info.Add($"Exemple · Si la collision porte le tour à ×2, ce seul coup passe à ×{2 * e.Amount}.");
 		else if (e.Kind == EffectKind.CollisionFigure)
 			info.Add("Une case perdue est une case de poussée bloquée.");

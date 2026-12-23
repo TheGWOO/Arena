@@ -522,7 +522,7 @@ public sealed partial class Fight
 		Trigger(action, TriggerEvent.Rune, unit, default);
 		if (!units.Contains(unit))
 			return;
-		Deal(action, unit, HitKind.Rune, CalculateHit(action, rune.Effect.Amount, ["rune"]), []);
+		Deal(action, unit, HitKind.Rune, CalculateHit(action, rune.Effect.Amount, HitTag.Rune), []);
 	}
 
 	void HurtHero(List<FightEvent> events, int amount)

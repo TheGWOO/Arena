@@ -142,11 +142,13 @@ public sealed partial class Fight
 	bool Aimable(SpellDef spell, Cell c) => spell.Aim switch
 	{
 		Aim.Unit => UnitAt(c) is not null && (spell.Effect != SpellEffect.Swap || !IsHole(c)),
-		Aim.Empty => IsFree(c) && (spell.Effect != SpellEffect.PlaceRock || LeavesPassage(c)),
+		Aim.Empty => spell.Effect == SpellEffect.PlaceRock ? CanPlaceRock(c) : IsFree(c),
 		Aim.Rock => rocks.Contains(c) && !crates.Contains(c),
 		Aim.Prey => UnitAt(c) is { Prey: true },
 		_ => !rocks.Contains(c),
 	};
+
+	bool CanPlaceRock(Cell cell) => IsFree(cell) && LeavesPassage(cell);
 
 	/// <summary>New rocks may force detours but must keep each connected enemy within reach.</summary>
 	bool LeavesPassage(Cell rock) => Enemies.All(enemy => HasPath(enemy, rock) || !HasPath(enemy, null));
@@ -409,20 +411,20 @@ public sealed partial class Fight
 				side = AttackSide.Back;
 			var behind = !unit.IsObject && side == AttackSide.Back;
 			var distance = source.Manhattan(impact);
-			List<string> tags = [.. spell.HitTags, "spell"];
+			var tags = spell.HitTags;
 			if (behind)
-				tags.Add("dos");
+				tags |= HitTag.Back;
 			if (distance >= Rules.FarDistance)
-				tags.Add("far");
+				tags |= HitTag.Far;
 			if (prey)
-				tags.Add("proie");
+				tags |= HitTag.Prey;
 			if (unit.Slowed)
-				tags.Add("slowed");
+				tags |= HitTag.Slowed;
 			if (late)
-				tags.Add("delayed");
+				tags |= HitTag.Delayed;
 			if (behind)
 				Raise(action, Rules.FigureMult, Figure.Dos, exposed);
-			var values = CalculateHit(action, spell.Base, tags, distance, prey);
+			var values = CalculateHit(action, spell.Base, tags, distance);
 			var hit = Deal(action, unit, HitKind.Spell, values, behind ? [Figure.Dos] : [], side);
 			if (hit.Damage <= 0)
 				neighbour = null;
@@ -561,7 +563,7 @@ public sealed partial class Fight
 		// A collision is a figure: it raises the turn's Mult (twice with the wall rule), then hits both.
 		var wall = Source(EffectKind.CollisionFigure);
 		Raise(action, Rules.FigureMult * (wall is null ? 1 : 2), Figure.Collision, wall?.Id);
-		var values = CalculateHit(action, wall is { } w ? (long)w.Effect.Amount * lost : Rules.CollisionBase, ["collision"]);
+		var values = CalculateHit(action, wall is { } w ? (long)w.Effect.Amount * lost : Rules.CollisionBase, HitTag.Collision);
 		Deal(action, unit, HitKind.Impact, values, [Figure.Collision]);
 		if (other is not null && units.Contains(other))
 			Deal(action, other, HitKind.Impact, values, []);
@@ -592,8 +594,7 @@ public sealed partial class Fight
 				case TriggerAction.GainMp:
 					Gain(action, HeroStat.Mp, effect.Amount, id);
 					break;
-				case TriggerAction.PlaceRock when subject is not null && subject.Cell != Hero && !rocks.Contains(subject.Cell)
-					&& UnitAt(subject.Cell) is null && LeavesPassage(subject.Cell):
+				case TriggerAction.PlaceRock when subject is not null && CanPlaceRock(subject.Cell):
 					rocks.Add(subject.Cell);
 					action.Events.Add(new Placed(subject.Cell, Placement.Rock) { RelicId = id });
 					break;
@@ -655,7 +656,7 @@ public sealed partial class Fight
 			Raise(action, Rules.FigureMult, Figure.Explosion);
 			Trigger(action, TriggerEvent.Exploded, null, default);
 		}
-		var values = CalculateHit(action, Rules.ExplosionBase, ["explosion"]);
+		var values = CalculateHit(action, Rules.ExplosionBase, HitTag.Explosion);
 		foreach (var cell in Around(at))
 		{
 			Shatter(action, cell);

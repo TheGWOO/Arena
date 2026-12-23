@@ -62,7 +62,7 @@ public sealed partial class Run
 	};
 
 	static Requirement Needs(RelicDef relic) => relic.Effects.Any(e =>
-		e.Tags.Contains("proie") || e.Kind is EffectKind.PreyPasses or EffectKind.PreyExposed or EffectKind.PreyBlast
+		e.Tags.HasFlag(HitTag.Prey) || e.Kind is EffectKind.PreyPasses or EffectKind.PreyExposed or EffectKind.PreyBlast
 		|| e is { Kind: EffectKind.On, Event: TriggerEvent.KilledPrey }
 		|| e.Grow is { On: GrowOn.Event, Event: TriggerEvent.KilledPrey }) ? Requirement.Prey : Requirement.None;
 

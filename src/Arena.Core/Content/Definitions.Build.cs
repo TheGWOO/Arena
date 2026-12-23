@@ -160,9 +160,29 @@ public sealed record SpellDef(
 	public bool TakesRecoil => Base > 0 && !IsMelee && Effect is SpellEffect.None or SpellEffect.Drain;
 
 	/// <summary>The tags its hits carry, for modifiers (docs/design/mechanics.md, « Three shapes »).</summary>
-	public IReadOnlyList<string> HitTags => Area == Area.Line
-		? [IsMelee ? "melee" : "ranged", "line", "area"]
-		: [IsMelee ? "melee" : "ranged", IsArea ? "area" : "single"];
+	public HitTag HitTags => HitTag.Spell | (IsMelee ? HitTag.Melee : HitTag.Ranged)
+		| (IsArea ? HitTag.Area : HitTag.Single) | (Area == Area.Line ? HitTag.Line : HitTag.None);
+}
+
+/// <summary>Conditions on one hit. A modifier requires every tag it names.</summary>
+[Flags]
+public enum HitTag
+{
+	None = 0,
+	Melee = 1 << 0,
+	Ranged = 1 << 1,
+	Line = 1 << 2,
+	Area = 1 << 3,
+	Single = 1 << 4,
+	Spell = 1 << 5,
+	Collision = 1 << 6,
+	Explosion = 1 << 7,
+	Rune = 1 << 8,
+	Back = 1 << 9,
+	Far = 1 << 10,
+	Prey = 1 << 11,
+	Slowed = 1 << 12,
+	Delayed = 1 << 13,
 }
 
 /// <summary>
@@ -336,7 +356,7 @@ public sealed record Growth(GrowOn On, TriggerEvent Event, int By, int CloseAfte
 public sealed record RelicEffect(
 	EffectKind Kind,
 	int Amount,
-	IReadOnlyList<string> Tags,
+	HitTag Tags,
 	Per Per,
 	Stat Stat,
 	TriggerEvent Event,

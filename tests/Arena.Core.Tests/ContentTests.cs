@@ -199,6 +199,10 @@ public class ContentTests
 	[InlineData("""{ "kind": "stat", "stat": "ap", "amount": 1, "tags": ["melee"] }""", "tags")]
 	[InlineData("""{ "kind": "on", "event": "killed", "do": "gain_ap" }""", "amount")]
 	[InlineData("""{ "kind": "push_turns", "amount": 3 }""", "amount")]
+	[InlineData("""{ "kind": "on", "event": "cast", "do": "push_on", "amount": 1 }""", "event")]
+	[InlineData("""{ "kind": "on", "event": "rune", "do": "push_on", "amount": 1 }""", "event")]
+	[InlineData("""{ "kind": "on", "event": "teleported", "do": "place_rock" }""", "event")]
+	[InlineData("""{ "kind": "base", "amount": 5, "tags": ["spell", "typo"] }""", "tags")]
 	public void A_relic_effect_outside_the_vocabulary_is_an_error(string effect, string field)
 	{
 		var problems = ProblemsWith(GameContent.RelicsFile, $$"""

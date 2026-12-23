@@ -118,11 +118,36 @@ public sealed partial class GameContent
 	};
 
 	/// <summary>The tags a hit can carry; a modifier naming another tag is a content error.</summary>
-	public static readonly IReadOnlySet<string> HitTags = new HashSet<string>
+	static readonly Dictionary<string, HitTag> HitTags = new()
 	{
-		"melee", "ranged", "line", "area", "single", "spell", "collision", "explosion", "rune", "dos", "far", "proie", "slowed",
-		"delayed",
+		["melee"] = HitTag.Melee,
+		["ranged"] = HitTag.Ranged,
+		["line"] = HitTag.Line,
+		["area"] = HitTag.Area,
+		["single"] = HitTag.Single,
+		["spell"] = HitTag.Spell,
+		["collision"] = HitTag.Collision,
+		["explosion"] = HitTag.Explosion,
+		["rune"] = HitTag.Rune,
+		["dos"] = HitTag.Back,
+		["far"] = HitTag.Far,
+		["proie"] = HitTag.Prey,
+		["slowed"] = HitTag.Slowed,
+		["delayed"] = HitTag.Delayed,
 	};
+
+	static HitTag ReadTags(Fields effect)
+	{
+		var tags = HitTag.None;
+		foreach (var word in effect.StringList("tags", required: false))
+		{
+			if (HitTags.TryGetValue(word, out var tag))
+				tags |= tag;
+			else
+				effect.Error("tags", $"unknown tag '{word}' (expected one of: {string.Join(", ", HitTags.Keys)})");
+		}
+		return tags;
+	}
 
 	static IReadOnlyList<string> ReadZones(Fields f) => f.StringList("zones", required: false);
 
@@ -226,13 +251,10 @@ public sealed partial class GameContent
 		foreach (var e in f.Objects("effects", required: true))
 		{
 			var kind = e.Choice("kind", EffectKinds) ?? EffectKind.Base;
-			var tags = e.StringList("tags", required: false);
-			foreach (var tag in tags.Where(t => !HitTags.Contains(t)))
-				e.Error("tags", $"unknown tag '{tag}' (expected one of: {string.Join(", ", HitTags)})");
 			var effect = new RelicEffect(
 				kind,
 				e.Int("amount", -1000, 1000, fallback: 0),
-				tags,
+				ReadTags(e),
 				e.Choice("per", Pers, Per.None),
 				kind == EffectKind.Stat ? e.Choice("stat", Stats) ?? Stat.ActionPoints : Stat.ActionPoints,
 				kind == EffectKind.On ? e.Choice("event", Events) ?? TriggerEvent.Killed : TriggerEvent.Killed,
@@ -245,8 +267,13 @@ public sealed partial class GameContent
 				e.Error("amount", effect.Grow is null ? "a ×Mult needs an amount of at least 2" : "a growing ×Mult starts at 1 or more");
 			if (kind is not (EffectKind.Base or EffectKind.Mult) && effect.Per != Per.None)
 				e.Error("per", "only base and mult scale with a stat");
-			if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times) && tags.Count > 0)
+			if (kind is not (EffectKind.Base or EffectKind.Mult or EffectKind.Times) && effect.Tags != HitTag.None)
 				e.Error("tags", "only base, mult and times pick hits by tags");
+			if (kind == EffectKind.On && effect.Do == TriggerAction.PushOn && effect.Event != TriggerEvent.Collided)
+				e.Error("event", "push_on needs a collision target and direction (collided)");
+			if (kind == EffectKind.On && effect.Do == TriggerAction.PlaceRock
+				&& effect.Event is not (TriggerEvent.Killed or TriggerEvent.KilledFromBehind or TriggerEvent.KilledPrey or TriggerEvent.Collided))
+				e.Error("event", "place_rock needs a kill or a collision that can leave a cell free");
 			if (kind is EffectKind.On && effect.Do is TriggerAction.GainAp or TriggerAction.GainMp or TriggerAction.AddMult
 				or TriggerAction.Heal && effect.Amount <= 0)
 				e.Error("amount", "this trigger needs an amount above 0");
