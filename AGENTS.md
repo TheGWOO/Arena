@@ -38,8 +38,9 @@ and the relevant system notes before changing play.
   Exclude `.godot/`, build products and local profiles.
 - Test each core rule change in pure C#. Test anything possible without a window. Run `pwsh tools/check.ps1`
   before committing. Inspect changed references before accepting them. Review diffs and commit only your
-  files in small commits with an imperative subject and an attribution trailer. Retire short-lived branches
-  only after verifying integration and preservation of local work.
+  files in small commits with an imperative subject. Never credit an AI as author, co-author, committer
+  or signatory, or add AI attribution to commit messages. Preserve human credits and signatures.
+  Retire short-lived branches only after verifying integration and preservation of local work.
 
 ## Unattended checks and captures
 
