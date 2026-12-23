@@ -12,7 +12,11 @@ public class EnemyTests
 	{
 		var fight = Make([".......", "...B...", ".......", ".......", "...H...", ".......", "......."]);
 
+		fight.Units[0].Facing = Direction.Up;
+		Assert.Equal(7, fight.Danger(fight.Hero));
+		Assert.Equal(0, fight.Danger(new Cell(0, 6)));
 		var events = fight.EndTurn();
+		Assert.Equal(Direction.Down, fight.Units[0].Facing);
 
 		Assert.Equal(new Cell(3, 3), fight.Units[0].Cell);
 		Assert.Single(events.OfType<HeroHurt>());
@@ -53,7 +57,7 @@ public class EnemyTests
 	[Fact]
 	public void Objects_do_not_block_the_line_of_sight()
 	{
-		var fight = Make([".......", "...L...", "...K...", ".......", "...H...", ".......", "......."]);
+		var fight = Make([".......", "..#L#..", "...K...", ".......", "...H...", ".......", "......."]);
 
 		fight.EndTurn();
 
@@ -73,28 +77,18 @@ public class EnemyTests
 	[Fact]
 	public void A_bomb_left_alone_explodes_at_the_end_of_the_heros_turn_before_the_enemies_move()
 	{
-		var fight = Make([".......", ".......", ".M.....", ".......", "...H...", ".......", "......."]);
-		fight.CastAt(BombSlot, 1, 3);
-
-		var events = fight.EndTurn();
-
-		var boom = events.ToList().FindIndex(e => e is Exploded);
-		Assert.True(boom >= 0 && boom < events.ToList().FindIndex(e => e is EnemyPhaseStarted));
-		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Explosion && h.Cell == new Cell(1, 2) && h.HeroTurn);
-		Assert.DoesNotContain(fight.Units, u => u.IsObject);
-	}
-
-	[Fact]
-	public void A_bombs_fuse_explodes_in_the_turns_mult()
-	{
 		var fight = Make([".......", "...H...", "...M...", ".......", ".......", ".......", "......."]);
 		fight.At(3, 2).Facing = Direction.Down;
 		fight.CastAt(StrikeSlot, 3, 2);
 		fight.CastAt(BombSlot, 2, 3);
 
-		var blast = fight.EndTurn().Hits().First(h => h.Kind == HitKind.Explosion);
+		var events = fight.EndTurn();
 
-		Assert.Equal(3L, blast.Mult);
+		var boom = events.ToList().FindIndex(e => e is Exploded);
+		Assert.True(boom >= 0 && boom < events.ToList().FindIndex(e => e is EnemyPhaseStarted));
+		var blast = Assert.Single(events.Hits(), h => h.Kind == HitKind.Explosion);
+		Assert.Equal((new Cell(3, 2), true, 3L), (blast.Cell, blast.HeroTurn, blast.Mult));
+		Assert.DoesNotContain(fight.Units, u => u.IsObject);
 	}
 
 	[Fact]
@@ -105,30 +99,6 @@ public class EnemyTests
 		fight.EndTurn();
 
 		Assert.Equal(60, fight.Hp);
-	}
-
-	[Fact]
-	public void An_enemy_turns_to_face_the_hero_after_acting()
-	{
-		var fight = Make([".......", "...B...", ".......", ".......", "...H...", ".......", "......."]);
-		fight.Units[0].Facing = Direction.Up;
-
-		fight.EndTurn();
-
-		Assert.Equal(Direction.Down, fight.Units[0].Facing);
-	}
-
-	[Fact]
-	public void The_danger_of_a_cell_is_what_ending_the_turn_there_costs()
-	{
-		var fight = Make([".......", "...B...", ".......", ".......", "...H...", ".......", "......."]);
-
-		var here = fight.Danger(fight.Hero);
-		var away = fight.Danger(new Cell(0, 6));
-		fight.EndTurn();
-
-		Assert.Equal((7, 0), (here, away));
-		Assert.Equal(60 - here, fight.Hp);
 	}
 
 	[Fact]

@@ -36,9 +36,9 @@ public class RelicTests
 	{
 		var fight = Make(Pair, Relic(Number(EffectKind.Mult, 1, Per.MissingHp)));
 		fight.CastAt(BleedSlot, 3, 4);
+		Assert.Equal(1L, fight.CastAt(StrikeSlot, 3, 3).Hits()[0].Mult);
 		fight.CastAt(BleedSlot, 3, 4);
-
-		Assert.Equal(1L, fight.CastAt(StrikeSlot, 3, 3).Hits()[0].Mult - 1);
+		Assert.Equal(2L, fight.CastAt(StrikeSlot, 3, 3).Hits()[0].Mult);
 	}
 
 	[Fact]
@@ -61,24 +61,20 @@ public class RelicTests
 	}
 
 	[Fact]
-	public void A_collided_unit_can_be_sent_one_cell_further()
-	{
-		var fight = Make(Pair, Relic(On(TriggerEvent.Collided, TriggerAction.PushOn)));
-
-		fight.CastAt(ShoveSlot, 3, 3);
-
-		Assert.NotNull(fight.UnitAt(new Cell(3, 1)));
-	}
-
-	[Fact]
 	public void A_kill_can_give_ap_and_leave_a_rock()
 	{
 		var fight = Make([".......", ".......", "...W...", "...H...", "M......", ".......", "......."],
-			Relic(On(TriggerEvent.Killed, TriggerAction.GainAp), On(TriggerEvent.Killed, TriggerAction.PlaceRock)));
+			Relic(On(TriggerEvent.Killed, TriggerAction.GainAp, 2), On(TriggerEvent.Killed, TriggerAction.PlaceRock)));
+		var target = new Cell(3, 2);
+		var before = fight.ActionPoints;
+		var preview = fight.Preview(StrikeSlot, target);
+		Assert.Equal(before, fight.ActionPoints);
+		Assert.NotNull(fight.UnitAt(target));
+		Assert.Equal(before - Strike.Cost + 2, preview.RemainingAp);
 
-		fight.CastAt(StrikeSlot, 3, 2);
+		fight.Cast(StrikeSlot, target);
 
-		Assert.Equal(6, fight.ActionPoints);
+		Assert.Equal(preview.RemainingAp, fight.ActionPoints);
 		Assert.True(fight.IsRock(new Cell(3, 2)));
 	}
 
@@ -89,23 +85,8 @@ public class RelicTests
 
 		fight.CastAt(BlinkSlot, 5, 4);
 
+		Assert.Equal(new Cell(5, 4), fight.Hero);
 		Assert.Equal(4, fight.MovementPoints);
-	}
-
-	[Fact]
-	public void Area_spells_leave_runes_that_strike_a_unit_pushed_onto_them()
-	{
-		var fight = Make([".......", ".......", ".......", "..MH...", ".......", ".......", "......."],
-			Relic(Rule(EffectKind.Runes, 15)));
-
-		fight.CastAt(WhirlSlot, 3, 3);
-		Assert.True(fight.IsRune(new Cell(3, 2)));
-		fight.Move(new Cell(3, 4));
-		fight.Move(new Cell(2, 4));
-		var events = fight.CastAt(ShoveSlot, 2, 3);
-
-		Assert.Contains(events.Hits(), h => h.Kind == HitKind.Rune);
-		Assert.False(fight.IsRune(new Cell(2, 2)));
 	}
 
 	[Fact]
@@ -121,9 +102,11 @@ public class RelicTests
 	[Fact]
 	public void A_trigger_can_raise_the_turns_mult_on_each_cast()
 	{
-		var fight = Make(Pair, Relic(On(TriggerEvent.Cast, TriggerAction.AddMult)));
+		var relic = Relic(On(TriggerEvent.Cast, TriggerAction.AddMult)) with { Id = "cadence" };
+		var fight = Make(Pair, relic);
 
-		fight.CastAt(StrikeSlot, 3, 3);
+		var first = fight.CastAt(StrikeSlot, 3, 3);
+		Assert.Equal(relic.Id, Assert.Single(first.OfType<MultRaised>()).RelicId);
 		var second = fight.CastAt(StrikeSlot, 3, 3).Hits()[0];
 
 		Assert.Equal(3L, second.Mult);

@@ -39,7 +39,9 @@ With both relics, spend the remaining 3 AP on Javelot from C7 to D3, range 5. Th
 boss, 25 on the bird, no hero damage.** Both enemies live, at 143 and 11 HP. A player can now pick
 between a wounded boss and a flying enemy within reach next turn. No rare, kill or extra spell required.
 
-The [score check](../../tests/Arena.Core.Tests/SignatureTests.cs) gives **278** on this turn.
+The [optional](../README.md#verification) [score comparison](../../tests/Arena.Core.Tests/SignatureTests.cs)
+gives **278** on this turn. [Combat tests](../../tests/Arena.Core.Tests/CombatTests.cs) check the
+scoring rule on a single barrel and enemy by default.
 An earlier build counted another 92 for hitting the barrels themselves. Objects take hits and
 trigger reactions, while only enemy damage contributes to the turn total and records. Overkill counts.
 
@@ -52,7 +54,7 @@ Pulls, fused bombs and living powder-carriers stay as they are. Try a short shot
 
 The rare **Réaction en chaîne** replaces its old ×2 Mult on explosions with
 « Les rochers et caisses percutés explosent. » The [combat checks](../../tests/Arena.Core.Tests/ImpactBlastTests.cs)
-replay the comparison with the old multiplier on identical boards. Both the boss puzzle and a fight
+cover the new effect. Enable simulations to replay the old multiplier on the same board. Both the boss puzzle and a fight
 with no barrels reward a different aim. That transfer is why the new effect stayed.
 
 - A collision against a rock or crate spends that obstacle. Finish the impact, remove the obstacle, then queue

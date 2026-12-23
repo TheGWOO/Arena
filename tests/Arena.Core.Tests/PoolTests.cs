@@ -15,7 +15,7 @@ public class PoolTests
 
 	static readonly SpellDef Detonate = Spell("detonate", SpellEffect.Detonate);
 	static readonly SpellDef Burst = Spell("burst", SpellEffect.Burst, min: 1, max: 4, aim: Aim.Rock);
-	static readonly SpellDef Drain = Spell("drain", SpellEffect.Drain, @base: 10, amount: 4, min: 1, max: 1, aim: Aim.Unit);
+	static readonly SpellDef Drain = Spell("drain", SpellEffect.Drain, @base: 10, amount: 4, min: 1, max: 1, aim: Aim.Unit, area: Area.Cross);
 	static readonly SpellDef Rage = Spell("rage", SpellEffect.Rage, amount: 8, mult: 2);
 	static readonly SpellDef Mark = Spell("mark", SpellEffect.None, min: 1, max: 6, aim: Aim.Unit, status: SpellStatus.Prey, uses: 2);
 	static readonly SpellDef Slow = Spell("slow", SpellEffect.None, @base: 5, min: 1, max: 4, aim: Aim.Unit, status: SpellStatus.Slowed);
@@ -63,7 +63,7 @@ public class PoolTests
 	[Fact]
 	public void A_burst_aims_at_a_rock_and_turns_it_into_an_explosion()
 	{
-		var fight = MakePool([".......", ".......", "..M....", "..#H...", ".......", ".......", "......."]);
+		var fight = MakePool([".......", ".......", "..M....", "..#HX..", ".......", ".......", "......."]);
 
 		Assert.Equal([new Cell(2, 3)], fight.CastTargets(BurstSlot));
 		var events = fight.CastAt(BurstSlot, 2, 3);
@@ -90,22 +90,15 @@ public class PoolTests
 	}
 
 	[Fact]
-	public void A_crate_is_no_rock_to_burst()
-	{
-		var fight = MakePool([".......", ".......", "..M....", "..XH#..", ".......", ".......", "......."]);
-
-		Assert.Equal([new Cell(4, 3)], fight.CastTargets(BurstSlot));
-	}
-
-	[Fact]
 	public void A_drain_heals_the_hero_for_each_enemy_it_hits()
 	{
-		var fight = MakePool([".......", ".......", "...M...", "...H...", ".......", ".......", "......."]);
+		var fight = MakePool([".......", ".......", "..MM...", "...H...", ".......", ".......", "......."]);
+		fight.CastAt(BleedSlot, 3, 3);
 		fight.CastAt(BleedSlot, 3, 3);
 
-		fight.CastAt(DrainSlot, 3, 2);
-
-		Assert.Equal(58, fight.Hp);
+		var hits = fight.CastAt(DrainSlot, 3, 2).Hits();
+		Assert.Equal(2, hits.Count);
+		Assert.Equal(56, fight.Hp);
 	}
 
 	[Fact]
@@ -142,18 +135,6 @@ public class PoolTests
 	}
 
 	[Fact]
-	public void The_safe_rule_keeps_explosions_off_the_hero()
-	{
-		var fight = MakePool([".......", ".......", "...M...", ".......", "...H...", ".......", "......."],
-			Relic(Rule(EffectKind.BlastSafe, 0)));
-		fight.CastAt(BombSlot, 3, 3);
-
-		fight.CastAt(StrikeSlot, 3, 3);
-
-		Assert.Equal(60, fight.Hp);
-	}
-
-	[Fact]
 	public void The_recoil_rule_pushes_what_a_ranged_strike_hits()
 	{
 		var fight = MakePool(["...M...", ".......", "...M...", ".......", "...H...", ".......", "......."],
@@ -172,7 +153,7 @@ public class PoolTests
 	[Fact]
 	public void A_number_can_scale_with_the_enemies_next_to_the_hero()
 	{
-		var fight = MakePool([".......", ".......", "...M...", "..MHM..", ".......", ".......", "......."],
+		var fight = MakePool([".......", ".......", "...M...", "..MHM..", "...K...", ".......", "M......"],
 			Relic(Number(EffectKind.Mult, 1, Per.AdjacentEnemies)));
 
 		Assert.Equal(4L, fight.CastAt(StrikeSlot, 3, 2).Hits()[0].Mult);
@@ -237,7 +218,7 @@ public class PoolTests
 	[Fact]
 	public void The_prey_killed_fires_its_trigger_and_the_mark_can_pass_on()
 	{
-		var fight = MakePool([".......", ".......", "...W...", "...H...", ".......", ".M.....", "......M"],
+		var fight = MakePool(["M......", "...M...", "...W...", "...HM..", ".......", ".......", "......."],
 			Relic(On(TriggerEvent.KilledPrey, TriggerAction.GainAp, 2), Kind(EffectKind.PreyPasses)));
 		fight.CastAt(MarkSlot, 3, 2);
 		var ap = fight.ActionPoints;
@@ -245,7 +226,7 @@ public class PoolTests
 		fight.CastAt(StrikeSlot, 3, 2);
 
 		Assert.Equal(ap - 1 + 2, fight.ActionPoints);
-		Assert.True(fight.At(1, 5).Prey);
+		Assert.Equal(new Cell(3, 1), Assert.Single(fight.Enemies, u => u.Prey).Cell);
 	}
 
 	[Fact]
@@ -258,7 +239,7 @@ public class PoolTests
 		Assert.NotNull(fight.UnitAt(new Cell(3, 0)));
 		Assert.False(fight.At(3, 0).Slowed);
 		fight.EndTurn();
-		Assert.Null(fight.UnitAt(new Cell(3, 0)));
+		Assert.Equal(new Cell(3, 2), Assert.Single(fight.Enemies).Cell);
 	}
 
 	[Fact]
@@ -288,10 +269,14 @@ public class PoolTests
 		Assert.False(fight.CanCast(RewindSlot));
 		fight.Move(new Cell(5, 3));
 
+		Assert.Equal(new Cell(3, 3), fight.TurnStartCell);
 		fight.CastAt(RewindSlot, 5, 3);
 
 		Assert.Equal(new Cell(3, 3), fight.Hero);
 		Assert.Equal(2, fight.MovementPoints);
+		fight.Move(new Cell(4, 3));
+		fight.EndTurn();
+		Assert.Equal(new Cell(4, 3), fight.TurnStartCell);
 	}
 
 	[Fact]

@@ -23,21 +23,6 @@ public class BoardTests
 	}
 
 	[Fact]
-	public void A_slowed_enemy_takes_no_step_for_one_phase()
-	{
-		var fight = Make(["...B...", ".......", ".......", ".......", ".......", ".......", "...H..."]);
-		var brute = fight.At(3, 0);
-		brute.Slowed = true;
-
-		fight.EndTurn();
-		Assert.Equal(new Cell(3, 0), brute.Cell);
-		Assert.False(brute.Slowed);
-
-		fight.EndTurn();
-		Assert.Equal(new Cell(3, 2), brute.Cell);
-	}
-
-	[Fact]
 	public void An_enemy_pushed_into_a_hole_falls_and_scores_its_remaining_hp_as_a_figure()
 	{
 		var fight = Make([".......", ".......", "..._...", "...M...", "...H...", ".......", "......."]);
@@ -213,17 +198,6 @@ public class BoardTests
 		var right = Enumerable.Range(1, 6).Select(y => new Cell(6, y)).ToArray();
 		Assert.Equal(right, Assert.Single(events.OfType<Cracked>()).Cells.OrderBy(c => c.Y));
 		Assert.Equal(right, fight.Cracks.OrderBy(c => c.Y));
-	}
-
-	[Fact]
-	public void The_turn_remembers_where_the_hero_stood_when_it_began()
-	{
-		var fight = Make([".......", "...M...", ".......", ".......", ".......", ".......", "...H..."]);
-
-		fight.Move(new Cell(3, 4));
-		Assert.Equal(new Cell(3, 6), fight.TurnStartCell);
-		fight.EndTurn();
-		Assert.Equal(new Cell(3, 4), fight.TurnStartCell);
 	}
 
 	[Fact]

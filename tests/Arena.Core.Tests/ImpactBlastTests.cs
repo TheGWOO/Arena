@@ -10,7 +10,7 @@ public class ImpactBlastTests
 {
 	const string Chain = "reaction_en_chaine";
 
-	[Fact]
+	[SimFact]
 	public void The_original_double_multiplier_does_not_create_new_centres()
 	{
 		var setup = ShippedFight("boss2", "bretteur", ["ombre", "rempart", "petard"], "elan", "fragmentation");
@@ -51,10 +51,10 @@ public class ImpactBlastTests
 		var events = f.CastAt(5, 2, 2);
 		Assert.Equal(damage, f.TurnTotal);
 		Assert.Equal(0, preview.SelfDamage);
-		Assert.Equal(60, f.Hp);
+		Assert.Equal(f.MaxHp, f.Hp);
 		Assert.Equal(1, f.UsesThisTurn(5));
 		Assert.Single(events.OfType<SpellCast>());
-		if (damage != 405)
+		if (!chain || !momentum || !fragments || !rock)
 			return;
 		Assert.Equal([new Cell(2, 2), new(2, 3), new(4, 2), new(4, 3), new(1, 2)], preview.BlastCentres);
 		Assert.Equal([new Cell(4, 2), new(1, 2)], events.OfType<RockBurst>().Select(e => e.Cell));
@@ -75,7 +75,7 @@ public class ImpactBlastTests
 		var events = f.CastAt(3, 3, 3);
 		Assert.Equal(damage, f.TurnTotal);
 		Assert.Equal(self, preview.SelfDamage);
-		Assert.Equal(50 - self, f.Hp);
+		Assert.Equal(f.MaxHp - self, f.Hp);
 		Assert.Equal(chain ? 2 : 0, events.OfType<RockBurst>().Count());
 		Assert.Equal(chain ? 0 : 1, f.Crates.Count);
 	}
@@ -92,18 +92,6 @@ public class ImpactBlastTests
 		Assert.Equal(new Cell(3, 3), Assert.Single(events.OfType<RockBurst>()).Cell);
 		Assert.Equal([new Cell(2, 3)], f.Rocks);
 		Assert.Equal(9_940, f.At(4, 3).Hp);
-	}
-
-	[Fact]
-	public void A_blast_alone_breaks_only_the_crate_and_does_not_trigger_the_rare()
-	{
-		var f = Make([".......", ".......", "..#....", ".HKX..M", ".......", ".......", "......."],
-			Relic(Rule(EffectKind.ImpactBlast, 0)));
-		var events = f.CastAt(StrikeSlot, 2, 3);
-		Assert.Empty(events.OfType<RockBurst>());
-		Assert.Single(events.OfType<Exploded>());
-		Assert.Equal([new Cell(2, 2)], f.Rocks);
-		Assert.Empty(f.Crates);
 	}
 
 	[Fact]

@@ -20,6 +20,8 @@ public class CombatTests
 		Assert.Equal(preview.BlastCentres, events.OfType<Exploded>().Select(e => e.Cell));
 		Assert.Equal(60, fight.Hp);
 		Assert.Equal(9_960, fight.At(4, 3).Hp);
+		// The barrel also took a hit. Only the blast against the enemy scores.
+		Assert.Equal(40, fight.TurnTotal);
 		Assert.Equal(2, fight.TurnMult);
 	}
 
@@ -64,11 +66,13 @@ public class CombatTests
 	[Fact]
 	public void A_blast_with_no_enemy_still_hurts_and_breaks_a_crate_without_reward()
 	{
-		var fight = Make([".......", ".......", ".......", ".HKX..M", ".......", ".......", "......."],
-			Relic(On(TriggerEvent.Exploded, TriggerAction.GainAp)));
+		var fight = Make([".......", ".......", "..#....", ".HKX..M", ".......", ".......", "......."],
+			Relic(On(TriggerEvent.Exploded, TriggerAction.GainAp), Rule(EffectKind.ImpactBlast, 0)));
 		var events = fight.CastAt(StrikeSlot, 2, 3);
 
 		Assert.Single(events.OfType<Exploded>());
+		Assert.Empty(events.OfType<RockBurst>());
+		Assert.Equal([new Cell(2, 2)], fight.Rocks);
 		Assert.Empty(events.OfType<MultRaised>());
 		Assert.Empty(events.OfType<Gained>());
 		Assert.Empty(fight.Crates);
@@ -100,13 +104,18 @@ public class CombatTests
 		Assert.Equal(12, fight.Danger(fight.Hero));
 		Assert.Equal(0, fight.Danger(target));
 
+		var version = fight.Version;
+		var enemy = fight.UnitAt(target);
+		Assert.NotNull(enemy);
 		var loss = fight.DangerAfterCast(SwapSlot, target);
 
 		Assert.Equal(5, loss);
-		Assert.Equal(0, fight.Version);
+		Assert.Equal(version, fight.Version);
 		Assert.Equal(6, fight.ActionPoints);
 		Assert.Equal(new Cell(3, 5), fight.Hero);
 		fight.Cast(SwapSlot, target);
+		Assert.Equal(target, fight.Hero);
+		Assert.Same(enemy, fight.UnitAt(new Cell(3, 5)));
 		fight.EndTurn();
 		Assert.Equal(60 - loss, fight.Hp);
 	}
@@ -121,6 +130,7 @@ public class CombatTests
 
 		fight.CastAt(StrikeSlot, 3, 3);
 		Assert.Equal((FightStatus.Won, 60), (fight.Status, fight.Hp));
+		Assert.True(fight.At(1, 3).IsObject);
 	}
 
 	[Fact]
@@ -150,10 +160,14 @@ public class CombatTests
 		var target = new Cell(3, 2);
 		fight.Cast(StrikeSlot, target);
 		fight.Cast(StrikeSlot, target);
+		Assert.False(fight.CanCast(StrikeSlot));
+		Assert.Equal(4, fight.ActionPoints);
 		Assert.Null(FightIntent.TryCreate(fight, StrikeSlot, target));
 		Assert.NotNull(FightIntent.TryCreate(fight, JabSlot, target));
-		fight.Cast(JabSlot, target);
-		fight.Cast(JabSlot, target);
+		fight.Cast(BleedSlot, fight.Hero);
+		for (int i = 0; i < 3; i++)
+			fight.Cast(JabSlot, target);
+		Assert.False(fight.CanCast(JabSlot));
 		Assert.Equal(0, fight.ActionPoints);
 		Assert.Null(FightIntent.TryCreate(fight, JabSlot, target));
 		Assert.NotNull(FightIntent.TryCreate(fight, null, new Cell(4, 3)));

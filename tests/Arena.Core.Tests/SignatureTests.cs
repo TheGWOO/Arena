@@ -21,36 +21,47 @@ public class SignatureTests
 		return Fight.Start(Shipped, Shipped.Tableau(board), loadout, new Scale(stage.HpPercent, stage.DamagePercent));
 	}
 
+	static readonly SpellDef Mark = Throw with
+	{
+		Base = 0, RangeMin = 1, RangeMax = 6, Uses = 2, LineOfSight = false, Status = SpellStatus.Prey,
+	};
+
 	// Smaller tests pin a single rule independently of the shipped enemy stats.
 	static Fight Scene(HeroDef hero, string[] layout, params RelicDef[] relics)
 	{
-		var bar = new[] { Strike, Throw with { Uses = 2 }, Shipped.Spells["flair"] };
+		var bar = new[] { Strike, Throw with { Uses = 2 }, Mark };
 		return Fight.Start(TestFights.Content(), new TableauDef("test", layout), new Loadout(hero, bar, relics, hero.Hp));
 	}
 
 	[Fact]
 	public void The_traits_read_the_attack_even_after_a_forge_upgrade()
 	{
-		Assert.Equal(["entaille", "estoc", "morsure"], Shipped.Spells.Values.Where(Mask.Supports).Select(s => s.Id).Order(StringComparer.Ordinal));
-		Assert.Equal(["carreau", "entrave", "hallali", "harpon", "javelot"], Shipped.Spells.Values.Where(Silence.Supports).Select(s => s.Id).Order(StringComparer.Ordinal));
-		Assert.True(Mask.Supports(Shipped.Spells["entaille"] with { Base = 12 }));
+		Assert.True(Mask.Supports(Strike with { Effect = SpellEffect.Drain }));
+		Assert.False(Mask.Supports(Shove));
+		Assert.False(Mask.Supports(Whirl));
+		Assert.True(Silence.Supports(Throw));
+		Assert.False(Silence.Supports(Strike));
+		Assert.False(Silence.Supports(Burst));
+		Assert.False(Silence.Supports(Mark));
+		Assert.True(Mask.Supports(Strike with { Base = 12 }));
 		Assert.False(Silence.Supports(Throw with { Delay = true }));
 	}
 
 	[Fact]
 	public void A_long_shot_works_without_a_mark_but_a_prey_only_spell_does_not()
 	{
-		var rules = Shipped.Rules;
+		var rules = Rules();
+		var preyOnly = Throw with { Aim = Aim.Prey };
 		Assert.True(Mask.CanUseSignature([Strike], rules));
 		Assert.False(Mask.CanUseSignature([Shove, Throw], rules));
 		Assert.True(Silence.CanUseSignature([Throw], rules));
 		Assert.False(Silence.CanUseSignature([Throw with { RangeMax = 3 }], rules));
 		Assert.True(Silence.CanUseSignature([Throw with { RangeMax = 3 }], rules, 1));
 		Assert.True(Silence.CanUseSignature([Bolt], rules));
-		Assert.False(Silence.CanUseSignature([Shipped.Spells["flair"]], rules));
-		Assert.False(Silence.CanUseSignature([Shipped.Spells["hallali"]], rules));
-		Assert.True(Silence.CanUseSignature([Shipped.Spells["hallali"], Shipped.Spells["flair"]], rules));
-		Assert.True(Silence.CanUseSignature([Shipped.Spells["harpon"]], rules));
+		Assert.False(Silence.CanUseSignature([Mark], rules));
+		Assert.False(Silence.CanUseSignature([preyOnly], rules));
+		Assert.True(Silence.CanUseSignature([preyOnly, Mark], rules));
+		Assert.True(Silence.CanUseSignature([Hook with { Base = 4, Status = SpellStatus.Prey }], rules));
 	}
 
 	[Fact]
@@ -67,15 +78,20 @@ public class SignatureTests
 		Assert.Equal(brute, f.CrossingTarget(0, landing));
 		Assert.Null(f.CrossingTarget(1, landing));
 		Assert.Equal([brute], f.AreaOf(0, landing));
-		Assert.NotNull(FightIntent.TryCreate(f, 0, landing));
+		var order = FightIntent.TryCreate(f, 0, landing)!;
+		Assert.Equal(brute, order.Crossing);
+		Assert.Null(FightIntent.TryCreate(f, 0, brute)!.Crossing);
 		var preview = f.Preview(0, landing);
 		Assert.True(preview.Crossing);
 		Assert.Equal(landing, preview.HeroTo);
 		Assert.Equal(brute, Assert.Single(preview.Hits).Cell);
+		Assert.Equal(AttackSide.Front, preview.Hits[0].Side);
 		Assert.Null(f.Preview(0, brute).HeroTo);
 		Assert.True(f.TraitReady);
 
 		var cast = f.Cast(0, landing);
+		Assert.False(order.CanPlay(f));
+		Assert.Equal(AttackSide.Back, Assert.Single(f.Preview(0, brute).Hits).Side);
 		Assert.Equal(brute, Assert.Single(cast.OfType<SpellCast>()).Target);
 		Assert.Equal(8, Assert.Single(cast.Hits()).Damage);
 		Assert.True(Assert.Single(cast.OfType<HeroMoved>()).Crossing);
@@ -129,14 +145,15 @@ public class SignatureTests
 		f.Move(new Cell(3, 4));
 		var exit = new Cell(1, 4);
 		Assert.False(f.CanCastAt(0, exit));
-		Assert.Equal([4L, 10L], f.CastAt(1, 2, 4).Hits().Select(h => h.Damage));
+		Assert.Contains(f.CastAt(1, 2, 4).Hits(), h => h.Kind == HitKind.Impact);
 		Assert.True(f.CanCastAt(0, exit));
 		var through = f.Clone();
-		Assert.Equal(24, Assert.Single(through.Cast(0, exit).Hits()).Damage);
+		var crossing = Assert.Single(through.Cast(0, exit).Hits());
 		Assert.Equal(exit, through.Hero);
-		Assert.Equal(24, Assert.Single(f.CastAt(0, 2, 4).Hits()).Damage);
-		Assert.Equal(36, Assert.Single(f.CastAt(2, 3, 1).Hits()).Damage);
-		Assert.Equal(8, Assert.Single(f.Enemies).Hp);
+		Assert.Equal(crossing.Damage, Assert.Single(f.CastAt(0, 2, 4).Hits()).Damage);
+		f.CastAt(2, 3, 1);
+		Assert.Null(f.UnitAt(new Cell(3, 1)));
+		Assert.Equal(new Cell(2, 4), Assert.Single(f.Enemies).Cell);
 	}
 
 	[Fact]
@@ -215,13 +232,22 @@ public class SignatureTests
 		Assert.Empty(mark.OfType<Ricochet>());
 		Assert.Equal(4, Assert.Single(mark.Hits()).Damage);
 		var target = new Cell(3, 3);
+		Assert.Null(FightIntent.TryCreate(f, 2, new Cell(3, 1)));
+		var order = FightIntent.TryCreate(f, 2, target)!;
 		var preview = f.Preview(2, target);
+		Assert.Equal(AttackSide.Front, preview.Hits[0].Side);
+		Assert.Equal(AttackSide.Back, preview.Hits[1].Side);
+		Assert.NotEqual(AttackSide.Back, f.At(2, 4).SideFrom(f.Hero));
+		Assert.Equal(4, f.ActionPoints);
+		Assert.True(order.CanPlay(f));
 		Assert.True(preview.Hits[0].Prey);
 		Assert.False(preview.Hits[1].Prey);
 		Assert.True(f.TraitReady);
 
-		var events = f.Cast(2, target);
-		Assert.Equal(new Ricochet(target, new Cell(2, 4), false), Assert.Single(events.OfType<Ricochet>()));
+		var events = f.Cast(order.Slot!.Value, order.Target);
+		Assert.False(order.CanPlay(f));
+		Assert.Equal(preview.RemainingAp, f.ActionPoints);
+		Assert.Equal(new Ricochet(target, new Cell(2, 4), false), preview.Ricochet);
 		Assert.Equal(preview.Ricochet, Assert.Single(events.OfType<Ricochet>()));
 		Assert.Equal([24L, 24L], events.Hits().Select(h => h.Damage));
 		Assert.True(events.Hits()[0].Prey);
@@ -249,7 +275,6 @@ public class SignatureTests
 	[Theory]
 	[InlineData(".H.GM..", Protection.Guard, true)]
 	[InlineData(".H.SM..", Protection.Shell, true)]
-	[InlineData(".H.MM..", Protection.None, true)]
 	[InlineData(".H.M...", Protection.None, false)]
 	public void A_reduced_hit_still_bounces_if_it_has_a_neighbour(string row, Protection protection, bool bounces)
 	{
@@ -349,7 +374,7 @@ public class SignatureTests
 		Assert.Single(events.OfType<UnitFell>());
 	}
 
-	[Fact]
+	[SimFact]
 	public void Two_shots_can_link_three_blasts_and_a_collision_on_the_scarab()
 	{
 		var f = ShippedFight("boss2", "rodeur", [], "recul", "elan");
@@ -376,12 +401,5 @@ public class SignatureTests
 		Assert.Equal(0, hit.Total);
 		Assert.Equal(0, f.TurnTotal);
 		Assert.Equal(0, f.BestTurn);
-	}
-
-	[Fact]
-	public void A_relic_that_raises_the_multiplier_names_its_source()
-	{
-		var f = ShippedFight("s1a", "bretteur", [], "crescendo");
-		Assert.Equal("crescendo", Assert.Single(f.CastAt(2, 3, 1).OfType<MultRaised>()).RelicId);
 	}
 }

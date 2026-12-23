@@ -91,7 +91,9 @@ public class ContributionTests
 			[Shipped.Relics["ossuaire"], Shipped.Relics["vampire"], Shipped.Relics["pyromane"]], 59,
 			Stacks: new Dictionary<string, int> { ["ossuaire"] = 1 });
 		var room = new TableauDef("test", [".......", ".......", "..W.M..", "...K...", "...H...", ".......", "......."]);
-		var events = Fight.Start(content, room, loadout).CastAt(StrikeSlot, 3, 3);
+		var fight = Fight.Start(content, room, loadout);
+		var events = fight.CastAt(StrikeSlot, 3, 3);
+		Assert.Equal(60, fight.Hp);
 		var hits = events.Hits().Where(h => h.Kind == HitKind.Explosion).ToList();
 		Assert.Equal([22L, 22], hits.Select(h => h.Base));
 		Assert.All(hits, hit => Assert.Equal(1, Assert.Single(hit.Contributions).Stacks));
@@ -120,7 +122,7 @@ public class ContributionTests
 		var f = Make([".......", ".......", ".......", "..MH...", ".......", ".......", "......."],
 			Shipped.Relics["runes"], Shipped.Relics["sol_vivant"], Shipped.Relics["tellurique"]);
 		var area = f.CastAt(WhirlSlot, 3, 3);
-		Assert.NotEmpty(f.Runes);
+		Assert.True(f.IsRune(new Cell(3, 2)));
 		var placements = area.OfType<Placed>().ToArray();
 		Assert.Equal(f.Runes.Count, placements.Length);
 		Assert.True(f.Runes.ToHashSet().SetEquals(placements.Select(p => p.Cell)));
@@ -129,6 +131,7 @@ public class ContributionTests
 		var events = f.CastAt(ShoveSlot, 2, 3);
 		Assert.Equal("runes", Assert.Single(events.OfType<RuneTriggered>()).RelicId);
 		Assert.Equal("sol_vivant", Assert.Single(events.OfType<MultRaised>()).RelicId);
+		Assert.False(f.IsRune(new Cell(2, 2)));
 		var rune = Assert.Single(events.Hits(), h => h.Kind == HitKind.Rune);
 		Assert.Equal(new Contribution("tellurique", HitBonus.Times, 2, 4, 0), Assert.Single(rune.Contributions));
 	}
@@ -143,6 +146,7 @@ public class ContributionTests
 		var echo = Assert.Single(events.OfType<UnitMoved>());
 		Assert.Equal(["quilles"], echo.PushSources);
 		Assert.Equal(1, echo.From.Manhattan(echo.To));
+		Assert.NotNull(f.UnitAt(new Cell(5, 3)));
 	}
 
 	[Fact]
