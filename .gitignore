@@ -10,8 +10,12 @@ TestResults/
 # Godot (editor cache and build output; .import and .uid files ARE committed)
 .godot/
 
-# Local builds (tools/export.ps1)
+# Local exports, profiles, observations and archives. Some files here are unique.
 /build/
+
+# Python art and sound tools
+__pycache__/
+*.pyc
 
 # OS
 Thumbs.db

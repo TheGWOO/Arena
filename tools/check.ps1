@@ -10,24 +10,29 @@ $godot = Get-Godot
 Invoke-Step 'Build' { dotnet build $solution --nologo -v quiet }
 Invoke-Step 'Test' { dotnet test $solution --nologo --no-build -v quiet }
 Invoke-Step 'Sound and score' { dotnet run --project (Join-Path $RepoRoot 'tools/sound') -c Release -- --verify }
-# Godot may catch a C# exception, log it and still return success at the scripted quit.
-function Assert-ArenaLog([string] $OutputText) {
-	if ($OutputText -match '(?m)^\s*(?:SCRIPT |SHADER )?ERROR:') {
-		Write-Host $OutputText
-		throw 'Godot reported an error.'
-	}
-}
+
+$profileDir = (New-Item -ItemType Directory (Join-Path $RepoRoot "build/check-$([guid]::NewGuid())")).FullName
 
 Invoke-Step 'Godot import' {
-	$output = & $godot --headless --path $GameDir --import 2>&1 | Out-String
-	Assert-ArenaLog $output
+	$import = @('--path', $GameDir, '--import')
+	if (!(Test-Path -LiteralPath "$GameDir/.godot/imported")) {
+		Invoke-ArenaHeadless $godot $profileDir $import -FirstImport | Out-Null
+	}
+	Invoke-ArenaHeadless $godot $profileDir $import | Out-Null
 }
 
 Invoke-Step 'Godot boot' {
 	# --quit-after is a safety net so a broken scene can never hang the check; --smoke validates the content and quits.
-	$output = & $godot --headless --path $GameDir --quit-after 600 '--' --smoke 2>&1 | Out-String
-	Assert-ArenaLog $output
-	if ($LASTEXITCODE -ne 0 -or $output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing' -or $output -notmatch 'Picking on projected floor: 441 matches') {
+	$smoke = @('--path', $GameDir, '--quit-after', '600', '--', '--smoke')
+	foreach ($invalid in @(@('--classic'), @('--classic','0'), @('--classic','1','--classic','2'))) {
+		$rejected = Invoke-ArenaHeadless $godot $profileDir ($smoke + $invalid) -ExpectedExit 1
+		if ($rejected -notmatch 'Expected a single --classic') { throw "Wrong reason for rejecting $invalid." }
+	}
+	$conflict = Invoke-ArenaHeadless $godot $profileDir ($smoke + @('--sample','builds','--trial','route')) -ExpectedExit 1
+	if ($conflict -notmatch 'Expected a single --trial or --sample') { throw 'Conflicting trial selectors.' }
+	$output = Invoke-ArenaHeadless $godot $profileDir ($smoke + @('--classic','1'))
+	if (!(Test-Path -LiteralPath "$profileDir/Arena-Exploration/logs/godot.log")) { throw 'Missing isolated Godot log.' }
+	if ($output -notmatch 'Arena\.Core' -or $output -notmatch 'content: 0 problems' -or $output -notmatch 'art: 0 missing' -or $output -notmatch 'Picking on projected floor: 441 matches') {
 		Write-Host $output
 		throw 'The game did not boot cleanly: no Arena.Core banner, content problems or missing art.'
 	}
@@ -37,17 +42,19 @@ Invoke-Step 'Combat previews, input and shop decisions' {
 	# Check the game's projection of the rules, through the same input path as the player.
 	function Test-ArenaScript([string] $Steps, [string[]] $Patterns, [string[]] $Options = @(),
 			[string] $Hero = 'bretteur', [int] $MaxCastMs = 0, [int] $Frames = 750) {
-		$output = & $godot --headless --path $GameDir --fixed-fps 60 --quit-after $Frames '--' --hero $Hero --seed 1 --unlock 0 --trace @Options --play "wait:0.6;$Steps;quit" 2>&1 | Out-String
-		Assert-ArenaLog $output
+		$start = @('--path', $GameDir, '--fixed-fps', '60', '--quit-after', $Frames, '--', '--hero', $Hero, '--seed', '1', '--unlock', '0', '--trace')
+		$output = Invoke-ArenaHeadless $godot $profileDir ($start + $Options + @('--play', "wait:0.6;$Steps;quit"))
 		foreach ($pattern in $Patterns + 'step quit:') {
-			if ($LASTEXITCODE -ne 0 -or $output -notmatch $pattern) {
+			if ($output -notmatch $pattern) {
 				Write-Host $output
-				throw "Missing game trace or failed script (Godot exit $LASTEXITCODE): $pattern"
+				throw "Missing game trace: $pattern"
 			}
 		}
 		if ($MaxCastMs -gt 0) {
 			# Fixed frames measure in-game animation time independently of machine speed.
-			foreach ($cast in [regex]::Matches($output, 'resolved \w+: (\d+) ms,')) {
+			$casts = [regex]::Matches($output, 'resolved \w+: (\d+) ms,')
+			if (!$casts.Count) { throw "No cast timings in $Steps." }
+			foreach ($cast in $casts) {
 				if ([int]$cast.Groups[1].Value -gt $MaxCastMs) {
 					throw "Cast took longer than $MaxCastMs ms ($($cast.Value))"
 				}
@@ -271,9 +278,9 @@ Invoke-Step 'Tooltips' {
 		relics = $small + @('--screen', 'relics')
 	}
 	foreach ($case in $cases.GetEnumerator()) {
-		$output = & $godot --headless --path $GameDir --quit-after 20000 '--' @($case.Value) --play 'wait:0.5;tips' 2>&1 | Out-String
-		Assert-ArenaLog $output
-		if ($LASTEXITCODE -ne 0 -or $output -notmatch 'tips: [1-9]\d* shown, 0 problems') {
+		$start = @('--path', $GameDir, '--quit-after', '20000', '--')
+		$output = Invoke-ArenaHeadless $godot $profileDir ($start + $case.Value + @('--play', 'wait:0.5;tips'))
+		if ($output -notmatch 'tips: [1-9]\d* shown, 0 problems') {
 			Write-Host $output
 			throw "Tooltips break their rule on the $($case.Key) screen."
 		}
@@ -296,4 +303,5 @@ Invoke-Step 'Tooltips' {
 	}
 }
 
+Invoke-Step 'Exploration' { & "$PSScriptRoot/exploration.ps1" }
 Write-Host 'All checks passed.' -ForegroundColor Green

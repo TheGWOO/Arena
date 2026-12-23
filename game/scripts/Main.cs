@@ -51,15 +51,14 @@ public partial class Main : Node
 	/// <summary>The hero runs start with: the last one chosen, kept between sessions (docs/design/pool.md §7).</summary>
 	HeroDef hero = null!;
 
-	string runFile = "user://run.cfg";
+	// Only a numbered classic seat persists progress. Trials never fall back to a shared save.
+	string? runFile;
 
 	/// <summary>
 	/// The bosses beaten across all runs, the save's one number (docs/design/pool.md §9.2): what is open. A dev launch
 	/// sets its own and keeps nothing.
 	/// </summary>
 	int bosses;
-
-	bool keepProgress = true;
 
 	/// <summary>The current run's bosses already added to <see cref="bosses"/>: an endless climb ends more than once.</summary>
 	int counted;
@@ -81,22 +80,25 @@ public partial class Main : Node
 
 	public override void _Ready()
 	{
+		// Invalid options and smoke tests quit before the shell exists.
+		SetProcess(false);
 		GD.Print($"{CoreInfo.Name} {CoreInfo.Version}");
 		ProcessMode = ProcessModeEnum.Always;
 		AddChild(new Display());
 		var args = OS.GetCmdlineUserArgs();
 		var source = new GodotContent();
 		var dev = args.Any(DevOptions.Contains);
-		keepProgress = !dev && args.Contains("--classic");
-		if (args.Contains("--classic") && Arg(args, "--classic") is { } seat)
+		if (args.Contains("--classic"))
 		{
-			if (!int.TryParse(seat, out var number) || number < 1)
+			if (args.Count(a => a == "--classic") != 1
+				|| !int.TryParse(Arg(args, "--classic"), out var number) || number < 1)
 			{
-				GD.PrintErr("Expected a positive seat number after --classic.");
+				GD.PrintErr("Expected a single --classic with a positive seat number.");
 				GetTree().Quit(1);
 				return;
 			}
-			runFile = $"user://playtest-{number}.cfg";
+			if (!dev)
+				runFile = $"user://playtest-{number}.cfg";
 		}
 		var errors = new List<ContentError>();
 		samples = GameContent.ReadTrials(source, errors);
@@ -125,8 +127,6 @@ public partial class Main : Node
 		if (id is not null)
 			GD.Print($"trial: {id}");
 
-		// Until the shell is built (below), nothing turns: the smoke check and invalid content stop before it.
-		SetProcess(false);
 		if (args.Contains("--smoke"))
 		{
 			GD.Print($"content: {errors.Count} problems");
@@ -146,9 +146,9 @@ public partial class Main : Node
 		// The smoke check above never opens the player's settings or progress.
 		// Each experiment starts with the same unlocks, independent of the last session.
 		Settings.Load();
-		bosses = keepProgress ? Bosses()
+		bosses = runFile is not null ? Bosses(runFile)
 			: Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
-		hero = keepProgress ? LastHero() : Unlocks.Heroes(content, bosses).First();
+		hero = runFile is not null ? LastHero(runFile) : Unlocks.Heroes(content, bosses).First();
 
 		// The sound and the smoke live from the splash to quit, under every screen and run.
 		audio = new Audio();
@@ -222,11 +222,11 @@ public partial class Main : Node
 	{
 		var open = Unlocks.Heroes(content, bosses);
 		menu = new Menu { Intro = intro, Heroes = content.Heroes, Locked = content.Heroes.Except(open).ToHashSet(),
-			Hero = hero, Samples = keepProgress ? [] : samples, Selected = sample ?? samples[0] };
+			Hero = hero, Samples = runFile is null ? samples : [], Selected = sample ?? samples[0] };
 		menu.HeroChosen += ChooseHero;
 		menu.Play += () =>
 		{
-			if (keepProgress)
+			if (runFile is not null)
 				StartRun(0, (ulong)Time.GetUnixTimeFromSystem(), []);
 			else
 				PlaySample(menu.Selected);
@@ -306,7 +306,7 @@ public partial class Main : Node
 	public void ChooseHero(HeroDef chosen)
 	{
 		hero = chosen;
-		if (!keepProgress)
+		if (runFile is null)
 			return;
 		var file = new ConfigFile();
 		file.Load(runFile);
@@ -315,19 +315,19 @@ public partial class Main : Node
 	}
 
 	/// <summary>The hero chosen last time if it is open, or the first open hero.</summary>
-	HeroDef LastHero()
+	HeroDef LastHero(string path)
 	{
 		var file = new ConfigFile();
-		var id = file.Load(runFile) == Error.Ok ? (string)file.GetValue("run", "hero", "") : "";
+		var id = file.Load(path) == Error.Ok ? (string)file.GetValue("run", "hero", "") : "";
 		var open = Unlocks.Heroes(content, bosses);
 		return open.FirstOrDefault(h => h.Id == id) ?? open.FirstOrDefault() ?? content.Heroes[0];
 	}
 
 	/// <summary>The bosses beaten so far, from the save.</summary>
-	int Bosses()
+	static int Bosses(string path)
 	{
 		var file = new ConfigFile();
-		return file.Load(runFile) == Error.Ok ? (int)file.GetValue("run", "bosses", 0) : 0;
+		return file.Load(path) == Error.Ok ? (int)file.GetValue("run", "bosses", 0) : 0;
 	}
 
 	/// <summary>
@@ -342,7 +342,7 @@ public partial class Main : Node
 		bosses += beaten - counted;
 		counted = beaten;
 		// Scripted wins must show the same unlocks as a real run without touching the player's profile.
-		if (!keepProgress)
+		if (runFile is null)
 			return before;
 		var file = new ConfigFile();
 		file.Load(runFile);

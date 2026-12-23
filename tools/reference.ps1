@@ -47,8 +47,23 @@ $Runs = [ordered]@{
 	'boss' = @('--seed', '1', '--tableau', '7', '--kit', 'bombe,runes,detonateur,mortier', '--play', 'auto;idle;wait:1;keyname:Space;wait:0.5')
 }
 
+function Want([string] $Name) { ($Only.Count -eq 0 -or $Only -contains $Name) -and $Skip -notcontains $Name }
+
+if ($Base) { $Base = (Resolve-Path -LiteralPath $Base).Path }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
+if ($Base -and [IO.Path]::TrimEndingDirectorySeparator($Base) -eq [IO.Path]::TrimEndingDirectorySeparator($Out)) {
+	throw 'Choose a new output folder separate from the reference.'
+}
+if (!$Noise.Count) {
+	$selected = @(@($Shots.Keys) + @($Runs.Keys) + 'sound' | Where-Object { Want $_ })
+	if (!$selected.Count) { throw 'No reference scenarios selected.' }
+	foreach ($name in $selected) {
+		$file = if ($Shots.Contains($name)) { "$name.png" } elseif ($Runs.Contains($name)) { "$name.log" } else { 'sound' }
+		if (Test-Path -LiteralPath (Join-Path $Out $file)) { throw "Output already exists: $file. Choose a fresh folder." }
+		if ($Base -and !(Test-Path -LiteralPath (Join-Path $Base $file))) { throw "Missing reference: $file" }
+	}
+}
 $godot = Get-Godot
 dotnet build (Join-Path $RepoRoot 'Arena.sln') --nologo -v quiet | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
@@ -151,8 +166,6 @@ if ($Noise.Count -gt 0) {
 	return
 }
 
-function Want([string] $Name) { ($Only.Count -eq 0 -or $Only -contains $Name) -and $Skip -notcontains $Name }
-
 # Only capture.ps1 may request a window. Separate engine size and scripted steps from the game options.
 function Invoke-ReferenceShot([string] $Name, [string[]] $Options, [string] $Folder) {
 	$scenario = @('--hero', 'bretteur')
@@ -166,63 +179,61 @@ function Invoke-ReferenceShot([string] $Name, [string[]] $Options, [string] $Fol
 		}
 	}
 	& "$PSScriptRoot/capture.ps1" -Folder $Folder -Name $Name -Options $scenario -Size $size -Play $play | Out-Null
-	return Get-Content -LiteralPath (Join-Path $Folder "$Name.log") -Raw
+	$log = Get-Content -LiteralPath (Join-Path $Folder "$Name.log") -Raw
+	Assert-ArenaLog $log
 }
 
-function Invoke-ReferenceRun([string[]] $Options) {
-	$old = $env:APPDATA, $env:LOCALAPPDATA
-	try {
-		$env:APPDATA = $env:LOCALAPPDATA = (New-Item -ItemType Directory -Force "$Out/profile").FullName
-		$steps = $Options.Clone()
-		$steps[-1] += ';quit'
-		$text = & $godot --headless --audio-driver Dummy --path $GameDir --fixed-fps 60 --quit-after 18000 '--' --hero bretteur @steps 2>&1 | Out-String
-		if ($LASTEXITCODE) { throw "Headless run failed ($LASTEXITCODE)." }
-		return $text
-	} finally {
-		$env:APPDATA, $env:LOCALAPPDATA = $old
+function Assert-ReferenceRun([string] $Log, [string] $Name) {
+	Assert-ArenaLog $Log
+	foreach ($pattern in '^run: seed \d+', '^fight \d+:', '^run over:') {
+		if ($Log -notmatch "(?m)$pattern") { throw "Incomplete run in $Name. Missing $pattern" }
 	}
 }
-
-function Get-Errors([string] $Log) { @($Log -split "`n" | Where-Object { $_ -match 'ERROR|Exception|--play: unknown|no pack to open' }) }
 
 foreach ($name in $Shots.Keys) {
 	if (-not (Want $name)) { continue }
 	$png = Join-Path $Out "$name.png"
-	$log = Invoke-ReferenceShot $name $Shots[$name] $Out
-	$errors = Get-Errors $log
+	Invoke-ReferenceShot $name $Shots[$name] $Out
 	for ($k = 2; $k -le $Repeat -and (Test-Path $png); $k++) {
 		$again = Join-Path $Out "repeat/$name.png"
 		Invoke-ReferenceShot $name $Shots[$name] "$Out/repeat" | Out-Null
 		New-Item -ItemType Directory -Force (Join-Path $Out 'noise') | Out-Null
 		[PixelDiff]::AddNoise($png, $again, (Join-Path $Out "noise/$name.png"), 3)
 	}
-	Write-Host ("shot  {0,-9} {1}" -f $name, ($(if (Test-Path $png) { 'ok' } else { 'MISSING' }) + $(if ($errors) { " - $($errors.Count) error line(s)" })))
+	Write-Host "shot  $name OK"
 }
 
 foreach ($name in $Runs.Keys) {
 	if (-not (Want $name)) { continue }
-	$log = Invoke-ReferenceRun $Runs[$name]
+	$profileDir = (New-Item -ItemType Directory (Join-Path $Out "$name-$([guid]::NewGuid())")).FullName
+	$start = @('--path', $GameDir, '--fixed-fps', '60', '--quit-after', '18000', '--', '--hero', 'bretteur', '--trace')
+	$steps = $Runs[$name].Clone()
+	$steps[-1] += ';quit'
+	$log = Invoke-ArenaHeadless $godot $profileDir ($start + $steps)
 	$log | Set-Content (Join-Path $Out "$name.log")
-	$errors = Get-Errors $log
+	Assert-ReferenceRun $log $name
+	if ($log -notmatch '(?m)^step quit:') { throw "Script $name did not reach quit." }
 	$over = ($log -split "`n" | Where-Object { $_ -match '^run over' } | Select-Object -First 1)
-	Write-Host ("{0,-15} {1}" -f $name, "$(if ($over) { $over.Trim() } else { 'NOT OVER' })$(if ($errors) { " - $($errors.Count) error line(s)" })")
+	Write-Host ("{0,-15} {1}" -f $name, $over.Trim())
 }
 
 if (Want 'sound') {
 	dotnet run --project (Join-Path $RepoRoot 'tools/sound') -- (Join-Path $Out 'sound') | Out-Null
 	if ($LASTEXITCODE -ne 0) { throw 'Sound render failed.' }
-	Write-Host "sound           $((Get-ChildItem (Join-Path $Out 'sound') -Filter *.wav).Count) renders"
+	$renders = @(Get-ChildItem -LiteralPath (Join-Path $Out 'sound') -Filter *.wav -File)
+	if (!$renders.Count) { throw 'No sound renders.' }
+	Write-Host "sound           $($renders.Count) renders"
 }
 
 if (-not $Base) { return }
 
 # ---- Comparison ----
-$Base = (Resolve-Path $Base).Path
 $changed = 0
 Write-Host "`ncompared to $Base" -ForegroundColor Cyan
-foreach ($png in Get-ChildItem $Out -Filter *.png | Where-Object { $_.Name -notlike 'diff-*' }) {
+foreach ($name in $Shots.Keys) {
+	if (!(Want $name)) { continue }
+	$png = Get-Item -LiteralPath (Join-Path $Out "$name.png")
 	$old = Join-Path $Base $png.Name
-	if (-not (Test-Path $old)) { Write-Host "  $($png.BaseName): no reference"; continue }
 	$result = [PixelDiff]::Compare($old, $png.FullName, (Join-Path $Base "noise/$($png.Name)"), (Join-Path $Out "diff-$($png.Name)"))
 	$stray = [int]($result -replace '^(\d+).*', '$1' -replace '^size.*', '-1')
 	$verdict = if ($stray -eq 0) { "same $($result.Substring(1).Trim())" }
@@ -231,17 +242,19 @@ foreach ($png in Get-ChildItem $Out -Filter *.png | Where-Object { $_.Name -notl
 	Write-Host ("  {0,-13} {1}" -f $png.BaseName, $verdict)
 }
 foreach ($name in $Runs.Keys) {
+	if (!(Want $name)) { continue }
 	$new = Join-Path $Out "$name.log"
 	$old = Join-Path $Base "$name.log"
-	if (-not ((Test-Path $new) -and (Test-Path $old))) { continue }
+	Assert-ReferenceRun (Get-Content -LiteralPath $old -Raw) $old
 	$a = (Get-Content $old | Where-Object { $_ -match '^(run|fight)\b' }) -join "`n"
 	$b = (Get-Content $new | Where-Object { $_ -match '^(run|fight)\b' }) -join "`n"
 	if ($a -ne $b) { $changed++ }
 	Write-Host ("  {0,-13} {1}" -f $name, $(if ($a -eq $b) { 'same fights' } else { 'DIFFERS: its fights' }))
 }
-$sound = Join-Path $Out 'sound'
-if (Test-Path $sound) {
-	$differ = @(Get-ChildItem $sound -Filter *.wav | Where-Object {
+if (Want 'sound') {
+	$previous = @(Get-ChildItem -LiteralPath (Join-Path $Base 'sound') -Filter *.wav -File)
+	$missing = @($previous | Where-Object { $_.Name -notin $renders.Name })
+	$differ = $missing + @($renders | Where-Object {
 		$old = Join-Path $Base "sound/$($_.Name)"
 		-not (Test-Path $old) -or (Get-FileHash $old).Hash -ne (Get-FileHash $_.FullName).Hash
 	})

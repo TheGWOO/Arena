@@ -21,3 +21,48 @@ function Invoke-Step([string] $Name, [scriptblock] $Body) {
 	& $Body
 	if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit code $LASTEXITCODE)." }
 }
+
+# Godot may log an exception or a rejected script command and still exit successfully.
+function Assert-ArenaLog([string] $OutputText) {
+	if ($OutputText -match '(?m)^\s*((SCRIPT |SHADER )?ERROR:|Unhandled exception|[\w.]*Exception:|--kit:|--play: unknown|pack: no pack|win: no fight)') {
+		Write-Host $OutputText
+		throw 'Godot reported an error.'
+	}
+}
+
+# Resolve Godot before redirecting its Windows data and cache directories.
+function Invoke-ArenaHeadless([string] $Executable, [string] $ProfileDir, [string[]] $Options, [int] $ExpectedExit = 0,
+		[switch] $FirstImport) {
+	$old = $env:APPDATA, $env:LOCALAPPDATA
+	try {
+		$env:APPDATA = $env:LOCALAPPDATA = $ProfileDir
+		$output = & $Executable --headless --audio-driver Dummy @Options 2>&1 | Out-String
+		if ($LASTEXITCODE -ne $ExpectedExit) {
+			Write-Host $output
+			throw "Expected exit $ExpectedExit from $Executable, got $LASTEXITCODE."
+		}
+		if ($FirstImport -and $output -match "ERROR: Error loading custom project theme 'res://ui/theme.tres'") {
+			# On a cold cache the editor opens the theme before generating its dependencies.
+			# Keep the entire report and require a second, clean import. Other errors still fail here.
+			$log = Join-Path $ProfileDir 'first-import.log'
+			$output | Set-Content -LiteralPath $log
+			Write-Warning "Theme requested before import. Checking again after import. First log: $log"
+			$assets = Select-String -LiteralPath "$GameDir/ui/theme.tres" -Pattern '^\[ext_resource .*path="res://([^"]+)"'
+			$paths = foreach ($asset in $assets) {
+				$file = $asset.Matches[0].Groups[1].Value
+				[regex]::Escape("res://$file")
+				$remap = Select-String -LiteralPath "$GameDir/$file.import" -Pattern '^path="([^"]+)"'
+				[regex]::Escape($remap.Matches[0].Groups[1].Value)
+			}
+			$theme = '(res://ui/theme\.tres|' + ($paths -join '|') + ')'
+			$expected = "^ERROR: (Cannot open file|Unable to open file:|Failed loading resource:|Error loading custom project theme) '?$theme'?\.?$"
+			$parse = "^ERROR: res://ui/theme\.tres:\d+ - Parse Error: \[ext_resource\] referenced non-existent resource at: $theme\.$"
+			Assert-ArenaLog (($output -split '\r?\n' -notmatch $expected -notmatch $parse) -join [Environment]::NewLine)
+		} else {
+			Assert-ArenaLog $output
+		}
+		return $output
+	} finally {
+		$env:APPDATA, $env:LOCALAPPDATA = $old
+	}
+}
