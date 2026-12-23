@@ -5,17 +5,11 @@ namespace Arena.Core.Tests;
 public class KeywordTextTests
 {
 	[Fact]
-	public void Shipped_relic_texts_mark_their_keywords()
-	{
-		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
-
-		Assert.Contains(content.Relics.Values, r => KeywordText.Marks(r.Text).Any());
-	}
-
-	[Fact]
 	public void A_keyword_reads_with_its_own_words_or_others()
 	{
-		var marks = KeywordText.Marks("+2 Mult aux coups de {dos}, {poussee|repousse} de 1, {gold:+1 Mult}.").ToList();
+		const string text = "+2 Mult aux coups de {dos}, {poussee|repousse} de 1, {gold:+1 Mult}.";
+		Assert.Empty(KeywordText.Problems(text));
+		var marks = KeywordText.Marks(text).ToList();
 
 		Assert.Equal([new("dos", "dos"), new("poussee", "repousse")], marks);
 	}
@@ -28,12 +22,6 @@ public class KeywordTextTests
 	public void An_unknown_keyword_or_a_stray_brace_is_a_problem(string text)
 	{
 		Assert.NotEmpty(KeywordText.Problems(text));
-	}
-
-	[Fact]
-	public void Colour_tags_are_not_keywords()
-	{
-		Assert.Empty(KeywordText.Problems("{gold:+1 Mult} puis {dos|de dos}."));
 	}
 
 	[Fact]

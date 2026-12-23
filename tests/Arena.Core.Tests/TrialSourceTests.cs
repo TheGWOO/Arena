@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Arena.Core.Content;
 
 namespace Arena.Core.Tests;
@@ -16,7 +17,8 @@ public class TrialSourceTests
 		});
 		var a = new TrialSource(source, "builds");
 		var c = new TrialSource(source, "route");
-		Assert.Equal("""{"relics":[{"id":"a"},{"id":"b","new":2},{"id":"c"},{"id":"d"}]}""", a.Read("relics.json"));
+		var expected = JsonNode.Parse("""{"relics":[{"id":"a"},{"id":"b","new":2},{"id":"c"},{"id":"d"}]}""");
+		Assert.True(JsonNode.DeepEquals(expected, JsonNode.Parse(a.Read("relics.json")!)));
 		Assert.True(a.Found);
 		Assert.Equal(source.Read("relics.json"), c.Read("relics.json"));
 		Assert.False(c.Found);

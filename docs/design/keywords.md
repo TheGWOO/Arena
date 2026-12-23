@@ -81,8 +81,9 @@ resource cache (`TakeOverPath`).
 
 ## Verification
 
-- `KeywordTextTests` covers the shipped texts, which name only known keywords; the reading of `{id}` and
-  `{id|words}`; that an unknown keyword or a stray brace is a problem; and colour tags.
+- [Content tests](../../tests/Arena.Core.Tests/ContentTests.cs) load the catalogue and check that
+  an unknown keyword is reported on the offending record. [Keyword tests](../../tests/Arena.Core.Tests/KeywordTextTests.cs)
+  check `{id}`, `{id|words}`, stray braces, colour tags and plain text.
 - The look is checked by captures (`NOTES\mots\`): relic and spell in the shop, spell in the bar, guard, barrel.
 - The smoke check (`check.ps1`) fails on a keyword of the core's vocabulary with no word, pictogram or definition
   (`Keywords.Lacking`, through `Art.Missing`).

@@ -5,33 +5,23 @@ namespace Arena.Core.Tests;
 /// <summary>The build's content checks: archetypes and the pool's new fields (docs/design/pool.md).</summary>
 public class BuildContentTests
 {
-	/// <summary>The shipped content, with one file replaced.</summary>
-	static IReadOnlyList<ContentError> ProblemsWith(string file, string text)
-	{
-		var shipped = DirectorySource.FindRepositoryContent();
-		var files = Directory.GetFiles(shipped.Directory, "*.json")
-			.ToDictionary(f => Path.GetFileName(f), f => File.ReadAllText(f));
-		files[file] = text;
-		return GameContent.Load(new MemorySource(files)).Problems;
-	}
+	static IReadOnlyList<ContentError> ProblemsWith(string file, string text) =>
+		GameContent.Load(new MemorySource(ContentTests.FilesWith(file, text))).Problems;
 
 	[Fact]
 	public void The_archetypes_come_from_their_file_in_order()
 	{
-		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
+		const string zones = """
+			{ "archetypes": [
+			  { "id": "z", "name": "Last", "colour": "9c8466" },
+			  { "id": "a", "name": "First", "colour": "123abc" }
+			] }
+			""";
+		var content = GameContent.Load(new MemorySource(ContentTests.FilesWith(GameContent.ArchetypesFile, zones)));
 
-		Assert.Equal("choc", content.Archetypes.Keys.First());
-		Assert.Equal("Géomancien", content.Archetypes["geomancien"].Name);
-	}
-
-	[Fact]
-	public void A_zone_no_archetype_names_is_an_error_wherever_it_is_carried()
-	{
-		var problems = ProblemsWith(GameContent.ArchetypesFile, """{ "archetypes": [ { "id": "choc", "name": "Choc", "colour": "9c8466" } ] }""");
-
-		Assert.Contains(problems, p => p.File == GameContent.SpellsFile && p.Field == "zones");
-		Assert.Contains(problems, p => p.File == GameContent.RelicsFile && p.Field == "zones");
-		Assert.Contains(problems, p => p.File == GameContent.ShopFile && p.Field == "zone");
+		Assert.Empty(content.Problems);
+		Assert.Equal(["z", "a"], content.Archetypes.Keys);
+		Assert.Equal("First", content.Archetypes["a"].Name);
 	}
 
 	[Fact]
@@ -68,11 +58,15 @@ public class BuildContentTests
 	[Fact]
 	public void A_heros_trait_is_read_but_never_offered()
 	{
-		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
+		const string hero = """
+			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3,
+			  "bar": ["strike"], "trait": { "name": "T", "text": "T", "effects": [ { "kind": "crossing" } ] } } ] }
+			""";
+		var content = GameContent.Load(new MemorySource(ContentTests.FilesWith(GameContent.HeroesFile, hero)));
 
-		var rodeur = content.Heroes.Single(h => h.Id == "rodeur");
-		Assert.NotNull(rodeur.Trait);
-		Assert.False(content.Relics.ContainsKey(rodeur.Trait!.Id));
+		Assert.Empty(content.Problems);
+		Assert.Equal("h", Assert.Single(content.Heroes).Trait?.Id);
+		Assert.DoesNotContain("h", content.Relics.Keys);
 	}
 
 	[Fact]
@@ -91,7 +85,7 @@ public class BuildContentTests
 	public void A_hero_has_at_most_one_signature_and_the_new_rules_have_no_amount(string effects, string field)
 	{
 		var problems = ProblemsWith(GameContent.HeroesFile, $$"""
-			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille"],
+			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["strike"],
 			  "trait": { "name": "T", "text": "T", "effects": [ {{effects}} ] } } ] }
 			""");
 		Assert.Contains(problems, p => p.Record.StartsWith("h.trait", StringComparison.Ordinal) && p.Field == field);
@@ -101,7 +95,7 @@ public class BuildContentTests
 	public void A_traits_text_and_effects_are_checked()
 	{
 		var problems = ProblemsWith(GameContent.HeroesFile, """
-			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["entaille"],
+			{ "heroes": [ { "id": "h", "name": "H", "hp": 60, "action_points": 6, "movement_points": 3, "bar": ["strike"],
 			  "trait": { "name": "T", "text": "{nope}", "effects": [ { "kind": "fly" } ] } } ] }
 			""");
 

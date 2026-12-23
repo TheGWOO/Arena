@@ -16,7 +16,6 @@ public class SignificanceTests
 	[InlineData(4, Tier.High)]
 	[InlineData(6, Tier.High)]
 	[InlineData(7, Tier.Peak)]
-	[InlineData(40, Tier.Peak)]
 	public void A_hit_is_ranked_by_the_mult_it_used(long mult, Tier tier) =>
 		Assert.Equal(tier, Significance.OfHit(Ladder, mult));
 
@@ -24,16 +23,16 @@ public class SignificanceTests
 	[InlineData(0, Tier.Quiet)]
 	[InlineData(24, Tier.Quiet)]
 	[InlineData(25, Tier.Low)]
+	[InlineData(49, Tier.Low)]
 	[InlineData(50, Tier.High)]
 	[InlineData(99, Tier.High)]
 	[InlineData(100, Tier.Peak)]
-	[InlineData(300, Tier.Peak)]
-	public void A_turn_is_ranked_by_its_share_of_the_fights_enemy_hp(long total, Tier tier) =>
-		Assert.Equal(tier, Significance.OfTurn(Ladder, total, fightHp: 100));
+	public void A_turn_is_ranked_by_its_share_of_the_fights_enemy_hp(long percent, Tier tier) =>
+		Assert.Equal(tier, Significance.OfTurn(Ladder, percent * 3, fightHp: 300));
 
 	[Theory]
 	[InlineData(100, 0, false)]
-	[InlineData(140, 100, false)]
+	[InlineData(149, 100, false)]
 	[InlineData(150, 100, true)]
 	public void A_record_must_beat_the_best_by_half_again(long total, long best, bool record) =>
 		Assert.Equal(record, Significance.IsRecord(Ladder, total, best));

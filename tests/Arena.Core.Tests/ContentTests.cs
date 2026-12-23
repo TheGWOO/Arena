@@ -120,7 +120,7 @@ public class ContentTests
 			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "Frappe de {derriere}." } ] }
 			""");
 
-		Assert.NotEmpty(problems);
+		Assert.Contains(problems, p => p.File == GameContent.SpellsFile && p.Record == "strike" && p.Field == "text");
 	}
 
 	[Fact]
@@ -187,7 +187,7 @@ public class ContentTests
 	{
 		var content = GameContent.Load(new MemorySource(new Dictionary<string, string>()));
 
-		Assert.Equal(9, content.Problems.Count(p => p.Reason == "missing file"));
+		Assert.Equal(Valid.Keys.Order(), content.Problems.Where(p => p.Reason == "missing file").Select(p => p.File).Order());
 	}
 
 	[Theory]
@@ -209,13 +209,26 @@ public class ContentTests
 	}
 
 	[Fact]
-	public void An_unknown_zone_is_an_error()
+	public void Unknown_zones_are_reported_on_spells_relics_and_packs()
 	{
-		var problems = ProblemsWith(GameContent.SpellsFile, """
-			{ "spells": [ { "id": "strike", "name": "F", "cost": 1, "base": 5, "text": "t", "zones": ["fire"] } ] }
-			""");
+		var files = new Dictionary<string, string>(Valid)
+		{
+			[GameContent.SpellsFile] = """
+				{ "spells": [ { "id": "strike", "name": "F", "cost": 1, "base": 5, "text": "t", "zones": ["fire"] } ] }
+				""",
+			[GameContent.RelicsFile] = """
+				{ "relics": [ { "id": "r", "name": "R", "text": "t", "zones": ["ice"], "effects": [{"kind":"base","amount":2}] } ] }
+				""",
+			[GameContent.ShopFile] = Shop("[]").Replace("\"packs\": []", """
+				"packs": [{ "id":"p", "name":"P", "price":3, "kind":"spell", "size":3, "zone":"air" }]
+				"""),
+		};
+		var problems = GameContent.Load(new MemorySource(files)).Problems;
 
-		Assert.Equal("zones", Assert.Single(problems).Field);
+		Assert.Contains(problems, p => p.File == GameContent.SpellsFile && p.Field == "zones");
+		Assert.Contains(problems, p => p.File == GameContent.RelicsFile && p.Field == "zones");
+		Assert.Contains(problems, p => p.File == GameContent.ShopFile && p.Field == "zone");
+		Assert.Equal(3, problems.Count);
 	}
 
 	[Fact]
