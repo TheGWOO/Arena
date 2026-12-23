@@ -26,17 +26,17 @@ public class TrialSourceTests
 	}
 
 	[Theory]
-	[InlineData("""{"relics":[{"id":"a"},{"id":"a"}]}""", "duplicate id")]
-	[InlineData("""{"relics":[{"id":"a","effects":[{"kind":"typo"}]}]}""", "typo")]
-	[InlineData("""{"relics":[""", "json")]
-	public void A_bad_record_is_still_a_content_error(string change, string expected)
+	[InlineData("""{"relics":[{"id":"a"},{"id":"a"}]}""", "id", "duplicate id")]
+	[InlineData("""{"relics":[{"id":"a","effects":[{"kind":"typo"}]}]}""", "kind", "typo")]
+	[InlineData("""{"relics":[""", "(json)", null)]
+	public void A_bad_record_is_still_a_content_error(string change, string field, string? reason)
 	{
-		var source = new MemorySource(new Dictionary<string, string>
-		{
-			["relics.json"] = """{"relics":[{"id":"a"}]}""",
-			["builds.relics.json"] = change,
-		});
-		var loaded = GameContent.Load(new TrialSource(source, "builds"));
-		Assert.Contains(loaded.Problems, p => p.File == "relics.json" && p.ToString().Contains(expected));
+		var files = ContentTests.FilesWith(GameContent.RelicsFile, """{"relics":[]}""");
+		files["builds.relics.json"] = change;
+
+		var loaded = GameContent.Load(new TrialSource(new MemorySource(files), "builds"));
+
+		Assert.Contains(loaded.Problems, p => p.File == GameContent.RelicsFile && p.Field == field
+			&& (reason is null || p.Reason.Contains(reason)));
 	}
 }

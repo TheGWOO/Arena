@@ -108,35 +108,31 @@ public class GrowthTests
 	[InlineData("""{ "kind": "base", "amount": 0, "grow": { "on": "sunrise", "by": 1 } }""", "on")]
 	[InlineData("""{ "kind": "times", "amount": 0, "grow": { "on": "boss", "by": 1 } }""", "amount")]
 	[InlineData("""{ "kind": "stat", "stat": "ap", "amount": 1, "grow": { "on": "fight" } }""", "grow")]
-	[InlineData("""{ "kind": "base", "amount": 0 }""", "amount")]
 	public void The_growth_words_are_checked(string effect, string? field)
 	{
-		var shipped = DirectorySource.FindRepositoryContent();
-		var files = Directory.GetFiles(shipped.Directory, "*.json").ToDictionary(f => Path.GetFileName(f), f => File.ReadAllText(f));
-		files[GameContent.RelicsFile] = files[GameContent.RelicsFile].Replace("\"relics\": [",
-			$$"""
-			"relics": [ { "id": "x", "name": "X", "text": "t", "zones": ["choc"], "effects": [ {{effect}} ] },
-			""");
-
-		var problems = GameContent.Load(new MemorySource(files)).Problems.Where(p => p.Record.StartsWith('x')).ToList();
-
+		var content = WithGrowth(effect);
 		if (field is null)
-			Assert.Empty(problems);
+		{
+			Assert.Empty(content.Problems);
+			Assert.NotNull(Assert.Single(content.Relics["x"].Effects).Grow);
+		}
 		else
-			Assert.Contains(problems, p => p.Field == field);
+			Assert.Contains(content.Problems, p => p.File == GameContent.RelicsFile && p.Field == field);
 	}
+
+	static GameContent WithGrowth(string effects) =>
+		GameContent.Load(new MemorySource(ContentTests.FilesWith(GameContent.RelicsFile, $$"""
+			{ "relics": [ { "id": "x", "name": "X", "text": "t", "zones": ["choc"], "effects": [ {{effects}} ] } ] }
+			""")));
 
 	[Fact]
 	public void A_relic_grows_on_one_thing()
 	{
-		var shipped = DirectorySource.FindRepositoryContent();
-		var files = Directory.GetFiles(shipped.Directory, "*.json").ToDictionary(f => Path.GetFileName(f), f => File.ReadAllText(f));
-		files[GameContent.RelicsFile] = files[GameContent.RelicsFile].Replace("\"relics\": [", """
-			"relics": [ { "id": "x", "name": "X", "text": "t", "zones": ["choc"], "effects": [
-				{ "kind": "base", "amount": 0, "grow": { "on": "killed", "by": 1 } },
-				{ "kind": "mult", "amount": 0, "grow": { "on": "boss", "by": 1 } } ] },
+		var content = WithGrowth("""
+			{ "kind": "base", "amount": 0, "grow": { "on": "killed", "by": 1 } },
+			{ "kind": "mult", "amount": 0, "grow": { "on": "boss", "by": 1 } }
 			""");
 
-		Assert.Contains(GameContent.Load(new MemorySource(files)).Problems, p => p.Record == "x" && p.Field == "effects");
+		Assert.Contains(content.Problems, p => p.Record == "x" && p.Field == "effects");
 	}
 }

@@ -57,8 +57,10 @@ public class BuildContentTests
 	[InlineData("""{ "id": "x", "name": "X", "cost": 1, "range": [1, 3], "aim": "prey", "area": "cross", "base": 5, "text": "t" }""", "aim")]
 	public void The_new_spell_words_are_checked(string spell, string field)
 	{
-		var shipped = File.ReadAllText(Path.Combine(DirectorySource.FindRepositoryContent().Directory, GameContent.SpellsFile));
-		var problems = ProblemsWith(GameContent.SpellsFile, shipped.Replace("\"spells\": [", $"\"spells\": [ {spell},"));
+		var files = ContentTests.FilesWith(GameContent.SpellsFile, $$"""
+			{ "spells": [ { "id": "strike", "name": "Frappe", "cost": 1, "base": 15, "text": "t" }, {{spell}} ] }
+			""");
+		var problems = GameContent.Load(new MemorySource(files)).Problems;
 
 		Assert.Contains(problems, p => p.Record == "x" && p.Field == field);
 	}

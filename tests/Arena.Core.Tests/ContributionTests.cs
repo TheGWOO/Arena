@@ -120,7 +120,11 @@ public class ContributionTests
 		var f = Make([".......", ".......", ".......", "..MH...", ".......", ".......", "......."],
 			Shipped.Relics["runes"], Shipped.Relics["sol_vivant"], Shipped.Relics["tellurique"]);
 		var area = f.CastAt(WhirlSlot, 3, 3);
-		Assert.All(area.OfType<Placed>(), p => Assert.Equal("runes", p.RelicId));
+		Assert.NotEmpty(f.Runes);
+		var placements = area.OfType<Placed>().ToArray();
+		Assert.Equal(f.Runes.Count, placements.Length);
+		Assert.True(f.Runes.ToHashSet().SetEquals(placements.Select(p => p.Cell)));
+		Assert.All(placements, p => Assert.Equal((Placement.Rune, "runes"), (p.What, p.RelicId)));
 		f.Move(new Cell(2, 4));
 		var events = f.CastAt(ShoveSlot, 2, 3);
 		Assert.Equal("runes", Assert.Single(events.OfType<RuneTriggered>()).RelicId);

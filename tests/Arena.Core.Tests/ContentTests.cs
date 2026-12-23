@@ -42,8 +42,10 @@ public class ContentTests
 	static string Tableau(string[] rows) =>
 		$$"""{ "tableaux": [ { "id": "t", "layout": [{{string.Join(", ", rows.Select(r => $"\"{r}\""))}}] } ] }""";
 
+	internal static Dictionary<string, string> FilesWith(string file, string text) => new(Valid) { [file] = text };
+
 	static IReadOnlyList<ContentError> ProblemsWith(string file, string text) =>
-		GameContent.Load(new MemorySource(new Dictionary<string, string>(Valid) { [file] = text })).Problems;
+		GameContent.Load(new MemorySource(FilesWith(file, text))).Problems;
 
 	[Fact]
 	public void Shipped_content_loads_without_problems()

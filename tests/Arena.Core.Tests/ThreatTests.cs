@@ -31,7 +31,9 @@ public class ThreatTests
 			var trial = fight.Clone();
 			trial.Move(cell);
 			var strikes = trial.EndTurn().OfType<EnemyStruck>().Select(e => e.UnitId);
-			Assert.Equal(strikes, map.GetValueOrDefault(cell)?.Attackers ?? []);
+			var predicted = map.GetValueOrDefault(cell);
+			Assert.Equal(strikes, predicted?.Attackers ?? []);
+			Assert.Equal(fight.Hp - trial.Hp, predicted?.Loss ?? 0);
 		}
 		Assert.Equal(start, fight.Hero);
 		Assert.Equal(version, fight.Version);

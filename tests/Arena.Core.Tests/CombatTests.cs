@@ -95,8 +95,9 @@ public class CombatTests
 	[Fact]
 	public void A_swap_predicts_the_phase_with_the_enemy_at_the_old_hero_position()
 	{
-		var fight = Make([".......", "...L...", ".......", ".......", ".......", "...H...", "......."]);
+		var fight = Make([".......", "...L...", ".......", ".......", ".......", "..BH...", "......."]);
 		var target = new Cell(3, 1);
+		Assert.Equal(12, fight.Danger(fight.Hero));
 		Assert.Equal(0, fight.Danger(target));
 
 		var loss = fight.DangerAfterCast(SwapSlot, target);
@@ -113,9 +114,13 @@ public class CombatTests
 	[Fact]
 	public void The_last_kill_leaves_no_enemy_phase_to_predict()
 	{
-		var fight = Make([".......", ".......", "...W...", "...H...", ".......", ".......", "......."]);
-		Assert.Equal(0, fight.DangerAfterCast(StrikeSlot, new Cell(3, 2)));
+		var fight = Make([".......", ".......", ".......", ".OHW...", ".......", ".......", "......."]);
+		Assert.Equal(8, fight.Danger(fight.Hero));
+		Assert.Equal(0, fight.DangerAfterCast(StrikeSlot, new Cell(3, 3)));
 		Assert.Equal(FightStatus.Playing, fight.Status);
+
+		fight.CastAt(StrikeSlot, 3, 3);
+		Assert.Equal((FightStatus.Won, 60), (fight.Status, fight.Hp));
 	}
 
 	[Fact]

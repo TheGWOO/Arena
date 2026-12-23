@@ -31,8 +31,8 @@ public class SignatureTests
 	[Fact]
 	public void The_traits_read_the_attack_even_after_a_forge_upgrade()
 	{
-		Assert.Equal(["entaille", "estoc", "morsure"], Shipped.Spells.Values.Where(Mask.Supports).Select(s => s.Id));
-		Assert.Equal(["javelot", "carreau", "harpon", "hallali", "entrave"], Shipped.Spells.Values.Where(Silence.Supports).Select(s => s.Id));
+		Assert.Equal(["entaille", "estoc", "morsure"], Shipped.Spells.Values.Where(Mask.Supports).Select(s => s.Id).Order(StringComparer.Ordinal));
+		Assert.Equal(["carreau", "entrave", "hallali", "harpon", "javelot"], Shipped.Spells.Values.Where(Silence.Supports).Select(s => s.Id).Order(StringComparer.Ordinal));
 		Assert.True(Mask.Supports(Shipped.Spells["entaille"] with { Base = 12 }));
 		Assert.False(Silence.Supports(Throw with { Delay = true }));
 	}

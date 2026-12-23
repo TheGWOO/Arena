@@ -2,6 +2,7 @@ using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Runs;
 using Xunit.Abstractions;
+using static Arena.Core.Tests.TestFights;
 
 namespace Arena.Core.Tests;
 
@@ -106,6 +107,33 @@ public class ReliefTests(ITestOutputHelper output)
 		run.Leave();
 		Assert.False(run.FreeReroll);
 		Assert.Null(run.Engraving);
+	}
+
+	static Fight Pair(string row) => Make(new TableauDef("pair",
+		[".......", ".......", ".......", row, ".......", ".......", "......."]) { Challenge = Challenge.Pair }, Scale.One);
+
+	[Fact]
+	public void A_pair_needs_two_foes_in_one_cast()
+	{
+		var fight = Pair("..MHM..");
+		fight.CastAt(StrikeSlot, 2, 3);
+		fight.CastAt(StrikeSlot, 4, 3);
+		Assert.False(fight.ChallengeMet);
+
+		fight.Preview(WhirlSlot, fight.Hero);
+		Assert.False(fight.ChallengeMet);
+		Assert.Equal(2, fight.Cast(WhirlSlot, fight.Hero).Hits().Select(h => h.UnitId).Distinct().Count());
+		Assert.True(fight.ChallengeMet);
+	}
+
+	[Fact]
+	public void Two_hits_on_one_foe_do_not_make_a_pair()
+	{
+		var fight = Pair(".HM#...");
+		var hits = fight.CastAt(ShoveSlot, 2, 3).Hits();
+		Assert.Equal(2, hits.Count);
+		Assert.Single(hits.Select(h => h.UnitId).Distinct());
+		Assert.False(fight.ChallengeMet);
 	}
 
 	[Fact]

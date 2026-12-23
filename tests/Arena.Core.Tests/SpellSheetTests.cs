@@ -21,6 +21,7 @@ public class SpellSheetTests
 	{
 		Assert.False(Strike.RangeBoostable);
 		Assert.False(Whirl.RangeBoostable);
+		Assert.True(Wall.RangeBoostable);
 		Assert.True(Throw.RangeBoostable);
 	}
 

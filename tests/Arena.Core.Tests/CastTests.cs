@@ -312,11 +312,18 @@ public class CastTests
 	[Fact]
 	public void Bleeding_pays_hp_for_two_ap_but_never_the_last_hp()
 	{
-		var fight = Make([".......", ".......", "...M...", ".......", "...H...", ".......", "......."]);
+		var content = TestFights.Content();
+		var room = new TableauDef("test", [".......", ".......", "...M...", ".......", "...H...", ".......", "......."]);
+		Fight Start(int hp) => Fight.Start(content, room, new Loadout(content.Heroes[0], All, [], hp));
 
-		fight.CastAt(BleedSlot, 3, 4);
+		var safe = Start(7);
+		safe.Cast(BleedSlot, safe.Hero);
+		Assert.Equal((1, 8, 1), (safe.Hp, safe.ActionPoints, safe.UsesThisTurn(BleedSlot)));
 
-		Assert.Equal((54, 8), (fight.Hp, fight.ActionPoints));
+		var lethal = Start(6);
+		Assert.False(lethal.CanCast(BleedSlot));
+		Assert.Throws<InvalidOperationException>(() => lethal.Cast(BleedSlot, lethal.Hero));
+		Assert.Equal((6, 6, 0), (lethal.Hp, lethal.ActionPoints, lethal.UsesThisTurn(BleedSlot)));
 	}
 
 	[Fact]

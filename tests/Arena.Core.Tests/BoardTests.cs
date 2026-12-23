@@ -210,7 +210,9 @@ public class BoardTests
 		Assert.Empty(events.OfType<Exploded>());
 		Assert.Equal(7, fight.Holes.Count);
 		Assert.Equal(new Cell(0, 1), fight.UnitAt(new Cell(0, 1))!.Cell);
-		Assert.Contains(events.OfType<Cracked>(), c => c.Cells.All(x => x.X == 6));
+		var right = Enumerable.Range(1, 6).Select(y => new Cell(6, y)).ToArray();
+		Assert.Equal(right, Assert.Single(events.OfType<Cracked>()).Cells.OrderBy(c => c.Y));
+		Assert.Equal(right, fight.Cracks.OrderBy(c => c.Y));
 	}
 
 	[Fact]
@@ -234,14 +236,19 @@ public class BoardTests
 		Assert.True(fight.At(3, 3).Open);
 	}
 
-	[Fact]
-	public void The_hero_on_a_collapsing_cell_slides_toward_the_centre()
+	[Theory]
+	[InlineData(".......", true)]
+	[InlineData("...M...", false)]
+	public void The_hero_slides_off_a_collapsing_cell_only_when_the_way_is_free(string inward, bool free)
 	{
-		var fight = Make(new TableauDef("test", ["...H...", ".......", ".......", ".......", ".......", ".......", "...M..."], Boss: true, Crumble: true), Scale.One);
+		var fight = Make(new TableauDef("test", ["...H...", inward, ".......", ".......", ".......", ".......", "...M..."],
+			Boss: true, Crumble: true), Scale.One);
+		var start = fight.Hero;
 
 		fight.EndTurn();
 
-		Assert.Equal(new Cell(3, 1), fight.Hero);
-		Assert.True(fight.IsHole(new Cell(3, 0)));
+		Assert.Equal(free ? new Cell(3, 1) : start, fight.Hero);
+		Assert.Equal(free, fight.IsHole(start));
+		Assert.Equal(!free, fight.Cracks.Contains(start));
 	}
 }

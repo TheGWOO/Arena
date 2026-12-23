@@ -147,14 +147,18 @@ public class EnemyTests
 	[Fact]
 	public void Past_the_par_enemies_walk_further_and_hit_harder_each_turn()
 	{
-		var fight = Make(["...B...", ".......", ".......", ".......", ".......", ".......", "#..H..#"]);
-		for (var i = 0; i < 4; i++)
-		{
-			fight.Move(new Cell(i % 2 == 0 ? 4 : 3, 6));
+		var fight = Make([".......", ".......", ".......", "..BH...", ".......", ".......", "......."]);
+		var par = Rules().Par;
+		for (var turn = 1; turn < par; turn++)
 			fight.EndTurn();
-		}
 
-		Assert.Equal((5, 1), (fight.Turn, fight.Fury));
-		Assert.Equal((3, 10), (fight.StepsOf(fight.Enemies.Single()), fight.DamageOf(fight.Enemies.Single())));
+		var brute = Assert.Single(fight.Enemies);
+		foreach (var (fury, steps, damage) in new[] { (0, 2, 7), (1, 3, 10), (2, 4, 14) })
+		{
+			Assert.Equal((par + fury, fury, steps), (fight.Turn, fight.Fury, fight.StepsOf(brute)));
+			var hp = fight.Hp;
+			fight.EndTurn();
+			Assert.Equal(hp - damage, fight.Hp);
+		}
 	}
 }
