@@ -25,6 +25,7 @@ help became necessary. Let the end card sit long enough for a voluntary replay o
 |---|---|
 | First move | Time to act, intended target, first misunderstanding. |
 | Placement | First deliberate change of angle and what the player expected from it. |
+| [Target priority](../design/exploration.md#which-enemy-matters-first) | Which enemy did the player go after first? What did they expect its allies to lose? Did their choice change when the group changed? |
 | Growth | First item wanted, first plan, purchase declined and reason if expressed. |
 | Repetition | Last real hesitation in combat and in the shop. Did repetition look satisfying? Ask afterwards. |
 | Rhythm | Elapsed fight time, turns, pauses between actions and time at the counter. Record a particularly slow fight separately. |

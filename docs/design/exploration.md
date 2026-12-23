@@ -181,6 +181,42 @@ piece and what they would lose. Try the same offer with one extra slot for
 that kind of item. Does the player try a different move in the next fight,
 or does the same sequence just hit harder? Check again when that slot fills.
 
+## Which enemy matters first?
+
+[The owner's question](../ideas.md#learning-enemy-behaviour-2026-12-23) is
+whether learning who enables the group changes the first target. In Goulet
+the Chien can block the Taureau's charge. That depends on where they stand.
+To isolate cooperation, hold every position fixed and change the allies.
+
+**Meneur hypothesis, 2026-12-23.** While alive, a leader gives each ally one
+extra step. Can the player see when taking out the leader stops two attacks?
+Would they still prioritise it if both allies could already reach them?
+
+**In-memory comparison on `b0de10c`, outside the playable builds.** Use the
+[ordinary enemies](../../game/content/enemies.json) at base scale on an open
+7 × 7 board. Put Le Masque at D5, a Garde standing in for the leader at D1
+and two identical allies at A4 and G4. Before calling `Fight.EndTurn`, omit
+one unit or none. Add one to the allies' `steps` only in the supported cases
+with the leader present. The table shows HP lost in that enemy phase.
+
+| Group | All alive | Remove leader | Remove either ally |
+|---|---:|---:|---:|
+| Two Brutes, ordinary Garde | 0 | 0 | 0 |
+| Two Brutes, Meneur | 12 | 0 | 6 |
+| Two Chiens, ordinary Garde | 10 | 10 | 5 |
+| Two Chiens, Meneur | 10 | 10 | 5 |
+
+Both Brutes need the order to reach the hero. The Chiens can bite without
+it. The same leader goes from the best target to the least useful one for
+preventing immediate damage. The check assumes a free removal. It says
+nothing about the cost of reaching the leader or the length of the fight.
+
+In a playable comparison, show which allies benefit and let the player
+discover the priority. Keep the forecast accurate as links break. Watch
+whether the player predicts what changes, spends fewer turns on the rest
+of the group and recognises the relationship in a new room. Revisit if
+every group opens with the same kill or takes longer to read.
+
 ## Fresh eyes before convergence
 
 Use the [first-session protocol](../playtests/exploration.md) when the owner arranges access.

@@ -6,6 +6,18 @@ and the [vision](vision.md) for owner intentions.
 
 ---
 
+## Learning enemy behaviour (2026-12-23)
+
+**Owner suggestion.** Use distinct behaviour profiles and synergies to get
+more encounters out of a small cast. Reward learning who enables whom. The
+player should be able to identify a priority target whose defeat makes the
+rest of the fight easier because it breaks the group's strategy.
+
+The [Meneur comparison](design/exploration.md#which-enemy-matters-first)
+tests one possible benefit. Another pairing could share a mark. One scout
+sets up several shooters, or two scouts serve a single shooter. Would the
+player recognise when to go after the shooter first?
+
 ## Ricochet across heroes (2026-12-23)
 
 Could a shot at prey let any hero bounce, while Silence alone can skip the mark with a long
