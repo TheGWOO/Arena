@@ -16,9 +16,8 @@ public sealed class RaritySim(ITestOutputHelper output)
 	{
 		var content = GameContent.Load(DirectorySource.FindRepositoryContent());
 		var seeds = SimFactAttribute.Seeds(8);
-		var heroId = Environment.GetEnvironmentVariable("ARENA_SIM_HERO");
-		var hero = content.Heroes.FirstOrDefault(h => h.Id == heroId) ?? content.Heroes[0];
-		var open = int.TryParse(Environment.GetEnvironmentVariable("ARENA_SIM_BOSSES"), out var bosses) ? Unlocks.Archetypes(content, bosses) : null;
+		var hero = SimDesign.Hero(content);
+		var open = SimDesign.Number("BOSSES") is int bosses ? Unlocks.Archetypes(content, bosses) : null;
 		var focuses = content.Archetypes.Keys.Where(a => open is null || open.Contains(a)).Order(StringComparer.Ordinal).ToList();
 
 		// Counts by (source, tier); per run, the step where each tier is first shown and first taken.
@@ -29,11 +28,14 @@ public sealed class RaritySim(ITestOutputHelper output)
 		var won = 0;
 		foreach (var focus in focuses)
 		{
-			for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+			foreach (var block in Enumerable.Range(1, seeds))
 			{
 				var visits = new HashSet<(int, string)>();
 				var first = new Dictionary<Rarity, int>();
-				var report = RunBot.Play(content, seed, focus, hero: hero, open: open, seen: (run, source, offers) =>
+				var taken = new HashSet<Rarity>();
+				var doors = SimDesign.Doors(SimDesign.Route(content, block, focus));
+				var report = RunBot.Play(content, SimDesign.Seed(block), focus, hero: hero, open: open, stageDoors: doors,
+					taken: offer => { if (offer.Upgrade is null) taken.Add(TierOf(offer)); }, seen: (run, source, offers) =>
 				{
 					if (!visits.Add((run.FightIndex, source)))
 						return;
@@ -51,14 +53,12 @@ public sealed class RaritySim(ITestOutputHelper output)
 				won += report.Victory ? 1 : 0;
 				foreach (var (tier, step) in first)
 					(firstSeen.TryGetValue(tier, out var list) ? list : firstSeen[tier] = []).Add(step);
-				var taken = report.Picks.Select(p => p.TrimStart('$')).Select(id => content.Relics.GetValueOrDefault(id)?.Rarity
-					?? content.Spells.GetValueOrDefault(id)?.Rarity).OfType<Rarity>().Distinct();
 				foreach (var tier in taken)
 					runsTaking[tier] = runsTaking.GetValueOrDefault(tier) + 1;
 			}
 		}
 
-		output.WriteLine($"hero {hero.Id}, {runs} runs, won {won}");
+		output.WriteLine($"hero {hero.Id}, screen v2, {runs} runs, won {won}");
 		output.WriteLine("pool: relics " + string.Join(" ", content.Relics.Values.GroupBy(r => r.Rarity).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))
 			+ "; spells " + string.Join(" ", content.Spells.Values.GroupBy(s => s.Rarity).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}")));
 		output.WriteLine("source:phase           " + string.Join(" ", Enum.GetValues<Rarity>().Select(t => $"{t,10}")) + "   (per run)");
@@ -67,7 +67,7 @@ public sealed class RaritySim(ITestOutputHelper output)
 		foreach (var tier in Enum.GetValues<Rarity>())
 		{
 			var steps = firstSeen.GetValueOrDefault(tier) ?? [];
-			output.WriteLine($"{tier,-10} seen in {steps.Count}/{runs} runs, first at step p50 {(steps.Count > 0 ? steps.Order().ElementAt(steps.Count / 2) : -1)}; taken in {runsTaking.GetValueOrDefault(tier)}/{runs}");
+			output.WriteLine($"{tier,-10} seen in {steps.Count}/{runs} runs, first at step p50 {(steps.Count > 0 ? SimDesign.Percentile(steps.Order().ToArray(), 50).ToString() : "n/a")}; taken in {runsTaking.GetValueOrDefault(tier)}/{runs}");
 		}
 	}
 

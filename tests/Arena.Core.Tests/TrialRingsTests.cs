@@ -159,7 +159,7 @@ public class TrialRingsTests(ITestOutputHelper output)
 			var events = new List<FightEvent>();
 			var result = FightBot.Play(Start(hero.Id, board), script: script, log: events);
 			output.WriteLine($"{room.Id} {hero.Id} {board.PassageSpell ?? "walk"} " +
-				$"{result.Status} in {result.Turns} turns, loss {result.HpLost} HP, " +
+				$"{result.Status} in {result.TurnsPlayed} turns, loss {result.HpLost} HP, " +
 				$"{events.OfType<RingShot>().Count()} shots via rings, {string.Join(";", script)}");
 		}
 	}

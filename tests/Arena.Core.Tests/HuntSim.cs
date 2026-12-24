@@ -20,13 +20,15 @@ public class HuntSim(ITestOutputHelper output)
 		foreach (var relic in new[] { original, hunt })
 		{
 			var turns = new List<int>();
-			int cleared = 0, stacks = 0, wins = 0;
-			for (ulong seed = 1; seed <= 8; seed++)
+			int cleared = 0, stacks = 0, wins = 0, stops = 0;
+			foreach (var block in Enumerable.Range(1, 8))
 			{
+				var seed = SimDesign.Seed(block);
+				var doors = SimDesign.Doors(block - 1);
 				IReadOnlyDictionary<string, int>? carry = null;
 				for (int step = 0; step < 9; step++)
 				{
-					var run = Run.Start(content, seed, step, hero, door: (int)(seed % 2));
+					var run = Run.Start(content, seed, step, hero, door: doors[step / 3]);
 					var javelot = content.Spells["javelot"] with { Base = new[] { 12, 18, 27 }[run.Stage] };
 					var kit = run.Loadout with
 					{
@@ -37,7 +39,9 @@ public class HuntSim(ITestOutputHelper output)
 					var fight = Fight.Start(content, run.Fight.Tableau, kit, run.Fight.Scale);
 					var result = FightBot.Play(fight);
 					carry = fight.Stacks;
-					turns.Add(result.Turns);
+					turns.Add(result.TurnsPlayed);
+					if (result.Status == FightStatus.Playing)
+						stops++;
 					if (result.Status == FightStatus.Won)
 						cleared++;
 					if (step == 8 && result.Status == FightStatus.Won)
@@ -46,7 +50,7 @@ public class HuntSim(ITestOutputHelper output)
 				stacks += carry!.GetValueOrDefault(relic.Id);
 			}
 			var rule = relic == hunt ? "trial" : "original";
-			output.WriteLine($"hunt {hero.Id} {support} {rule} won {cleared}/72 final {wins}/8 stacks {stacks}/8 turns {turns.Sum()}/72 median {turns.Order().ElementAt(35)}");
+			output.WriteLine($"hunt screen v2 {hero.Id} {support} {rule} won {cleared}/72 final {wins}/8 stacks {stacks}/8 turns {turns.Sum()}/72 stops {stops}, median {SimDesign.Percentile(turns.Order().ToArray(), 50)}");
 		}
 	}
 }

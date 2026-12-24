@@ -125,7 +125,7 @@ public class TrialPackTests(ITestOutputHelper output)
 			var rest = new List<string>();
 			var result = FightBot.Play(f, script: rest);
 			output.WriteLine($"{hero.Id} {f.Tableau.Id} {target?.ToString() ?? "free"} " +
-				$"{result.Status} in {result.Turns} turns, loss {result.HpLost} HP, {string.Join(";", rest)}");
+				$"{result.Status} in {result.TurnsPlayed} turns, loss {result.HpLost} HP, {string.Join(";", rest)}");
 		}
 	}
 }

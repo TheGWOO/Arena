@@ -180,7 +180,7 @@ public class TrialTacticsTests(ITestOutputHelper output)
 			var script = new List<string>();
 			var result = FightBot.Play(f, script: script);
 			output.WriteLine($"{room.Id} {hero.Id} {(content == Trial ? "passage" : "control")} " +
-				$"{cells} cells, {result.Status} in {result.Turns} turns, loss {result.HpLost} HP, {string.Join(";", script)}");
+				$"{cells} cells, {result.Status} in {result.TurnsPlayed} turns, loss {result.HpLost} HP, {string.Join(";", script)}");
 		}
 	}
 }

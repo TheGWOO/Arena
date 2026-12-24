@@ -182,7 +182,7 @@ public class TrialRouteTests(ITestOutputHelper output)
 			{
 				var script = new List<string>();
 				var result = FightBot.Play(run.Fight, script: script);
-				rooms.Add($"{run.Fight.Tableau.Id} {result.Status} {result.Turns}t -{result.HpLost}HP {string.Join(";", script.TakeWhile(a => !a.StartsWith("keyname:Space")))}");
+				rooms.Add($"{run.Fight.Tableau.Id} {result.Status} {result.TurnsPlayed}t -{result.HpLost}HP {string.Join(";", script.TakeWhile(a => !a.StartsWith("keyname:Space")))}");
 				if (i == 1 || result.Status != FightStatus.Won)
 					break;
 				run.FinishFight();
@@ -218,9 +218,9 @@ public class TrialRouteTests(ITestOutputHelper output)
 				run.Skip();
 				run.Leave();
 				var boss = FightBot.Play(run.Fight);
-				output.WriteLine($"{hero.Id} seed {run.Seed} shop {slot + 1} buy {buy} door {door + 1} turns {start.Turns}/{forge.Turns}/{boss.Turns} HP {run.Fight.Hp} gold {run.Gold}");
+				output.WriteLine($"{hero.Id} seed {run.Seed} shop {slot + 1} buy {buy} door {door + 1} turns {start.TurnsPlayed}/{forge.TurnsPlayed}/{boss.TurnsPlayed} HP {run.Fight.Hp} gold {run.Gold}");
 				Assert.Equal(FightStatus.Won, boss.Status);
-				totals[(buy, door)] = forge.Turns + boss.Turns;
+				totals[(buy, door)] = forge.TurnsPlayed + boss.TurnsPlayed;
 			}
 			Assert.True(totals[(false, 0)] < totals[(false, 1)]);
 			Assert.True(totals[(true, 0)] > totals[(true, 1)]);
@@ -238,7 +238,7 @@ public class TrialRouteTests(ITestOutputHelper output)
 			var boss = Fight.Start(Content, run.StageBoss!, run.Loadout with { Hp = hp }, run.Scale);
 			var script = new List<string>();
 			var result = FightBot.Play(boss, script: script);
-			output.WriteLine($"{hero.Id}/{hp}/{boss.Tableau.Id} {result.Status} {result.Turns}t -{result.HpLost}HP {string.Join(";", script.TakeWhile(a => !a.StartsWith("keyname:Space")))}");
+			output.WriteLine($"{hero.Id}/{hp}/{boss.Tableau.Id} {result.Status} {result.TurnsPlayed}t -{result.HpLost}HP {string.Join(";", script.TakeWhile(a => !a.StartsWith("keyname:Space")))}");
 		}
 	}
 }

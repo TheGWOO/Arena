@@ -23,8 +23,9 @@ public class TransitionSim(ITestOutputHelper output)
 			var after = 0;
 			var bought = new int[3];
 			var open = Unlocks.Archetypes(Content, bosses);
-			for (ulong seed = 1; seed <= seeds; seed++)
+			foreach (var block in Enumerable.Range(1, seeds))
 			{
+				var seed = SimDesign.Seed(block);
 				var run = Run.Start(Content, seed, hero: hero, open: open);
 				var seen = new HashSet<string>();
 				while (run.FightIndex < 8)
@@ -59,8 +60,9 @@ public class TransitionSim(ITestOutputHelper output)
 				}
 				after += buyer.Gold;
 			}
-			output.WriteLine($"{hero.Id} bosses {bosses} hard {hard} repeats {repeats[1]} {repeats[2]}, " +
-				$"gold {(double)left / seeds:f2}, engraved {bought[1]} {bought[2]}, gold {(double)after / seeds:f2}");
+			var comparison = hard ? $"engraved {bought[1]} {bought[2]}, gold {(double)after / seeds:f2}" : "engraving not tested";
+			output.WriteLine($"screen v2 {hero.Id} bosses {bosses} hard {hard} repeats {repeats[1]} {repeats[2]}, " +
+				$"gold {(double)left / seeds:f2}, {comparison}");
 		}
 	}
 
@@ -75,9 +77,11 @@ public class TransitionSim(ITestOutputHelper output)
 			var changes = 0;
 			var uses = 0;
 			var wins = new int[2];
+			var stops = new int[2];
 			var turns = new List<int>[] { [], [] };
-			for (ulong seed = 1; seed <= (ulong)count; seed++)
+			foreach (var block in Enumerable.Range(1, count))
 			{
+				var seed = SimDesign.Seed(block);
 				var run = Run.Start(Content, seed, hero: hero, open: Unlocks.Archetypes(Content, 0));
 				while (run.FightIndex < index)
 				{
@@ -103,15 +107,17 @@ public class TransitionSim(ITestOutputHelper output)
 				if (b.Any(c => c.Slot == offer.Upgrade!.Slot))
 					uses++;
 			}
-			int Median(int i) => turns[i].Order().ElementAtOrDefault(pairs / 2);
-			output.WriteLine($"{hero.Id} shop {index + 1}: {pairs} pairs, used {uses}, changed {changes}, " +
-				$"wins {wins[0]}/{wins[1]}, turns {Median(0)}/{Median(1)}");
+			string Median(int i) => pairs == 0 ? "n/a" : SimDesign.Percentile(turns[i].Order().ToArray(), 50).ToString();
+			output.WriteLine($"screen v2 {hero.Id} shop {index + 1}: {pairs}/{count} eligible pairs, used {uses}, changed {changes}, " +
+				$"wins {wins[0]}/{wins[1]}, stops {stops[0]}/{stops[1]}, turns {Median(0)}/{Median(1)}");
 
 			List<(int Slot, Grid.Cell Target)> Play(Fight fight, int i)
 			{
 				var events = new List<FightEvent>();
 				var result = FightBot.Play(fight, log: events);
-				turns[i].Add(result.Turns);
+				turns[i].Add(result.TurnsPlayed);
+				if (result.Status == FightStatus.Playing)
+					stops[i]++;
 				if (result.Status == FightStatus.Won)
 					wins[i]++;
 				return events.OfType<SpellCast>().Select(c => (c.Slot, c.Target)).ToList();

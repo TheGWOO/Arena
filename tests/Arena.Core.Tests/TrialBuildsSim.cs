@@ -32,6 +32,7 @@ public class TrialBuildsSim(ITestOutputHelper output)
 				var kit = new Loadout(hero, bar, pieces.Select(id => content.Relics[id]).ToList(), hero.Hp);
 				var turns = new List<int>();
 				var wins = 0;
+				var stops = 0;
 				var marks = 0;
 				var blasts = 0;
 				var changed = 0;
@@ -56,11 +57,12 @@ public class TrialBuildsSim(ITestOutputHelper output)
 					if (log.OfType<PreyExploded>().Any()) blasts++;
 					if (result.Status == FightStatus.Won) wins++;
 					hp += result.HpLost;
-					turns.Add(result.Turns);
-					output.WriteLine($"{name} {room.Id} {result.Status} {result.Turns} turns {result.HpLost} HP · {opening}");
+					if (result.Status == FightStatus.Playing) stops++;
+					turns.Add(result.TurnsPlayed);
+					output.WriteLine($"{name} {room.Id} {result.Status} {result.TurnsPlayed} turns {result.HpLost} HP · {opening}");
 				}
 				turns.Sort();
-				output.WriteLine($"TOTAL {hero.Id} {name} wins {wins}/{turns.Count}, mark {marks}, blast {blasts}, changed {changed}, HP {hp}, median {turns[turns.Count / 2]}, max {turns[^1]}");
+				output.WriteLine($"TOTAL {hero.Id} {name} wins {wins}/{turns.Count}, mark {marks}, blast {blasts}, changed {changed}, HP {hp}, stops {stops}, median {SimDesign.Percentile(turns, 50)}, max {turns[^1]}");
 			}
 		}
 	}
@@ -75,8 +77,9 @@ public class TrialBuildsSim(ITestOutputHelper output)
 	void CheckDeals(HeroDef hero)
 	{
 		var found = 0;
-		for (ulong seed = 1; seed <= 100; seed++)
+		foreach (var block in Enumerable.Range(1, 100))
 		{
+			var seed = SimDesign.Seed(block);
 			var run = Run.Start(Trial, seed, hero: hero);
 			run.Grant("belier");
 			run.Win();

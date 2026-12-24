@@ -7,6 +7,17 @@ namespace Arena.Core.Tests;
 /// <summary>Isolated board entries. No purchases, relics or prior HP loss.</summary>
 public class SilenceSim(ITestOutputHelper output)
 {
+	internal static bool HitSecondEnemy(IReadOnlyList<FightEvent> opening, IReadOnlySet<int> enemies)
+	{
+		// A rebound into a barrel can be followed by an explosion or a different cast.
+		if (opening.OfType<Ricochet>().SingleOrDefault() is not { Missed: false } bounce)
+			return false;
+		var next = opening.SkipWhile(e => e != bounce).TakeWhile(e => e is not (SpellCast or TurnEnded))
+			.OfType<Hit>().FirstOrDefault();
+		return next is { HeroTurn: true, Kind: HitKind.Spell, Damage: > 0 }
+			&& next.Cell == bounce.To && enemies.Contains(next.UnitId);
+	}
+
 	[SimFact]
 	public void Compare_starter_bars_on_the_first_turn()
 	{
@@ -21,6 +32,7 @@ public class SilenceSim(ITestOutputHelper output)
 			var possible = 0;
 			var turns = 0;
 			var wins = 0;
+			var stops = 0;
 			foreach (var room in content.Tableaux)
 			{
 				var source = content.Run.Variations.SelectMany(group => group.Alternatives.SelectMany(group.Boards.Zip))
@@ -34,19 +46,18 @@ public class SilenceSim(ITestOutputHelper output)
 				var first = FightBot.Play(f, maxTurns: 1, log: log);
 				var opening = log.TakeWhile(e => e is not TurnEnded).ToList();
 				var spells = opening.OfType<SpellCast>().Select(s => s.Spell.Id).ToList();
-				var bounce = opening.OfType<Ricochet>().SingleOrDefault();
-				var hitsSecond = bounce is { Missed: false } && opening.SkipWhile(e => e != bounce)
-					.OfType<Hit>().Any(h => h.Kind == HitKind.Spell && h.Damage > 0 && enemies.Contains(h.UnitId));
-				var pull = opening.TakeWhile(e => e != bounce).OfType<SpellCast>().Any(s => s.Spell.Id == "harpon");
+				var hitsSecond = HitSecondEnemy(opening, enemies);
+				var pull = opening.TakeWhile(e => e is not Ricochet).OfType<SpellCast>().Any(s => s.Spell.Id == "harpon");
 				if (hitsSecond && pull) pulled++;
 				if (hitsSecond && !pull) free++;
 				if (spells.Take(2).SequenceEqual(["javelot", "javelot"])) doubleThrow++;
 				var result = first.Status == FightStatus.Playing ? FightBot.Play(f) : first;
-				turns += Math.Min(15, result.Turns);
+				turns += result.TurnsPlayed;
+				if (result.Status == FightStatus.Playing) stops++;
 				if (result.Status == FightStatus.Won) wins++;
 				output.WriteLine($"board {room.Id} {string.Join(" ", spells)} second {hitsSecond} win {result.Status}");
 			}
-			output.WriteLine($"bar {string.Join(" ", bar)}: {possible} possible, {free} free, {pulled} with Harpon, {doubleThrow} doubles, {wins} wins, {turns} turns");
+			output.WriteLine($"bar {string.Join(" ", bar)}: {possible} possible, {free} free, {pulled} with Harpon, {doubleThrow} doubles, {wins} wins, {stops} stops, {turns} turns");
 		}
 	}
 }
