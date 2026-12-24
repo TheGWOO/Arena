@@ -164,7 +164,8 @@ starting bar under a new ID with the same rules. Only the acceptance
 criterion changes between them. The 80 measures a narrower search.
 The copies still play identically. **Adding more ways to do the same
 thing barely changed access here.** This does not predict the impact
-of a new family with its own tactics.
+of a new family with its own tactics. The [paired follow-up](../research/simulation.md#what-does-an-extra-copy-buy)
+separates the catalogue change from the gold bonus for two clean wins.
 
 * **A familiar offer.** With everything unlocked, 998 openers offer at
   least one free spell sharing a family with the starter bar. That says
@@ -339,8 +340,13 @@ the shop. At both widths the exchange saved a loss or shortened a win
 in nine cases, and lost a win or took longer in 22. On the other door
 the counts were 12 and 10. Only one exchange reversed that preference
 strictly at both widths. Le Masque traded Poussée for Entrave on Tireur
-seed 2. Tenaille became winnable in 11 turns. The ordinary room went
+seed 2. The planner found an 11-turn win on Tenaille. The ordinary room went
 from four to 12–13 turns. Both longer fights violate the pace target.
+
+The [script exchange](../research/simulation.md#did-the-new-spell-earn-the-win)
+found several cases where the faster plan worked unchanged on both bars.
+These counts compare the planner's choices. They cannot establish that the
+new spell was necessary.
 
 **Team decision, 2026-12-24.** Keep the nine-fight control for testing
 real sacrifices. In eight fights check whether a player misses that

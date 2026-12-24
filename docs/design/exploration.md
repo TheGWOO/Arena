@@ -64,7 +64,7 @@ no relics. All families are open. Play freely before reading the examples.
 On v4's `--trial last`, play both heroes, all nine RunBot preferences
 and seeds 1–8. FightBot uses width 14 and stops after 30 turns per
 fight. The 144 starts reuse eight seeds per hero. No forced wins. In 118 of 128
-wins the best turn came after fight six. Stopping there would also
+wins the best turn by raw damage came after fight six. Stopping there would also
 miss all 16 losses. Keep the third boss in this comparison.
 
 Remove the seventh fight, its gold, rewards and shop. The two-door
@@ -77,6 +77,12 @@ already change [offers](pool.md) after fight six, which differ in 86 pairs.
 |---|---:|---:|---:|---:|---:|
 | Usual RunBot door | 128 | 130 | 120 | 104 | 3 |
 | Other door on those same starts | 127 plus one unfinished | 133 | 121 | 99 | 3 |
+
+The [simulation audit](../research/simulation.md#eight-fights-or-nine) repeats these
+pairs, crosses all eight routes and checks 64 new seeds. The shorter run usually
+saves turns. The direction of the win difference changes across comparisons.
+The [peak relative to enemy HP](../research/simulation.md#what-the-counters-leave-out)
+also comes much earlier than the largest number.
 
 Even among 44 double wins with matching offer and inventory IDs
 at reward and shop six on the usual route, the median saving was two

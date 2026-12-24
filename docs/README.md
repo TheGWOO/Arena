@@ -7,6 +7,7 @@
 
 | Question | Source | Limit |
 |---|---|---|
+| How far can we trust the bots? | [Simulation audit](research/simulation.md) · [Repeat the comparisons](research/simulation.md#reproduction) | A winning script can be verified. Search failures, raw scores and repeated starts need separate checks. |
 | What can I play now? | [Two starts in v4](design/exploration.md#two-playable-starts) and [how to compare them](playtests/exploration.md#returning-to-v4) | Keep the [v3 controls](design/exploration.md#v3-controls) separate. The [size of the catalogue](design/trial-room.md#how-often-do-the-pieces-actually-meet) affects what players find. |
 | What made the full prototype hard to read? | [Owner notes, 21 December](playtests/2026-12-21.md) | Before the revised shop, danger map and queue. The proposed fixes are interpretations. |
 | Why reconsider a successful build? | [Le Masque on Angles, 22 December](playtests/2026-12-22.md) | The exact kit and seed are unknown. The replay is a reconstruction. |
