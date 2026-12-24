@@ -8,19 +8,25 @@ using Arena.Core.Fights;
 using Arena.Core.Tests;
 using Arena.Simulation;
 
-// Reproduce the last-stage comparison independently of the local Parcours export.
-if (args is ["probe"] or ["swaps"] or ["offers"])
+if (args is ["paired"])
 {
-	if (args[0] == "probe")
-		Diagnostics.Run();
+	PairedRuns.Execute(Console.In, Console.Out);
+	return;
+}
+
+// Keep the audit reproducible. The current variants use the revised search on the same starts.
+if (args is ["probe" or "probe-current" or "swaps" or "swaps-current" or "offers"])
+{
+	if (args[0].StartsWith("probe"))
+		Diagnostics.Run(legacy: args[0] == "probe");
 	else if (args[0] == "offers")
 		Offers.Measure();
 	else
-		Swaps.Run();
+		Swaps.Run(legacy: args[0] == "swaps");
 	return;
 }
 if (args is not [("cross" or "fresh" or "narrow" or "smoke"), _])
-	throw new ArgumentException("Expected probe, swaps, offers, or cross|fresh|narrow|smoke and a new .jsonl path.");
+	throw new ArgumentException("Expected paired, probe[-current], swaps[-current], offers, or cross|fresh|narrow|smoke and a new .jsonl path.");
 
 var source = new TrialSource(DirectorySource.FindRepositoryContent(), "last");
 var nine = GameContent.Load(source);
@@ -64,7 +70,7 @@ foreach (var line in jobs.AsParallel().AsOrdered().WithDegreeOfParallelism(Math.
 				{
 					var hp = f.Hp;
 					var log = new List<FightEvent>();
-					var result = FightBot.Play(f, maxTurns: 30, width: width, log: log);
+					var result = FightBot.Play(f, maxTurns: 30, width: width, log: log, legacy: true);
 					fights.Add(new Room(f.Tableau.Id, hp, result.Status.ToString(), result.TurnsPlayed,
 						result.HpLost, result.BestTurn, f.StartEnemyHp, string.Join(" ", f.Bar.Select(s => s.Id)),
 						string.Join(" ", log.OfType<SpellCast>().Select(s => s.Spell.Id))));

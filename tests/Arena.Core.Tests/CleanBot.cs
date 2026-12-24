@@ -3,7 +3,7 @@ using Arena.Core.Fights;
 namespace Arena.Core.Tests;
 
 /// <summary>
-/// A planner that looks for a clean win: a fight won without losing a single HP. Each turn it searches sequences of
+/// A planner that looks for a clean win: finishing with at least the starting HP. Each turn it searches sequences of
 /// (walk, cast) with a beam, keeps only the plans that end the turn on a cell no enemy can hurt, then carries the best
 /// plans to the next turn. If it finds one, a good player can win the fight cleanly; the script replays it on screen.
 /// </summary>
@@ -24,7 +24,7 @@ static class CleanBot
 				foreach (var done in Turn(plan, width, depth))
 				{
 					if (done.Fight.Status == FightStatus.Won && done.Fight.Hp >= plan.StartHp)
-						return new Result(true, turn, done.Script);
+						return new Result(true, done.Fight.Turn - start.Turn + 1, done.Script);
 					if (done.Fight.Status == FightStatus.Playing && done.Fight.Hp >= plan.StartHp)
 						next.TryAdd(BotMoves.Key(done.Fight), done);
 				}
@@ -44,7 +44,7 @@ static class CleanBot
 			var children = new Dictionary<string, Plan>();
 			foreach (var p in layer)
 			{
-				if (p.Fight.Status == FightStatus.Won)
+				if (p.Fight.Status != FightStatus.Playing)
 				{
 					ends.Add(p);
 					continue;
@@ -55,7 +55,7 @@ static class CleanBot
 				foreach (var child in Casts(p))
 					children.TryAdd(BotMoves.Key(child.Fight), child);
 			}
-			layer = children.Values.OrderBy(p => Score(p.Fight)).Take(width).ToList();
+			layer = children.Values.OrderBy(p => Score(BotMoves.ProjectDelayed(p.Fight))).Take(width).ToList();
 		}
 		return ends;
 	}
@@ -81,7 +81,7 @@ static class CleanBot
 		}
 	}
 
-	/// <summary>Every (walk, cast) that does something: from where the hero stands, or after a walk.</summary>
+	/// <summary>Every legal cast from where the hero stands, or after a walk.</summary>
 	static IEnumerable<Plan> Casts(Plan p) =>
 		BotMoves.Casts(p.Fight).Select(cast => p with { Fight = cast.After, Script = [.. p.Script, .. BotMoves.Script(cast)] });
 

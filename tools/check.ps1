@@ -8,6 +8,7 @@ $solution = Join-Path $RepoRoot 'Arena.sln'
 $godot = Get-Godot
 
 Invoke-Step 'Build' { dotnet build $solution --nologo -v quiet }
+Invoke-Step 'Simulation driver' { dotnet build (Join-Path $RepoRoot 'tools/simulation') --nologo -v quiet }
 Invoke-Step 'Test' { dotnet test $solution --nologo --no-build -v quiet }
 Invoke-Step 'Sound and score' { dotnet run --project (Join-Path $RepoRoot 'tools/sound') -c Release -- --verify }
 

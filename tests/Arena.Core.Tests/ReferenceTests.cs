@@ -49,7 +49,7 @@ public class ReferenceTests
 	{
 		var log = new List<FightEvent>();
 		var report = RunBot.Play(Shipped, seed, focus, log,
-			combat: (fight, events) => FightBot.Play(fight, maxTurns: 30, log: events));
+			combat: (fight, events) => FightBot.Play(fight, maxTurns: 30, log: events, legacy: true));
 		Assert.True(report.Status is RunStatus.Won or RunStatus.Lost, $"{focus} #{seed} stopped on {report.Fights[^1]}.");
 		Assert.Equal(FightStatus.Won, report.Fights[0].Result.Status);
 		var text = new StringBuilder();
