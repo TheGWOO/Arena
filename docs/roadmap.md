@@ -10,6 +10,7 @@ depend on the executable and launch mode.
 |---|---|---|---|
 | **Reference on `main`** | Silence `3498f83`, recorded at `0dcdfa0` | `Arena-Silence/` | [Ranged ricochet](design/signature-plays.md#silence-after-reliefs) after the owner played Reliefs |
 | **Current experiments** | Exploration v4 on `codex/arena-exploration` | `Arena-Exploration-v4/` | [Le convoi and La dernière place](design/exploration.md#two-playable-starts), both heroes |
+| Optional follow-up after v4 | Parcours, isolated study based on `c68f460` | `Arena-Parcours-24/` | [Same two starts without equipment](design/exploration.md#two-runs-from-a-bare-start), six and eight fights |
 | Separate controls | Exploration v3 `5b1e81a` | `Arena-Exploration-v3/` | [Five new starts](design/exploration.md#second-round) alongside the original five |
 | Earlier exploration | Exploration v2 `395d501`, notes at `17f933a` | `Arena-Exploration-v2/` | Five starts, revised descriptions and [scripted comparison](playtests/2026-12-23.md#checking-the-description) |
 | Earlier exploration | `b29d77c` | `Arena-Exploration/` | [Initial checks](design/exploration.md#playable-review--2026-12-23) |

@@ -47,6 +47,58 @@ the old manifest and four dedicated overlays. The two reference runs
 and 84 archived Ricochet comparisons matched their earlier traces.
 These checks do not establish human preference or late-stage balance.
 
+## Two runs from a bare start
+
+**Team decision, 2026-12-24.** Keep v4 for the owner's first test.
+[Parcours](../roadmap.md#playable-versions) is a separate Windows study
+based on `c68f460`. Both heroes start fight one with three spells and
+no relics. All families are open. Play freely before reading the examples.
+
+| Same two candidates | What to watch after v4 |
+|---|---|
+| [Le convoi](trial-route.md#the-second-escort) · 6 fights, seed 1 | At the second fork, does the player want the Poudrier in a different room? Watch where they end their turn against the [returning Meneur](trial-pack.md#the-returning-meneur). |
+| [La dernière place](trial-room.md#what-survives-a-change-of-plan) · 8 fights, seed 26 with Le Masque or 22 with Silence | Which early find do they build around? Does a late change of plan follow from an offer, an enemy or the discovery of a better move with the old equipment? |
+
+### Can the last stage start at the fork?
+
+On v4's `--trial last`, play both heroes, all nine RunBot preferences
+and seeds 1–8. FightBot uses width 14 and stops after 30 turns per
+fight. The 144 starts reuse eight seeds per hero. No forced wins. In 118 of 128
+wins the best turn came after fight six. Stopping there would also
+miss all 16 losses. Keep the third boss in this comparison.
+
+Remove the seventh fight, its gold, rewards and shop. The two-door
+choice now follows the second boss's shop. Keep the roll for the removed
+room as an identity variation on `s3n` so the final boards still match.
+The first six fights agree in all 144 pairs. The upcoming enemies can
+already change [offers](pool.md) after fight six, which differ in 86 pairs.
+
+| Last fork | Wins in 9 fights | Wins in 8 | Won both | Shorter in 8 | Median turns saved per double win |
+|---|---:|---:|---:|---:|---:|
+| Usual RunBot door | 128 | 130 | 120 | 104 | 3 |
+| Other door on those same starts | 127 plus one unfinished | 133 | 121 | 99 | 3 |
+
+Even among 44 double wins with matching offer and inventory IDs
+at reward and shop six on the usual route, the median saving was two
+turns. The cost is a [late spell exchange](trial-room.md#what-the-shorter-run-gives-up).
+Keep eight as a **pace comparison**. Watch whether the last fork feels
+like a chance to use a new power or like losing the chance to find one.
+
+**Shop control.** Keep nine fights and all free picks. Leave immediately
+after fights 3 and 6 for 119 wins and one unfinished run, or 4 and 7 for
+129 wins. In the latter comparison eight wins become losses and nine
+losses become wins. Both policies still open every shop. They also
+change future spending and draws. Keep the boss shops in both studies.
+These results measure turns and outcomes. Only play can tell us what
+someone remembers or how much time a shorter stop saves.
+
+**Checks.** In the separate export, scripted inputs completed all four
+door combinations per hero in Le convoi and two reward lines per hero
+in La dernière place. Longest single cast in those twelve runs was
+2.50 s at 60 fps. Five menu round trips on the staged source selected
+the expected starts. Parcours uses its own `Arena-Parcours-24` profile.
+See the [local evidence](../README.md#verification) for the staging copy.
+
 ## Two candidates for the same decision
 
 **Team decision, 2026-12-24.** Narrow the next playtest to one question.

@@ -90,3 +90,25 @@ changed the turn count for the same hero, formation and first choice
 (leader, dog or free opening). A subtler rule would ask the player to
 read a detour that rarely matters here. Try a situation where the player
 already spent movement reaching a firing position before adding a new cue.
+
+## The returning Meneur
+
+**Team decision, 2026-12-24.** Observe the destination as well as the
+target in [the second escort](trial-route.md#the-second-escort).
+After passing at the first fork, replay fight four for all 144 starts.
+Use D4, B5 and F5 again. Switch off only the Meneur's extra step in
+the second replay. Keep the hero, HP, growth, purchases and movement.
+
+Against Chiens the first cast targeted a different cell in only 5
+replays. The first turn's movement changed in 54. In 38 of those the
+same spells still targeted the same cells in order. With the bonus,
+111 first casts targeted D4, yet the Meneur died first just 16 times.
+An opening pull on the leader can set up a kill on a flank.
+
+Slow only the Chiens from three steps to two, retaining their HP and
+damage. With the bonus still active, the first targeted cell changed
+in 6 of 144 versus the fast group. Moving the Meneur to C5, E3 or C4
+instead yielded 10, 3 or 13 changes. A different first priority remains
+hard to establish once equipment opens more options. Keep the original
+formation and ask which attack the player was preventing before adding
+another AI rule. Movement in a bot trace cannot establish intent.

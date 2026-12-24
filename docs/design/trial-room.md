@@ -277,3 +277,72 @@ observe the first real replacement. If the same relic is expendable
 every time, reconsider the value of that relic. If the player wants
 every piece even when each has a different cost in combat, reopen the
 space comparison. Extra reading and longer fights count against either.
+
+## What survives a change of plan?
+
+**Team decision, 2026-12-24.** When two relics seem to favour different
+rooms, try the other plan with each relic before calling it a trade.
+Use [Parcours](exploration.md#two-runs-from-a-bare-start) or v4 with
+`-- --trial last --hero rodeur --seed 22`. Take the first free spell,
+the dangerous door and the first free relic. Compare each boss reward
+against passing. Skip purchases and later rewards through the second
+boss. Let the HP lost in one room carry into the next.
+
+Repeat with both heroes and seeds 1–32. On the ordinary door, every
+relic offered by the first boss produced a traceable effect at least
+once in fights 4–6 on 32 of 64 starts at width 14. In 13 of those 32
+**all three** kept the first targeted cell of the refusal line in each
+fight. An effect can trigger without changing the initial aim.
+
+| Same two relics trade the faster fight between room 5 and boss 6 | Ordinary | Dangerous |
+|---|---:|---:|
+| At least one such pair on a start, width 14 | 13/64 | 13/64 |
+| Same pair and direction at widths 14 and 28 | 5/64 | 5/64 |
+| Still holds after exchanging plans | 2/64 | 4/64 |
+
+Replay the actual prefix for each choice and width. For each of the
+last two rooms, try the scripts found with all three picks and refusal
+at both widths. Stop at victory, discard illegal or unsuccessful lines.
+Keep the fastest group win, then most HP left, then fastest boss win.
+All 1,019 original wins replayed. Five original attempts lost. These
+are available lines under a limited search. The sample cannot give
+the probability of a player finding a different solution.
+
+* **Silence, 22.** Bourrade and Fauve ardent, then Œil de faucon
+  or Sang chaud. Take the ordinary door. The planner initially needed
+  three and four turns against the Chiens respectively. Walk to F7,
+  Harpon F5, back to E7, Javelot B5, return to F7, Bourrade F6.
+  On turn two use Bourrade F6 and Javelot F5. With Sang chaud the
+  marked Chien explodes and clears the group in **two** turns.
+  Both builds reach the Scarabée at 78/80 HP and win in four.
+  The earlier advantage from missing HP disappears.
+* **Le Masque, 26.** Carreau and Assassin, then Rémanence or Sang
+  chaud. Take the dangerous door again. The best replayed lines cost
+  **5 then 5** turns with Rémanence, **6 then 3** with Sang chaud.
+  Both enter Rempart at 75/90 HP. The dangerous room is already long.
+  All four examples replayed through inputs on the v4 export. The
+  longest cast in those replays took 2.83 s at 60 fps.
+
+**Full-kit control.** In the [1721 lines](#the-last-place), give up
+Réaction en chaîne for both rewards offline. The Brute still dies with
+3 AP left, but the Colosse has 101 HP after the two throws. The planner
+can still win in two turns by opening with Pétard B4 instead of C5.
+The free rewards are mutually exclusive in the actual deal.
+
+### What the shorter run gives up
+
+On the [144 nine-fight starts](exploration.md#can-the-last-stage-start-at-the-fork),
+91 spell bars were full at reward seven. RunBot exchanged a spell in 79
+and cast the new spell during the last two fights in 51. Compare the
+actual exchange with refusal on the upcoming door before spending at
+the shop. At both widths the exchange saved a loss or shortened a win
+in nine cases, and lost a win or took longer in 22. On the other door
+the counts were 12 and 10. Only one exchange reversed that preference
+strictly at both widths. Le Masque traded Poussée for Entrave on Tireur
+seed 2. Tenaille became winnable in 11 turns. The ordinary room went
+from four to 12–13 turns. Both longer fights violate the pace target.
+
+**Team decision, 2026-12-24.** Keep the nine-fight control for testing
+real sacrifices. In eight fights check whether a player misses that
+specific opportunity to change spells. Avoid promising a matching
+reward or adding space to solve a problem of timing.

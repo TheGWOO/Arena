@@ -184,3 +184,47 @@ split 32 / 14 / 12. The boss falls in one turn 47 times, compared with
 Reject it if players always pick that door, miss the connection or
 spend longer reading the fork than using it. The planner can find a
 line without understanding why a player might choose it.
+
+## The second escort
+
+**Team decision, 2026-12-24.** In [Parcours](exploration.md#two-runs-from-a-bare-start)
+let the same opportunity return after the player has bought equipment.
+Keep the first stage of Le convoi. Give its boss a normal reward and
+shop. Stage two scales HP to 220% and damage to 250%.
+
+* **Return.** Repeat the first formation with [Chiens instead of Brutes](trial-pack.md#the-returning-meneur).
+  Take the ordinary spell reward and shop.
+* **Fork.** Keep the passage and forge. In the interception room move
+  the Poudrier from D5 to D3 between a crate and a rock. Throwing at C5
+  from the entrance no longer catches him.
+* **Boss.** Mirror the E2 placement against a different
+  defence. On Rempart remove the Lanceuse. The Colosse stands on C4.
+  Letting the Poudrier pass puts him on B3. The four fork and boss
+  boards use 68% HP before stage scaling. Either path costs 566 enemy
+  HP in total before pacts. The Poudrier accounts for 46 of them.
+
+Play all four paths for each of the [144 starts](exploration.md#can-the-last-stage-start-at-the-fork)
+with the convoy catalogue. Count the turns to clear the fork and its
+boss, including any effects of spending at the forge. At 100% board HP,
+173 of 576 final fights ran over five turns and six were lost. At 68%,
+28 ran over five turns and all were won. One still took **11 turns**.
+
+| Faster path | Pass | Intercept | Tie |
+|---|---:|---:|---:|
+| Stage one | 82 | 40 | 22 |
+| Stage two, after each first door | 160 | 50 | 78 |
+
+On 40 of 144 starts the quicker choice **reversed** regardless of which
+first door the player had taken. On 24 it went from intercept to pass,
+on 16 the other way. The boss was caught in the Poudrier's blast 260
+times out of 288. Passing may be too obvious. On 48 paths it was quicker
+but cost more HP across the two fights. A faster route can still be risky.
+
+**Replay, Silence, seed 1.** Take Poussée. At the forge take Javelot,
+buy Harpon and Poussée. Take Encerclé after the boss and buy Bélier.
+Take Onde after the Chiens. At the second forge take Onde, buy Poussée
+and Onde. Skip other purchases. Intercepting first takes three turns
+instead of five for the fork and boss. On the second visit, passing
+takes four instead of five. The quicker path clears the whole run in
+12 turns. These inputs also worked on the isolated Windows export.
+Watch for a player who can anticipate the reversal before buying.

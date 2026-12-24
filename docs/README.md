@@ -71,6 +71,15 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
   `build/candidates-24*/` holds the local catalogue, inventory and escort
   probes on `83ae761`. Their logs and exported input traces are in
   `build/candidates-24/`. [Replay either choice](playtests/exploration.md#returning-to-v3).
+  For [Parcours](design/exploration.md#two-runs-from-a-bare-start),
+  `build/parcours24/source/` is the isolated export source. Its sibling
+  `Parcours.patch` reproduces the six changed files on a fresh copy of
+  `c68f460`. Only this copy loads `last.run.json` in La dernière place.
+  The probes in `build/` cover the two escort tunings (`return24`,
+  `faster24`), relic choices (`branch24`, `control24`, `finalControl24`,
+  `cross24`), shops and the final fork
+  (`cycle24`, `eight24`, `other24`, `swap24`). `input24` holds the
+  scripts and Windows traces. Keep these out of the v4 catalogue.
   `build/Arena-Ecoute*/` holds renders, measurements and listening notes.
 
 ### What a passing test means
