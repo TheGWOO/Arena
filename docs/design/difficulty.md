@@ -141,6 +141,22 @@ overall. Its reward did little to make up the risk for this buyer. This experime
 encounter, remaining health, reward and purchases. To price the reward alone, replay both
 reward screens from the same post-fight state, including full inventory and no Flair.
 
+### Running the current screen
+
+**Team decision, 2026-12-24.** Use [screen v2](simulation.md#quick-screens) for exploratory runs.
+The command sequence below also works on today's checkout with dispersed seeds and rotating doors.
+To reproduce the historical counts use the original study revision. Hit and Cover now enumerate
+legal casts but still price immediate gain. Plan also scores delayed landings and distinguishes
+more states, so comparing the three mixes search depth with other policy differences. In the
+[paired driver](simulation.md#freeze-a-comparison), vary only `depth` to isolate that parameter.
+
+The CSV appends the assigned route after any door flip, `mode`, boss count, engraving shop,
+whether an engraving was bought after that fight and protocol version. Keep decimal seeds as
+text on spreadsheet import. In snapshot mode, only Plan is continuous. Each other row starts from
+its copy of Plan's state. Count those by fight. For a door contrast match on the shared start
+and policy, then verify the prefix and the different door. Route bits are stage choices in order
+from most to least significant, with 1 selecting the second door.
+
 ### Repeat from the study checkout
 
 Run in a fresh PowerShell process. The optional CSV includes every attempted fight. Status

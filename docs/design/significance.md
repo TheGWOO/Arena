@@ -17,9 +17,18 @@ late and never early.
 The 2,040 hero hits and 543 turns below are the source of the original shares in both tables.
 They do not estimate player behaviour.
 
-[SignificanceSim](../../tests/Arena.Core.Tests/SignificanceSim.cs) now plays seeds 1–3 for every
-catalogue archetype with the first hero. It counts hero hits and positive `TurnEnded` totals.
-A kill that ends combat during a cast contributes hits without emitting a `TurnEnded`.
+**Measurement update, 2026-12-24.** [SignificanceSim](../../tests/Arena.Core.Tests/SignificanceSim.cs)
+plays three [screen v2](simulation.md#quick-screens) blocks per focus with the first hero.
+Keep raw hero impacts including objects, enemy HP actually removed and scored damage separate.
+The immediate score of a cast is the change in `Fight.TurnTotal` during that action. Include
+zero-hit casts. A later impact belongs to the turn when it lands. Count a positive total once,
+including a winning cast or a delayed kill that never emits its own `TurnEnded`.
+
+On 27 starts, 132 of 2,102 casts differed in raw damage and immediate score. Of 867 positive
+turns, 230 lacked `TurnEnded`. The peak share was 0.8% among positive `TurnEnded` events and
+2.5% among all positive turns. This measures the distribution of totals. The presentation still
+decides what is celebrated. The tables below retain the original sample and thresholds.
+
 In the [optional CSV](../README.md#verification), `dos` means a rear figure only. Earlier exports
 also counted other figures. Fight indices start at zero. Turns and casts start at one in each fight.
 Cast zero marks a hit outside a cast, such as a delayed strike or a fuse going off at turn end.

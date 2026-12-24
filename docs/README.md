@@ -7,7 +7,7 @@
 
 | Question | Source | Limit |
 |---|---|---|
-| How far can we trust the bots? | [Simulation audit](research/simulation.md) · [Repeat the comparisons](research/simulation.md#reproduction) | A winning script can be verified. Search failures, raw scores and repeated starts need separate checks. |
+| How far can we trust the bots? | [Run a paired study](design/simulation.md) · [Historical audit](research/simulation.md) | A winning script can be verified. Search failures, raw scores and repeated starts need separate checks. |
 | What can I play now? | [Two starts in v4](design/exploration.md#two-playable-starts) and [how to compare them](playtests/exploration.md#returning-to-v4) | Keep the [v3 controls](design/exploration.md#v3-controls) separate. The [size of the catalogue](design/trial-room.md#how-often-do-the-pieces-actually-meet) affects what players find. |
 | What made the full prototype hard to read? | [Owner notes, 21 December](playtests/2026-12-21.md) | Before the revised shop, danger map and queue. The proposed fixes are interpretations. |
 | Why reconsider a successful build? | [Le Masque on Angles, 22 December](playtests/2026-12-22.md) | The exact kit and seed are unknown. The replay is a reconstruction. |
@@ -45,13 +45,14 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
   outcome and repeat the same choices and events on replay within the current build.
 - **Before and after a refactor.** In a fresh PowerShell session, set
   `$env:ARENA_REFERENCE_DUMP = "$PWD/build/before/core"` and run the core tests. This also checks the
-  historical fingerprint and writes both event logs. Repeat with a new path for the second build.
+  historical fingerprint using the archived search policy and writes both event logs. Repeat with a new path for the second build.
   Use `pwsh tools/reference.ps1 -Only run,boss,sound -Out build/before`,
   then a fresh `-Out build/after -Base build/before` with the same selection. This compares fights and
   WAVs without rendering pictures. Inspect differences before updating any reference.
 - **Optional simulations and comparisons.** Tests marked
   [SimFact](../tests/Arena.Core.Tests/SimFactAttribute.cs) are skipped by default. See the
-  [difficulty procedure](design/difficulty.md) for run CSVs. `SignificanceSim` writes hits to
+  [difficulty procedure](design/difficulty.md) for run CSVs and the [study protocol](design/simulation.md)
+  for fresh seeds, replay checks, estimates and player comparisons. `SignificanceSim` writes hits to
   `ARENA_SIM_HITS_CSV`. For every report, run the following in a fresh PowerShell process.
   Set `ARENA_SIM_SEEDS` to a positive integer only for reports with a configurable sample size.
 

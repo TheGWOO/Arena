@@ -2,7 +2,10 @@
 
 **Research note, 24 December 2026.** Game and historical policies at `f253f77`.
 [Reproduce the study](#reproduction) · [Design implications](#what-to-use-in-a-design-review) ·
-[How to run the next comparison](#a-protocol-for-the-next-decision)
+[Run a new comparison with the revised bots](../design/simulation.md)
+
+The findings below describe the archived policies. [Implementation and new evidence](../design/simulation.md#what-changed-in-practice)
+cover the revised planner, buyers and measurements.
 
 **The strongest evidence is a move we can replay.** The same rules resolve real and simulated fights.
 The search misses legal moves, the historical route visits a narrow part of the game, and a count can
