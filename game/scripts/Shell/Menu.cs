@@ -14,9 +14,6 @@ public partial class Menu : Control
 	public required IReadOnlyList<TrialStart> Samples { get; init; }
 	public required TrialStart Selected { get; set; }
 	readonly List<Button> choices = [];
-	readonly List<Button> tabs = [];
-	TrialStart? previous;
-	int page;
 
 	/// <summary>A hero was clicked: it is the hero of the next runs.</summary>
 	public event Action<Arena.Core.Content.HeroDef>? HeroChosen;
@@ -52,16 +49,10 @@ public partial class Menu : Control
 		mark.Size = mark.GetCombinedMinimumSize();
 		var classic = Samples.Count == 0;
 		var centre = classic ? Display.Base.X / 2f : 169;
-		mark.Position = new Vector2(Mathf.Round(centre - mark.Size.X / 2), classic ? 27 : 23);
+		mark.Position = new Vector2(Mathf.Round((Display.Base.X - mark.Size.X) / 2), classic ? 27 : 23);
 
 		for (var i = 0; i < Heroes.Count; i++)
 			Figure(Heroes[i], centre + (i - (Heroes.Count - 1) / 2f) * 154);
-		if (Samples.Count > TrialStart.PageSize)
-		{
-			page = Samples.Take(TrialStart.PageSize).Contains(Selected) ? 0 : 1;
-			Tab(0, "Nouveaux essais");
-			Tab(1, "Premiers essais");
-		}
 		for (var i = 0; i < Samples.Count; i++)
 			Trial(Samples[i], i);
 
@@ -83,75 +74,27 @@ public partial class Menu : Control
 			RunIntro(settings, play, quit);
 	}
 
-	void Tab(int index, string title)
-	{
-		var tab = new Button
-		{
-			Position = new Vector2(342 + 134 * index, 33), Size = new Vector2(130, 25),
-			FocusMode = FocusModeEnum.All, AccessibilityName = title,
-		};
-		Hud.Bare(tab);
-		tab.Draw += () =>
-		{
-			var ink = index == page ? Ui.Gold : tab.IsHovered() || tab.HasFocus() ? Ui.Text : Ui.Dim;
-			Hud.RoundBox(tab, 0, 0, 130, 25, index == page ? Ui.Panel2 : Ui.Panel);
-			Ui.R(tab, 0, 23, 130, 2, index == page ? ink : Ui.Line);
-			Hud.Caption(tab, title, 65, 11, 12, ink);
-		};
-		tab.MouseEntered += Look.Hover;
-		tab.Pressed += () =>
-		{
-			if (page == index) return;
-			page = index;
-			(Selected, previous) = (previous ?? Samples[index * TrialStart.PageSize], Selected);
-			for (var i = 0; i < choices.Count; i++)
-			{
-				choices[i].Visible = i / TrialStart.PageSize == page;
-				choices[i].QueueRedraw();
-			}
-			foreach (var item in tabs) item.QueueRedraw();
-			Look.Audio?.Cue("click");
-			Look.Focus(play);
-		};
-		tabs.Add(tab);
-		area.AddChild(tab);
-	}
-
 	void Trial(TrialStart sample, int index)
 	{
-		var (symbol, ink) = sample.Id switch
-		{
-			"pack" => ("skull", Ui.Ember),
-			"bounce" => ("kw_proie", Ui.Gold),
-			"rings" => ("kw_teleport", Ui.Teal),
-			"full" => ("gem", Ui.Dim),
-			"room" => ("upgrade", Ui.Teal),
-			"builds" => ("explosion", Ui.Ember),
-			"discovery" => ("kw_collision", Ui.Ember),
-			"tactics" => ("kw_teleport", Ui.Teal),
-			"route" => ("flag", Ui.Gold),
-			_ => ("home", Ui.Dim),
-		};
+		var (symbol, ink) = sample.Id == "convoy" ? ("flag", Ui.Gold) : ("gem", Ui.Teal);
 		var b = new Button
 		{
-			Position = new Vector2(342, 65 + 45 * (index % TrialStart.PageSize)), Size = new Vector2(264, 40),
-			Visible = index / TrialStart.PageSize == page,
-			FocusMode = FocusModeEnum.All, AccessibilityName = sample.Name,
+			Position = new Vector2(335, 106 + 83 * index), Size = new Vector2(277, 72),
+			FocusMode = FocusModeEnum.All, AccessibilityName = sample.Name, AccessibilityDescription = sample.Text,
 		};
 		Hud.Bare(b);
 		b.Draw += () =>
 		{
 			var active = sample == Selected;
-			var lit = b.IsHovered() || b.HasFocus();
-			var edge = active ? ink : lit ? Ui.Text : Ui.Line;
-			Hud.RoundBox(b, 0, 0, 264, 40, edge);
-			Hud.RoundBox(b, 1, 1, 262, 37, active ? Ui.Panel2.Lerp(ink, .12f) : Ui.Panel);
-			b.DrawCircle(new Vector2(22, 19), 13, Ui.Ink);
-			Glyphs.Draw(b, symbol, 15, 12, ink, 2);
-			Ui.Write(b, sample.Name, 44, 12, 13, active ? ink : Ui.Text, align: HorizontalAlignment.Left);
-			Ui.Write(b, sample.Text, 44, 27, 11, active ? Ui.Text : Ui.Dim, align: HorizontalAlignment.Left, typeface: Hud.Detail);
+			var edge = active ? ink : b.IsHovered() || b.HasFocus() ? Ui.Text : Ui.Line;
+			Hud.RoundBox(b, 0, 0, 277, 72, edge);
+			Hud.RoundBox(b, 1, 1, 275, 69, active ? Ui.Panel2.Lerp(ink, .12f) : Ui.Panel);
+			b.DrawCircle(new Vector2(29, 35), 19, Ui.Ink);
+			Glyphs.Draw(b, symbol, 19, 25, ink, 3);
+			Ui.Write(b, sample.Name, 58, 24, 16, active ? ink : Ui.Text, align: HorizontalAlignment.Left);
+			Ui.Write(b, sample.Text, 58, 46, 12, active ? Ui.Text : Ui.Dim, align: HorizontalAlignment.Left, typeface: Hud.Detail);
 			if (active)
-				Glyphs.Draw(b, "play", 240, 13, ink, 2);
+				Glyphs.Draw(b, "play", 248, 17, ink, 2);
 		};
 		b.MouseEntered += Look.Hover;
 		b.Pressed += () =>

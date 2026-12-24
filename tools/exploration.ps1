@@ -16,7 +16,7 @@ $profileDir = (New-Item -ItemType Directory (Join-Path $folder 'profile')).FullN
 
 # Match the selected start and attribution against the catalogue for this build.
 $starts = (Get-Content -Raw -LiteralPath (Join-Path $GameDir 'content/exploration.json') | ConvertFrom-Json).trials
-$relics = (Get-Content -Raw -LiteralPath (Join-Path $GameDir 'content/builds.relics.json') | ConvertFrom-Json).relics
+$controls = (Get-Content -Raw -LiteralPath (Join-Path $GameDir 'content/controls.json') | ConvertFrom-Json).trials
 
 function Test-ExplorationStart([string] $Sample, [string] $Hero, [string] $Play, [string[]] $Expect,
 		[int] $Fight = 1, [string] $Case = '') {
@@ -26,7 +26,7 @@ function Test-ExplorationStart([string] $Sample, [string] $Hero, [string] $Play,
 	if ($Fight -gt 1) { $options += @('--tableau', "$Fight") }
 	if ($Play) {
 		$options += @('--hero', $Hero, '--play', "wait:0.6;$Play;quit")
-		$start = $starts | Where-Object id -eq $Sample
+		$start = ($starts + $controls) | Where-Object id -eq $Sample
 		$seed = if ($Hero -eq 'rodeur' -and $start.rodeur_seed) { $start.rodeur_seed } else { $start.seed }
 		$Expect += @("run: seed $seed\b", 'step quit:')
 	} else {
@@ -47,77 +47,122 @@ foreach ($id in $starts.id) {
 	Test-ExplorationStart $id 'smoke' '' @()
 }
 
-# The very same two throws at the leader stop the Brutes, but both Chiens still bite.
-$leader = 'key:3;cell:3,3;idle;key:3;cell:3,3;idle;keyname:Space;idle'
-Test-ExplorationStart pack bretteur $leader @('step quit: fight 1, turn 2, Playing, run Fighting, HP 60,')
-Test-ExplorationStart pack bretteur $leader @('step quit: fight 2, turn 2, Playing, run Fighting, HP 40,') 2
-Test-ExplorationStart pack rodeur 'key:3;cell:1,4;idle;key:3;cell:1,4;idle;keyname:Space;idle' @(
-	'step quit: fight 2, turn 2, Playing, run Fighting, HP 40,'
-) 2
-Test-ExplorationStart bounce bretteur 'key:4;cell:3,1;idle;key:3;hovercell:3,1;wait:0.2;cell:3,1;idle;cell:2,5;idle;key:1;cell:2,3;idle' @(
-	'path: cross False, bounce \(2,4\)', 'step quit: .*hero \(2,3\), AP 0, .*trait False, .*total 64'
+# Play both openers to victory. The same Pétard from D7 lands on C5 after either door.
+$shop = 'auto;idle;wait:1;keyname:Space;wait:1;key:2;wait:0.9;keyname:Space;wait:0.9'
+foreach ($door in 1,2) {
+	$loss, $total = if ($door -eq 1) { 10,40 } else { 0,140 }
+	Test-ExplorationStart convoy rodeur "$shop;key:$door;idle;wait:0.85;key:4;cell:2,4;idle;wait:0.6" @(
+		'counter Shop: .*cards \[\w+ petard ', 'resolved petard:',
+		"step quit: fight 2, turn 1, .*AP 4, .*standing loss $loss, .*total $total\b"
+	) -Case "-door$door"
+}
+Test-ExplorationStart convoy bretteur 'key:3;cell:3,3;idle;key:3;cell:3,3;idle;keyname:Space;idle' @(
+	'step quit: fight 1, turn 2, Playing, run Fighting, HP 60,'
 )
-Test-ExplorationStart rings bretteur 'cell:4,4;idle;key:3;hovercell:4,5;wait:0.25;cell:4,5;idle' @(
-	'path: .*first 12 x 2, hint Par les anneaux', 'step quit: .*hero \(4,4\), AP 3, .*MP 0, .*total 24'
+
+# Coque is the starting fight. Skip later offers and make the identical shove on the dangerous path.
+$goulet = 'keyname:Space;idle;wait:1;auto;idle;wait:0.9;keyname:Space;wait:0.8;keyname:Space;wait:0.8;key:2;idle;wait:1'
+$shove = 'cell:3,5;idle;key:5;cell:3,2;idle;cell:3,2;idle;key:4;cell:3,1;idle;wait:0.65'
+foreach ($pick in 1,2) {
+	$total = if ($pick -eq 1) { 326 } else { 186 }
+	Test-ExplorationStart last rodeur "auto;idle;wait:1;key:$pick;wait:0.9;$goulet;$shove" @(
+		'step auto: fight 3,', 'counter Reward: .*cards \[fauve mise_a_nu ', 'chain bourrade: .*Proie',
+		"step quit: fight 5, turn 1, .*AP 3, .*total $total\b"
+	) -Case "-relic$pick"
+}
+Test-ExplorationStart last bretteur 'auto;idle;wait:1' @(
+	'step quit: fight 3, .*Won, run Reward', 'counter Reward: .*cards \[fauve mise_a_nu '
 )
-$firstPick = 'auto;idle;wait:0.9;key:1;wait:0.85'
-Test-ExplorationStart full bretteur $firstPick @('counter Reward: .*cards \[grappin ', 'offer Reward: .*pending 1,')
-Test-ExplorationStart room bretteur "$firstPick;keyname:Space;wait:0.9;key:1;idle;wait:0.8;cell:1,6;idle;key:7;cell:1,3;idle" @(
-	'resolved grappin:', 'step quit: fight 2, .*hero \(1,6\), AP 4,'
-)
-# A click on the last card must never confirm the previous sacrifice.
-Test-ExplorationStart room bretteur "$firstPick;key:1;wait:0.7;key:2;wait:0.65;click:393,264;wait:0.6;click:393,264;wait:0.75" @(
-	'(?s)offer Shop: gold 6, pending 1, slot 2,.*offer Shop: gold 6, pending 1, slot 7,.*offer Shop: gold 2, pending 0,'
-) -Case '-swap'
-# Skip the first counter. Élan in relic slot six pulls the boss into melee range.
-$sixth = 'auto;idle;wait:0.9;keyname:Space;wait:0.85;keyname:Space;wait:0.8;key:2;idle;wait:0.6;auto;idle;wait:0.85;key:2;wait:0.9'
-Test-ExplorationStart room rodeur "$sixth;keyname:Space;idle;wait:1;key:2;cell:3,2;idle;key:1;cell:3,5;idle" @(
-	'counter Reward: .*cards \[\w+ elan ', 'resolved harpon:', 'resolved entaille:', 'step quit: fight 3, .*hero \(3,6\), AP 2,'
-)
-$pair = 'key:4;cell:3,1;idle;cell:3,4;idle;key:2;hovercell:2,4;wait:0.25;cell:2,4;idle;cell:4,4;idle;key:3;cell:2,4;idle'
-$mark = [regex]::Escape(($relics | Where-Object id -eq 'belier').name)
-$blast = [regex]::Escape(($relics | Where-Object id -eq 'fauve').name)
-Test-ExplorationStart builds bretteur $pair @(
-	"path: .*hint $mark · Proie →", "chain bourrade: $mark · Proie", "chain javelot: .* $blast · Explosion"
-	'step quit: fight 1, turn 1, Won, run Reward'
-)
-$earn = 'auto;idle;wait:0.8;keyname:Space;wait:0.9;keyname:Space;wait:0.7;key:2;idle;wait:0.6;auto;idle;wait:0.8'
-foreach ($hero in 'bretteur','rodeur') {
-	Test-ExplorationStart discovery $hero $earn @(
-		'step quit: fight 2, .*Won, run Reward'
-		'step quit: (?s:.*?)counter Reward: .*cards \[[^\]]*\bfauve\b'
+
+if ($project.Count) {
+	$relics = (Get-Content -Raw -LiteralPath (Join-Path $GameDir 'content/builds.relics.json') | ConvertFrom-Json).relics
+	foreach ($id in $controls.id) {
+		Test-ExplorationStart $id 'smoke' '' @()
+	}
+	# The very same two throws at the leader stop the Brutes, but both Chiens still bite.
+	$leader = 'key:3;cell:3,3;idle;key:3;cell:3,3;idle;keyname:Space;idle'
+	Test-ExplorationStart pack bretteur $leader @('step quit: fight 1, turn 2, Playing, run Fighting, HP 60,')
+	Test-ExplorationStart pack bretteur $leader @('step quit: fight 2, turn 2, Playing, run Fighting, HP 40,') 2
+	Test-ExplorationStart pack rodeur 'key:3;cell:1,4;idle;key:3;cell:1,4;idle;keyname:Space;idle' @(
+		'step quit: fight 2, turn 2, Playing, run Fighting, HP 40,'
+	) 2
+	Test-ExplorationStart bounce bretteur 'key:4;cell:3,1;idle;key:3;hovercell:3,1;wait:0.2;cell:3,1;idle;cell:2,5;idle;key:1;cell:2,3;idle' @(
+		'path: cross False, bounce \(2,4\)', 'step quit: .*hero \(2,3\), AP 0, .*trait False, .*total 64'
 	)
-}
-Test-ExplorationStart tactics bretteur 'cell:3,0;idle;keyname:Backspace;idle;cell:3,0;key:1;cell:3,1;idle' @(
-	'next 1: target \(3,1\).*locked True', 'resolved entaille: .*cause De dos', 'step quit: .*hero \(3,0\), .*MP 0,'
-)
-Test-ExplorationStart tactics rodeur 'cell:2,0;idle;key:2;cell:2,4;idle;key:3;cell:2,2;idle' @(
-	'chain javelot: .*Ricochet', 'step quit: fight 1, turn 1, Won, run Reward, .*hero \(2,0\)'
-)
-# Force only the wins to compare the forecast across both outcomes of the fork.
-$fork = 'win;wait:0.85;keyname:Space;wait:0.9;keyname:Space;wait:0.8'
-$forge = 'idle;win;wait:0.9;keyname:Space;wait:0.85;keyname:Space;idle'
-# The escort stays on the first path. Intercepting it on the second path lowers the forecast.
-foreach ($hero in 'bretteur','rodeur') {
-	$door = if ($hero -eq 'bretteur') { 1 } else { 2 }
-	Test-ExplorationStart route $hero "$fork;key:$door;$forge" @('step quit: fight 3, .*run Fighting')
-	$trace = Get-Content -Raw -LiteralPath (Join-Path $folder "route-$hero.log")
-	$before, $after = $trace -split "step key:$($door): fight 2,", 2
-	if (!$after -or $before -notmatch 'counter Shop: .*cards \[[^\]]*\bpoussee\b') {
-		throw "Missing first shop or door for $hero"
+	Test-ExplorationStart rings bretteur 'cell:4,4;idle;key:3;hovercell:4,5;wait:0.25;cell:4,5;idle' @(
+		'path: .*first 12 x 2, hint Par les anneaux', 'step quit: .*hero \(4,4\), AP 3, .*MP 0, .*total 24'
+	)
+	$firstPick = 'auto;idle;wait:0.9;key:1;wait:0.85'
+	Test-ExplorationStart full bretteur $firstPick @('counter Reward: .*cards \[grappin ', 'offer Reward: .*pending 1,')
+	Test-ExplorationStart room bretteur "$firstPick;keyname:Space;wait:0.9;key:1;idle;wait:0.8;cell:1,6;idle;key:7;cell:1,3;idle" @(
+		'resolved grappin:', 'step quit: fight 2, .*hero \(1,6\), AP 4,'
+	)
+	# A click on the last card must never confirm the previous sacrifice.
+	Test-ExplorationStart room bretteur "$firstPick;key:1;wait:0.7;key:2;wait:0.65;click:393,264;wait:0.6;click:393,264;wait:0.75" @(
+		'(?s)offer Shop: gold 6, pending 1, slot 2,.*offer Shop: gold 6, pending 1, slot 7,.*offer Shop: gold 2, pending 0,'
+	) -Case '-swap'
+	# Skip the first counter. Élan in relic slot six pulls the boss into melee range.
+	$sixth = 'auto;idle;wait:0.9;keyname:Space;wait:0.85;keyname:Space;wait:0.8;key:2;idle;wait:0.6;auto;idle;wait:0.85;key:2;wait:0.9'
+	Test-ExplorationStart room rodeur "$sixth;keyname:Space;idle;wait:1;key:2;cell:3,2;idle;key:1;cell:3,5;idle" @(
+		'counter Reward: .*cards \[\w+ elan ', 'resolved harpon:', 'resolved entaille:', 'step quit: fight 3, .*hero \(3,6\), AP 2,'
+	)
+	$pair = 'key:4;cell:3,1;idle;cell:3,4;idle;key:2;hovercell:2,4;wait:0.25;cell:2,4;idle;cell:4,4;idle;key:3;cell:2,4;idle'
+	$mark = [regex]::Escape(($relics | Where-Object id -eq 'belier').name)
+	$blast = [regex]::Escape(($relics | Where-Object id -eq 'fauve').name)
+	Test-ExplorationStart builds bretteur $pair @(
+		"path: .*hint $mark · Proie →", "chain bourrade: $mark · Proie", "chain javelot: .* $blast · Explosion"
+		'step quit: fight 1, turn 1, Won, run Reward'
+	)
+	$earn = 'auto;idle;wait:0.8;keyname:Space;wait:0.9;keyname:Space;wait:0.7;key:2;idle;wait:0.6;auto;idle;wait:0.8'
+	foreach ($hero in 'bretteur','rodeur') {
+		Test-ExplorationStart discovery $hero $earn @(
+			'step quit: fight 2, .*Won, run Reward'
+			'step quit: (?s:.*?)counter Reward: .*cards \[[^\]]*\bfauve\b'
+		)
 	}
-	$initial = [regex]::Match($before, 'offer Shop: .*boss (\d+)')
-	$final = [regex]::Match($after, 'offer Shop: .*boss (\d+)')
-	if (!$initial.Success -or !$final.Success) { throw "Missing boss forecast for $hero" }
-	$startHp = [int]$initial.Groups[1].Value
-	$bossHp = [int]$final.Groups[1].Value
-	if (($door -eq 1 -and $bossHp -ne $startHp) -or ($door -eq 2 -and $bossHp -ge $startHp)) {
-		throw "Wrong boss forecast for $hero ($startHp to $bossHp)"
+	Test-ExplorationStart tactics bretteur 'cell:3,0;idle;keyname:Backspace;idle;cell:3,0;key:1;cell:3,1;idle' @(
+		'next 1: target \(3,1\).*locked True', 'resolved entaille: .*cause De dos', 'step quit: .*hero \(3,0\), .*MP 0,'
+	)
+	Test-ExplorationStart tactics rodeur 'cell:2,0;idle;key:2;cell:2,4;idle;key:3;cell:2,2;idle' @(
+		'chain javelot: .*Ricochet', 'step quit: fight 1, turn 1, Won, run Reward, .*hero \(2,0\)'
+	)
+	# Force only the wins to compare the forecast across both outcomes of the fork.
+	$fork = 'win;wait:0.85;keyname:Space;wait:0.9;keyname:Space;wait:0.8'
+	$forge = 'idle;win;wait:0.9;keyname:Space;wait:0.85;keyname:Space;idle'
+	# The escort stays on the first path. Intercepting it on the second path lowers the forecast.
+	foreach ($hero in 'bretteur','rodeur') {
+		$door = if ($hero -eq 'bretteur') { 1 } else { 2 }
+		Test-ExplorationStart route $hero "$fork;key:$door;$forge" @('step quit: fight 3, .*run Fighting')
+		$trace = Get-Content -Raw -LiteralPath (Join-Path $folder "route-$hero.log")
+		$before, $after = $trace -split "step key:$($door): fight 2,", 2
+		if (!$after -or $before -notmatch 'counter Shop: .*cards \[[^\]]*\bpoussee\b') {
+			throw "Missing first shop or door for $hero"
+		}
+		$initial = [regex]::Match($before, 'offer Shop: .*boss (\d+)')
+		$final = [regex]::Match($after, 'offer Shop: .*boss (\d+)')
+		if (!$initial.Success -or !$final.Success) { throw "Missing boss forecast for $hero" }
+		$startHp = [int]$initial.Groups[1].Value
+		$bossHp = [int]$final.Groups[1].Value
+		if (($door -eq 1 -and $bossHp -ne $startHp) -or ($door -eq 2 -and $bossHp -ge $startHp)) {
+			throw "Wrong boss forecast for $hero ($startHp to $bossHp)"
+		}
 	}
+	Test-ExplorationStart reference rodeur 'key:3;cell:3,1;idle' @(
+		'chain javelot: .*Ricochet', 'step quit: .*hero \(3,6\), .*trait False, mult 2,'
+	)
+} else {
+	# Both entry points must refuse the archived trials, even ones whose assets are reused.
+	foreach ($selector in '--sample','--trial') {
+		foreach ($id in $controls.id) {
+			$log = Join-Path $folder "refused$selector-$id.log"
+			Invoke-ArenaHeadless $Exe $profileDir @('--quit-after','600','--log-file',$log,'--','--smoke',$selector,$id) -ExpectedExit 1 | Out-Null
+			if ((Get-Content -Raw -LiteralPath $log) -notmatch 'Expected a single --trial or --sample') {
+				throw "Wrong rejection for $selector $id"
+			}
+		}
+	}
+	Write-Host 'Archived controls unavailable in the export.'
 }
-Test-ExplorationStart reference rodeur 'key:3;cell:3,1;idle' @(
-	'chain javelot: .*Ricochet', 'step quit: .*hero \(3,6\), .*trait False, mult 2,'
-)
 $saves = Get-ChildItem -LiteralPath $profileDir -Recurse -File | Where-Object Name -Match '^(run|playtest-\d+)\.cfg$'
 if ($saves) { throw "A trial saved progression in $profileDir." }
 Write-Host "Exploration checks passed. Traces in $folder"

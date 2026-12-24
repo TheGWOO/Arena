@@ -3,37 +3,56 @@ using System.Text.Json.Nodes;
 
 namespace Arena.Core.Content;
 
-/// <summary>One isolated playtest catalogue. The stock loader still checks the combined files.</summary>
+/// <summary>One isolated playtest catalogue. Only the files listed for a trial can change it.</summary>
 public sealed class TrialSource : IContentSource
 {
+	// Both candidates use the Meneur. A control never supplies a whole second ruleset by accident.
+	static readonly Dictionary<string, string[]> Files = new()
+	{
+		["convoy"] = ["pack.enemies.json", "pack.tableaux.json", "route.run.json", "route.tableaux.json"],
+		["last"] = ["pack.enemies.json", "last.tableaux.json", "builds.relics.json"],
+		// Isolated comparisons, available from source only.
+		["builds"] = ["builds.relics.json"],
+		["route"] = ["route.run.json", "route.tableaux.json"],
+		["pack"] = ["pack.enemies.json", "pack.tableaux.json"],
+		["bounce"] = ["bounce.rules.json"],
+		["room"] = ["builds.relics.json", "room.rules.json"],
+		["tactics"] = ["tactics.tableaux.json"],
+		["rings"] = ["rings.tableaux.json"],
+	};
+
 	readonly IContentSource source;
-	readonly string trial;
-	readonly TrialSource? pair;
-	bool found;
+	readonly string[] files;
+	readonly HashSet<string> missing;
 
 	public TrialSource(IContentSource source, string trial)
 	{
-		if (!IsKnown(trial))
+		if (!Files.TryGetValue(trial, out var selected))
 			throw new ArgumentException($"Unknown trial '{trial}'.", nameof(trial));
 		this.source = source;
-		this.trial = trial;
-		// The larger inventory is compared against the exact same explosive pair.
-		if (trial == "room")
-			pair = new TrialSource(source, "builds");
+		files = selected;
+		missing = [.. selected];
 	}
 
-	public static bool IsKnown(string? name) =>
-		name is "builds" or "tactics" or "route" or "pack" or "bounce" or "rings" or "room";
-
-	public bool Found => found && pair is not { Found: false };
+	public static bool IsKnown(string? name) => name is not null && Files.ContainsKey(name);
+	public bool Found => missing.Count == 0;
+	public IEnumerable<string> Missing => missing;
 
 	public string? Read(string name)
 	{
-		var original = (pair ?? source).Read(name);
-		var change = source.Read($"{trial}.{name}");
-		if (change is null)
-			return original;
-		found = true;
+		var result = source.Read(name);
+		foreach (var file in files)
+		{
+			if (!file.EndsWith("." + name, StringComparison.Ordinal) || source.Read(file) is not { } change)
+				continue;
+			missing.Remove(file);
+			result = Merge(name, result, change);
+		}
+		return result;
+	}
+
+	static string Merge(string name, string? original, string change)
+	{
 		if (original is null || name is GameContent.RulesFile or GameContent.ShopFile or GameContent.RunFile)
 			return change;
 

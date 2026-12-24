@@ -9,12 +9,13 @@ depend on the executable and launch mode.
 | Use | Source | Windows folder | Evidence |
 |---|---|---|---|
 | **Reference on `main`** | Silence `3498f83`, recorded at `0dcdfa0` | `Arena-Silence/` | [Ranged ricochet](design/signature-plays.md#silence-after-reliefs) after the owner played Reliefs |
-| **Separate experiments** | Exploration v3 `5b1e81a` on `codex/arena-exploration` | `Arena-Exploration-v3/` | [Five new starts](design/exploration.md#second-round) alongside the original five |
+| **Current experiments** | Exploration v4 on `codex/arena-exploration` | `Arena-Exploration-v4/` | [Le convoi and La dernière place](design/exploration.md#two-playable-starts), both heroes |
+| Separate controls | Exploration v3 `5b1e81a` | `Arena-Exploration-v3/` | [Five new starts](design/exploration.md#second-round) alongside the original five |
 | Earlier exploration | Exploration v2 `395d501`, notes at `17f933a` | `Arena-Exploration-v2/` | Five starts, revised descriptions and [scripted comparison](playtests/2026-12-23.md#checking-the-description) |
 | Earlier exploration | `b29d77c` | `Arena-Exploration/` | [Initial checks](design/exploration.md#playable-review--2026-12-23) |
 | Prior comparisons | Reliefs `fd6d227` and Angles `3a4048c` | `Arena-Reliefs/` and `Arena-Angles/` | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) and [Le Masque on Angles](playtests/2026-12-22.md) |
 
-*Partie témoin* reproduces the reference rules with a fixed start inside Exploration.
+*Partie témoin* reproduces the reference rules with a fixed start inside Exploration v3.
 Use the reference executable for the original menu and persistent profile.
 
 ## From proof of concept to production
@@ -40,12 +41,12 @@ metaprogression and another visual overhaul during exploration.
 
 ### Phase 1 playtest
 
-**Team decision, 2026-12-24.** Use [two candidates in v3](design/exploration.md#two-candidates-for-the-same-decision)
-to compare changing a familiar attack with changing the group it faces.
-The [paired starts](playtests/exploration.md#returning-to-v3) take priority
-for returning players. Keep the ten menu entries for reproduction.
+**Team decision, 2026-12-24.** Use the [two v4 starts](design/exploration.md#two-playable-starts)
+for returning players. Each keeps its own question. Preserve the ten earlier
+starts in v3 and in the source checks. Use [the original comparisons](playtests/exploration.md#returning-to-v3)
+to change only one variable. No combined run selected.
 
-**Team decision, 2026-12-23.** Keep one exploration executable on
+**Earlier screening, 2026-12-23.** Keep one exploration executable on
 `codex/arena-exploration`, separate from Silence. Each menu choice starts a fresh comparison.
 Try [the pair, then its first piece](design/trial-builds.md), [the passage](design/trial-tactics.md)
 and [the Poudrier's route](design/trial-route.md). The [trial review](design/exploration.md#what-earned-a-playtest)

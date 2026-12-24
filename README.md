@@ -8,9 +8,9 @@ buy or save for the next board. Arena is the working name of this private projec
 
 **[Silence is the reference](docs/roadmap.md#playable-versions).** This checkout opens the
 **Exploration** menu. Choose Le Masque or Silence with the mouse or keys 1 and 2.
-Select [one experiment](docs/design/exploration.md#running-one-experiment) and press Space.
-Start with *La meute* and take the forge door to see the second group.
-The *Premiers essais* tab includes *Partie témoin* for the original rules.
+Select [one of two starts](docs/design/exploration.md#two-playable-starts) and press Space.
+*Le convoi* opens against the Meneur and two Brutes. *La dernière place* opens
+at the first boss with one relic slot left. Both heroes can play either start.
 
 Select a spell and aim. With Le Masque, try aiming through an adjacent enemy at the empty cell
 behind it. With Silence, look for a long Javelot that can bounce before using Harpon.
@@ -38,7 +38,8 @@ pwsh tools/play.ps1 --classic 1      # manual play with numbered progression
 ## What remains open
 
 Would a player come back with a different plan? The [first feedback](docs/playtests/2026-12-23.md)
-led to [new comparisons](docs/design/exploration.md#second-round) on target priority, shooting
-and keeping a favourite build. We still need fresh players. No combination has been selected.
+led to [two candidates](docs/design/exploration.md#two-candidates-for-the-same-decision)
+on target priority and keeping a favourite build. The [earlier controls](docs/design/exploration.md#v3-controls)
+remain reproducible separately. Phase one stays open for play.
 
 [Design and evidence](docs/README.md) · [Vision](docs/vision.md) · [Roadmap](docs/roadmap.md)

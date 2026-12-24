@@ -10,7 +10,7 @@ Start with three to five people who have never seen Arena. Give each a fresh, se
 Do not show the experimental menu or the worked solutions first. No remote logging. Ask before
 taking notes. Write an anonymous session number and the exact build. Leave unrelated save files alone.
 
-For a **manual** session use the [Exploration v3 executable](../roadmap.md#playable-versions)
+For a **manual** session use the [Exploration v4 executable](../roadmap.md#playable-versions)
 with `-- --classic 1` for the first person, `-- --classic 2` for the second and so on.
 Pick an unused [seat](../design/flow.md#progress-between-runs) for each person and reuse it
 for their return visits. Leave the fixed menu starts for the controlled comparisons below.
@@ -35,7 +35,23 @@ After they stop, ask **« Qu'est-ce que tu raconterais de ta partie ? »**, then
 **« À quel moment as-tu changé d'avis ? »** and **« Qu'aurais-tu envie d'essayer ? »**.
 Keep their words separate from your interpretation. An answer to the last question is prompted.
 
+## Returning to v4
+
+**Team decision, 2026-12-24.** Start with [Le convoi](../design/exploration.md#two-playable-starts).
+Play the opening. Watch the first target and whether the player expects
+the allies to reach them. On the next attempt, match the first purchase
+and try the other door. Include the boss when comparing the results.
+
+Try La dernière place separately. After Coque, let the player choose
+or decline. On a replay take the same door after Goulet and change only
+the fifth relic. The ordinary door shows the Meneur with faster allies.
+The dangerous door keeps the group from the v3 comparison.
+Note actual HP, reading time and the first move the player would reconsider.
+Use the v3 controls below if equipment obscures the effect of the group.
+
 ## A short comparison if they want another go
+
+These are the **v3** controls, also available from source by ID.
 
 Give each person one pair first, with the same hero. If they come back, rotate the pairs.
 Alternate the order for the next person. Observe a spontaneous attempt before demonstrating anything.

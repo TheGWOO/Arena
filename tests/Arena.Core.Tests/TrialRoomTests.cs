@@ -11,7 +11,7 @@ public class TrialRoomTests(ITestOutputHelper output)
 	{
 		var source = DirectorySource.FindRepositoryContent();
 		var errors = new List<ContentError>();
-		var trial = GameContent.ReadTrials(source, errors).Single(t => t.Id == sample);
+		var trial = GameContent.ReadControls(source, errors).Single(t => t.Id == sample);
 		var content = GameContent.LoadTrial(source, trial.Catalogue, errors);
 		Assert.Empty(errors);
 		var hero = content.Heroes.Single(h => h.Id == heroId);
@@ -66,7 +66,7 @@ public class TrialRoomTests(ITestOutputHelper output)
 	{
 		var source = DirectorySource.FindRepositoryContent();
 		var errors = new List<ContentError>();
-		var trial = GameContent.ReadTrials(source, errors).Single(t => t.Id == "room");
+		var trial = GameContent.ReadControls(source, errors).Single(t => t.Id == "room");
 		var content = GameContent.LoadTrial(source, trial.Catalogue, errors);
 		Assert.Empty(errors);
 		foreach (var hero in content.Heroes)

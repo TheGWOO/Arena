@@ -7,7 +7,7 @@
 
 | Question | Source | Limit |
 |---|---|---|
-| Which choices deserve another run? | [Two candidates](design/exploration.md#two-candidates-for-the-same-decision) and [the paired starts](playtests/exploration.md#returning-to-v3) | Selected for comparison in v3. The [size of the catalogue](design/trial-room.md#how-often-do-the-pieces-actually-meet) affects what players find. |
+| What can I play now? | [Two starts in v4](design/exploration.md#two-playable-starts) and [how to compare them](playtests/exploration.md#returning-to-v4) | Keep the [v3 controls](design/exploration.md#v3-controls) separate. The [size of the catalogue](design/trial-room.md#how-often-do-the-pieces-actually-meet) affects what players find. |
 | What made the full prototype hard to read? | [Owner notes, 21 December](playtests/2026-12-21.md) | Before the revised shop, danger map and queue. The proposed fixes are interpretations. |
 | Why reconsider a successful build? | [Le Masque on Angles, 22 December](playtests/2026-12-22.md) | The exact kit and seed are unknown. The replay is a reconstruction. |
 | Why did Silence change? | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) | The owner switched to explosives. The subsequent comparisons use bots. |

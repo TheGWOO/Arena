@@ -17,7 +17,8 @@ namespace Arena.Game;
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>).
 /// <c>--trial ID</c> selects one experimental catalogue. <c>--sample ID</c> reproduces
-/// the menu start including its seed and equipment. <c>--classic 1</c> keeps the original menu and
+/// the menu start including its fight, seed and equipment. Earlier controls require the editor build.
+/// <c>--classic 1</c> keeps the original menu and
 /// separate progression per test seat in the exploration profile. <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
 /// it); <c>--hero rodeur</c> with that hero (for this launch); <c>--seed N</c> fixes the run's seed (the offers); <c>--kit bombe,runes</c>
@@ -103,9 +104,16 @@ public partial class Main : Node
 		var errors = new List<ContentError>();
 		samples = GameContent.ReadTrials(source, errors);
 		var id = Arg(args, "--sample") ?? Arg(args, "--trial");
+		var editor = OS.HasFeature("editor");
+		if (args.Contains("--sample"))
+		{
+			sample = samples.FirstOrDefault(s => s.Id == id);
+			if (sample is null && editor)
+				sample = GameContent.ReadControls(source, errors).FirstOrDefault(s => s.Id == id);
+		}
 		if (args.Count(a => a is "--sample" or "--trial") > 1
-			|| args.Contains("--sample") && samples.All(s => s.Id != id)
-			|| args.Contains("--trial") && !TrialSource.IsKnown(id))
+			|| args.Contains("--sample") && sample is null
+			|| args.Contains("--trial") && !(editor ? TrialSource.IsKnown(id) : samples.Any(s => s.Catalogue == id)))
 		{
 			GD.PrintErr("Expected a single --trial or --sample with a valid id.");
 			GetTree().Quit(1);
@@ -117,8 +125,6 @@ public partial class Main : Node
 			GetTree().Quit(1);
 			return;
 		}
-		if (args.Contains("--sample"))
-			sample = samples.First(s => s.Id == id);
 		content = GameContent.LoadTrial(source, sample?.Catalogue ?? id ?? "reference", errors);
 		if (sample is not null)
 			content.CheckStart(sample, errors);
@@ -192,7 +198,7 @@ public partial class Main : Node
 		var tableau = int.TryParse(Arg(args, "--tableau"), out var t) ? t - 1
 			: int.TryParse(Arg(args, "--stage"), out var st) ? Run.StageStart(content, Math.Max(0, st - 1))
 			// the forge's shop follows the second fight's normal door, the relics' its hard door
-			: Arg(args, "--screen") is "forge" or "relics" ? 1 : 0;
+			: Arg(args, "--screen") is "forge" or "relics" ? 1 : sample?.StartAt ?? 0;
 		var door = Arg(args, "--screen") == "relics" ? 1 : 0;
 		var seed = ulong.TryParse(Arg(args, "--seed"), out var n) ? n : sample?.SeedFor(hero) ?? (ulong)Time.GetUnixTimeFromSystem();
 		var screen = StartRun(tableau, seed, Arg(args, "--kit")?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? sample?.Extras(hero) ?? [], door);
@@ -222,7 +228,8 @@ public partial class Main : Node
 	{
 		var open = Unlocks.Heroes(content, bosses);
 		menu = new Menu { Intro = intro, Heroes = content.Heroes, Locked = content.Heroes.Except(open).ToHashSet(),
-			Hero = hero, Samples = runFile is null ? samples : [], Selected = sample ?? samples[0] };
+			Hero = hero, Samples = runFile is null ? samples : [],
+			Selected = sample is not null && samples.Contains(sample) ? sample : samples[0] };
 		menu.HeroChosen += ChooseHero;
 		menu.Play += () =>
 		{
@@ -253,7 +260,7 @@ public partial class Main : Node
 		sample = chosen;
 		hero = content.Heroes.First(h => h.Id == hero.Id);
 		bosses = Unlocks.All(content);
-		StartRun(0, chosen.SeedFor(hero), chosen.Extras(hero));
+		StartRun(chosen.StartAt, chosen.SeedFor(hero), chosen.Extras(hero));
 	}
 
 	/// <summary>Starts a run beneath the menu, if any, which fades off it.</summary>

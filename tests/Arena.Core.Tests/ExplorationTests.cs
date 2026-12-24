@@ -1,4 +1,6 @@
 using Arena.Core.Content;
+using Arena.Core.Fights;
+using Arena.Core.Grid;
 using Arena.Core.Runs;
 
 namespace Arena.Core.Tests;
@@ -8,10 +10,125 @@ public class ExplorationTests
 	static readonly DirectorySource Source = DirectorySource.FindRepositoryContent();
 
 	[Fact]
-	public void Each_menu_start_is_playable_for_both_heroes_and_isolated_from_the_previous_one()
+	public void The_menu_keeps_the_two_candidates_separate_from_the_controls()
 	{
 		var errors = new List<ContentError>();
 		var samples = GameContent.ReadTrials(Source, errors);
+		Assert.Empty(errors);
+		Assert.Equal(["convoy", "last"], samples.Select(s => s.Id));
+		var reference = GameContent.Load(Source);
+		foreach (var start in samples)
+		{
+			var content = GameContent.LoadTrial(Source, start.Catalogue, errors);
+			content.CheckStart(start, errors);
+			Assert.Empty(errors);
+			Assert.Equal(reference.Rules, content.Rules);
+			Assert.DoesNotContain(content.Tableaux, t => t.Passage is not null || t.PassageSpell is not null);
+			Assert.True(content.Enemies["poudrier"].Has(Quirk.Explodes));
+			var last = start.Id == "last";
+			Assert.Equal(last, content.Relics["belier"].Effects.Any(e => e.Kind == EffectKind.ImpactMark));
+			Assert.Equal(last, content.Relics["fauve"].Effects.Any(e => e.Kind == EffectKind.PreyBlast));
+			Assert.Equal(!last, content.Run.Stages.Any(s => s.Interception is not null));
+		}
+	}
+
+	static Run Start(string id, string heroId)
+	{
+		var errors = new List<ContentError>();
+		var start = GameContent.ReadTrials(Source, errors).Single(s => s.Id == id);
+		var content = GameContent.LoadTrial(Source, start.Catalogue, errors);
+		var hero = content.Heroes.Single(h => h.Id == heroId);
+		Assert.Empty(errors);
+		Assert.Equal(heroId == "rodeur" ? EffectKind.Ricochet : EffectKind.Crossing, hero.Signature);
+		var run = Run.Start(content, start.SeedFor(hero), start.StartAt, hero);
+		foreach (var item in start.Extras(hero))
+			Assert.True(run.Grant(item));
+		return run;
+	}
+
+	// Match the unmarked shot on the two formations without spending the player's turn.
+	static void CheckGroup(Fight fight, string expectedAlly)
+	{
+		var f = fight.Clone();
+		var leader = new Cell(3, 3);
+		var flank = new Cell(1, 4);
+		var ally = f.UnitAt(flank)!;
+		Assert.Equal(expectedAlly, ally.Def.Id);
+		Assert.NotNull(f.LeaderOf(ally));
+		Assert.Same(f.UnitAt(leader), f.LeaderOf(ally));
+		f.Move(new Cell(4, 6));
+		var shot = f.Cast(f.Bar.ToList().FindIndex(s => s.Id == "javelot"), leader);
+		if (f.Loadout.Hero.Id == "rodeur")
+			Assert.Equal(new Ricochet(leader, flank, false), Assert.Single(shot.OfType<Ricochet>()));
+		else
+			Assert.Empty(shot.OfType<Ricochet>());
+	}
+
+	[Theory]
+	[InlineData("rodeur")]
+	[InlineData("bretteur")]
+	public void The_convoy_follows_the_brutes_with_an_affordable_blast(string hero)
+	{
+		var run = Start("convoy", hero);
+		CheckGroup(run.Fight, "brute");
+		Assert.Empty(run.Relics);
+		Assert.Equal(run.Hero.Bar, run.Bar.Select(s => s.Id));
+		run.Win();
+		run.Skip();
+		var index = run.Cards.ToList().FindIndex(o => o?.Id == "petard");
+		Assert.True(index >= 0 && run.CanBuy(index));
+		run.Buy(index);
+		run.Leave();
+		Assert.NotNull(run.InterceptionAhead());
+	}
+
+	[Theory]
+	[InlineData("rodeur")]
+	[InlineData("bretteur")]
+	public void The_last_place_keeps_the_relic_choice_and_the_dangerous_path(string hero)
+	{
+		var run = Start("last", hero);
+		Assert.Equal("coque", run.Fight.Tableau.Id);
+		Assert.Equal(6, run.Bar.Count);
+		Assert.Equal(4, run.Relics.Count);
+		run.Win();
+		Assert.Contains(run.Offers, o => o.Id == "fauve" && !run.NeedsReplace(o));
+		Assert.Contains(run.Offers, o => o.Id == "mise_a_nu" && !run.NeedsReplace(o));
+		run.Skip();
+		run.Leave();
+		Assert.Equal("goulet", run.Fight.Tableau.Id);
+		Assert.Equal("s2h", run.NextDoors[1].Id);
+		Assert.Equal("rempart", run.StageBoss!.Id);
+		run.Win();
+		run.Skip();
+		run.Leave();
+		run.ChooseDoor(0);
+		CheckGroup(run.Fight, "chien");
+	}
+
+	[Fact]
+	public void A_missing_shared_file_cannot_silently_drop_the_leader()
+	{
+		var errors = new List<ContentError>();
+		var source = new WithoutLeader();
+		foreach (var start in GameContent.ReadTrials(source, errors))
+		{
+			errors.Clear();
+			GameContent.LoadTrial(source, start.Catalogue, errors);
+			Assert.Contains(errors, e => e.File == "pack.enemies.json" && e.Reason == "missing trial content");
+		}
+	}
+
+	sealed class WithoutLeader : IContentSource
+	{
+		public string? Read(string name) => name == "pack.enemies.json" ? null : Source.Read(name);
+	}
+
+	[Fact]
+	public void Each_control_is_playable_for_both_heroes_and_isolated_from_the_previous_one()
+	{
+		var errors = new List<ContentError>();
+		var samples = GameContent.ReadControls(Source, errors);
 		Assert.Empty(errors);
 		Assert.Equal(["bounce", "builds", "discovery", "full", "pack", "reference", "rings", "room", "route", "tactics"],
 			samples.Select(s => s.Id).Order(StringComparer.Ordinal));
@@ -56,7 +173,7 @@ public class ExplorationTests
 	[Fact]
 	public void The_menu_rejects_an_ambiguous_or_unreachable_selection()
 	{
-		var rows = Enumerable.Range(0, TrialStart.PageSize * 2 + 1)
+		var rows = Enumerable.Range(0, 3)
 			.Select(i => new { id = $"s{i / 2}", catalogue = "reference", name = "A", text = "B", seed = 1 });
 		var source = new MemorySource(new Dictionary<string, string>
 		{
@@ -66,6 +183,23 @@ public class ExplorationTests
 		GameContent.ReadTrials(source, errors);
 		Assert.Contains(errors, e => e.Field == "id" && e.Reason.Contains("duplicate"));
 		Assert.Contains(errors, e => e.Field == "trials");
+	}
+
+	[Fact]
+	public void A_control_cannot_take_a_menu_slot_or_start_in_endless()
+	{
+		var errors = new List<ContentError>();
+		var source = new MemorySource(new Dictionary<string, string>
+		{
+			["exploration.json"] = """
+				{"trials":[{"id":"convoy","catalogue":"bounce","name":"A","text":"A","seed":1},
+				           {"id":"last","name":"B","text":"B","seed":1,"tableau":10}]}
+				""",
+		});
+		var samples = GameContent.ReadTrials(source, errors);
+		Assert.Contains(errors, e => e.Field == "trials");
+		GameContent.Load(Source).CheckStart(samples[1], errors);
+		Assert.Contains(errors, e => e.Field == "tableau");
 	}
 
 	[Fact]

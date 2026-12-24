@@ -1,8 +1,51 @@
 # Creative exploration
 
 **Owner direction, 2026-12-23.** Start phase 1 and coordinate the whole investigation.
-**Team decision, 2026-12-23.** The order, trials, criteria and numbers below are prototype defaults.
-See the [whole plan](../roadmap.md#from-proof-of-concept-to-production).
+
+## Two playable starts
+
+**Team decision, 2026-12-24.** Exploration v4 has two starts. Keep
+the [v3 comparisons](#two-candidates-for-the-same-decision) available
+separately. Stay in [phase one](../roadmap.md#from-proof-of-concept-to-production).
+
+| Start | First fight | Decision to replay | What stays local |
+|---|---|---|---|
+| Le convoi | Meneur and two Brutes with a starter bar | Pass on the free spell to see Pétard in the shop. Where should the Poudrier explode? | Two doors, one forge and a boss with or without the escort. |
+| La dernière place | Coque with six spells and four relics | Take a fifth relic or pass. Compare the dangerous door and Rempart with the same equipment. | Fer rouge and Fauve ardent. The ordinary door after Goulet offers the Meneur with two Chiens. |
+
+Both use the [hero signatures](signature-plays.md), six spell slots,
+five relic slots, the Poudrier's own death blast and the [Meneur's
+extra step](trial-pack.md#comparing-the-openings). The order matters
+for Brutes that would fall short. Chiens can reach on their own.
+The Meneur takes the Garde's place wherever that enemy appears in
+these trials. In the longer run the Poudrier is on the ordinary
+third-stage door. Only that run can reach a second-stage Gravure.
+
+Play the lead-in yourself. Neither start adds a pause, plays a turn
+for the player or forces a reward. In the first fight of Le convoi,
+the planner lost 12 HP with Silence, leaving five gold, just enough
+for Pétard. The original clean opening in v3 left six. The new groups
+test transfer across different equipment. Use the original La meute
+for a controlled comparison at equal strength.
+
+Keep shared Ricochet, passages, shots through rings and extra slots
+outside the two starts. The [screening results](#second-round) do
+not yet justify their extra choices. Fusion and the lane-opening AI
+remain offline. No change to classic play, the reference or saved runs.
+
+**Windows v4 check, 2026-12-24.** With Silence move to E7, then throw
+Javelot at the Meneur on D4. In both paths the preview and hit agree.
+The unmarked return goes to B5, hitting a Brute in Le convoi and a
+Chien after Goulet's ordinary door. On the other door the final shove
+in the [matched opening](trial-room.md#the-last-place) takes 3.48 s
+with Fauve ardent against 2.68 s with Mise à nu at fixed frame rate.
+The extra blast costs 0.8 s. Check that delay in play.
+
+The export passed both starts with both heroes and refused all ten
+previous sample IDs through both selectors. Its content list excludes
+the old manifest and four dedicated overlays. The two reference runs
+and 84 archived Ricochet comparisons matched their earlier traces.
+These checks do not establish human preference or late-stage balance.
 
 ## Two candidates for the same decision
 
@@ -101,22 +144,30 @@ desktop](desktop.md) for GPU stills.
 
 ## Running one experiment
 
-**Team decision, 2026-12-23.** Choose one catalogue with `--trial` followed by
-`builds`, `tactics`, `route`, `pack`, `bounce`, `rings` or `room`.
-Use the usual seed, hero, tableau, kit and scripted input options. The game
-reads the same catalogue as Silence except for files prefixed with that trial's name in
-`game/content/`. A collection such as `builds.relics.json` replaces **whole records** by
-id in their original positions and appends new ids in file order. A rules, shop or run file
-replaces its whole counterpart. Validate the result through the ordinary content loader.
-An unknown or unavailable trial must fail visibly. See [profiles](flow.md#progress-between-runs).
+Use the menu or launch the v4 executable with one of these argument lists.
 
-The two tabs keep the chosen hero and the last experiment on each page while switching.
-Each start reloads the original catalogue. Only `room` first applies the `builds` pair to
-match the equipment under test. **Rejouer** repeats a menu sample with its
-default seed and equipment. Relaunch the complete command to repeat a custom seed or `--kit`.
-Start with all archetypes open. The menu and `--sample <id>` read the same test setups from
-`exploration.json`. Direct `--trial` launches stay bare unless supplied with `--kit`.
-No experiment carries unlocks into another or writes to Silence's save.
+```text
+-- --sample convoy --hero rodeur
+-- --sample last --hero rodeur
+```
+
+For Le Masque use `bretteur`. The [starts](../../game/content/exploration.json)
+and **Rejouer** use seed 3 for Silence and 30 for Le Masque in Le convoi.
+La dernière place uses seed 1721 and starts at fight three with either
+hero. Relaunch a custom command to repeat overrides. The optional
+`--screen shop` or `--screen loot` plays the opening fight automatically.
+Bare `--trial convoy` or `--trial last` selects rules without the kit,
+fixed seed or starting fight. Each start reloads the catalogue from
+scratch. See [profiles](flow.md#progress-between-runs).
+
+### V3 controls
+
+These are the two historical tabs. Use the v3 executable or the editor
+build with `--sample <id>`. The [controls](../../game/content/controls.json)
+are absent from the v4 menu and export. The editor also accepts
+`--trial` with `builds`, `tactics`, `route`, `pack`, `bounce`, `rings`
+or `room`. [The loader](../../src/Arena.Core/Content/TrialSource.cs) only
+applies the listed files, preserves item order and reports missing files.
 
 | Nouveaux essais | Sample | Setup |
 |---|---|---|
@@ -163,13 +214,16 @@ spatial choice. Test the smallest correction on its own before any combination.
 
 ## Reproduce the checks
 
-The [standard check](../README.md#verification) includes `tools/exploration.ps1`. It loads
-all ten starts headlessly. It checks the leader's effect, a bounce followed by a crossing,
+The [standard check](../README.md#verification) includes `tools/exploration.ps1`. It plays
+both candidates headlessly, checking the same cast after each door and the same shove
+after each relic. From source it also loads all ten controls and checks
+the leader's effect, a bounce followed by a crossing,
 a shot through a ring, both extra slots and a two-click sacrifice. It also plays for the second
 relic with both heroes and tests movement and buffered input. Two forced wins per route
 expose the door and boss forecasts. For a packaged
 [Windows trial](../roadmap.md#playable-versions), pass its executable to
 `pwsh tools/exploration.ps1 -Exe <path-to-Arena.exe>` from the source checkout.
+The v4 export must play the candidates and reject the retired selectors.
 
 To inspect the bot comparisons, use the [optional simulation command](../README.md#verification)
 with `--filter FullyQualifiedName~Trial`. The two reference runs use the baseline catalogue.
@@ -223,7 +277,7 @@ separates the pleasure of blowing up an enemy from the reluctance to give up a
 working piece. [Early saturation](../playtests/2026-12-21.md#44-the-build-settles-too-fast-then-stops-growing)
 also came up in the first prototype. The exact start played is unknown.
 
-**Catalogue check, 2026-12-23.** In [Chasse explosive](../../game/content/exploration.json)
+**Catalogue check, 2026-12-23.** In [Chasse explosive](../../game/content/controls.json)
 on v2 (`395d501`), either hero starts with four of six spells and two of five
 relics. Together they cover six families. After applying the trial's two relic
 replacements, 22 of the other 26 spells and 38 of the other 49 relics share at

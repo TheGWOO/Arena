@@ -2,10 +2,8 @@ namespace Arena.Core.Content;
 
 /// <summary>One reproducible start. A hero may already know a spell from the shared kit.</summary>
 public sealed record TrialStart(string Id, string Catalogue, string Name, string Text, ulong Seed, ulong RangedSeed,
-	IReadOnlyList<string> Kit)
+	IReadOnlyList<string> Kit, int StartAt)
 {
-	public const int PageSize = 5;
-
 	public ulong SeedFor(HeroDef hero) => hero.Id == "rodeur" ? RangedSeed : Seed;
 	public string[] Extras(HeroDef hero) => Kit.Except(hero.Bar).ToArray();
 }
@@ -16,15 +14,21 @@ public sealed partial class GameContent
 	{
 		var trial = id == "reference" ? null : new TrialSource(source, id);
 		var game = Load(trial ?? source);
-		if (trial is { Found: false })
-			problems.Add(new ContentError("exploration.json", id, "id", "missing trial content"));
+		if (trial is not null)
+			foreach (var file in trial.Missing)
+				problems.Add(new ContentError(file, id, "id", "missing trial content"));
 		problems.AddRange(game.Problems);
 		return game;
 	}
 
-	public static IReadOnlyList<TrialStart> ReadTrials(IContentSource source, List<ContentError> problems)
+	public static IReadOnlyList<TrialStart> ReadTrials(IContentSource source, List<ContentError> problems) =>
+		ReadStarts("exploration.json", source, problems);
+
+	public static IReadOnlyList<TrialStart> ReadControls(IContentSource source, List<ContentError> problems) =>
+		ReadStarts("controls.json", source, problems);
+
+	static IReadOnlyList<TrialStart> ReadStarts(string file, IContentSource source, List<ContentError> problems)
 	{
-		const string file = "exploration.json";
 		var starts = Records(file, "trials", source, problems, f =>
 		{
 			var id = f.String("id");
@@ -36,10 +40,11 @@ public sealed partial class GameContent
 				f.Error("kit", "duplicate item");
 			var seed = f.Int("seed", 0, int.MaxValue);
 			return new TrialStart(id, catalogue, f.String("name"), f.String("text"), (ulong)seed,
-				(ulong)f.Int("rodeur_seed", 0, int.MaxValue, seed), kit);
+				(ulong)f.Int("rodeur_seed", 0, int.MaxValue, seed), kit, f.Int("tableau", 1, int.MaxValue, 1) - 1);
 		});
-		if (starts.Count is 0 or > 2 * TrialStart.PageSize)
-			problems.Add(new ContentError(file, "(file)", "trials", "the menu holds two pages of five starts"));
+		if (file == "exploration.json" && (starts.Count != 2
+			|| starts.Any(s => s.Id is not ("convoy" or "last") || s.Catalogue != s.Id)))
+			problems.Add(new ContentError(file, "(file)", "trials", "expected only the convoy and last catalogues"));
 		if (starts.DistinctBy(start => start.Id).Count() != starts.Count)
 			problems.Add(new ContentError(file, "(file)", "trials", "duplicate sample id"));
 		return starts;
@@ -49,6 +54,8 @@ public sealed partial class GameContent
 	{
 		void Invalid(string reason) => problems.Add(new ContentError("exploration.json", sample.Id, "kit", reason));
 
+		if (sample.StartAt >= Run.Steps.Count)
+			problems.Add(new ContentError("exploration.json", sample.Id, "tableau", "start outside the run"));
 		foreach (var item in sample.Kit)
 			if (!Spells.ContainsKey(item) && !Relics.ContainsKey(item))
 				Invalid($"unknown equipment '{item}'");

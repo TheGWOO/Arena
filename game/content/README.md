@@ -5,11 +5,14 @@ unknown fields, effects and missing references with the file, record and field. 
 `pwsh tools/check.ps1` from the repository root to verify the rules and art.
 
 For [Exploration](../../docs/design/exploration.md#running-one-experiment), keep the baseline
-files intact. [Menu starts](exploration.json) select a catalogue, seeds and optional equipment.
-[`TrialSource`](../../src/Arena.Core/Content/TrialSource.cs) overlays the selected files.
-The menu takes two pages of five unique sample IDs in file order. The `full`
-sample uses `builds`. Its `room` comparison loads the same relics before changing
-the two limits. Other experiments start from the original catalogue.
+files intact. The [two menu starts](exploration.json) select a catalogue, seeds,
+optional one-based `tableau` and equipment. [`TrialSource`](../../src/Arena.Core/Content/TrialSource.cs)
+lists the required overlays for each ID. Both use the Meneur. Only `convoy`
+uses the interception and only `last` uses the explosive pair.
+Keep the [v3 controls](controls.json) separate. The editor loads them only
+on an explicit request. Exclude their manifest and dedicated overlays in the
+[Windows preset](../export_presets.cfg). The `room` control still takes the
+same relics as `full` before changing the two limits.
 Use `ally_steps` on a living enemy to support mobile allies, `passage_spell`
 on a paired board for a direct ranged strike and `shared_ricochet` in rules
 to let both heroes bounce a shot on prey.
