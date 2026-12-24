@@ -1,0 +1,13 @@
+{
+  "name": "Shopping with adaptive doors",
+  "question": "How sensitive are capped wins to shopping policy when both bots choose doors at the same HP threshold?",
+  "margin_pp": 2,
+  "pilot": 4,
+  "confirmation": 32,
+  "routing": "adaptive",
+  "heroes": ["bretteur", "rodeur"],
+  "focuses": ["choc"],
+  "limit": 30,
+  "a": { "label": "cautious", "buyer": "Cautious" },
+  "b": { "label": "bold", "buyer": "Bold" }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Search revision",
+  "question": "How does the revised combat search change capped wins with the historical buyer?",
+  "margin_pp": 2,
+  "pilot": 2,
+  "confirmation": 8,
+  "routing": "cross",
+  "heroes": ["bretteur", "rodeur"],
+  "focuses": ["sang", "horloger"],
+  "limit": 30,
+  "a": { "label": "historical", "legacy": true },
+  "b": { "label": "revised" }
+}

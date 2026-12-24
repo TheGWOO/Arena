@@ -1,0 +1,13 @@
+{
+  "name": "Combat risk with adaptive doors",
+  "question": "What happens to capped wins when combat planning ignores the cost of lost HP?",
+  "margin_pp": 2,
+  "pilot": 4,
+  "confirmation": 32,
+  "routing": "adaptive",
+  "heroes": ["bretteur", "rodeur"],
+  "focuses": ["sang"],
+  "limit": 30,
+  "a": { "label": "priced" },
+  "b": { "label": "unpriced", "hp_weight": 0 }
+}
