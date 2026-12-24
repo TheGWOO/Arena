@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<OutputType>Exe</OutputType>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="../../src/Arena.Core/Arena.Core.csproj" />
+		<Compile Include="../../tests/Arena.Core.Tests/BotMoves.cs" />
+		<Compile Include="../../tests/Arena.Core.Tests/FightBot.cs" />
+		<Compile Include="../../tests/Arena.Core.Tests/RunBot.cs" />
+	</ItemGroup>
+</Project>

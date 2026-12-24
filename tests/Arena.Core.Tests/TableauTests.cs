@@ -42,6 +42,30 @@ public class TableauTests(ITestOutputHelper output)
 		Assert.Equal(0, stopped.Turns);
 	}
 
+	[Fact]
+	public void A_study_can_change_the_door_without_changing_the_seed_or_earlier_picks()
+	{
+		RunBot.Report FirstFork(int door)
+		{
+			var first = true;
+			return RunBot.Play(Shipped, 1, "choc", stageDoors: [door], combat: (fight, _) =>
+			{
+				var limit = first ? 30 : 0;
+				first = false;
+				return FightBot.Play(fight, maxTurns: limit);
+			});
+		}
+
+		var left = FirstFork(0);
+		var right = FirstFork(1);
+		Assert.Equal(2, left.Fights.Count);
+		Assert.Equal(2, right.Fights.Count);
+		Assert.Equal(left.Fights[0], right.Fights[0]);
+		Assert.Equal(left.Picks.SkipLast(1), right.Picks.SkipLast(1));
+		Assert.Equal(Run.Start(Shipped, 1, startAt: 1, door: 0).Fight.Tableau.Id, left.Fights[1].Board);
+		Assert.Equal(Run.Start(Shipped, 1, startAt: 1, door: 1).Fight.Tableau.Id, right.Fights[1].Board);
+	}
+
 	// The tuning reports stop at 15 turns. This guard checks termination, including slower victories.
 	[SimFact]
 	public void Runs_by_focus_come_to_an_end()

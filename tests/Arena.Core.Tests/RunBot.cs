@@ -35,9 +35,11 @@ static class RunBot
 	/// <param name="seen">Told what the run shows: a source ("loot", "shop", "pack") and its offers, with the run.</param>
 	/// <param name="combat">Optional alternative combat policy for the paired difficulty study.</param>
 	/// <param name="alternateAt">Take the next door instead at this one-based fight number.</param>
+	/// <param name="stageDoors">Optional door indices by stage for studies with one fork per stage.</param>
 	public static Report Play(GameContent content, ulong seed, string focus, List<FightEvent>? log = null, int endless = 0,
 		HeroDef? hero = null, IReadOnlySet<string>? open = null, Action<Run, string, IReadOnlyList<Offer>>? seen = null,
-		Func<Fight, List<FightEvent>?, FightBot.Result>? combat = null, int? alternateAt = null)
+		Func<Fight, List<FightEvent>?, FightBot.Result>? combat = null, int? alternateAt = null,
+		IReadOnlyList<int>? stageDoors = null)
 	{
 		var run = Run.Start(content, seed, hero: hero, open: open);
 		var fights = new List<Encounter>();
@@ -53,9 +55,9 @@ static class RunBot
 				case RunStatus.Won:
 					return Done(RunStatus.Won);
 				case RunStatus.Doors:
-					// Doors: alternate by seed and step, so the bot plays every tableau across seeds.
+					// Preserve the historical route. With three binary forks this samples only two paths.
 					var doors = run.Doors;
-					var door = (int)((seed + (ulong)run.FightIndex) % (ulong)doors.Count);
+					var door = stageDoors?[run.Stage] ?? (int)((seed + (ulong)run.FightIndex) % (ulong)doors.Count);
 					if (run.FightIndex + 1 == alternateAt)
 						door = (door + 1) % doors.Count;
 					picks.Add($"door:{doors[door].Id}");
