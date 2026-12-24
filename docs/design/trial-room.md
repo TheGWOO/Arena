@@ -85,3 +85,195 @@ Pétard moved from C4 to C5. On the first boss both heroes skipped Flair.
 This makes the altered spell worth comparing in play. It can also undo
 a familiar setup. The check grants the item even before the first offer
 and ignores the shop, presentation and a player's attachment to the old move.
+
+## Can players tell what changes?
+
+**Owner feedback, 2026-12-24.** The owner liked the idea of transforming
+an equipped spell and flagged possible confusion with spell upgrades.
+The owner then pointed to applying a focus as an effect players can
+already add. This was feedback on the proposal, before a playable
+fusion trial.
+
+**Team decision, 2026-12-24.** Treat the longer cable as a control.
+The [Forge](../../src/Arena.Core/Runs/Run.Forge.cs) already offers the
+same pull from two cells to three. The ten changed fights above show
+what one cell can do. They tell us nothing about wanting to consume
+Grappin. [Gravure](build-transitions.md#reliefs-trial) already changes
+behaviour, including turning the target after Harpon pulls it.
+
+**Overlap check, 2026-12-24.** The [existing offer](../../src/Arena.Core/Runs/Run.Engraving.cs)
+can give Entaille or Estoc the action [Marque la proie](../../game/scripts/View/CardText.cs).
+Spending a newly offered Flair to put that mark on Entaille would change
+the price paid for the same attack. The proposed Javelot example extends
+eligibility to a ranged spell. The current mark engraving requires melee.
+
+**Team decision, 2026-12-24.** Keep the direct Gravure as the simplest
+way to test these effects. Set aside the proposed second way to buy the
+same effect. Revisit fusion if choosing which spell to give up creates
+a decision worth the extra reading time. No change to v3.
+
+## How often do the pieces actually meet?
+
+**Owner feedback, 2026-12-24.** Few items and few different synergies
+make it easy to get what you need early. This can make giving up any
+piece of a working build especially unappealing.
+
+### Take the first card twice
+
+**Team check, 2026-12-24, ordinary catalogue on `83ae761`.** Play the
+first three fights with both heroes on seeds 1–64. Take the first free
+spell, the dangerous door and the first free relic. Spend nothing.
+This slot deliberately favours a compatible rare. There is no search
+for a particular build and no forced win.
+
+| First boss, out of 128 | Relic effect recorded | During a cast of the new spell | Effect but same first three casts and targets as skipping |
+|---|---:|---:|---:|
+| New save | **122** | 29 | 68 |
+| All families | **102** | 19 | 66 |
+
+Count a relic credited in the fight log, including a damage contribution,
+movement, growth or a resource gain. The middle column counts an effect
+in the same action, including chain reactions. It misses setup for a
+later attack. The last column still allows changes in movement, later
+turns and damage. An early reward often works straight away with what
+is already there. A player can feel that without finding any particular
+two pieces. Taking the third relic instead produces an effect in 36 and
+74 fights respectively. Slot, rarity and family preference change together.
+
+### Seek a particular interaction
+
+**Team check, 2026-12-24.** Give Le Masque
+two clean wins with `Run.Win()` on seeds 1–1,000, taking the dangerous
+door. Seek Flair or Harpon after the opener, then any of Piste, Fauve,
+Mise à nu, Trophée, Meute or Tableau de chasse. Take the first match
+among the free offers, otherwise buy the first affordable match on
+display. Skip everything else. Each column counts starts out of **all
+1,000**, including those where no mark was found.
+
+| Catalogue | Spells / relics | Mark among free spells | Mark equipped | Mark + matching relic before boss 1 |
+|---|---:|---:|---:|---:|
+| New save | 18 / 34 | 446 | 773 | **418** |
+| One boss defeated | 22 / 41 | 432 | 726 | **322** |
+| All families | 30 / 51 | 357 | 617 | **277** |
+| All families plus interchangeable copies | 57 / 102 | 355 | 564 | **264** |
+| Same draw rules, only originals count | 57 / 102 | 182 | 311 | **80** |
+
+The first three rows change the families available as well as pool size.
+For the last two, duplicate every relic and every spell outside Le Masque's
+starting bar under a new ID with the same rules. Only the acceptance
+criterion changes between them. The 80 measures a narrower search.
+The copies still play identically. **Adding more ways to do the same
+thing barely changed access here.** This does not predict the impact
+of a new family with its own tactics.
+
+* **A familiar offer.** With everything unlocked, 998 openers offer at
+  least one free spell sharing a family with the starter bar. That says
+  little about a specific interaction. Taking the leftmost free item
+  twice and spending nothing gives the mark pair in just 22 starts.
+* **An intentional search.** The 277 rises to 435 if a miss also prompts
+  a pack then one reroll per shop when affordable. Silence starts with
+  Harpon and reaches 619 with visible offers alone. With Le Masque,
+  seeking Bombe or Pétard and one of six blast relics gives only 93
+  under the same visible offer policy. Those six are Mèche courte,
+  Poudre noire, Détonateur, Fragmentation, Pyromane and Poudrière.
+* **Use in a fight.** Play seeds 1–64 through the first boss with
+  FightBot and visible offers, all families open. Le Masque equips the
+  mark pair in 18, Silence in 39. In 16 and 33 respectively the boss
+  log records both a marking cast and the relic taking effect. Other
+  sources can trigger the relic too.
+* **The prepared pair.** In [Chasse explosive](trial-builds.md) and
+  Au complet the player already has Fer rouge and Fauve ardent. Grant
+  only Fer rouge to Le Masque, skip the first shop and repeat the two
+  forced wins with all families open. Fauve ardent appears in the free
+  choice 155 times and can be acquired in 499 with active search.
+
+### Would less help from the shop suffice?
+
+The [rare reward](../../src/Arena.Core/Runs/Run.cs) favours familiar
+families separately in the rare and ordinary parts of the draw. In an
+offline copy, stop favouring them once an earlier part has a match.
+Keep rarity, prerequisites and shop stock rules intact. Le Masque's
+277 becomes 253. The new save stays at 418 and Silence stays at 619.
+
+Play both heroes on seeds 1–64 with the leftmost free spell, no first
+purchase and the dangerous door. Compare each free relic with skipping
+on the same first boss. Two of three choices share a family in all 128
+deals originally, down to 102 with the change. Yet 123 of 384 choices
+change a spell or target in the first three casts originally and 119
+do after the change. A visible connection can survive without changing
+the opening. This check covers neither later upgrades nor player intent.
+
+## The last place
+
+**Team decision, 2026-12-24.** Keep six spells, five relics and the
+current offer rules for the comparison. Give an accessible action two
+different uses. Have the player mark the weakest enemy to blow up a
+group, or mark the toughest to count every side as its back. Neither
+use needs its own mark spell. A refusal should protect a move the player
+expects to use again.
+
+**[Playable in v3](../playtests/exploration.md#returning-to-v3), seed 1721.**
+Silence starts at the first boss with six spells and four relics including
+Fer rouge. The actual free draw is Fauve ardent, Mise à nu and Vampire.
+This seed was selected for the pair and the following rooms. Keep other
+offers out. Both mark choices clear Goulet in one turn. Play to Rempart
+with FightBot at widths 14 and 28. The entries are turns per fight.
+
+| Fifth relic | Ordinary door | Dangerous door | Rempart after either door |
+|---|---:|---:|---:|
+| Fauve ardent | 3 | **2** | 3 |
+| Mise à nu | 3 | 4 or 3 | **2** |
+| Leave it open | 3 | 4 or 3 | 3 |
+
+The faster answer changes from the dangerous room to the boss. The wider
+search avoids the 10 HP loss with Mise à nu. Both relics then take five
+turns for the dangerous room and boss together. The **rooms** reward different
+plans even when the totals agree. This says little about how often a
+player will get exactly this offer.
+
+**Hold the inputs fixed instead.** These two lines explain the trade.
+Use the dangerous door, then heal normally. Start Rempart at 80 HP.
+
+* Walk to D6, aim Pétard at D3, walk to D3 and use Bourrade on D2.
+  The marked Lanceuse dies at D1. With Fauve ardent she explodes into
+  the Brute. With Mise à nu the Brute has 28 HP left. Both have 3 AP.
+* On Rempart, Pétard C5, Javelot B4, walk to D5, end turn, Pétard F4,
+  Javelot C4. With Mise à nu the two throws hit for 84 and 48 and
+  finish the Colosse. With Fauve ardent they hit for 72 and 36 and
+  leave 13 HP. There is still 1 AP. Walk to C3 and use Bourrade on
+  C4 to win on the **same turn**, taking 8 damage from the death blast.
+  The extra turn in the table is a planner choice, not a requirement.
+
+### Would a slot or an earlier engraving resolve the hesitation?
+
+* **Space.** With the full explosive kit, offer Mise à nu. Compare
+  refusal, each possible exchange and a free sixth relic independently
+  on 21 boards with both heroes. In 26 of 42 fights at width 14 both
+  relics fire together with six slots. At neither width did a sixth
+  beat every five-slot option on a board, ranking wins first, then turns
+  and HP lost. Picking the best exchange *after* seeing each fight gives
+  five slots an advantage a real player would lack.
+* **Timing.** Follow both heroes across nine RunBot preferences on
+  seeds 1–8, all families open. Before reward four, no spell bar is
+  full. Before reward seven, 92 of 144 are full, 76 have five relics
+  and 47 have both. All three spells require a swap in those 92.
+  At that point 91 have an eligible Gravure on the upcoming dangerous
+  path and 68 can pay 9 gold. Grant it early to those 68 and replay
+  that fight against declining, without further shopping. The opening
+  three casts change in 33. Of 60 paired wins, 14 get shorter, eight
+  longer and 38 stay level. Three losses become wins. This omits the
+  cost of forgoing later purchases.
+* **A reason to decline.** In a separate stage-two Au complet setup
+  with Le Masque, engrave a one-cell push on Flair. From D7, mark the
+  Colosse at C4 on Rempart. The impact and blast take 150 HP for 1 AP.
+  Plain Flair takes none. Against the Scarabée at D3, plain Flair then
+  Javelot at the barrel on C4 takes 40 HP off the boss. The push puts
+  it at D2, out of the blast. Replanning can still win in one turn.
+
+**Team decision, 2026-12-24.** Test that last trade through the existing
+Gravure. Leave its price and timing alone for now. Repeat the fifth-place
+choice on unselected deals with different ways to use a mark, then
+observe the first real replacement. If the same relic is expendable
+every time, reconsider the value of that relic. If the player wants
+every piece even when each has a different cost in combat, reopen the
+space comparison. Extra reading and longer fights count against either.

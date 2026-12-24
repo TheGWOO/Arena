@@ -56,6 +56,39 @@ For A, launch the executable with `-- --sample builds --hero bretteur` in one ca
 test different situations. The regular control has no extra equipment. To repeat a custom setup,
 [relaunch with the same options](../design/exploration.md#running-one-experiment).
 
+## Returning to v3
+
+**Team decision, 2026-12-24.** Offer one [comparison](../design/exploration.md#two-candidates-for-the-same-decision)
+at a time. Leave the first decision to the player. For a second attempt
+keep the same start and let them change their mind. Ask what changed
+their first target, what they expected before buying and what they would
+try next. Note the first hesitation, any time spent reading a rule twice,
+fight length, HP and voluntary replay. Give the other comparison later.
+
+The two local shortcuts in `build/Arena-Etude-24/` target the unmodified
+v3 executable. For manual reproduction append one line to its path.
+Each starts Silence, automatically plays the preceding fight and stops
+at the choice. Relaunch the same shortcut to restore the custom setup.
+
+```text
+-- --trial builds --seed 1721 --hero rodeur --tableau 3 --kit bourrade,petard,flair,belier,quilles,reaction_en_chaine,fragmentation --screen loot
+-- --trial route --seed 3 --hero rodeur --screen shop
+```
+
+1. **La dernière place.** Six spells and four relics are supplied. Choose
+   a fifth relic or skip. For a controlled replay leave later offers alone,
+   take the same door and play through the next boss. Record any swap
+   they would have preferred. This deal was selected deliberately.
+2. **Le convoi.** The opening spell reward is skipped. Keep the first
+   purchase fixed to compare both doors. For a later pair change the
+   purchase. Record where the player wanted to meet the Poudrier and why.
+
+Both starts and both branches of each were checked headlessly in the
+export. The shortcuts use the normal interactive display only when the
+player launches them. After playing, `Etude.html` in the same folder
+replays the recorded moves side by side. It includes the isolated
+Forge and Gravure comparisons. No outside sessions have been recorded.
+
 ## Before proposing convergence
 
 For each trial, compare the player's intention with the outcome, a failed prediction, the cost

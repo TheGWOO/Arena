@@ -4,6 +4,45 @@
 **Team decision, 2026-12-23.** The order, trials, criteria and numbers below are prototype defaults.
 See the [whole plan](../roadmap.md#from-proof-of-concept-to-production).
 
+## Two candidates for the same decision
+
+**Team decision, 2026-12-24.** Narrow the next playtest to one question.
+**Can I see a reason to change a winning move before I commit to an offer?**
+Give the player a familiar action, a visible group and a choice with a
+consequence at the boss. The two comparisons below isolate where that
+decision comes from. Both run in [v3](../roadmap.md#playable-versions).
+Neither changes the reference game or commits us to convergence.
+
+| | 1 · [The last place](trial-room.md#the-last-place) | 2 · [The escort](trial-route.md#the-escort-with-equipment) |
+|---|---|---|
+| What the player can change | How they use the mark they already have. | Where they fight an enemy they already know. |
+| Choice | Take the death blast, expose the back or keep the slot. The next group and the boss can favour different answers. | Buy a way to move or explode enemies, or keep the gold. Intercept the Poudrier or let him reach the boss. |
+| What should carry to a new run | Knowing when to keep enemies together, when to isolate one and when to pass on a reward. | Recognising who enables an attack, where to break the link and when an extra enemy actually helps. |
+| Reconsider if | A player can always take both benefits by dropping the same filler, or the choice only matters on a hand-picked deal. | The same door wins regardless of equipment, or recognising the opportunity adds a long pause. |
+
+**Start with the escort.** It works with a starter bar and a single
+purchase. Changing the first target in [La meute](trial-pack.md) is a
+useful check on what the player learnt. Try the last place separately
+to see if a full build can still change course. A deliberate refusal
+counts if the player can show the move they protected.
+
+The [first free relic](trial-room.md#take-the-first-card-twice) triggered
+on the first boss in 122 of 128 new starts without any shopping. Even
+with all families open it took effect in 102, often without changing
+the opening. [Finding a specific pair](trial-room.md#seek-a-particular-interaction)
+is a different question. Keep basic actions accessible and allow
+straight power gains. When adding a new way to play, ask which enemy
+the player wants to keep alive, move or kill first, and where that plan
+will cost them. Test this before enlarging the bar, adding fusion or
+promising a second compatible drop.
+
+Keep the other starts as controls. [Shared Ricochet](trial-bounce.md)
+made the same opener more frequent. [Passages](trial-tactics.md) and
+[shots through them](trial-rings.md) can test a different angle if both
+candidates still reward the same position. Extra AI tie-breaks
+[lost their effect with movement](trial-pack.md#what-if-the-leader-left-a-lane-open).
+None needs a new progression track or another menu entry now.
+
 ## What should someone remember?
 
 A player spots a way to turn positioning into power, acquires something that changes the plan
@@ -30,6 +69,9 @@ needs it. Keep the tests small enough to throw away.
   A winning combo is allowed to carry a run. Look for when **both** aiming and spending become automatic.
 
 ## Trial order
+
+**Original screening order, 2026-12-23.** For returning players use
+[the two candidates](#two-candidates-for-the-same-decision) above.
 
 | Trial | Change one source of decisions | Hold steady | Reject or revisit if |
 |---|---|---|---|

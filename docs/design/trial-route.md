@@ -113,3 +113,74 @@ Both one-turn wins were replayed headlessly through the game's ordinary inputs a
 forcing the first two victories. The forecast at the forge showed 277 and 242 HP.
 The longest single cast took 1.92 s in fixed frames at 60 fps. That measures playback
 with the script waiting between casts. It excludes time spent choosing.
+
+## The escort with equipment
+
+**Team decision, 2026-12-24.** Start the [paired playtest](../playtests/exploration.md#returning-to-v3)
+here. The shop, first target and boss are parts of one choice. Let the
+player see the consequences of the doors, predict what the Poudrier
+will enable and buy accordingly. Keep both the option to save and a
+way to win without an explosive spell.
+
+**Playable in v3, seed 3.** Silence can skip the free spell and spend
+5 of her 6 gold on Pétard in slot two. Take either door. From D7 aim
+at C5. This is the same input in both exported runs.
+
+| After the blast, 4 AP left | Pass | Intercept |
+|---|---:|---:|
+| Damage dealt | 40 | 140 |
+| Enemies killed | None | Poudrier at D5 and Chien at E6 |
+| Forecast HP loss if staying | 10 | 0 |
+| Playback at fixed frame rate | 1.57 s | 2.18 s |
+
+Both leave the Brute at B4 with 6 HP. Interception removes the Chien's
+attack and spends the opportunity to explode the escort at the boss.
+The extra 616 ms is already a cost before time spent thinking. Compare
+the whole path, including a replay that keeps the gold.
+
+### Can the player reuse that lesson?
+
+**Offline check, 2026-12-24.** Move only the Poudrier from D5 to D3
+on the interception board. Grant Pétard to Silence. Harpon pulls him
+to D5, then Pétard at C5, a walk to B5 and Entaille at B4 win without
+a scratch. Give Harpon the existing Forge improvement. The pull now
+ends at D6, blocking C5 from D7. Stepping to C7 before throwing costs
+8 HP in the blast. Stepping to B7 avoids it. Both lines still reach
+B5 and win for 6 AP and 4 MP. One more cell matters because of **who
+can explode next to whom**. No second transformation system is needed.
+
+Check transfer in [La meute](trial-pack.md#comparing-the-openings).
+The Meneur lets two slow Brutes reach the hero. Two Chiens already
+can. Killing the same leader first prevents 24 damage in one formation
+and zero in the other if the hero stays put. Then allow movement.
+Watch for a player who breaks the link, moves out of reach or uses
+the threat against the group. A permanent priority icon or a rule
+to always kill the support would give away the wrong lesson.
+
+### Will a mature build erase the choice?
+
+**Offline check, 2026-12-24, outside v3.** Reuse the [144 climbs](trial-room.md#the-last-place)
+after reward four and before spending at that shop. Bring each kit,
+current HP and growth into both routes at stage-two scale. Restore
+the Scarabée's ordinary base HP of 88. Both paths face 760 HP in total.
+Carry growth and the normal heal through to the boss, skipping all
+other rewards and purchases. Compare total turns. The first enemy
+killed changes between D5 and D3 in 84 of 143 paired interception wins,
+including 32 of 57 full bars. The 58th full bar lost at D3. Blast order can
+change the first kill without any intentional change of target.
+
+Keep interception at D5 and vary only the escort's **boss room** cell.
+
+| Poudrier at boss | Blast hits boss | Pass faster | Intercept faster | Tie | Escorted boss over five turns |
+|---|---:|---:|---:|---:|---:|
+| D5 as in v3 | 3 | 44 | 74 | 26 | 28 |
+| C3 | 143 | 84 | 25 | 35 | 3 |
+| E2 | 120 | 72 | 35 | 37 | 6 |
+
+**Team decision, 2026-12-24.** Keep D5 in the first-stage control.
+For a later encounter try E2 against it. At E2 even the full bars
+split 32 / 14 / 12. The boss falls in one turn 47 times, compared with
+89 at D4. E2 still favours passing and may make the blast too easy.
+Reject it if players always pick that door, miss the connection or
+spend longer reading the fork than using it. The planner can find a
+line without understanding why a player might choose it.
