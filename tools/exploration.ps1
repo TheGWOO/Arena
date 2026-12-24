@@ -56,22 +56,36 @@ foreach ($door in 1,2) {
 		"step quit: fight 2, turn 1, .*AP 4, .*standing loss $loss, .*total $total\b"
 	) -Case "-door$door"
 }
-Test-ExplorationStart convoy bretteur 'key:3;cell:3,3;idle;key:3;cell:3,3;idle;keyname:Space;idle' @(
-	'step quit: fight 1, turn 2, Playing, run Fighting, HP 60,'
-)
-
-# Coque is the starting fight. Skip later offers and make the identical shove on the dangerous path.
-$goulet = 'keyname:Space;idle;wait:1;auto;idle;wait:0.9;keyname:Space;wait:0.8;keyname:Space;wait:0.8;key:2;idle;wait:1'
-$shove = 'cell:3,5;idle;key:5;cell:3,2;idle;cell:3,2;idle;key:4;cell:3,1;idle;wait:0.65'
-foreach ($pick in 1,2) {
-	$total = if ($pick -eq 1) { 326 } else { 186 }
-	Test-ExplorationStart last rodeur "auto;idle;wait:1;key:$pick;wait:0.9;$goulet;$shove" @(
-		'step auto: fight 3,', 'counter Reward: .*cards \[fauve mise_a_nu ', 'chain bourrade: .*Proie',
-		"step quit: fight 5, turn 1, .*AP 3, .*total $total\b"
-	) -Case "-relic$pick"
+# Both targets take two throws. Only dropping the scout stops both shots at D7.
+foreach ($target in '3,0','5,2') {
+	$hp = if ($target -eq '3,0') { 60 } else { 52 }
+	$volley = "cell:3,5;idle;key:3;cell:$target;idle;key:3;cell:$target;idle;cell:3,6;idle;keyname:Space;idle"
+	Test-ExplorationStart convoy bretteur $volley @(
+		"step quit: fight 1, turn 2, Playing, run Fighting, HP $hp,"
+	) -Case "-shot$hp"
 }
-Test-ExplorationStart last bretteur 'auto;idle;wait:1' @(
-	'step quit: fight 3, .*Won, run Reward', 'counter Reward: .*cards \[fauve mise_a_nu '
+
+# Pick a fifth relic after Coque. Pass on subsequent offers and purchases.
+$coque = 'auto;idle;wait:1'
+$deal = 'counter Reward: .*cards \[fauve mise_a_nu trophee\]'
+$pass = 'auto;idle;wait:0.9;keyname:Space;wait:0.8;keyname:Space;wait:0.8'
+$goulet = "wait:0.9;keyname:Space;idle;wait:1;$pass"
+$pull = 'key:2;idle;wait:1;key:2;cell:3,1;idle;key:6;hovercell:3,3;wait:0.25;cell:3,3;idle;wait:0.8'
+Test-ExplorationStart last rodeur "$coque;key:1;$goulet;$pull" @(
+	'step auto: fight 3,', $deal, 'aim hallali: .*blasts \[\(3,3\) \(2,3\) \(1,3\) \(1,2\)\]',
+	'chain hallali: .*Meute → Corbeau / Fauve ardent · Explosion .*4 explosions de Proie au total',
+	'step quit: fight 5, turn 1, Won, run Reward, .*AP 1,'
+) -Case '-pack'
+$duel = 'cell:2,6;idle;key:2;cell:2,3;idle;cell:3,5;idle;key:4;cell:2,5;idle;key:6;cell:2,5;idle;wait:0.8'
+Test-ExplorationStart last rodeur "$coque;key:2;$goulet;key:2;idle;wait:1;$pass;idle;wait:1;$duel" @(
+	$deal, 'chain bourrade: Mise à nu · De dos .*Colosse', 'step quit: fight 6, turn 1, Won, run Reward, .*AP 0,'
+) -Case '-duel'
+$refund = 'cell:3,4;idle;key:2;cell:1,4;idle;cell:4,3;idle;key:6;cell:2,4;idle;key:4;cell:3,3;idle;key:3;cell:5,4;idle;wait:0.8'
+Test-ExplorationStart last rodeur "$coque;key:3;$goulet;key:1;idle;wait:1;$refund" @(
+	$deal, 'chain bourrade: .*Meute → Chien / Trophée \+2 PA', 'step quit: fight 5, turn 1, Won, run Reward, .*AP 3,'
+) -Case '-refund'
+Test-ExplorationStart last bretteur $coque @(
+	'step quit: fight 3, .*Won, run Reward', $deal
 )
 
 if ($project.Count) {

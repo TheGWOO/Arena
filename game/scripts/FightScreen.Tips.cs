@@ -387,17 +387,21 @@ public sealed partial class FightScreen
 		var d = u.Def;
 		var lines = new List<string> { u.IsObject ? $"{d.Name} · {u.Hp} PV" : d.Name };
 		var steps = Fight.StepsOf(u);
+		var spotter = Fight.SpotterOf(u);
+		var range = d.RangeMax + (spotter?.Def.AllyRange ?? 0);
 		var walk = steps > 0 ? $"{{blue:{steps} pas}} · " : "";
 		lines.Add(d.Attack switch
 		{
 			Attack.Melee => $"{walk}{{red:frappe {Fight.DamageOf(u)}}} au contact",
-			Attack.Ranged => $"{walk}{{red:tire {Fight.DamageOf(u)}}} à {d.RangeMin}–{d.RangeMax}",
+			Attack.Ranged => $"{walk}{{red:tire {Fight.DamageOf(u)}}} à {d.RangeMin}–{range}",
 			Attack.Charge when Fight.LeaderOf(u) is not null =>
 				$"{{blue:{steps} pas}} pour s’aligner\n{{red:charge {Fight.DamageOf(u)}}} dans l’axe",
 			_ => "",
 		});
 		if (Fight.LeaderOf(u) is { } leader)
 			lines.Add($"{{gold:{leader.Def.Name} · +{leader.Def.AllySteps} pas inclus}}");
+		if (spotter is not null)
+			lines.Add($"{{gold:{spotter.Def.Name} · portée +{spotter.Def.AllyRange}}}");
 		if (!u.IsObject)
 		{
 			var facing = u.Facing switch
@@ -413,7 +417,7 @@ public sealed partial class FightScreen
 			lines.Add("{teal:Garde brisée ce tour}");
 		else if (u.Open)
 			lines.Add("{teal:Carapace ouverte}");
-		else if (d.AllySteps > 0 || Keywords.In(d.Text ?? "").Count > 0)
+		else if (d.AllySteps > 0 || d.AllyRange > 0 || Keywords.In(d.Text ?? "").Count > 0)
 			lines.Add(d.Text!);
 		return lines.Where(l => l != "").ToList();
 	}

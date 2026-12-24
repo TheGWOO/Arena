@@ -149,6 +149,13 @@ public sealed partial class FightScreen
 			}
 		}
 		// Once the last event has landed, the board and the core agree again, even if the score is still flying.
+		// Keep the full count even when the tooltip can only fit the first few links.
+		if (hud.LastAction.LastOrDefault() == "…")
+		{
+			var blasts = events.Count(e => e is PreyExploded);
+			if (blasts > 1)
+				hud.LastAction[^1] = $"… {blasts} explosions de Proie au total";
+		}
 		holdThreat = Fight.Status == FightStatus.Playing;
 		if (holdThreat)
 			RefreshThreats();

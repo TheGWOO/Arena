@@ -242,7 +242,12 @@ public sealed partial class Fight
 	/// bombs) and the two ends do not (<paramref name="ignore"/> is a unit that does not count, such as an enemy looking
 	/// from another cell).
 	/// </summary>
-	public bool HasLineOfSight(Cell from, Cell to, Unit? ignore = null)
+	public bool HasLineOfSight(Cell from, Cell to, Unit? ignore = null) =>
+		ClearSight(from, to, ignore, Hero);
+
+	// When testing a possible shot, vacate the shooter's old tile and put it on the proposed one.
+	// The hero is at the endpoint in both enemy sight checks.
+	bool ClearSight(Cell from, Cell to, Unit? ignore, Cell? blocker)
 	{
 		var steps = 8 * Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
 		for (var i = 1; i < steps; i++)
@@ -252,7 +257,7 @@ public sealed partial class Fight
 			var c = new Cell((int)Math.Floor(x + 0.5), (int)Math.Floor(y + 0.5));
 			if (c == from || c == to)
 				continue;
-			if (rocks.Contains(c) || c == Hero)
+			if (rocks.Contains(c) || c == blocker)
 				return false;
 			if (UnitAt(c) is { IsObject: false } u && u != ignore)
 				return false;

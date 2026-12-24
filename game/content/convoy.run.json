@@ -1,0 +1,16 @@
+{
+  "stages": [
+    {
+      "hp_percent": 110, "damage_percent": 200,
+      "steps": [{ "doors": ["s1a"] }, { "doors": ["passage", "guet"] }, { "doors": ["escorte"] }],
+      "interception": { "enemy": "poudrier", "door": "guet", "solo_boss": "isole" }
+    },
+    {
+      "hp_percent": 220, "damage_percent": 250,
+      "steps": [{ "doors": ["retour"] }, { "doors": ["pont", "filet"] }, { "doors": ["colonne"] }],
+      "interception": { "enemy": "poudrier", "door": "filet", "solo_boss": "mur" }
+    }
+  ],
+  "endless": { "hp_percent": 130, "damage_percent": 175 },
+  "heart": 30
+}

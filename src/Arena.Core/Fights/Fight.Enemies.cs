@@ -22,6 +22,24 @@ public sealed partial class Fight
 	public int StepsOf(Unit enemy) => enemy.Slowed || enemy.Def.Steps == 0
 		? 0 : enemy.Def.Steps + Fury + (LeaderOf(enemy)?.Def.AllySteps ?? 0);
 
+	/// <summary>Strongest living ally with sight of the hero. Ranged attacks still need their own clear line.</summary>
+	public Unit? SpotterOf(Unit shooter) => SpotterOf(shooter, shooter.Cell, Hero);
+
+	Unit? SpotterOf(Unit shooter, Cell from, Cell target)
+	{
+		if (shooter.Def.Attack != Attack.Ranged)
+			return null;
+		Unit? best = null;
+		foreach (var ally in units)
+			if (ally != shooter && ally.Def.AllyRange > (best?.Def.AllyRange ?? 0)
+				&& ClearSight(ally.Cell, target, shooter, from))
+				best = ally;
+		return best;
+	}
+
+	int MaxRange(Unit enemy, Cell from, Cell target) =>
+		enemy.Def.RangeMax + (SpotterOf(enemy, from, target)?.Def.AllyRange ?? 0);
+
 	/// <summary>The damage an enemy deals this turn, with the stage's scale and the fury.</summary>
 	public int DamageOf(Unit enemy) => (int)((long)enemy.Damage * (100 + Rules.FuryDamage * Fury) / 100);
 
@@ -53,8 +71,9 @@ public sealed partial class Fight
 	bool StrikesFrom(Unit enemy, Cell from, Cell target) => enemy.Def.Attack switch
 	{
 		Attack.Melee => from.IsAdjacent(target),
-		Attack.Ranged => from.Manhattan(target) is var d && d >= enemy.Def.RangeMin && d <= enemy.Def.RangeMax
-			&& HasLineOfSight(from, target, ignore: enemy),
+		Attack.Ranged => from.Manhattan(target) is var d && d >= enemy.Def.RangeMin
+			&& (d <= enemy.Def.RangeMax || d <= MaxRange(enemy, from, target))
+			&& ClearSight(from, target, enemy, null),
 		Attack.Charge => ChargePath(enemy, from, target) is not null,
 		_ => false,
 	};
@@ -147,7 +166,8 @@ public sealed partial class Fight
 		var d = c.Manhattan(Hero);
 		if (enemy.Def.Attack != Attack.Ranged)
 			return d;
-		return d > enemy.Def.RangeMax ? d - enemy.Def.RangeMax : d < enemy.Def.RangeMin ? enemy.Def.RangeMin - d : 0;
+		var max = MaxRange(enemy, c, Hero);
+		return d > max ? d - max : d < enemy.Def.RangeMin ? enemy.Def.RangeMin - d : 0;
 	}
 
 	/// <summary>Every cell the unit can walk to within a number of steps, with the cells of the first shortest path to it.</summary>

@@ -1,0 +1,9 @@
+{
+  "enemies": [
+    {
+      "id": "corbeau", "name": "Guetteur", "glyph": "V", "hp": 30, "attack": "melee", "steps": 1,
+      "damage": 4, "quirks": ["flies"], "ally_range": 2,
+      "text": "S’il te voit, ses tireurs gagnent 2 cases de portée, sans cumul. Il {vole}."
+    }
+  ]
+}

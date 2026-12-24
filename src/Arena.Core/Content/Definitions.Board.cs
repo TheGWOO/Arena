@@ -76,7 +76,8 @@ public sealed record EnemyDef(
 	IReadOnlySet<Quirk> Quirks,
 	string Text,
 	int Fuse = 0,
-	int AllySteps = 0)
+	int AllySteps = 0,
+	int AllyRange = 0)
 {
 	public bool Has(Quirk quirk) => Quirks.Contains(quirk);
 }

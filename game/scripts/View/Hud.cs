@@ -581,7 +581,11 @@ sealed partial class Hud : Control
 			string? support = null;
 			if (s.Fight.UnitById(v.Id) is { } unit)
 			{
-				if (unit.Def.AllySteps > 0)
+				if (unit.Def.AllyRange > 0)
+					support = s.Fight.HasLineOfSight(unit.Cell, s.Fight.Hero) ? "Te voit" : "Te perd";
+				else if (s.Fight.SpotterOf(unit) is { } spotter)
+					support = $"+{spotter.Def.AllyRange} portée";
+				else if (unit.Def.AllySteps > 0)
 					support = unit.Def.Name;
 				else if (s.Fight.LeaderOf(unit) is { } leader)
 					support = $"+{leader.Def.AllySteps} pas";

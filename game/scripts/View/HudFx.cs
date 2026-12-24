@@ -102,13 +102,26 @@ sealed partial class HudFx : Node2D
 			if (mark > 0)
 				Chevrons(tx - 3, ty - 6, mark);
 			// A gold crown matches the order and its beneficiaries in the initiative list.
-			if (S.Fight.UnitById(u.Id)?.Def.AllySteps > 0)
+			var supporter = S.Fight.UnitById(u.Id);
+			if (supporter?.Def.AllySteps > 0)
 			{
 				var top = ty - 12 - Math.Min(mark, 3) * 3;
 				Hud.Stamp(this, tx - 6, top - 1, 12, 6, Hud.Ink);
 				Ui.R(this, tx - 5, top + 2, 10, 2, Hud.Amber);
 				for (int dx = -5; dx <= 3; dx += 4)
 					Ui.R(this, tx + dx, top, 2, 2, Hud.Amber);
+			}
+			else if (supporter?.Def.AllyRange > 0)
+			{
+				var top = ty - 12 - Math.Min(mark, 3) * 3;
+				var sees = S.Fight.HasLineOfSight(supporter.Cell, S.Fight.Hero);
+				Hud.Stamp(this, tx - 6, top - 1, 12, 6, Hud.Ink);
+				Ui.R(this, tx - 5, top + 1, 10, 2, sees ? Hud.Amber : Hud.Quiet);
+				if (sees)
+				{
+					Ui.R(this, tx - 3, top, 6, 4, Hud.Amber);
+					Ui.R(this, tx - 1, top + 1, 2, 2, Hud.Ink);
+				}
 			}
 		}
 	}

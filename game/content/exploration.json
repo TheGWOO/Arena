@@ -1,7 +1,7 @@
 {
   "trials": [
-    { "id": "convoy", "name": "Le convoi", "text": "Où faire exploser le Poudrier ?", "seed": 30, "rodeur_seed": 3 },
-    { "id": "last", "name": "La dernière place", "text": "Choisis ta cinquième relique.", "seed": 1721, "tableau": 3,
-      "kit": ["harpon", "bourrade", "petard", "flair", "belier", "quilles", "reaction_en_chaine", "fragmentation"] }
+    { "id": "convoy", "name": "Le convoi", "text": "Qui aide qui dans l’escorte ?", "seed": 30, "rodeur_seed": 3 },
+    { "id": "last", "name": "La dernière place", "text": "Que faire de ta Proie ?", "seed": 6181, "tableau": 3,
+      "kit": ["harpon", "bourrade", "flair", "hallali", "meute", "veteran", "pas_leger", "fragmentation"] }
   ]
 }

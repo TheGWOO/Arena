@@ -104,11 +104,14 @@ public sealed partial class GameContent
 			quirks,
 			f.String("text", required: false),
 			f.Int("fuse", 0, 10, fallback: 0),
-			f.Int("ally_steps", 0, 10, fallback: 0));
+			f.Int("ally_steps", 0, 10, fallback: 0),
+			f.Int("ally_range", 0, 10, fallback: 0));
 		if (isObject && (enemy.Steps != 0 || enemy.Damage != 0))
 			f.Error("steps", "an object neither walks nor deals damage");
 		if (isObject && enemy.AllySteps != 0)
 			f.Error("ally_steps", "an object cannot lead enemies");
+		if (isObject && enemy.AllyRange != 0)
+			f.Error("ally_range", "an object cannot spot for shooters");
 		return enemy;
 	}
 

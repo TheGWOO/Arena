@@ -55,7 +55,7 @@ sealed partial class QueueRow : PanelContainer
 		else if (!unit.Dead)
 			Ui.Write(this, threat ? $"-{Ui.Badge(damage)}" : Ui.Badge(damage), 65, 17, threat && damage < 100 ? 13 : 10, threat ? tint : Hud.Quiet);
 		if (support is not null && !unit.Dead)
-			Ui.Write(this, support, 65, 31, 10, Hud.Amber, typeface: Hud.Detail);
+			Ui.Write(this, support, 65, 31, support.Length > 7 ? 8 : 10, Hud.Amber, typeface: Hud.Detail);
 		Ui.R(this, 21, 33, 26, 1, Hud.Line);
 		Ui.R(this, 21, 33, MathF.Round(26 * Math.Clamp(health, 0, 1)), 1, tint);
 	}

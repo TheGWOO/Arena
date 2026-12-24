@@ -9,7 +9,7 @@ public sealed class TrialSource : IContentSource
 	// Both candidates use the Meneur. A control never supplies a whole second ruleset by accident.
 	static readonly Dictionary<string, string[]> Files = new()
 	{
-		["convoy"] = ["pack.enemies.json", "pack.tableaux.json", "route.run.json", "route.tableaux.json"],
+		["convoy"] = ["pack.enemies.json", "convoy.enemies.json", "convoy.run.json", "route.tableaux.json", "convoy.tableaux.json"],
 		["last"] = ["pack.enemies.json", "last.tableaux.json", "builds.relics.json"],
 		// Isolated comparisons, available from source only.
 		["builds"] = ["builds.relics.json"],
