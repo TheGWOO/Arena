@@ -9,8 +9,9 @@ buy or save for the next board. Arena is the working name of this private projec
 **[Silence is the reference](docs/roadmap.md#playable-versions).** This checkout opens the
 **Exploration** menu. Choose Le Masque or Silence with the mouse or keys 1 and 2.
 Select [one of two starts](docs/design/exploration.md#two-playable-starts) and press Space.
-*Le convoi* opens against the Meneur and two Brutes. *La dernière place* opens
-at the first boss with one relic slot left. Both heroes can play either start.
+*Le convoi* opens against a Guetteur and two Lanceuses. *La dernière place* opens
+at the first boss with one relic slot left and several ways to use Proie.
+Both heroes can play either start.
 
 Select a spell and aim. With Le Masque, try aiming through an adjacent enemy at the empty cell
 behind it. With Silence, look for a long Javelot that can bounce before using Harpon.

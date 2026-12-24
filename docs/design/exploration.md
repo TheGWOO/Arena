@@ -4,6 +4,39 @@
 
 ## Two playable starts
 
+**Team decision, 2026-12-24.** Exploration v5 keeps two entries. Use
+the [v4 build](../roadmap.md#playable-versions) for the earlier comparison.
+The owner's first play of v4 is still pending. Both versions use the same
+two heroes, six spell slots and five relic slots. Neither changes classic play.
+
+| Start | What changes across the run | What to watch |
+|---|---|---|
+| [Le convoi](trial-route.md#two-encounters-with-the-scouts) | Six fights. A Guetteur supports two Lanceuses, then two Guetteurs support one. Intercept the Poudrier or let it reach the boss in each stage. | When the formation returns, does the player change targets, break sight or use their new gear to ignore the volley? |
+| [La dernière place](trial-room.md#three-uses-for-one-mark-in-v5) | Start at fight three of nine. Mark and pull enemies. The fifth relic rewards passing the mark, lining up explosions or striking one target repeatedly. | Would the player rather change where they kill the prey, or which relic they take? |
+
+Both use the Meneur and the original hero signatures. Keep the range
+bonus in Le convoi and the two experimental relics in La dernière place.
+No new spell transformations, priority prompts or forced purchases.
+The [paired checks](trial-pack.md#can-one-scout-expose-the-whole-group)
+found different first kills with Le Masque. Silence often did just as
+well with the same opener. The [ordinary starts](trial-room.md#without-the-prepared-kit)
+rarely reproduced the prepared pairing. Neither test establishes that
+players will notice the choice or want another run.
+
+**Windows v5 check, 2026-12-24.** Replay all four paths in Le convoi
+with both heroes, buying just Pétard or taking only the Javelot upgrade.
+All 16 runs reached victory with matching turns and HP in each fight.
+Against the first group the incoming loss fell from 16 to zero at
+cover. At the second group Le Masque took 10 after killing D1 and
+zero after killing F3 with the forge upgrade. In La dernière place
+all three relic finishes played through inputs with Silence. Four runs
+through the final boss covered the three relics and refusal across both heroes.
+The [four blasts](trial-room.md#three-uses-for-one-mark-in-v5)
+took 2.95 seconds at 60 fps. All ten previous IDs were refused by both
+export selectors. The two classic reference traces matched v4.
+
+### The v4 comparison
+
 **Team decision, 2026-12-24.** Exploration v4 has two starts. Keep
 the [v3 comparisons](#two-candidates-for-the-same-decision) available
 separately. Stay in [phase one](../roadmap.md#from-proof-of-concept-to-production).
@@ -37,7 +70,7 @@ remain offline. No change to classic play, the reference or saved runs.
 Javelot at the Meneur on D4. In both paths the preview and hit agree.
 The unmarked return goes to B5, hitting a Brute in Le convoi and a
 Chien after Goulet's ordinary door. On the other door the final shove
-in the [matched opening](trial-room.md#the-last-place) takes 3.48 s
+in the [matched opening](trial-room.md#the-original-pair) takes 3.48 s
 with Fauve ardent against 2.68 s with Mise à nu at fixed frame rate.
 The extra blast costs 0.8 s. Check that delay in play.
 
@@ -114,7 +147,7 @@ consequence at the boss. The two comparisons below isolate where that
 decision comes from. Both run in [v3](../roadmap.md#playable-versions).
 Neither changes the reference game or commits us to convergence.
 
-| | 1 · [The last place](trial-room.md#the-last-place) | 2 · [The escort](trial-route.md#the-escort-with-equipment) |
+| | 1 · [The last place](trial-room.md#the-original-pair) | 2 · [The escort](trial-route.md#the-escort-with-equipment) |
 |---|---|---|
 | What the player can change | How they use the mark they already have. | Where they fight an enemy they already know. |
 | Choice | Take the death blast, expose the back or keep the slot. The next group and the boss can favour different answers. | Buy a way to move or explode enemies, or keep the gold. Intercept the Poudrier or let him reach the boss. |
@@ -202,7 +235,7 @@ desktop](desktop.md) for GPU stills.
 
 ## Running one experiment
 
-Use the menu or launch the v4 executable with one of these argument lists.
+Use the menu or launch the v5 executable with one of these argument lists.
 
 ```text
 -- --sample convoy --hero rodeur
@@ -211,7 +244,7 @@ Use the menu or launch the v4 executable with one of these argument lists.
 
 For Le Masque use `bretteur`. The [starts](../../game/content/exploration.json)
 and **Rejouer** use seed 3 for Silence and 30 for Le Masque in Le convoi.
-La dernière place uses seed 1721 and starts at fight three with either
+La dernière place uses seed 6181 (1721 in v4) and starts at fight three with either
 hero. Relaunch a custom command to repeat overrides. The optional
 `--screen shop` or `--screen loot` plays the opening fight automatically.
 Bare `--trial convoy` or `--trial last` selects rules without the kit,
@@ -222,7 +255,7 @@ scratch. See [profiles](flow.md#progress-between-runs).
 
 These are the two historical tabs. Use the v3 executable or the editor
 build with `--sample <id>`. The [controls](../../game/content/controls.json)
-are absent from the v4 menu and export. The editor also accepts
+are absent from the v4 and v5 menus and exports. The editor also accepts
 `--trial` with `builds`, `tactics`, `route`, `pack`, `bounce`, `rings`
 or `room`. [The loader](../../src/Arena.Core/Content/TrialSource.cs) only
 applies the listed files, preserves item order and reports missing files.
@@ -273,15 +306,15 @@ spatial choice. Test the smallest correction on its own before any combination.
 ## Reproduce the checks
 
 The [standard check](../README.md#verification) includes `tools/exploration.ps1`. It plays
-both candidates headlessly, checking the same cast after each door and the same shove
-after each relic. From source it also loads all ten controls and checks
+both candidates headlessly, checking two targets, the same cast after each
+first door and three relic finishes. From source it also loads all ten controls and checks
 the leader's effect, a bounce followed by a crossing,
 a shot through a ring, both extra slots and a two-click sacrifice. It also plays for the second
 relic with both heroes and tests movement and buffered input. Two forced wins per route
 expose the door and boss forecasts. For a packaged
 [Windows trial](../roadmap.md#playable-versions), pass its executable to
 `pwsh tools/exploration.ps1 -Exe <path-to-Arena.exe>` from the source checkout.
-The v4 export must play the candidates and reject the retired selectors.
+The v5 export must play the candidates and reject the retired selectors.
 
 To inspect the bot comparisons, use the [optional simulation command](../README.md#verification)
 with `--filter FullyQualifiedName~Trial`. The two reference runs use the baseline catalogue.

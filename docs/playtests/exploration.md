@@ -10,7 +10,7 @@ Start with three to five people who have never seen Arena. Give each a fresh, se
 Do not show the experimental menu or the worked solutions first. No remote logging. Ask before
 taking notes. Write an anonymous session number and the exact build. Leave unrelated save files alone.
 
-For a **manual** session use the [Exploration v4 executable](../roadmap.md#playable-versions)
+For a **manual** session use the [Exploration v5 executable](../roadmap.md#playable-versions)
 with `-- --classic 1` for the first person, `-- --classic 2` for the second and so on.
 Pick an unused [seat](../design/flow.md#progress-between-runs) for each person and reuse it
 for their return visits. Leave the fixed menu starts for the controlled comparisons below.
@@ -35,9 +35,26 @@ After they stop, ask **« Qu'est-ce que tu raconterais de ta partie ? »**, then
 **« À quel moment as-tu changé d'avis ? »** and **« Qu'aurais-tu envie d'essayer ? »**.
 Keep their words separate from your interpretation. An answer to the last question is prompted.
 
+## Returning to v5
+
+**Team decision, 2026-12-24.** Keep the [earlier v4 test](#returning-to-v4)
+separate. Start v5 without showing the solutions. In Le convoi record
+the first target and the landing cell in fights one and four. Record the
+upgrade at the forge, if any. Watch whether the player checks the incoming
+damage after moving. Ask afterwards what would have happened if they
+had left the other enemy alive. A ricochet can change the first kill.
+In each stage note where the player wanted to fight the Poudrier.
+
+In La dernière place, let the player choose freely at Coque. After
+Goulet, note where the first prey died, what happened to the next one
+and whether the player knew why. Repeat the same door with a different
+relic before changing doors. Include Rempart. Time the longest chain
+and note whether the player followed it or just waited for it to end.
+Keep discovery in a bare start separate from the prepared menu offer.
+
 ## Returning to v4
 
-**Team decision, 2026-12-24.** Start with [Le convoi](../design/exploration.md#two-playable-starts).
+**Team decision, 2026-12-24.** Start with [Le convoi](../design/exploration.md#the-v4-comparison).
 Play the opening. Watch the first target and whether the player expects
 the allies to reach them. On the next attempt, match the first purchase
 and try the other door. Include the boss when comparing the results.

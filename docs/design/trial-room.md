@@ -206,6 +206,113 @@ the opening. This check covers neither later upgrades nor player intent.
 
 ## The last place
 
+### Three uses for one mark in v5
+
+**Team decision, 2026-12-24.** Let the fifth relic change where the player
+wants a prey to die. Start [La dernière place](../../game/content/exploration.json)
+at Coque with either hero. Flair marks in place, Harpon moves the victim
+and Hallali strikes the mark. Meute passes it on. Vétéran grows at Coque,
+Pas léger buys a step at the cost of 8 max HP and Fragmentation pushes
+survivors out of a blast. Keep the six spells, five slots and nine fights.
+Only the sample supplies the kit and starts at fight three.
+
+Seed 6181 was selected for its actual free offer. Take one of the three
+relics or pass. Skip other rewards and purchases through Rempart. The
+[ordinary door](../../game/content/last.tableaux.json) keeps the two
+Chiens. On the dangerous side the Lanceuse starts away from a tight group.
+Rempart leaves the Colosse alone with one barrel.
+
+* **Trophée, ordinary door, Silence.** Walk to D5, Harpon B5, walk to E4,
+  Hallali C5. The shot kills the Chien and bounces into the new prey.
+  Bourrade D4 finishes the Meneur. Meute passes the mark again. The
+  two kills have paid 4 AP, enough for Javelot F5 to clear the room.
+  After passing on the reward the same shove leaves 0 AP.
+* **Fauve ardent, dangerous door, either hero.** Harpon D2, Hallali D4.
+  The blast follows the mark from D4 to C4, B4 and B3. Try Flair D2
+  then Hallali D2 instead. The Lanceuse dies, three enemies survive.
+  In Goulet with Silence, Harpon C5 from C7 and Hallali C6 cost 8 HP.
+  Walk to E7 between casts to win the same turn unharmed.
+* **Mise à nu, Rempart, either hero.** Walk to C7, Harpon C4, move to D6,
+  Bourrade C6 into the barrel, Hallali C6. The shove already counts
+  as a back hit. The Colosse dies. The other choices and refusal all
+  leave him at 39 HP with no AP left.
+
+**Team check, 2026-12-24.** Play from Coque through Rempart with the
+[revised planner](simulation.md), widths 14 and 28, both heroes, both
+doors and all four decisions. All 32 paths won. For each hero and room,
+replay the different plans across choices at each actual starting HP.
+Stop at victory and discard illegal or unfinished lines. These are the
+shortest wins found for Silence, in turns.
+
+| Fifth relic | Goulet | Ordinary | Dangerous | Rempart |
+|---|---:|---:|---:|---:|
+| Fauve ardent | 1 | 2 | 1 | 2 |
+| Mise à nu | 2 | 2 | 2 | 1 |
+| Trophée | 1 | 1 | 2 | 2 |
+| Pass | 2 | 2 | 2 | 2 |
+
+Width 14 alone missed both the ordinary one-turn finish with Trophée
+and the boss finish with Mise à nu for Silence. Le Masque could also
+clear the dangerous room and the boss in one turn with their respective
+relics. His best replay with Trophée took three turns against the Chiens.
+These are local plans on a prepared deal. They give no estimate of
+discovery in a fresh run or of the best overall choice.
+
+The [input check](../../tools/exploration.ps1) plays the three finishes
+with Silence. At 60 fps Hallali took 2.95 s for the four blasts. The
+preview showed all four cells but the action history cut off after
+the second transfer. The last line now gives the full blast count
+when the history overflows. Watch whether players follow the chain. The
+greedy lead-in took five turns on Coque with both heroes, against
+one or two with the planner. Its automated playback skips animations.
+
+**Play out the deal.** Keep passing on every subsequent offer and
+purchase through fight nine. Cross both heroes, four paths, widths 14
+and 28 and all four decisions. All 64 replays won, including the 16
+refusals. No fight took over five turns. These are repeated decisions
+on one seed. The 448 fights are not independent samples.
+
+With Silence at width 28, take the dangerous final door. Taking the
+ordinary door after Goulet gave Trophée a 12-turn finish against 13
+for Fauve ardent. Taking the dangerous door after Goulet swapped
+those totals. At width 14 Trophée still won the first comparison but
+the second tied. With Le Masque at width 14 Mise à nu won all four
+turn comparisons, an advantage that disappeared at width 28.
+The three local uses survive scrutiny better than a ranking across
+the run. Winning without a single new item leaves little pressure to
+sacrifice a favourite. Keep this deal separate from tests of scarcity.
+
+### Without the prepared kit
+
+**Team check, 2026-12-24.** Freeze a [paired study](simulation.md#freeze-a-comparison)
+on the nine-fight `last` catalogue. In an isolated copy of the driver,
+read the earlier `last.tableaux.json` from `c2d890d` for A and the two
+changed rooms for B. Same planner, Bold buyer, Traque and Artificier,
+both heroes, all families open, rotated doors and a 30-turn ceiling.
+Start at fight one. Four pilot blocks were separate from the 32 reported
+blocks. The first four fights matched in every pair.
+
+* Both arms won 118 of 128 starts. Two won only in A and two only in B.
+  No stops. The approximate 95% block interval for the win difference
+  was −3.12 to +3.12 points, within the five-point screening margin.
+  This estimate covers these bots and routes only.
+* Variations replaced some of the changed boards. The dangerous room
+  appeared 36 times per arm. Fights over five turns fell from 14 to 11,
+  but two runs now lost there. All 32 old and 31 new visits to Rempart
+  won within five turns. Across the entire run 69 of 1,137 v5 fights
+  exceeded five turns. The longest still took 17.
+* Before fight five in B, seven starts saw Meute and at least one of
+  the three relics across all counters. **Only one** entered with both
+  equipped. In 30 starts at least one of the trio was equipped. Eight
+  had two. By the end seven starts had played any fight with Meute
+  and one of the three. Offers include paid cards the buyer may decline.
+
+Keep the hand-picked deal for testing use. It overstates how often the
+pieces meet. A larger catalogue could dilute this further. Avoid adding
+another reward slot or promising the complete combination on every run.
+
+### The original pair
+
 **Team decision, 2026-12-24.** Keep six spells, five relics and the
 current offer rules for the comparison. Give an accessible action two
 different uses. Have the player mark the weakest enemy to blow up a
@@ -324,7 +431,7 @@ the probability of a player finding a different solution.
   All four examples replayed through inputs on the v4 export. The
   longest cast in those replays took 2.83 s at 60 fps.
 
-**Full-kit control.** In the [1721 lines](#the-last-place), give up
+**Full-kit control.** In the [1721 lines](#the-original-pair), give up
 Réaction en chaîne for both rewards offline. The Brute still dies with
 3 AP left, but the Colosse has 101 HP after the two throws. The planner
 can still win in two turns by opening with Pétard B4 instead of C5.

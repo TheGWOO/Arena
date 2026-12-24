@@ -8,12 +8,16 @@ For [Exploration](../../docs/design/exploration.md#running-one-experiment), keep
 files intact. The [two menu starts](exploration.json) select a catalogue, seeds,
 optional one-based `tableau` and equipment. [`TrialSource`](../../src/Arena.Core/Content/TrialSource.cs)
 lists the required overlays for each ID. Both use the Meneur. Only `convoy`
-uses the interception and only `last` uses the explosive pair.
+uses interceptions and the Guetteur. Only `last` uses the explosive pair.
 Keep the [v3 controls](controls.json) separate. The editor loads them only
 on an explicit request. Exclude their manifest and dedicated overlays in the
 [Windows preset](../export_presets.cfg). The `room` control still takes the
 same relics as `full` before changing the two limits.
-Use `ally_steps` on a living enemy to support mobile allies, `passage_spell`
+Use `ally_steps` on a living enemy to support mobile allies. With `ally_range`
+(0–10), a living spotter who sees the hero extends allies’ maximum shooting
+range. Only the largest visible bonus counts. Shooters still need sight and
+must respect minimum range. Recheck both lines after movement.
+Use `passage_spell`
 on a paired board for a direct ranged strike and `shared_ricochet` in rules
 to let both heroes bounce a shot on prey.
 The [loader](../../src/Arena.Core/Content/GameContent.Exploration.cs) checks the result and each

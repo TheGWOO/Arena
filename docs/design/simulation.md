@@ -11,10 +11,14 @@ catalogue, intentions and player-facing timing are unchanged.
 
 ## What changed in practice
 
-All three examples use both heroes, the `last` trial, all families open, a ceiling of 30
+All three examples use both heroes, the v4 `last` trial, all families open, a ceiling of 30
 playable turns per fight and the same map seed in each pair. The table excludes the pilots.
 No run stopped at the ceiling. The intervals describe variation between seed blocks under
 the chosen bots. The fourth row reuses the third row's seeds as a sensitivity check.
+
+Use revision `c2d890d` for the catalogue behind these historical results.
+Both `last` and `short` now read the [v5 fork and boss](trial-room.md#without-the-prepared-kit).
+The command-line studies still start with an empty relic bar.
 
 | One change from A to B | Seeds × starts per seed | Wins A / B | A only / B only | B minus A in points, approximate 95% interval | Median turns saved by B, both won |
 |---|---:|---:|---:|---:|---:|

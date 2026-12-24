@@ -159,7 +159,7 @@ to always kill the support would give away the wrong lesson.
 
 ### Will a mature build erase the choice?
 
-**Offline check, 2026-12-24, outside v3.** Reuse the [144 climbs](trial-room.md#the-last-place)
+**Offline check, 2026-12-24, outside v3.** Reuse the [144 climbs](trial-room.md#the-original-pair)
 after reward four and before spending at that shop. Bring each kit,
 current HP and growth into both routes at stage-two scale. Restore
 the Scarabée's ordinary base HP of 88. Both paths face 760 HP in total.
@@ -228,3 +228,41 @@ instead of five for the fork and boss. On the second visit, passing
 takes four instead of five. The quicker path clears the whole run in
 12 turns. These inputs also worked on the isolated Windows export.
 Watch for a player who can anticipate the reversal before buying.
+
+## Two encounters with the scouts
+
+**Trial plan, 2026-12-24.** Use the two-stage [second escort](#the-second-escort)
+as a frame for the [scout comparison](trial-pack.md#can-one-scout-expose-the-whole-group).
+Keep the first purchase and both chances to redirect the Poudrier. Check
+that a player can exploit one threat against another as equipment grows.
+Leave the single-stage control available independently.
+
+**Team decision, 2026-12-24.** Keep both forks in Le convoi v5. The
+first fork and Scarabée use the [original boards](../../game/content/route.tableaux.json).
+At the second fork the Meneur lets a Brute at F5 reach D7. Intercepting
+puts the Poudrier beside the Meneur on D4. Passing keeps the Poudrier
+beside the Colosse instead. The player can exploit either blast. The
+[stage data](../../game/content/convoy.run.json) still grants a forge
+visit before each boss. Pétard remains available on the first visit to
+the shop after declining the free spell with either hero.
+
+On the [final scout panel](trial-pack.md#can-one-scout-expose-the-whole-group),
+count turns in the fork and boss together. Count a first fork only once
+per seed, buyer and hero. At the second fork keep both first paths.
+
+| Intercepting vs passing | Faster | Same turns | Slower |
+|---|---:|---:|---:|
+| First fork, 32 starts | 13 | 6 | 13 |
+| Second fork, 64 arrivals | 18 | 26 | 20 |
+
+On 11 of 32 starts the faster decision reversed regardless of the
+first door taken. Each door changes what the player can afford too.
+These are paired route outcomes, not a pure estimate of blast damage.
+
+**Pace risk.** Only two of 768 fights took over five turns. Both were
+the same ten-turn Colosse problem on block 21, Le Masque with Bold
+and no Entaille. Replanning the same entry at widths 28 and 56 took
+six and three turns respectively. Keep the boss for now. In the fixed
+menu run, buying just the Javelot upgrade also gave a nine-turn
+escorted Colosse, against three turns with just Pétard. Watch how long
+players spend working around the guard when they lack a blast of their own.

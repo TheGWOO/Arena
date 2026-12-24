@@ -8,7 +8,7 @@
 | Question | Source | Limit |
 |---|---|---|
 | How far can we trust the bots? | [Run a paired study](design/simulation.md) · [Historical audit](research/simulation.md) | A winning script can be verified. Search failures, raw scores and repeated starts need separate checks. |
-| What can I play now? | [Two starts in v4](design/exploration.md#two-playable-starts) and [how to compare them](playtests/exploration.md#returning-to-v4) | Keep the [v3 controls](design/exploration.md#v3-controls) separate. The [size of the catalogue](design/trial-room.md#how-often-do-the-pieces-actually-meet) affects what players find. |
+| What can I play now? | [Two starts in v5](design/exploration.md#two-playable-starts) and [how to compare them](playtests/exploration.md#returning-to-v5) | Preserve [v4](playtests/exploration.md#returning-to-v4) and the [v3 controls](design/exploration.md#v3-controls). The [size of the catalogue](design/trial-room.md#how-often-do-the-pieces-actually-meet) affects what players find. |
 | What made the full prototype hard to read? | [Owner notes, 21 December](playtests/2026-12-21.md) | Before the revised shop, danger map and queue. The proposed fixes are interpretations. |
 | Why reconsider a successful build? | [Le Masque on Angles, 22 December](playtests/2026-12-22.md) | The exact kit and seed are unknown. The replay is a reconstruction. |
 | Why did Silence change? | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) | The owner switched to explosives. The subsequent comparisons use bots. |
@@ -82,6 +82,14 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
   `cross24`), shops and the final fork
   (`cycle24`, `eight24`, `other24`, `swap24`). `input24` holds the
   scripts and Windows traces. Keep these out of the v4 catalogue.
+  For v5, `build/v5-panel/` holds the isolated v4/v5 driver, plan, frozen
+  sources and paired results. `v5-hunt/` holds the prepared-kit runs
+  through Rempart and `v5-end/` takes each decision to the last boss.
+  `v5-hunt-walks/` holds four corresponding Windows replays.
+  The scout checks in `build/` include `v5-geom2` (cover), `v5-fork`
+  and `v5-alt` (HP and position), `v5-final` (independent blocks),
+  `v5-boss` (search width), `v5-input` and `v5-walks` (Windows replays),
+  and `v5-final-view` (verified private desktop stills).
   `build/Arena-Ecoute*/` holds renders, measurements and listening notes.
 
 ### What a passing test means

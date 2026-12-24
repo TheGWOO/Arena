@@ -112,3 +112,66 @@ instead yielded 10, 3 or 13 changes. A different first priority remains
 hard to establish once equipment opens more options. Keep the original
 formation and ask which attack the player was preventing before adding
 another AI rule. Movement in a bot trace cannot establish intent.
+
+## Can one scout expose the whole group?
+
+**Trial plan, 2026-12-24.** In Le convoi give the crow a scouting role.
+While a Guetteur can see the hero, allied shooters gain two cells of
+maximum range. They still need a clear shot. Two scouts give the same
+bonus as one. Check sight again when each shooter acts.
+
+Compare one scout helping two shooters with two scouts helping one.
+Keep the shot, hero and starting cells fixed before allowing movement.
+Test stepping behind cover, blocking sight with another enemy and
+walking the shooter into its own scout's view. Drop a formation if
+the same kill always cancels the threat, if the shooters would reach
+anyway or if chasing the survivors makes an ordinary fight drag.
+
+**Team decision, 2026-12-24.** Use D1, B3 and F3 with rocks on B6
+and F6 in [the two scout rooms](../../game/content/convoy.tableaux.json).
+The eye and initiative list show current sight. The incoming loss uses
+the actual enemy turn. With Silence at F5 the scout walks behind its
+own shooter. Only F3 hits, even though B3 has the range before the walk.
+The [tests](../../tests/Arena.Core.Tests/TrialScoutTests.cs) also cover a
+shooter stepping into and out of its scout's line, minimum range and
+two scouts watching a target eight cells away.
+
+**Matched throws with Le Masque.** From D7 step to D6. Throw two
+Javelots at one target, retreat to D7 and end the turn. For the second
+encounter pass on the first spell and purchases, take either path, skip
+the free upgrade and buy the first forge card (+6 Base for Javelot).
+Skip the next counter. Without that upgrade the second pair of throws
+leaves 9 HP. These are menu inputs, without a granted kit.
+
+| Fight | Targets D1 / B3 / F3 | Loss standing still | Kill D1 then return | Kill F3 then return |
+|---|---|---:|---:|---:|
+| 1 | Guetteur / Lanceuse / Lanceuse | 16 | 0 | 8 |
+| 4 | Guetteur / Guetteur / Lanceuse | 10 | 10 | 0 |
+
+Both heroes can instead reach cover. The extra movement point lets
+Silence reach it even after advancing for both shots. With the rocks
+one row higher Le Masque could also evade the remaining shot after
+either kill. Keep that escape dependent on movement budget.
+
+**Does it survive shopping?** Compare a full run with a copy that
+sets only `ally_range` to zero. Use the [revised planner](simulation.md),
+width 14, HP cost 15, 30 turns, Artificier, all families open, both
+heroes and both Bold and Cautious buyers. Cross both doors twice.
+Replay every fight and compare its final state. The second fork repeats
+each entry into fight four, so count it once for the target question.
+
+* Blocks 1–8 of `SimDesign.Seed` screened five HP settings. At 70%
+  six of 64 returns took six turns. At 35% on blocks 9–16 the scout
+  rule changed only four of 64 plans with the shooter on B3. Moving
+  her to F3 and using 50% changed 24 plans and 14 first kills.
+* Keep that layout on separate blocks 17–24. All 128 runs per arm won.
+  At the 64 returns, 34 scripts differed. Le Masque killed the shooter
+  first in 20 of 32 cases with the bonus and zero without. Silence did
+  so twice in 32 with either rule. Both arms lost 16 HP in total across
+  those 64 returns. Median two turns with the scouts, maximum five.
+
+This supports a change in **who dies first** with one hero. It gives
+little evidence for the same change with Silence or a harder run.
+First kill can differ from intended target. A player may also choose
+to stay in sight to finish the group faster. Watch that decision before
+adding any further AI behaviour.
