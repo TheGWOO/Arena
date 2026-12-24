@@ -105,6 +105,42 @@ player launches them. After playing, `Etude.html` in the same folder
 replays the recorded moves side by side. It includes the isolated
 Forge and Gravure comparisons. No outside sessions have been recorded.
 
+## Check predictions on separate, controlled starts
+
+**Team decision, 2026-12-24.** Keep the first session above free of scripted starts.
+For a later [transfer check](../design/simulation.md#check-against-play),
+freeze the adaptive study's `predictions.csv` before play. From the matching checkout,
+set `$study` to its local folder under `build/`. Keep the sheet private and ask before taking notes.
+
+```powershell
+$tool = 'tools/simulation/calibrate.py'
+$pred = "$study/predictions.csv"
+$notes = "$study/observations.csv"
+python $tool $pred --sheet $notes
+python $tool $pred $notes --split calibration
+# Freeze the chosen policy ID in $policy before observing the validation group.
+python $tool $pred $notes --split validation --policy $policy
+```
+
+The sheet hides predictions. Keep both groups in it, with disjoint people and seeds.
+Use one row per attempt, copying a start for repeats. Keep `seed` as decimal text.
+Use the matching rules build, all families open, no extra kit. Relaunch manually with
+`-- --seed N --hero H --unlock all` for `classic`, adding `--trial last` for `last`.
+Map Le Masque to `bretteur` and Silence to `rodeur`. Leave unused rows blank.
+
+* Give each person one anonymous positive number and number their attempts across visits.
+  Record the first cast's [spell ID](../../game/content/spells.json) and target cell (A1 top left),
+  using the struck cell for a crossing, first free spell ID or `skip`, and first chosen [room ID](../../game/content/tableaux.json).
+  Leave unreached choices empty. Stop at `Won`, `Lost`, `Quit` or first `Help`.
+  Sum turns played across fights including the finishing turn. Optionally time the whole attempt in seconds.
+* Compare each policy by hero and setup. Choose a primary decision and tolerance before seeing results.
+  Means give people equal weight. Each agreement uses only pairs that reached the choice.
+  Quits, help and bot limits stay in the counts. Compare outcomes on resolved pairs and turns on double wins.
+  Seconds describe observed pace only. Repeated openers can match even on new seeds.
+
+The sheet has been generated from real bot runs. Only synthetic observations have exercised
+the comparison. No transfer to players has been measured.
+
 ## Before proposing convergence
 
 For each trial, compare the player's intention with the outcome, a failed prediction, the cost
