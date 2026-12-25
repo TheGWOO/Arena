@@ -1,6 +1,7 @@
 using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
+using Arena.Game.Lab;
 using Arena.Game.View;
 using Godot;
 
@@ -25,7 +26,7 @@ public sealed partial class FightScreen
 		}
 		var path = Fight.WalkPath(to);
 		vacated.Add(Fight.Hero);
-		Fight.Move(to);
+		Act(new(Verb.Move, Target: to));
 		Selected = null;
 		Sleep();
 		Busy = true;
@@ -64,7 +65,7 @@ public sealed partial class FightScreen
 		}
 		var was = Pos(hero);
 		refusedSlot = false;
-		Fight.Undo();
+		Act(new(Verb.Undo));
 		SyncViews();
 		// Taken back: a puff where the hero was, and it forms again where it stood (as a blink's second half).
 		var now = Pos(hero);
@@ -127,7 +128,7 @@ public sealed partial class FightScreen
 			audio.Play("nope");
 			return;
 		}
-		var events = Fight.Cast(slot, target);
+		var events = Act(new(Verb.Cast, slot, Target: target));
 		foreach (var e in events)
 		{
 			switch (e)
@@ -154,7 +155,7 @@ public sealed partial class FightScreen
 			audio.Cue("warn", danger >= Fight.Hp ? 1 : 0);
 		else
 			audio.Play("pass");
-		var events = Fight.EndTurn();
+		var events = Act(new(Verb.EndTurn));
 		await PlayEnemyPhase(events);
 	}
 
@@ -188,7 +189,7 @@ public sealed partial class FightScreen
 		CancelInput();
 		Flow.Cut(() =>
 		{
-			run.RetryFight();
+			Act(new(Verb.Retry));
 			ShowFight();
 		});
 	}

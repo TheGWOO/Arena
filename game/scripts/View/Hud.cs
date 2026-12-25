@@ -158,7 +158,8 @@ sealed partial class Hud : Control
 		folded = null;
 		for (var i = 0; i < held.Count; i++)
 		{
-			grown[held[i].Id] = s.Fight.Loadout.StacksOf(held[i]);
+			grown[held[i].Id] = s.Restored is null ? s.Fight.Loadout.StacksOf(held[i])
+				: s.Between ? s.Run.StacksOf(held[i]) : s.Fight.Stacks.GetValueOrDefault(held[i].Id);
 			relics.AddChild(RelicIcon(held[i], i));
 		}
 		portrait.Texture = Art.Portrait(Art.HeroSprite(s.Fight.Loadout.Hero.Id));
@@ -555,7 +556,7 @@ sealed partial class Hud : Control
 	void Goal()
 	{
 		var foes = s.AllViews().Where(v => !v.IsHero && !v.Inert).ToList();
-		var max = foes.Sum(v => (float)v.Max);
+		var max = (float)s.Fight.StartEnemyHp;
 		var left = foes.Where(v => !v.Dead).Sum(v => Math.Max(0, MathF.Round(v.Hpd)));
 		pool.Ratio = max <= 0 ? 0 : left / max;
 		Number(poolValue, Ui.Number((long)left), 57);

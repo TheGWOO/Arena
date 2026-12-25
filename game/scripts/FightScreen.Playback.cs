@@ -387,7 +387,7 @@ public sealed partial class FightScreen
 		if (run.Status == RunStatus.Fighting)
 		{
 			GD.Print($"fight {TableauIndex + 1}: {Fight.Status}, turn {Fight.Turn}, HP {Fight.Hp}");
-			run.FinishFight();
+			Act(new(Lab.Verb.Finish));
 			RoomFinished?.Invoke(run);
 			overAt = Clock.Real;
 		}

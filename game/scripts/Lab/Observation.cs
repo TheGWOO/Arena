@@ -5,4 +5,4 @@ namespace Arena.Game.Lab;
 internal sealed record Observation(string RunId, int Step, long Ms, string Action, int Room, string Board, int Turn,
 	string Phase, int Hp, int Ap, int Gold, string[] Spells, string[] Relics, string[] Offers,
 	string Detail = "", long Damage = 0, string Hero = "", string Seed = "", string Version = "",
-	string Shot = "", bool Assisted = false);
+	string Shot = "", bool Assisted = false, int Mp = 0, string Target = "");

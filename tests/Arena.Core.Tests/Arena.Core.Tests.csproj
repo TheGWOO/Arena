@@ -21,6 +21,9 @@
 		<Compile Include="..\..\game\scripts\View\StageRoute.cs" Link="View\StageRoute.cs" />
 		<Compile Include="..\..\game\scripts\Lab\Observation.cs" Link="Lab\Observation.cs" />
 		<Compile Include="..\..\game\scripts\Lab\SessionReport.cs" Link="Lab\SessionReport.cs" />
+		<Compile Include="..\..\game\scripts\Lab\RunCommand.cs" Link="Lab\RunCommand.cs" />
+		<Compile Include="..\..\game\scripts\Lab\RunTape.cs" Link="Lab\RunTape.cs" />
+		<Compile Include="..\..\game\scripts\Lab\LabSession.cs" Link="Lab\LabSession.cs" />
 	</ItemGroup>
 
 </Project>

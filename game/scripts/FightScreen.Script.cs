@@ -243,7 +243,7 @@ public sealed partial class FightScreen
 			return;
 		}
 		GD.Print($"fight {TableauIndex + 1}: Won (win), turn {Fight.Turn}, HP {Fight.Hp}");
-		run.Win();
+		Act(new(Lab.Verb.Win));
 		SyncViews();
 		Refresh();
 		Continue();

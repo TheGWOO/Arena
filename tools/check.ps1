@@ -312,4 +312,5 @@ Invoke-Step 'Tooltips' {
 }
 
 Invoke-Step 'Exploration' { & "$PSScriptRoot/exploration.ps1" }
+Invoke-Step 'Local playtest tools' { & "$PSScriptRoot/lab-check.ps1" }
 Write-Host 'All checks passed.' -ForegroundColor Green

@@ -74,7 +74,11 @@ internal static class SessionReport
 
 	static void WriteSpells(StringBuilder html, Observation[] rows)
 	{
+		html.Append($"<p>Dégâts sur les ennemis au lancer, excédent compris. Entre les tours · {rows.Where(r => r.Action == "endTurn").Sum(r => r.Damage)} dégâts.</p>");
 		var casts = rows.Where(r => r.Action == "cast").ToArray();
+		var unused = rows.SelectMany(r => r.Spells).Except(casts.Select(c => c.Detail)).ToArray();
+		if (unused.Length != 0)
+			html.Append($"<p>Équipés sans être lancés · {List(unused)}</p>");
 		if (casts.Length == 0)
 		{
 			html.Append("<p>Aucun sort lancé.</p>");
@@ -111,18 +115,20 @@ internal static class SessionReport
 
 	static void WriteTimeline(StringBuilder html, Observation[] rows)
 	{
-		html.Append("<div class='scroll'><table><tr><th>N</th><th>Temps</th><th>Salle · Tour</th><th>Action et offres disponibles ensuite</th><th>PV</th><th>PA</th><th>Or</th></tr>");
+		html.Append("<div class='scroll'><table><tr><th>N</th><th>Temps</th><th>Salle · Tour</th><th>Action et offres disponibles ensuite</th><th>PV</th><th>PA</th><th>PM</th><th>Or</th></tr>");
 		Observation? before = null;
 		foreach (var r in rows)
 		{
 			html.Append($"<tr><td>{r.Step}</td><td>{Time(r.Ms)}</td><td>{r.Room} · {r.Turn}</td><td><b>{Text(Label(r.Action))}</b> {Text(r.Detail)}");
+			if (r.Target.Length > 0)
+				html.Append($" → {Text(r.Target)}");
 			if (r.Damage != 0)
 				html.Append($" · <strong>{r.Damage} dégâts</strong>");
 			if (r.Offers.Length > 0 && (before is null || before.Phase != r.Phase || !before.Offers.SequenceEqual(r.Offers)))
 				html.Append($"<div>Offres · {List(r.Offers)}</div>");
 			if (before is null || !before.Spells.SequenceEqual(r.Spells) || !before.Relics.SequenceEqual(r.Relics))
 				html.Append($"<div>{Kit(r)}</div>");
-			html.Append($"</td><td>{r.Hp}</td><td>{r.Ap}</td><td>{r.Gold}</td></tr>");
+			html.Append($"</td><td>{r.Hp}</td><td>{r.Ap}</td><td>{r.Mp}</td><td>{r.Gold}</td></tr>");
 			before = r;
 		}
 		html.Append("</table></div>");
@@ -131,7 +137,7 @@ internal static class SessionReport
 	static string Result(Observation[] rows)
 	{
 		var outcome = rows.LastOrDefault(r => r.Action is "won" or "lost");
-		var exit = rows.LastOrDefault(r => r.Action is "abandon" or "quit" or "replay");
+		var exit = rows.LastOrDefault(r => r.Action is "abandon" or "quit" or "replay" or "fork");
 		var result = string.Join(" · ", new[] { outcome, exit }.OfType<Observation>().Select(r => Label(r.Action)));
 		if (result.Length == 0)
 			result = "En cours";
@@ -146,7 +152,7 @@ internal static class SessionReport
 		"engrave" => "Gravure", "pact" => "Pacte", "rest" => "Repos", "leave" => "Sortie", "door" => "Porte",
 		"continue" => "Poursuite", "edit" => "Modification", "mark" => "Repère", "won" => "Victoire", "lost" => "Défaite",
 		"abandon" => "Abandon", "replay" => "Relance", "quit" => "Sortie du jeu", "win" => "Victoire forcée",
-		"auto" => "Script", _ => action,
+		"auto" => "Script", "fork" => "Nouvel essai", _ => action,
 	};
 
 	static string Kit(Observation row) => $"Sorts · {List(row.Spells)}<br>Reliques · {List(row.Relics)}";

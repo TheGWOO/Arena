@@ -319,8 +319,13 @@ public sealed partial class FightScreen : Node2D
 		AddChild(backdrop);
 		Flow = new Flow(audio, backdrop) { Rarity = overlay.Rarity };
 		Flow.Pieces = new Flow.Room(World, () => Kit.CanvasShift - Seen.Position.X, hud.GoalPiece, hud.QueuePanel, hud.TurnParts);
-		NewRun(startAt, startDoor);
-		Flow.Arrive();
+		if (Restored is { } saved)
+			Restore(saved);
+		else
+		{
+			NewRun(startAt, startDoor);
+			Flow.Arrive();
+		}
 	}
 
 	/// <summary>The window's visible rect in the screen's own pixels: the shell may centre the screen on a wider canvas.</summary>

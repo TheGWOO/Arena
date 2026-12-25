@@ -3,6 +3,7 @@ using Arena.Core.Fights;
 using Arena.Core.Grid;
 using Arena.Core.Runs;
 using Arena.Game.Fx;
+using Arena.Game.Lab;
 using Arena.Game.View;
 using Godot;
 
@@ -78,7 +79,7 @@ public sealed partial class FightScreen
 		IncomingDamage = 0;
 		dangerFight = null;
 		Fx.Clear();
-		hud.Setup(Fight.Bar, run.Relics);
+		hud.Setup(Bar, run.Relics);
 		var order = units.Values.Where(v => v.Inert).Concat(units.Values.Where(v => !v.Inert)).Append(hero);
 		Flow.Drop(figurines.DropStandIns(order), heroLast: true);
 		overlay.Invalidate();
@@ -165,7 +166,7 @@ public sealed partial class FightScreen
 	{
 		if (!CanClimbOn)
 			return;
-		run.Continue();
+		Act(new(Verb.Continue));
 		audio.Cue("endless");
 		Continue();
 	}
@@ -194,7 +195,7 @@ public sealed partial class FightScreen
 			return;
 		}
 		overlay.Take(index, Destination(run.Offers[index]));
-		run.Choose(index);
+		Act(new(Verb.Choose, index));
 		AfterReward();
 	}
 
@@ -211,7 +212,7 @@ public sealed partial class FightScreen
 			}
 			overlay.Take(index, Destination(engraving));
 			audio.Play("coin");
-			run.Engrave();
+			Act(new(Verb.Engrave));
 			AfterReward();
 			return;
 		}
@@ -227,7 +228,7 @@ public sealed partial class FightScreen
 			}
 			overlay.Take(index, null);
 			audio.Play("coin");
-			run.OpenPack();
+			Act(new(Verb.OpenPack));
 			AfterReward();
 			return;
 		}
@@ -240,7 +241,7 @@ public sealed partial class FightScreen
 			}
 			overlay.Take(run.Pack is null ? run.Cards.Count : index, null);
 			audio.Play("pay");
-			run.TakePact();
+			Act(new(Verb.Pact));
 			AfterReward();
 			return;
 		}
@@ -258,7 +259,7 @@ public sealed partial class FightScreen
 		}
 		overlay.Take(index, Destination(run.Cards[index]!));
 		audio.Play("coin");
-		run.Buy(index);
+		Act(new(Verb.Buy, index));
 		AfterReward();
 	}
 
@@ -290,10 +291,10 @@ public sealed partial class FightScreen
 		if (p.Shop)
 		{
 			audio.Play("coin");
-			run.Buy(p.Index, slot);
+			Act(new(Verb.Buy, p.Index, slot));
 		}
 		else
-			run.Choose(p.Index, slot);
+			Act(new(Verb.Choose, p.Index, slot));
 		AfterReward();
 	}
 
@@ -313,7 +314,7 @@ public sealed partial class FightScreen
 			audio.Play("nope");
 			return;
 		}
-		run.ToggleReservation(index);
+		Act(new(Verb.Reserve, index));
 		audio.Cue(run.Reserved is null ? "back" : "click");
 		overlay.UpdateReservation();
 	}
@@ -323,7 +324,7 @@ public sealed partial class FightScreen
 	{
 		if (!RewardOpen || RunOpen || Pending is not null || !run.CanChooseDepot)
 			return;
-		run.ToggleDepot();
+		Act(new(Verb.Depot));
 		audio.Cue("click");
 		overlay.UpdateExit();
 	}
@@ -336,7 +337,7 @@ public sealed partial class FightScreen
 			audio.Play("nope");
 			return;
 		}
-		run.Reroll();
+		Act(new(Verb.Reroll));
 		audio.Play("coin");
 		overlay.Invalidate(reroll: true);
 	}
@@ -360,9 +361,9 @@ public sealed partial class FightScreen
 			return;
 		}
 		if (run.Status == RunStatus.Shop)
-			run.Leave();
+			Act(new(Verb.Leave));
 		else
-			run.Skip();
+			Act(new(Verb.Skip));
 		AfterReward();
 	}
 
@@ -384,7 +385,7 @@ public sealed partial class FightScreen
 		audio.Cue("door");
 		Flow.Cut(() =>
 		{
-			run.ChooseDoor(index);
+			Act(new(Verb.Door, index));
 			ShowFight();
 		});
 	}
@@ -425,7 +426,7 @@ public sealed partial class FightScreen
 			audio.Play("nope");
 			return;
 		}
-		run.Rest();
+		Act(new(Verb.Rest));
 		audio.Play("win");
 		overlay.Invalidate();
 	}

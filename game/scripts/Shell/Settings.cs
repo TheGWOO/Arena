@@ -8,7 +8,8 @@ namespace Arena.Game.Shell;
 /// </summary>
 public static class Settings
 {
-	const string File = "user://settings.cfg";
+	static string File => Isolated ? "user://lab/settings.cfg" : "user://settings.cfg";
+	internal static bool Isolated { get; set; }
 
 	public static float Master { get; private set; } = 0.8f;
 	public static float Music { get; private set; } = 0.8f;

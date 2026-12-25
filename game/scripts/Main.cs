@@ -2,6 +2,7 @@ using Arena.Core;
 using Arena.Core.Content;
 using Arena.Core.Runs;
 using Arena.Game.Fx;
+using Arena.Game.Lab;
 using Arena.Game.Shell;
 using Arena.Game.Sound;
 using Arena.Game.View;
@@ -14,7 +15,9 @@ namespace Arena.Game;
 /// the settings, back to the menu. How the canvas fills the screen: <see cref="Display"/>; the settings:
 /// <see cref="Settings"/>. F11 toggles full screen, M the music.
 /// <para>
-/// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
+	/// <c>--lab</c> enables local playtest tools, <c>--observe</c> records without editing and
+	/// <c>--resume FILE [--step N]</c> forks an earlier session. See docs/playtests/lab.md.
+	/// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>).
 /// <c>--trial ID</c> selects one experimental catalogue. <c>--sample ID</c> reproduces
 /// the start with a fixed seed even for the free draw. Earlier controls require the editor build.
@@ -129,8 +132,9 @@ public partial class Main : Node
 			GetTree().Quit(1);
 			return;
 		}
-		content = GameContent.LoadTrial(source, sample?.Catalogue ?? id ?? "reference", errors);
-		draft = (sample?.Catalogue ?? id) == "draft";
+		catalogue = sample?.Catalogue ?? id ?? "reference";
+		content = GameContent.LoadTrial(source, catalogue, errors);
+		draft = catalogue == "draft";
 		if (sample is not null)
 			content.CheckStart(sample, errors);
 		foreach (var problem in errors)
@@ -156,8 +160,10 @@ public partial class Main : Node
 
 		// The smoke check above never opens the player's settings or progress.
 		// Each experiment starts with the same unlocks, independent of the last session.
+		if (!ConfigureLab(args, dev))
+			return;
 		Settings.Load();
-		saveDiscoveries = !dev && runFile is null;
+		saveDiscoveries = !dev && runFile is null && lab is null;
 		if (saveDiscoveries)
 			discoveries.Load(DiscoveryFile);
 		bosses = runFile is not null ? Bosses(runFile)
@@ -192,6 +198,14 @@ public partial class Main : Node
 		Apply(dev);
 
 		var open = Arg(args, "--open");
+		if (Arg(args, "--resume") is { } path)
+		{
+			if (!ResumeRecording(path, int.TryParse(Arg(args, "--step"), out var step) ? step : null))
+				GetTree().Quit(1);
+			else
+				_ = Script(run!, Arg(args, "--play"), Arg(args, "--shot"));
+			return;
+		}
 		if (!dev || open is "menu" or "settings")
 		{
 			ShowMenu(intro: !dev || open == "menu");
@@ -267,6 +281,7 @@ public partial class Main : Node
 			return;
 		}
 		sample = chosen;
+		catalogue = chosen.Catalogue;
 		draft = chosen.Catalogue == "draft";
 		hero = content.Heroes.First(h => h.Id == hero.Id);
 		bosses = Unlocks.All(content);
@@ -279,6 +294,8 @@ public partial class Main : Node
 	// Bank a discovery as the room closes, even if the player leaves before the next fight.
 	void RecordRoom(Run finished)
 	{
+		if (lab?.Assisted == true)
+			return;
 		bool Add(string key, bool earned)
 		{
 			if (!earned || Known(key))
@@ -294,9 +311,11 @@ public partial class Main : Node
 	}
 
 	/// <summary>Starts a run beneath the menu, if any, which fades off it.</summary>
-	FightScreen StartRun(int tableau, ulong seed, IReadOnlyList<string> kit, int door = 0)
+	FightScreen StartRun(int tableau, ulong seed, IReadOnlyList<string> kit, int door = 0, ResumePoint? point = null)
 	{
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
+		screen.Journal = lab;
+		screen.Restored = point?.Run;
 		screen.Setup(content, tableau, seed, kit, audio, door);
 		screen.ChosenHero = hero;
 		screen.Draft = draft;
@@ -311,6 +330,8 @@ public partial class Main : Node
 		AddChild(screen);
 		Place(screen);
 		run = screen;
+		if (lab is not null)
+			BeginRecording(screen, door, kit, point);
 		Mood(Backdrop.Calm);
 		if (menu is { } leaving)
 		{
@@ -324,8 +345,10 @@ public partial class Main : Node
 		return screen;
 	}
 
-	void EndRun()
+	void EndRun(string reason = "abandon")
 	{
+		if (run != null)
+			lab?.End(run.Run, reason);
 		run?.QueueFree();
 		run = null;
 	}
@@ -376,6 +399,8 @@ public partial class Main : Node
 	int Count()
 	{
 		var before = bosses;
+		if (lab?.Assisted == true)
+			return before;
 		var beaten = run?.BossesBeaten ?? 0;
 		if (beaten <= counted)
 			return before;
@@ -424,7 +449,7 @@ public partial class Main : Node
 		end.Again += () => Cut(() =>
 		{
 			CloseEnd();
-			EndRun();
+			EndRun("replay");
 			if (sample is not null)
 				PlaySample(sample);
 			else
@@ -456,6 +481,7 @@ public partial class Main : Node
 		audio.Context.Room = Room.Pause;
 		audio.Cue("pause_in");
 		pause = new PauseMenu();
+		lab?.Active(false);
 		pause.Resume += Resume;
 		pause.OpenSettings += ShowSettings;
 		pause.ToMenu += () => Cut(() =>
@@ -482,6 +508,7 @@ public partial class Main : Node
 	{
 		pause?.QueueFree();
 		pause = null;
+		UpdateRecordingClock();
 		if (run is not null)
 			run.ProcessMode = ProcessModeEnum.Inherit;
 	}
@@ -529,6 +556,11 @@ public partial class Main : Node
 
 	public override void _Notification(int what)
 	{
+		if (what == NotificationApplicationFocusIn || what == NotificationApplicationFocusOut)
+		{
+			focused = what == NotificationApplicationFocusIn;
+			UpdateRecordingClock();
+		}
 		if (what == NotificationWMCloseRequest && audio is not null)
 			Quit();
 	}
@@ -570,6 +602,8 @@ public partial class Main : Node
 
 	public override void _UnhandledInput(InputEvent e)
 	{
+		if (toolWindow != null)
+			return;
 		if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 })
 		{
 			Display.FullScreen = !Display.FullScreen;
