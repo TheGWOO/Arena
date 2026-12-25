@@ -2,7 +2,8 @@
 # Needs Godot's export templates for the installed version (editor: Editor > Manage Export Templates).
 param(
 	[Parameter(Mandatory)][string]$OutDir,
-	[string]$Zip
+	[string]$Zip,
+	[switch]$Lab
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/common.ps1"
@@ -31,5 +32,32 @@ try {
 		$copy = Join-Path $staged $name
 		if (Test-Path -LiteralPath $copy -PathType Leaf) { Remove-Item -LiteralPath $copy }
 	}
+}
+if ($Lab) {
+	# Only this isolated export defaults to recording. The project and other builds stay opt-in.
+	@'
+[application]
+config/custom_user_dir_name="Arena-Lab"
+
+[arena]
+lab=true
+'@ | Set-Content -LiteralPath "$out/override.cfg" -Encoding utf8NoBOM
+	'@start "" "%~dp0Arena.exe" -- --observe' | Set-Content -LiteralPath "$out/Observation.cmd" -Encoding ascii
+	@'
+ARENA   /   LABORATOIRE
+
+Arena.exe ouvre le labo. Observation.cmd enregistre une session sans l’atelier ni les reprises.
+Les parties restent sur cet ordinateur. Demande l’accord de la personne avant de l’enregistrer.
+Garde override.cfg et le dossier de données avec Arena.exe.
+
+F8    Marquer le moment avec une capture du jeu, sans pause.
+F9    Ajouter un repère avec une note. Entrée valide, Échap garde la capture seule.
+F2    Ouvrir l’atelier entre deux actions. Changer d’équipement relance le combat.
+F4    Parcourir les parties, ouvrir leur dossier ou reprendre à l’action sélectionnée.
+
+La reprise crée une nouvelle partie. Conserve cet exécutable pour relire ses journaux.
+Pour comparer deux choix, marque la situation avant le premier choix et reprends au repère.
+Le dossier de chaque session contient rapport.html, les journaux et les captures.
+'@ | Set-Content -LiteralPath "$out/LIRE AVANT DE JOUER.txt" -Encoding utf8
 }
 if ($Zip) { Compress-Archive -Path (Join-Path $out '*') -DestinationPath $Zip }

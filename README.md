@@ -22,6 +22,10 @@ to hold a paid offer through the next visit.
 For the existing Windows builds, see [versions and folders](docs/roadmap.md#playable-versions).
 Keep each executable with its data. A fresh checkout contains source only.
 
+The separate [playtest lab](docs/playtests/lab.md) records local sessions. In the lab,
+F8 marks a moment, F9 adds a note, F2 opens the workshop and F4 lets you resume an action.
+Ordinary launches from source keep recording off.
+
 ## From source on Windows
 
 Use PowerShell 7, the [.NET SDK](global.json) and [Godot .NET](game/Arena.csproj).

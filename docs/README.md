@@ -34,6 +34,9 @@ holds actual tuning and the [core](../src/Arena.Core/) implements it.
 
 ## Verification
 
+For manual playtests see [the local lab](playtests/lab.md) for recording, marking,
+resuming and changing a situation. Keep the owner's frozen v6 available separately.
+
 Run [the full check](../tools/check.ps1) from the repository root. It builds the solution, runs the
 C# tests and offline sound checks, imports the project and checks startup, combat, offers, tooltips
 and [all exploration starts](design/exploration.md#reproduce-the-checks). On an empty cache Godot
