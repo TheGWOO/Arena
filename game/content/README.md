@@ -5,10 +5,14 @@ unknown fields, effects and missing references with the file, record and field. 
 `pwsh tools/check.ps1` from the repository root to verify the rules and art.
 
 For [Exploration](../../docs/design/exploration.md#running-one-experiment), keep the baseline
-files intact. The [two menu starts](exploration.json) select a catalogue, seeds,
+files intact. The [three starts](exploration.json) select a catalogue, test seeds,
 optional one-based `tableau` and equipment. [`TrialSource`](../../src/Arena.Core/Content/TrialSource.cs)
-lists the required overlays for each ID. Both use the Meneur. Only `convoy`
-uses interceptions and the Guetteur. Only `last` uses the explosive pair.
+lists the required overlays for each ID. All use the Meneur. Only `convoy`
+uses interceptions, the Guetteur and the optional `depot` pair at the last fork.
+Both boss pairs differ by the same escort. Both forks require a crate at C3.
+`last` and `draft` use the explosive pair. Only `draft` adds Étau and Appât.
+Its shop overlay appends one `same_action` group to the original groups.
+The menu draws a fresh seed for `draft`. Its listed seeds are for `--sample`.
 Keep the [v3 controls](controls.json) separate. The editor loads them only
 on an explicit request. Exclude their manifest and dedicated overlays in the
 [Windows preset](../export_presets.cfg). The `room` control still takes the

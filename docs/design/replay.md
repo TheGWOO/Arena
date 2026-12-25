@@ -5,6 +5,11 @@ available choices can become. Players can hope to try a synergy and still find a
 exciting one by chance. Drop « À essayer ». Passing up a spell gives the player no control
 over the next run's offers. Keep the [shop hold](shop-hold.md) within its current run.
 
+**Playtest update, 2026-12-25.** The [v6 build](exploration.md#playtest-freeze)
+makes the two spell candidates, both feats and the Dépôt playable. The optional
+challenge is open from the outset for comparison. The following studies predate
+that build and refer to v5. Await the [owner's playtest](../playtests/exploration.md#owner-playtest-in-v6).
+
 **Team decision, 2026-12-25. Phase 1.** Keep the [two v5 starts](exploration.md#two-playable-starts)
 open as they are. Prioritise Étau for ordinary draws. Keep Double chasse as a possible
 challenge and try the Dépôt behind the two crates. The [offline study](../research/discovery.md)

@@ -1,5 +1,47 @@
 # First encounters with Arena
 
+## Owner playtest in v6
+
+Launch `build/Arena-Exploration-v6/Arena.exe`. Both heroes work on every start.
+The [v6 menu](../design/exploration.md#playtest-freeze) covers the current questions.
+No earlier build is needed for this pass.
+
+1. **Partie libre.** Play one run per hero. Follow the draw. When did an offer
+   change the plan? When did the build feel complete, or a replacement feel pointless?
+2. **La dernière place.** Keep one hero and the same door. Replay with another
+   fifth relic. Did the place or order of kills change? Could you follow the chain?
+3. **Le convoi.** Play once without hints, then take another route. Compare the
+   first target in fights one and four and the decision about the Poudrier.
+   Record what you noticed and whether it made you want another run.
+
+Afterwards, give one example of a surprise and one of a choice that felt automatic
+or slow. A hero, room and screenshot are enough to locate a problem. There is
+no need to grind for a particular draw or an achievement.
+
+<details>
+<summary>Optional checks after the blind run · contains solutions</summary>
+
+The two shortcuts under `Essais facultatifs/` play the first room and stop on
+a real free offer. Étau is the third card with Le Masque. Appât is the first
+with Silence. Does Appât change the place where you want to stand or just feel
+like a better Transposition? These shortcuts never save discoveries.
+
+In the ordinary menu run, **Double chasse** requires two kills of marked enemies
+in a single player turn and a room win. **Détournement** requires a barrel or
+Poudrier moved this turn to kill beyond its original blast area, then a room win.
+Neither is required for the secret exit or the prepared challenge.
+
+In **Le convoi**, break the marked C3 crate at both forks (fights two and five)
+and win both in one run. Pétard can help. At the second forge, press **D**
+or click the destination button, then confirm with **Space**. The Colosse is
+the default. Check whether the Fourgon and its possible escort justify a replay.
+The [exploration profile](../design/flow.md#progress-between-runs) remembers the
+exit before the fight. A single crate never carries over.
+
+</details>
+
+## Outside sessions
+
 **Team decision, 2026-12-23. Proposed observation protocol.** No outside session has been recorded.
 Keep results separate from the [automated comparisons](../design/exploration.md). The first question
 is whether the player starts another run and what they intend to try.

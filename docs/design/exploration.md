@@ -2,6 +2,30 @@
 
 **Owner direction, 2026-12-23.** Start phase 1 and coordinate the whole investigation.
 
+## Playtest freeze
+
+**Team decision, 2026-12-25.** Package v6 separately and pause exploration for the
+owner's full playtest. Keep both fixed v5 starts available. On the build axis add
+**Partie libre** with fresh ordinary offers, Étau and the Appât comparison, plus
+Double chasse and Détournement. La dernière place stays directly accessible for testing.
+On the convoy axis make the two crate halves and the optional Dépôt playable.
+Keep discoveries in a separate test profile. They never steer offers.
+
+The [recorded lines](../research/discovery.md) establish opportunities to use the
+spells and reach the alternate fight. They cannot establish whether the clues read
+well, whether Appât feels like an upgrade, or how long the Fourgon takes a player.
+Watch for a slower forge choice or boss. Keep the [first play](../playtests/exploration.md)
+free of solutions. Defer selection and tuning until the owner reports back.
+
+**Windows verification.** The [packaged checks](../../tools/exploration.ps1)
+take both optional draws through a cast. The additional replays under
+`build/v6-verify/final-input/` earned Double chasse from a free Flair draw
+and Détournement in a prepared Coque fight. Both heroes won both endings
+from their menu seeds. The Fourgon had 321 HP with the Poudrier for Le Masque
+and 275 alone for Silence. A separate headless menu check closed the game
+after fight five and saw the exit still open on restart. The two classic
+reference traces matched v5 byte for byte. These checks cover specific inputs.
+
 ## Two playable starts
 
 **Team decision, 2026-12-24.** Exploration v5 keeps two entries. Use
@@ -240,11 +264,13 @@ desktop](desktop.md) for GPU stills.
 
 ## Running one experiment
 
-Use the menu or launch the v5 executable with one of these argument lists.
+Use the menu or launch the v6 executable with one of these argument lists.
 
 ```text
 -- --sample convoy --hero rodeur
 -- --sample last --hero rodeur
+-- --sample draft --hero bretteur --screen loot
+-- --sample draft --hero rodeur --screen loot
 ```
 
 For Le Masque use `bretteur`. The [starts](../../game/content/exploration.json)
@@ -256,11 +282,16 @@ Bare `--trial convoy` or `--trial last` selects rules without the kit,
 fixed seed or starting fight. Each start reloads the catalogue from
 scratch. See [profiles](flow.md#progress-between-runs).
 
+Partie libre takes a fresh seed on every menu launch and replay. The two optional
+`draft` commands above reproduce ordinary draws on seeds 10 and 2. They play
+the first fight automatically and stop on the free reward. Neither saves progress.
+The [v5 comparison](#two-playable-starts) supports only the first two commands.
+
 ### V3 controls
 
 These are the two historical tabs. Use the v3 executable or the editor
 build with `--sample <id>`. The [controls](../../game/content/controls.json)
-are absent from the v4 and v5 menus and exports. The editor also accepts
+are absent from menus and exports from v4 onward. The editor also accepts
 `--trial` with `builds`, `tactics`, `route`, `pack`, `bounce`, `rings`
 or `room`. [The loader](../../src/Arena.Core/Content/TrialSource.cs) only
 applies the listed files, preserves item order and reports missing files.

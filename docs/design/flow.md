@@ -54,7 +54,8 @@ victories (`run/bosses`). Settings live separately in `settings.cfg`.
 | Launch | Progress | Initial selection |
 |---|---|---|
 | Silence on main, Reliefs, Angles and Convergence | `Arena-Convergence/run.cfg` | Last eligible hero and earned families |
-| Exploration menu or `--sample` | No stored progress | Fixed starts with all families open |
+| Exploration v6 menu | `Arena-Exploration/exploration-v6.cfg` | Two earned feats and the discovered destination only. All starts and families open. |
+| Earlier exploration menus or any `--sample` | No stored progress | Fixed starts with all families open |
 | Exploration with `--classic N` | `Arena-Exploration/playtest-N.cfg` | Original hero menu, separate progression for each positive seat number |
 | Developer run with a seed, hero, script or trial | No stored progress | All families open unless `--unlock N` specifies a count |
 

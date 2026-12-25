@@ -9,7 +9,8 @@ depend on the executable and launch mode.
 | Use | Source | Windows folder | Evidence |
 |---|---|---|---|
 | **Reference on `main`** | Silence `3498f83`, recorded at `0dcdfa0` | `Arena-Silence/` | [Ranged ricochet](design/signature-plays.md#silence-after-reliefs) after the owner played Reliefs |
-| **Current experiments** | Exploration v5 on `codex/arena-exploration` | `Arena-Exploration-v5/` | [Changing targets and three uses for Proie](design/exploration.md#two-playable-starts), both heroes |
+| **Current playtest** | Exploration v6 on `codex/arena-exploration` | `Arena-Exploration-v6/` | [Free draws and two fixed starts](playtests/exploration.md#owner-playtest-in-v6), both heroes |
+| Previous pair | Exploration v5 | `Arena-Exploration-v5/` | [Changing targets and three uses for Proie](design/exploration.md#two-playable-starts), both heroes |
 | Previous pair | Exploration v4 | `Arena-Exploration-v4/` | [Meneur and the first relic comparison](design/exploration.md#the-v4-comparison) |
 | Optional follow-up after v4 | Parcours, isolated study based on `c68f460` | `Arena-Parcours-24/` | [Same two starts without equipment](design/exploration.md#two-runs-from-a-bare-start), six and eight fights |
 | Separate controls | Exploration v3 `5b1e81a` | `Arena-Exploration-v3/` | [Five new starts](design/exploration.md#second-round) alongside the original five |
@@ -42,6 +43,9 @@ at that milestone. Defer fine balance, a broad catalogue, new classes, achieveme
 metaprogression and another visual overhaul during exploration.
 
 ### Phase 1 playtest
+
+**Owner direction, 2026-12-25.** Deliver the [complete v6 test](design/exploration.md#playtest-freeze)
+and pause further design work until the owner has played and reported back.
 
 **Team decision, 2026-12-24.** Keep [v4](design/exploration.md#the-v4-comparison)
 available for the planned first play. In [v5](playtests/exploration.md#returning-to-v5)
