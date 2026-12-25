@@ -6,9 +6,9 @@ exciting one by chance. Drop « À essayer ». Passing up a spell gives the play
 over the next run's offers. Keep the [shop hold](shop-hold.md) within its current run.
 
 **Team decision, 2026-12-25. Phase 1.** Keep the [two v5 starts](exploration.md#two-playable-starts)
-open as they are. Double chasse remains a candidate for an optional challenge. Keep the
-two crates as a discovery test until the destination earns the extra time. Neither idea
-changes the Windows build, classic rules, profile or [first unlocks](first-runs.md).
+open as they are. Prioritise Étau for ordinary draws. Keep Double chasse as a possible
+challenge and try the Dépôt behind the two crates. The [offline study](../research/discovery.md)
+leaves the Windows build, classic rules, profile and [first unlocks](first-runs.md) unchanged.
 Keep the solutions below out of the [first play](../playtests/exploration.md#returning-to-v5).
 
 ## What did the player see in the offer?
@@ -43,6 +43,31 @@ A feat can arise during an ordinary run. Its reward can be a separate challenge 
 different destination. The player still builds from the offers they find.
 
 ## La dernière place
+
+### What belongs in a larger pool?
+
+**Team decision, 2026-12-25.** Prefer a new use for a familiar action over another
+bonus for collecting a family. Test the same pick with the starter bar, a later
+partner and a plausible reason to decline it. Keep the surprise in how the pieces
+work together. The preview should still tell the truth about the next cast.
+
+* **Keep Étau for a player trial.** Spend 2 AP to aim at an empty cell in line,
+  2–4 cells away. Pull its four neighbours one step towards that cell. One target
+  can set up a later shove. Two can collide immediately. A barrel can become a
+  projectile. On the [same board](../research/discovery.md#one-empty-cell), Élan
+  makes them overshoot and spoils the collision. Show where each unit will stop.
+* **Keep Appât as a comparison with Transposition.** Spend 2 AP to swap with a
+  unit within three cells in sight. Mark a surviving enemy. Where the hero stands
+  before the swap determines who will be beside the prey. The best case is leaving
+  a target where a different spell can exploit it. Simply adding a mark to another
+  exchange risks looking like an upgrade. Test the landing decision before adding
+  a second swap to the pool.
+* **Park Échappée.** Two MP on collision occasionally bought another angle.
+  The [ordinary starts](../research/discovery.md#ordinary-offers) gave too few examples
+  to justify another passive reward for an already popular action.
+
+The expanded pool still repeated openings about as often. Avoid drawing conclusions
+about the variety of a larger game from a single good combination or a change in win rate.
 
 ### Can a feat teach another way to play?
 
@@ -82,6 +107,20 @@ The Core event trace supplies mark order. The export has no achievement counter.
 
 ## Le convoi
 
+### Can an achievement point to the route?
+
+**Proposed feat, Détournement.** During one player turn, move a barrel or Poudrier
+and kill an enemy with that same unit's explosion. The victim must be outside the
+original blast area when hit. Win the room. Keep the first position for that turn,
+even through several moves. A falling barrel, a second explosion from another source
+or a mere hit cannot earn the feat.
+
+Let this happen unannounced. At the result, the proposed reward is a glimpse of the
+split emblem on a crate, with the line « Cette marque voyage avec le convoi. »
+The player can find the crates without this hint. The feat neither opens the door
+by itself nor asks for a particular spell. The [observed kills](../research/discovery.md#an-explosion-that-had-to-move)
+often involved Poussée. Keep the clue optional so it never dictates a purchase.
+
 ### Can I discover another ending during play?
 
 **Les deux caisses.** Put the same split emblem on the existing C3 crate at each
@@ -90,9 +129,9 @@ and a win light that half on the existing route. At the end, one half points bac
 other fork. Require both in a single run. Keep the discovery after the second crate room
 even if the boss kills the hero. Let players revisit the ending without repeating the puzzle.
 
-On discovery, give the player a choice at the second forge. **La Brèche** replaces
-the Colosse with the Béhémoth, a Taureau and collapsing edges in fight six. Keep the
-Poudrier if the player let him pass. Keep the normal exit selected. On later visits,
+On discovery, give the player a choice at the second forge. **Le Dépôt** replaces
+the Colosse with a charging Fourgon in fight six. Keep the Poudrier if the player
+let him pass. Keep the normal exit selected. On later visits,
 show the known alternative **before** the second fork so the player can plan their
 interception and purchases. Show the real formation and pact cost in the forecast.
 Keep the six fights, ordinary payout and first victory available on either route.
@@ -110,9 +149,21 @@ Le Masque can also intercept first and detonate the Poudrier near the crate, the
 the Meneur into the next one. This can cost HP and up to two extra turns in these examples.
 We replayed that line and Silence's Pétard line to victory on v5 with the regular Colosse.
 
+### Which destination earns another visit?
+
+**Team decision, 2026-12-25.** Retire the earlier Brèche prototype. The [Dépôt
+comparison](../research/discovery.md#the-depot) keeps the escort on the flank at B2.
+The Fourgon has a clear charge down column D. Moving off the line, using the
+barrel near the boss and bringing the Poudrier back into play are all available.
+This tests whether the player reads the same escort differently after five fights.
+It is a candidate for a short alternative ending. The apparent changes of fastest
+door in the first screen disappeared under deeper search. One later example held
+across four search widths but depended on how the planner valued HP. Keep the
+ordinary ending available.
+
 ### Does the destination justify another run?
 
-**Keep the clue. Rework the destination.** In Core only, try the [Brèche board](../../game/content/tableaux.json)
+**Earlier Brèche experiment, retired.** In Core only, try the [Brèche board](../../game/content/tableaux.json)
 at the Colosse's 68% room HP setting with the same hero, remaining HP, equipment and stage
 scaling after the forge. The first attempt put the escort beside the boss at A3. All 128
 arrivals won both endings. At search width 14 the alternative took fewer / equal / more
@@ -135,10 +186,19 @@ only three seed blocks. **No strict change of the faster door versus the Colosse
 both widths at F3.** The bots won every boss fight. One unescorted Le Masque arrival on block 218 took
 ten turns, repeated across both first paths. Widths 28, 56 and 112 still took nine. Removing
 the planner's HP penalty found a three-turn win costing 45 HP. A quick risky solution exists.
-This is a pace warning and weak evidence for a lasting challenge. Keep F3 for testing the
-first target. Avoid adding HP or another room to justify the secret.
+This is a pace warning and weak evidence for a lasting challenge. Avoid adding HP or
+another room to justify the secret.
 
 ## What would change the decision?
+
+**Team decision, 2026-12-25.** Test new offers in ordinary runs and alternative last rooms
+in isolated catalogues. The [first Brèche comparison](#does-the-destination-justify-another-run)
+changed targets more readily than doors. Its second permanent enemy also fails the
+[interception contract](../../src/Arena.Core/Content/GameContent.Run.cs). Require a valid
+solo boss and the same boss with exactly one escort. Check both doors, including the
+cost of fight five. Keep repeated first paths visible in the results. For an addition to
+the pool, check what the player can do with the spells they already had. Count a passive
+trigger and a change of plan separately. Leave v5 and the profile alone.
 
 Observe [v5 without hints](../playtests/exploration.md#watch-before-asking). The prepared
 Coque start tests different uses of a synergy. Only an ordinary start can show how a player

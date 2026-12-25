@@ -9,7 +9,7 @@
 |---|---|---|
 | How far can we trust the bots? | [Run a paired study](design/simulation.md) · [Historical audit](research/simulation.md) | A winning script can be verified. Search failures, raw scores and repeated starts need separate checks. |
 | What can I play now? | [Two starts in v5](design/exploration.md#two-playable-starts) and [how to compare them](playtests/exploration.md#returning-to-v5) | Preserve [v4](playtests/exploration.md#returning-to-v4) and the [v3 controls](design/exploration.md#v3-controls). The [size of the catalogue](design/trial-room.md#how-often-do-the-pieces-actually-meet) affects what players find. |
-| Why start again after a win? | [Unexpected synergies, Double chasse and the two crates](design/replay.md) | The prepared start tests how to use a synergy. Discovery needs an ordinary draw. |
+| Why start again after a win? | [Unexpected synergies, feats and the two crates](design/replay.md) · [Étau and the Dépôt](research/discovery.md) | The new cards and destination are offline trials. The prepared start tests how to use a synergy. Discovery needs an ordinary draw. |
 | What made the full prototype hard to read? | [Owner notes, 21 December](playtests/2026-12-21.md) | Before the revised shop, danger map and queue. The proposed fixes are interpretations. |
 | Why reconsider a successful build? | [Le Masque on Angles, 22 December](playtests/2026-12-22.md) | The exact kit and seed are unknown. The replay is a reconstruction. |
 | Why did Silence change? | [Silence on Reliefs](design/signature-plays.md#silence-after-reliefs) | The owner switched to explosives. The subsequent comparisons use bots. |
