@@ -118,7 +118,7 @@ public sealed partial class Run
 		Seed = seed;
 		Hero = hero;
 		random = new Pcg32(seed, stream: 7);
-		route = new RunRoute(content, new Pcg32(seed, stream: 1030));
+		route = new RunRoute(content, seed);
 		bar = hero.Bar.Select(id => content.Spells[id]).ToList();
 		relics = [];
 		Hp = hero.Hp;
@@ -308,14 +308,21 @@ public sealed partial class Run
 	{
 		route.Enter(FightIndex, next);
 		Status = RunStatus.Fighting;
-		Fight = Fight.Start(content, WithPact(next), Loadout, Scale);
+		Fight = FreshFight(WithPact(next), Scale);
+	}
+
+	Fight FreshFight(TableauDef board, Scale scale)
+	{
+		var next = Fight.Start(content, board, Loadout, scale);
+		next.Invincible = Fight?.Invincible == true;
+		return next;
 	}
 
 	/// <summary>Restarts the current fight from its first turn, with the HP the run had when it began.</summary>
 	public void RetryFight()
 	{
 		if (Status == RunStatus.Fighting)
-			Fight = Fight.Start(content, Fight.Tableau, Loadout, Fight.Scale);
+			Fight = FreshFight(Fight.Tableau, Fight.Scale);
 	}
 
 	/// <summary>

@@ -70,6 +70,7 @@ public sealed partial class Fight
 		Hero = other.Hero;
 		TurnStartCell = other.TurnStartCell;
 		Hp = other.Hp;
+		Invincible = other.Invincible;
 		ActionPoints = other.ActionPoints;
 		MovementPoints = other.MovementPoints;
 		Turn = other.Turn;
@@ -97,6 +98,17 @@ public sealed partial class Fight
 	public int MovementPoints { get; private set; }
 	public int Turn { get; private set; }
 	public FightStatus Status { get; private set; }
+
+	// A laboratory edit is visible to the same previews as a normal action.
+	internal bool Invincible { get; set; }
+
+	internal void SetVitals(int hp, int ap, int mp, bool invincible)
+	{
+		if (mp != MovementPoints)
+			moves.Clear(); // Undo would restore the previous budget.
+		(Hp, ActionPoints, MovementPoints, Invincible) = (hp, ap, mp, invincible);
+		Version++;
+	}
 
 	/// <summary>
 	/// The turn's Mult: every hit of the hero's turn uses it, and each figure (a hit from behind, a collision, an
@@ -554,7 +566,7 @@ public sealed partial class Fight
 
 	void HurtHero(List<FightEvent> events, int amount)
 	{
-		if (amount <= 0)
+		if (amount <= 0 || Invincible)
 			return;
 		Hp = Math.Max(0, Hp - amount);
 		events.Add(new HeroHurt(amount, Hp));
