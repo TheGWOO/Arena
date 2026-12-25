@@ -12,7 +12,7 @@ sealed partial class SoundEngine
 		Foreground(span);
 		switch (spell)
 		{
-			case "grappin" or "harpon":
+			case "grappin" or "harpon" or "etau":
 				Tension(spell == "harpon" ? 6 : 4, 0.079, 0.165, 0.012);
 				Reel(span, spell == "harpon");
 				break;
@@ -53,7 +53,7 @@ sealed partial class SoundEngine
 				}
 				BrushStroke(2250, 400, span, 0.132, crest: 0.67, spread: -0.34);
 				break;
-			case "feinte" or "echange" or "ombre":
+			case "feinte" or "echange" or "ombre" or "appat":
 				Tone(tones, f: LadderF(2) / 2, a: span * 0.76, d: 0.117, v: 0.103);
 				BrushStroke(3200, 440, span, 0.22, crest: 0.8, spread: -0.44, grain: 73);
 				if (spell != "ombre")

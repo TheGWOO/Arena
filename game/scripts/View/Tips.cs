@@ -313,7 +313,7 @@ sealed partial class Overlay
 	List<Control> Choices()
 	{
 		var list = offers.GetChildren().OfType<Control>().Where(c => c.IsVisibleInTree()).ToList();
-		foreach (var c in new Control[] { shown, rest, reroll, confirm, counter, caution, sideTitle, sideNote })
+		foreach (var c in new Control[] { shown, rest, reroll, confirm, destination, counter, caution, sideTitle, sideNote })
 		{
 			if (c.IsVisibleInTree() && c is not Label { Text: "" })
 				list.Add(c);
@@ -345,7 +345,7 @@ sealed partial class Overlay
 			key.AddChild(new TextureRect { Texture = Keywords.Glyph(id), StretchMode = TextureRect.StretchModeEnum.KeepCentered, MouseFilter = MouseFilterEnum.Ignore });
 			key.AddChild(new Label { Text = Keywords.Word(id), ThemeTypeVariation = "Pixel", Modulate = Keywords.Colour(id) });
 			grid.AddChild(key);
-			var define = Keywords.Bare(Keywords.Define(id, rules));
+			var define = Keywords.Bare(Keywords.Define(id, rules, s.Draft));
 			var rich = Rich($"{char.ToUpperInvariant(define[0])}{define[1..]}");
 			rich.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 			grid.AddChild(rich);
@@ -375,7 +375,7 @@ sealed partial class Overlay
 		foreach (var id in keys.Take(MaxDefinitions))
 		{
 			// The word as a title, its definition under it.
-			var define = Keywords.Bare(Keywords.Define(id, s.Fight.Rules));
+			var define = Keywords.Bare(Keywords.Define(id, s.Fight.Rules, s.Draft));
 			var text = $"{{{id}|{Keywords.Word(id)}}}\n{char.ToUpperInvariant(define[0])}{define[1..]}";
 			definitionList.AddChild(new RichTextLabel
 			{

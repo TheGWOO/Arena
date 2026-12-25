@@ -273,11 +273,12 @@ public sealed partial class SpellPlate : Plate
 		{
 			SpellEffect.Push => (Wide ? $"Repousse de {CardText.Cells(n)}" : $"Pousse de {CardText.Cells(n)}",
 				s.Turns ? "Dos exposé" : status),
+			SpellEffect.Pull when s.IsArea => ($"Attire de {CardText.Cells(n)}", "Vers la case libre"),
 			SpellEffect.Pull when s.Turns => ($"Attire de {CardText.Cells(n)}", status == "" ? "Dos exposé" : "Proie + dos"),
 			SpellEffect.Pull when s.Status == SpellStatus.Prey => (Wide ? $"Attire de {CardText.Cells(n)} max." : $"Attire de {CardText.Cells(n)}", status),
 			SpellEffect.Pull => ("Attire la cible", $"{CardText.Cells(n)} max."),
 			SpellEffect.Teleport => ("Téléportation", "Case libre"),
-			SpellEffect.Swap => ("Échange de place", "Avec une unité"),
+			SpellEffect.Swap => ("Échange de place", s.Status == SpellStatus.Prey ? "Marque l’ennemi" : "Avec une unité"),
 			SpellEffect.PlaceBomb => ("Pose une bombe", "Explose au choc"),
 			SpellEffect.PlaceRock => ("Pose un rocher", "Case libre"),
 			SpellEffect.Detonate => ("Détonation", "Immédiate"),

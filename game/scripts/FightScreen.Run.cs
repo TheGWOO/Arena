@@ -24,6 +24,8 @@ public sealed partial class FightScreen
 	void NewRun(int at, int door = 0)
 	{
 		run = Run.Start(content, seed, at, ChosenHero, Open, door);
+		if (run.HasDepot)
+			run.DepotKnown = DepotKnown;
 		stageCued = -1;
 		foreach (var id in kit)
 		{
@@ -38,9 +40,13 @@ public sealed partial class FightScreen
 	/// <summary>The stage whose opening the sound last played.</summary>
 	int stageCued = -1;
 
+	Discoveries onEntry;
+	internal Discoveries RoomDiscoveries => Discoveries.Read(run, Draft).Since(onEntry);
+
 	/// <summary>Builds the views of the run's current fight, from its first turn.</summary>
 	void ShowFight()
 	{
+		onEntry = Discoveries.Read(run, Draft);
 		if (run.Step == 0 && run.Stage != stageCued)
 		{
 			stageCued = run.Stage;
@@ -137,7 +143,10 @@ public sealed partial class FightScreen
 				break;
 			case RunStatus.Won or RunStatus.Lost when Ended is { } ended:
 				ended(new RunOutcome(run.Victory, run.Status == RunStatus.Won ? run.FightCount : run.FightIndex,
-					run.FightCount, run.BestTurn, run.Gold, run.Seed));
+					run.FightCount, run.BestTurn, run.Gold, run.Seed)
+				{
+					Discoveries = Discoveries.Read(run, Draft, result: true),
+				});
 				break;
 			case RunStatus.Won or RunStatus.Lost:
 				Flow.Cut(() => NewRun(0));
@@ -307,6 +316,16 @@ public sealed partial class FightScreen
 		run.ToggleReservation(index);
 		audio.Cue(run.Reserved is null ? "back" : "click");
 		overlay.UpdateReservation();
+	}
+
+	/// <summary>The destination can be changed until the player leaves the forge.</summary>
+	internal void ToggleDepot()
+	{
+		if (!RewardOpen || RunOpen || Pending is not null || !run.CanChooseDepot)
+			return;
+		run.ToggleDepot();
+		audio.Cue("click");
+		overlay.UpdateExit();
 	}
 
 	/// <summary>Pays gold for new cards in the shop.</summary>

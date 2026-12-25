@@ -44,6 +44,8 @@ static class Prints
 		["moulinet"] = new("tricks", 39, 1009, 345, 236),
 		["retour"] = new("tricks", 436, 1016, 343, 232),
 		["petard"] = new("tricks", 861, 1010, 375, 232),
+		["etau"] = new("crowns", 352, 1001, 215, 228),
+		["appat"] = new("crowns", 666, 1011, 205, 219),
 		["elan"] = new("charms", 75, 36, 214, 218),
 		["mur_porteur"] = new("charms", 366, 85, 229, 163),
 		["quilles"] = new("charms", 683, 69, 187, 194),

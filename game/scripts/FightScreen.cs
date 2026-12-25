@@ -23,7 +23,14 @@ public sealed partial class FightScreen : Node2D
 	internal const int HeroId = 0;
 
 	/// <summary>How a run ended: won or lost, how far it went, its best turn.</summary>
-	public sealed record RunOutcome(bool Won, int FightsWon, int Fights, long BestTurn, int Gold, ulong Seed);
+	public sealed record RunOutcome(bool Won, int FightsWon, int Fights, long BestTurn, int Gold, ulong Seed)
+	{
+		internal Discoveries Discoveries { get; init; }
+	}
+
+	internal bool Draft { get; set; }
+	internal bool DepotKnown { get; set; }
+	internal event Action<Run>? RoomFinished;
 
 	/// <summary>
 	/// The run is over and the player goes on (Space or a click after the last fight's end). Without a listener, a new
@@ -87,14 +94,14 @@ public sealed partial class FightScreen : Node2D
 
 	internal Run Run => run;
 
-	// All three views read the same forecast. Recompute on a transition, a pact or a change to the relic pool.
-	(Run Run, RunStatus Status, int Fight, PactDef? Pact, int Relics) routeKey;
+	// All three views read the same forecast, including a change of destination at the forge.
+	(Run Run, RunStatus Status, int Fight, PactDef? Pact, int Relics, bool Known, bool Depot) routeKey;
 	StageRoute route = null!;
 	internal StageRoute Route
 	{
 		get
 		{
-			var key = (run, run.Status, run.FightIndex, run.Pact, run.Relics.Count);
+			var key = (run, run.Status, run.FightIndex, run.Pact, run.Relics.Count, run.DepotKnown, run.DepotSelected);
 			if (key != routeKey)
 			{
 				routeKey = key;

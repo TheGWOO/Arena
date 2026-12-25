@@ -47,6 +47,15 @@ foreach ($id in $starts.id) {
 	Test-ExplorationStart $id 'smoke' '' @()
 }
 
+# The two optional card fixtures reproduce ordinary free draws. The menu takes a fresh seed.
+$firstDoor = 'idle;wait:1;keyname:Space;idle;wait:1;key:1;idle;wait:1'
+Test-ExplorationStart draft bretteur "auto;idle;wait:1;key:3;$firstDoor;cell:1,5;idle;key:4;hovercell:3,5;wait:0.6;cell:3,5;idle" @(
+	'counter Reward: .*cards \[moulinet harpon etau\]', 'aim etau:', 'resolved etau:'
+)
+Test-ExplorationStart draft rodeur "auto;idle;wait:1;key:1;$firstDoor;key:4;hovercell:4,5;wait:0.6;cell:4,5;idle" @(
+	'counter Reward: .*cards \[appat glas poussee\]', 'aim appat: landing \(4,5\)', 'resolved appat:', 'step quit: .*hero \(4,5\)'
+)
+
 # Play both openers to victory. The same Pétard from D7 lands on C5 after either door.
 $shop = 'auto;idle;wait:1;keyname:Space;wait:1;key:2;wait:0.9;keyname:Space;wait:0.9'
 foreach ($door in 1,2) {
@@ -177,6 +186,6 @@ if ($project.Count) {
 	}
 	Write-Host 'Archived controls unavailable in the export.'
 }
-$saves = Get-ChildItem -LiteralPath $profileDir -Recurse -File | Where-Object Name -Match '^(run|playtest-\d+)\.cfg$'
+$saves = Get-ChildItem -LiteralPath $profileDir -Recurse -File | Where-Object Name -Match '^(run|playtest-\d+|exploration-v6)\.cfg$'
 if ($saves) { throw "A trial saved progression in $profileDir." }
 Write-Host "Exploration checks passed. Traces in $folder"

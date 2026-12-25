@@ -39,6 +39,9 @@ sealed partial class Climb : Control
 		var label = endless ? (route.Stage + 1).ToString() : "";
 		var prefix = endless ? Ui.Display.GetStringSize(label, fontSize: 10).X + 16 : 0;
 		var width = prefix + fights * (Pip + Gap) - Gap + (stageCount - 1) * (StageGap - Gap);
+		var crates = endless ? 0 : hud.Screen.Run.CrateMask;
+		if (crates != 0)
+			width += 20;
 		var x = MathF.Round((Size.X - width) / 2);
 		var y = MathF.Round((Size.Y - Pip) / 2);
 		if (endless)
@@ -58,6 +61,8 @@ sealed partial class Climb : Control
 			}
 			x += StageGap - Gap;
 		}
+		if (crates != 0)
+			Discoveries.Seal(this, x + 3, y + 3, crates);
 	}
 
 	void Mark(float x, float y, int stage, int step, bool boss)
@@ -65,6 +70,8 @@ sealed partial class Climb : Control
 		var done = stage < route.Stage || stage == route.Stage && step < route.Step;
 		var current = stage == route.Stage && step == route.Step;
 		var ink = current ? Hud.Amber : done ? Done : Ahead;
+		if (step == 1 && stage < 2 && (hud.Screen.Run.CrateMask & (1 << stage)) != 0)
+			ink = stage == 0 ? Ui.Gold : Ui.Teal;
 		if (boss)
 		{
 			Glyphs.Draw(this, "skull", x, y, ink);

@@ -77,13 +77,14 @@ static partial class Keywords
 	};
 
 	/// <summary>One keyword's definition, in a few words; its numbers come from the rules. Keywords in it stay tags.</summary>
-	public static string Define(string id, Rules r) => id switch
+	public static string Define(string id, Rules r, bool draft = false) => id switch
 	{
 		"dos" => $"+{r.FigureMult} Mult du tour si tu frappes depuis une case derrière la cible, même en diagonale.",
 		"mult" => $"Base × Mult. De dos, collision ou explosion : +{r.FigureMult} dès ce coup et pour le reste du tour.",
 		"tourner" => "la cible pivote : son {dos} te fait face.",
 		"fureur" => $"après le tour {r.Par}, chaque tour : ennemis +1 pas, +{r.FuryDamage} % de dégâts.",
 		"poussee" => "la cible recule. Un obstacle provoque une {collision}.",
+		"attraction" when draft => "attire vers toi ou, avec Étau, vers la case visée. Aucun choc contre toi.",
 		"attraction" => "ramène la cible vers toi. Aucun choc contre toi.",
 		"collision" => $"choc contre un obstacle. Par défaut, +{r.FigureMult} Mult du tour et {r.CollisionBase} Base par unité.",
 		"explosion" => $"par défaut, {r.ExplosionBase} Base aux 8 voisins (-{r.ExplosionHeroDamage} PV pour toi). +{r.FigureMult} Mult du tour si un ennemi est touché.",

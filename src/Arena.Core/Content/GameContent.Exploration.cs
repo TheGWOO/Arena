@@ -42,9 +42,9 @@ public sealed partial class GameContent
 			return new TrialStart(id, catalogue, f.String("name"), f.String("text"), (ulong)seed,
 				(ulong)f.Int("rodeur_seed", 0, int.MaxValue, seed), kit, f.Int("tableau", 1, int.MaxValue, 1) - 1);
 		});
-		if (file == "exploration.json" && (starts.Count != 2
-			|| starts.Any(s => s.Id is not ("convoy" or "last") || s.Catalogue != s.Id)))
-			problems.Add(new ContentError(file, "(file)", "trials", "expected only the convoy and last catalogues"));
+		if (file == "exploration.json" && (starts.Count != 3
+			|| starts.Any(s => s.Id is not ("convoy" or "last" or "draft") || s.Catalogue != s.Id)))
+			problems.Add(new ContentError(file, "(file)", "trials", "expected only the draft, last and convoy catalogues"));
 		if (starts.DistinctBy(start => start.Id).Count() != starts.Count)
 			problems.Add(new ContentError(file, "(file)", "trials", "duplicate sample id"));
 		return starts;

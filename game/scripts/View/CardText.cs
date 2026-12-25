@@ -63,6 +63,9 @@ static class CardText
 			SpellEffect.Push when s.Turns => "Expose le {dos} après la poussée. {collision|Collision} si obstacle.",
 			SpellEffect.Push when s.IsArea => "Repousse depuis le centre. {collision|Collision} si obstacle.",
 			SpellEffect.Push => "Une poussée bloquée provoque une {collision}.",
+			SpellEffect.Pull when s.IsArea => s.Amount > 1
+				? "Les voisins peuvent dépasser le centre. {collision|Collision} si obstacle."
+				: "Les voisins convergent sur la case libre. {collision|Collision} si obstacle.",
 			SpellEffect.Pull when s.Status == SpellStatus.Prey => "L’ennemi devient la {proie} après le coup.",
 			SpellEffect.Pull => "À ton contact, la cible s’arrête sans choc.",
 			SpellEffect.Bleed => "Tu dois garder au moins 1 PV.",
@@ -91,6 +94,8 @@ static class CardText
 		var cells = $"{{blue:{Cells(s.Amount).Replace(' ', '\u00a0')}}}";
 		var action = s.Effect switch
 		{
+			SpellEffect.Pull when s.IsArea => $"Vise une case libre. Attire ses voisins de {cells} vers le centre."
+				+ (s.Amount > 1 ? " Ils peuvent le dépasser." : ""),
 			SpellEffect.Pull when s.Turns => $"Attire de {cells} max. Expose le {{dos}}."
 				+ (s.Status == SpellStatus.Prey ? " Marque la {proie}." : ""),
 			SpellEffect.Pull when s.Status == SpellStatus.Prey => $"Attire de {cells} max. Marque la {{proie}}.",
@@ -110,7 +115,7 @@ static class CardText
 			SpellEffect.Bleed => $"Paie {s.Amount} PV pour gagner {rules.BleedAp} PA.",
 			SpellEffect.Rage => $"Paie {s.Amount} PV pour gagner +{s.Mult} {{mult|Mult du tour}}.",
 			SpellEffect.Drain => $"Rend {s.Amount} PV par ennemi touché.",
-			SpellEffect.Swap => "Échange ta place avec une unité. Elle garde son orientation.",
+			SpellEffect.Swap when s.Status == SpellStatus.None => "Échange ta place avec une unité. Elle garde son orientation.",
 			SpellEffect.Teleport => "Téléporte-toi sur une case libre.",
 			SpellEffect.PlaceBomb => "Pose une bombe à {meche|mèche}. Frappée ou heurtée, elle {explosion|explose}.",
 			_ => s.Text,

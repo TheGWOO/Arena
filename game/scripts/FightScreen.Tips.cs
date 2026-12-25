@@ -14,7 +14,7 @@ public sealed partial class FightScreen
 	/// <summary>A cell of the board's own: a hole, a crate, a crack.</summary>
 	List<string>? CellInfo(Arena.Core.Grid.Cell cell) =>
 		shownHoles.Contains(cell) ? ["Trou", "Un ennemi poussé dedans : {chute}."]
-		: shownCrates.Contains(cell) ? ["Caisse", "Une {collision} ou une {explosion} la casse."]
+		: shownCrates.Contains(cell) ? [run.IsDepotCrate(cell) ? "Caisse marquée" : "Caisse", "Une {collision} ou une {explosion} la casse."]
 		: shownCracks.Contains(cell) ? ["Fissure", "Devient un {trou} à ton prochain tour."]
 		: null;
 
@@ -158,7 +158,11 @@ public sealed partial class FightScreen
 				return ["Partie · Tab", "Parcours, boss et équipement."];
 			case "climb":
 				var route = Route;
-				return [$"Étage {route.Stage + 1} · Combat {route.Step + 1}/{route.StepCount}", "Parcours et boss dans Partie · Tab"];
+				var progress = new List<string> { $"Étage {route.Stage + 1} · Combat {route.Step + 1}/{route.StepCount}" };
+				if (!run.Endless && Discoveries.Read(run, Draft).Mark is { } mark)
+					progress.Add(mark);
+				progress.Add("Parcours et boss dans Partie · Tab");
+				return progress;
 		}
 		return null;
 	}
@@ -394,7 +398,7 @@ public sealed partial class FightScreen
 		{
 			Attack.Melee => $"{walk}{{red:frappe {Fight.DamageOf(u)}}} au contact",
 			Attack.Ranged => $"{walk}{{red:tire {Fight.DamageOf(u)}}} à {d.RangeMin}–{range}",
-			Attack.Charge when Fight.LeaderOf(u) is not null =>
+			Attack.Charge when d.Id == "fourgon" || Fight.LeaderOf(u) is not null =>
 				$"{{blue:{steps} pas}} pour s’aligner\n{{red:charge {Fight.DamageOf(u)}}} dans l’axe",
 			_ => "",
 		});

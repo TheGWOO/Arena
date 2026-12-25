@@ -17,7 +17,7 @@ namespace Arena.Game;
 /// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>).
 /// <c>--trial ID</c> selects one experimental catalogue. <c>--sample ID</c> reproduces
-/// the menu start including its fight, seed and equipment. Earlier controls require the editor build.
+/// the start with a fixed seed even for the free draw. Earlier controls require the editor build.
 /// <c>--classic 1</c> keeps the original menu and
 /// separate progression per test seat in the exploration profile. <c>--tableau N</c>
 /// starts the run on that fight (from 1); <c>--stage N</c> on that stage's first fight (from 1, with the hearts before
@@ -52,8 +52,12 @@ public partial class Main : Node
 	/// <summary>The hero runs start with: the last one chosen, kept between sessions (docs/design/pool.md §7).</summary>
 	HeroDef hero = null!;
 
-	// Only a numbered classic seat persists progress. Trials never fall back to a shared save.
+	// Numbered classic seats and exploration discoveries never touch each other's saves.
 	string? runFile;
+	const string DiscoveryFile = "user://exploration-v6.cfg";
+	readonly ConfigFile discoveries = new();
+	bool saveDiscoveries;
+	bool draft;
 
 	/// <summary>
 	/// The bosses beaten across all runs, the save's one number (docs/design/pool.md §9.2): what is open. A dev launch
@@ -126,6 +130,7 @@ public partial class Main : Node
 			return;
 		}
 		content = GameContent.LoadTrial(source, sample?.Catalogue ?? id ?? "reference", errors);
+		draft = (sample?.Catalogue ?? id) == "draft";
 		if (sample is not null)
 			content.CheckStart(sample, errors);
 		foreach (var problem in errors)
@@ -152,6 +157,9 @@ public partial class Main : Node
 		// The smoke check above never opens the player's settings or progress.
 		// Each experiment starts with the same unlocks, independent of the last session.
 		Settings.Load();
+		saveDiscoveries = !dev && runFile is null;
+		if (saveDiscoveries)
+			discoveries.Load(DiscoveryFile);
 		bosses = runFile is not null ? Bosses(runFile)
 			: Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
 		hero = runFile is not null ? LastHero(runFile) : Unlocks.Heroes(content, bosses).First();
@@ -229,6 +237,7 @@ public partial class Main : Node
 		var open = Unlocks.Heroes(content, bosses);
 		menu = new Menu { Intro = intro, Heroes = content.Heroes, Locked = content.Heroes.Except(open).ToHashSet(),
 			Hero = hero, Samples = runFile is null ? samples : [],
+			DoubleChasse = Known("double_chasse"), Detournement = Known("detournement"), Depot = Known("depot"),
 			Selected = sample is not null && samples.Contains(sample) ? sample : samples[0] };
 		menu.HeroChosen += ChooseHero;
 		menu.Play += () =>
@@ -258,9 +267,30 @@ public partial class Main : Node
 			return;
 		}
 		sample = chosen;
+		draft = chosen.Catalogue == "draft";
 		hero = content.Heroes.First(h => h.Id == hero.Id);
 		bosses = Unlocks.All(content);
-		StartRun(chosen.StartAt, chosen.SeedFor(hero), chosen.Extras(hero));
+		var seed = draft ? (ulong)(Time.GetUnixTimeFromSystem() * 1000) : chosen.SeedFor(hero);
+		StartRun(chosen.StartAt, seed, chosen.Extras(hero));
+	}
+
+	bool Known(string key) => (bool)discoveries.GetValue("earned", key, false);
+
+	// Bank a discovery as the room closes, even if the player leaves before the next fight.
+	void RecordRoom(Run finished)
+	{
+		bool Add(string key, bool earned)
+		{
+			if (!earned || Known(key))
+				return false;
+			discoveries.SetValue("earned", key, true);
+			return true;
+		}
+		var changed = Add("depot", finished.HasDepot && finished.DepotKnown);
+		changed |= Add("double_chasse", draft && finished.DoubleChasse);
+		changed |= Add("detournement", draft && finished.Detournement);
+		if (changed && saveDiscoveries && discoveries.Save(DiscoveryFile) != Error.Ok)
+			GD.PushWarning("Could not save exploration discoveries.");
 	}
 
 	/// <summary>Starts a run beneath the menu, if any, which fades off it.</summary>
@@ -269,6 +299,9 @@ public partial class Main : Node
 		var screen = GD.Load<PackedScene>("res://scenes/fight.tscn").Instantiate<FightScreen>();
 		screen.Setup(content, tableau, seed, kit, audio, door);
 		screen.ChosenHero = hero;
+		screen.Draft = draft;
+		screen.DepotKnown = Known("depot");
+		screen.RoomFinished += RecordRoom;
 		screen.Open = Unlocks.Archetypes(content, bosses);
 		counted = 0;
 		screen.Ended += Ended;

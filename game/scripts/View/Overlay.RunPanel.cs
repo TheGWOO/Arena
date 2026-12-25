@@ -87,7 +87,11 @@ sealed partial class Overlay
 		else if (s.DoorsOpen)
 			Grid(4, ($"1–{s.Run.Doors.Count}", "choisir une porte"));
 		else if (s.Run.Status == RunStatus.Shop)
+		{
 			Grid(4, ("Chiffre", "acheter"), ("Maj + chiffre", "réserver ou libérer"), ("R", "relancer"), ("Espace", "fin des achats"));
+			if (s.Run.CanChooseDepot)
+				Grid(("D", "changer de sortie"));
+		}
 		else if (s.Run.Status is RunStatus.Reward or RunStatus.Pack)
 			Grid(4, ("Chiffre", "prendre"), ("Espace", "renoncer au choix"));
 		else
@@ -120,9 +124,13 @@ sealed partial class Overlay
 
 		if (route.BossHp > 0)
 		{
-			var pact = route.Stage == run.Stage && route.BossHp != run.StageBossHp ? " · Pacte inclus" : "";
+			var pact = route.PactIncluded ? " · Pacte inclus" : "";
 			if (route.Fork is { } fork)
+			{
 				Line($"{{gold:{route.Boss}}} · {Ui.Number(fork.SoloHp)} PV seul ou {Ui.Number(route.BossHp)} PV avec le {fork.Escort}.");
+				if (route.Depot is { } depot)
+					Line($"{{teal:Dépôt · Fourgon}} · {Ui.Number(depot.SoloHp)} PV seul ou {Ui.Number(depot.EscortedHp)} PV avec le {fork.Escort}.");
+			}
 			else
 				Line($"Boss · {{gold:{route.Boss}}} {route.Company ?? "et alliés"} · {Ui.Number(route.BossHp)} PV au départ{pact}");
 			if (route.Hint.Length > 0)
@@ -132,6 +140,11 @@ sealed partial class Overlay
 					? "{gold:Relique légendaire si tu choisis « Continuer ».}"
 					: "{gold:Relique légendaire garantie après le boss.}");
 		}
+		var signs = Discoveries.Read(run, s.Draft);
+		if (signs.Hunt is { } hunt)
+			Line($"{{gold:{hunt}}}");
+		if (signs.Mark is { } mark && !run.Endless)
+			Line($"{{teal:{mark}}}");
 		if (route.Plan is { } plan)
 		{
 			var bonus = plan.Clean > 0 ? $" · +{plan.Clean} or sans perte nette de PV" : "";

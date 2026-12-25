@@ -11,6 +11,7 @@ public sealed class TrialSource : IContentSource
 	{
 		["convoy"] = ["pack.enemies.json", "convoy.enemies.json", "convoy.run.json", "route.tableaux.json", "convoy.tableaux.json"],
 		["last"] = ["pack.enemies.json", "last.tableaux.json", "builds.relics.json"],
+		["draft"] = ["pack.enemies.json", "last.tableaux.json", "builds.relics.json", "draft.spells.json", "draft.shop.json"],
 		// Isolated comparisons, available from source only.
 		["builds"] = ["builds.relics.json"],
 		["route"] = ["route.run.json", "route.tableaux.json"],
@@ -53,11 +54,12 @@ public sealed class TrialSource : IContentSource
 
 	static string Merge(string name, string? original, string change)
 	{
-		if (original is null || name is GameContent.RulesFile or GameContent.ShopFile or GameContent.RunFile)
+		if (original is null || name is GameContent.RulesFile or GameContent.RunFile)
 			return change;
 
 		// Keep the stock order for seeded draws. A second copy of an id must reach the duplicate check.
-		var key = Path.GetFileNameWithoutExtension(name);
+		// Shop overlays only append groups. They inherit all stock prices, odds and packs.
+		var key = name == GameContent.ShopFile ? "same_action" : Path.GetFileNameWithoutExtension(name);
 		try
 		{
 			var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip };

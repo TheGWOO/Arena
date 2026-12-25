@@ -13,6 +13,9 @@ public partial class Menu : Control
 	public event Action? Quit;
 	public required IReadOnlyList<TrialStart> Samples { get; init; }
 	public required TrialStart Selected { get; set; }
+	public bool DoubleChasse { get; init; }
+	public bool Detournement { get; init; }
+	public bool Depot { get; init; }
 	readonly List<Button> choices = [];
 
 	/// <summary>A hero was clicked: it is the hero of the next runs.</summary>
@@ -76,23 +79,35 @@ public partial class Menu : Control
 
 	void Trial(TrialStart sample, int index)
 	{
-		var (symbol, ink) = sample.Id == "convoy" ? ("flag", Ui.Gold) : ("gem", Ui.Teal);
+		var (symbol, ink) = sample.Id switch
+		{
+			"convoy" => ("flag", Ui.Gold),
+			"draft" => ("spark", Ui.Teal),
+			_ => ("gem", Ui.Teal),
+		};
+		var detail = sample.Id switch
+		{
+			"convoy" when Depot => "Le Dépôt est accessible",
+			"convoy" when Detournement => "Détournement · Suis la marque",
+			"last" when DoubleChasse => "Double chasse réussie",
+			_ => sample.Text,
+		};
 		var b = new Button
 		{
-			Position = new Vector2(335, 106 + 83 * index), Size = new Vector2(277, 72),
-			FocusMode = FocusModeEnum.All, AccessibilityName = sample.Name, AccessibilityDescription = sample.Text,
+			Position = new Vector2(335, 103 + 65 * index), Size = new Vector2(277, 59),
+			FocusMode = FocusModeEnum.All, AccessibilityName = sample.Name, AccessibilityDescription = detail,
 		};
 		Hud.Bare(b);
 		b.Draw += () =>
 		{
 			var active = sample == Selected;
 			var edge = active ? ink : b.IsHovered() || b.HasFocus() ? Ui.Text : Ui.Line;
-			Hud.RoundBox(b, 0, 0, 277, 72, edge);
-			Hud.RoundBox(b, 1, 1, 275, 69, active ? Ui.Panel2.Lerp(ink, .12f) : Ui.Panel);
-			b.DrawCircle(new Vector2(29, 35), 19, Ui.Ink);
-			Glyphs.Draw(b, symbol, 19, 25, ink, 3);
-			Ui.Write(b, sample.Name, 58, 24, 16, active ? ink : Ui.Text, align: HorizontalAlignment.Left);
-			Ui.Write(b, sample.Text, 58, 46, 12, active ? Ui.Text : Ui.Dim, align: HorizontalAlignment.Left, typeface: Hud.Detail);
+			Hud.RoundBox(b, 0, 0, 277, 59, edge);
+			Hud.RoundBox(b, 1, 1, 275, 56, active ? Ui.Panel2.Lerp(ink, .12f) : Ui.Panel);
+			b.DrawCircle(new Vector2(29, 29), 19, Ui.Ink);
+			Glyphs.Draw(b, symbol, 19, 19, ink, 3);
+			Ui.Write(b, sample.Name, 55, 20, 16, active ? ink : Ui.Text, align: HorizontalAlignment.Left);
+			Ui.Write(b, detail, 55, 41, 12, active ? Ui.Text : Ui.Dim, align: HorizontalAlignment.Left, typeface: Hud.Detail);
 			if (active)
 				Glyphs.Draw(b, "play", 248, 17, ink, 2);
 		};

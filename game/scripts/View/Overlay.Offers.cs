@@ -399,7 +399,7 @@ sealed partial class Overlay
 	int dealMargin;
 
 	Label heading = null!, detail = null!, sideTitle = null!, sideNote = null!;
-	Button confirm = null!;
+	Button confirm = null!, destination = null!;
 	int? lastReplacement;
 	bool lastSkip;
 
@@ -429,6 +429,15 @@ sealed partial class Overlay
 			label.AddThemeFontOverride("font", Hud.Detail);
 		reward.Draw += DrawCounter;
 		PrepareCounter();
+		destination = new Button
+		{
+			Position = new Vector2(472, 57), Size = new Vector2(160, 26),
+			FocusMode = FocusModeEnum.None, MouseDefaultCursorShape = CursorShape.PointingHand, Visible = false,
+		};
+		destination.AddThemeFontOverride("font", Hud.Detail);
+		destination.AddThemeFontSizeOverride("font_size", 11);
+		destination.Pressed += () => s.ToggleDepot();
+		reward.AddChild(destination);
 		confirm = new Button { FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 30) };
 		confirm.Pressed += () =>
 		{
@@ -438,16 +447,33 @@ sealed partial class Overlay
 		buttons.AddChild(confirm);
 	}
 
+	// Change only the way out. The goods, including a card under the pointer, stay in place.
+	public void UpdateExit()
+	{
+		destination.Visible = s.Pending is null && s.Run.CanChooseDepot;
+		if (destination.Visible)
+			destination.Text = s.Run.DepotSelected ? "D · Revenir au Colosse" : "D · Choisir le Dépôt";
+		reward.QueueRedraw();
+	}
+
 	// Anchor services to the hand, leaving the offer and tooltip planes untouched.
 	void DrawCounter()
 	{
+		var run = s.Run;
+		if (s.Pending is null && run.Status == RunStatus.Reward && !s.ConfirmSkip)
+			s.RoomDiscoveries.Draw(reward, ChoiceCentre, 45);
+		if (s.DoorsOpen && s.Route.Depot is { } depot && s.Route.Fork is { } choice)
+			Hud.Caption(reward, $"Dépôt · Fourgon seul ({Ui.Number(depot.SoloHp)} PV) ou avec le {choice.Escort} ({Ui.Number(depot.EscortedHp)} PV)",
+				ChoiceCentre, 268, 11, Ui.Teal);
 		if (!rest.Visible)
 			return;
 		Hud.RoundBox(reward, 468, 90, 168, 102 + counter.Size.Y, Hud.Ink, 4);
-		var run = s.Run;
 		if (s.Route.Fork is { } fork)
 		{
-			Hud.RoundBox(reward, 468, 28, 168, 56, Hud.Ink, 4);
+			var known = s.Route.Depot is not null;
+			Hud.RoundBox(reward, 468, known ? 9 : 28, 168, known ? 75 : 56, Hud.Ink, 4);
+			if (known)
+				Hud.Caption(reward, "Dépôt ouvert après la forge", 552, 21, 11, Ui.Teal);
 			Hud.Caption(reward, fork.Escort.ToUpperInvariant(), 552, 39, 9, Ui.Gold);
 			Hud.Caption(reward, "L’intercepter à la forge", 552, 55, 10, Ui.Text);
 			Hud.Caption(reward, "ou le laisser au boss ?", 552, 70, 10, Ui.Text);
@@ -455,6 +481,16 @@ sealed partial class Overlay
 		}
 		if (s.Route.Company is { } company && run.NextDoors is [{ Boss: true }])
 		{
+			if (destination.Visible)
+			{
+				Hud.RoundBox(reward, 468, 5, 168, 81, Hud.Ink, 4);
+				Discoveries.Seal(reward, 482, 16, 3);
+				Hud.Caption(reward, run.DepotSelected ? "SORTIE · LE DÉPÔT" : "SORTIE · COLOSSE", 552, 16, 10, Ui.Gold);
+				Hud.Caption(reward, $"{s.Route.Boss} {company}", 552, 31, 11, Ui.Text);
+				var pact = s.Route.PactIncluded ? " · Pacte inclus" : "";
+				Hud.Caption(reward, $"{Ui.Number(s.Route.BossHp)} PV{pact}", 552, 46, 10, Ui.Teal);
+				return;
+			}
 			Hud.RoundBox(reward, 468, 28, 168, 56, Hud.Ink, 4);
 			Hud.Caption(reward, "BOSS", 552, 39, 9, Ui.Gold);
 			Hud.Caption(reward, $"{s.Route.Boss} {company}", 552, 55, 10, Ui.Text);
@@ -475,7 +511,7 @@ sealed partial class Overlay
 			return;
 		lastReplacement = s.Replacement;
 		lastSkip = s.ConfirmSkip;
-		reward.QueueRedraw();
+		UpdateExit();
 		bool wide = (run.Status is RunStatus.Reward or RunStatus.Pack) && s.Pending is null;
 		bool services = run.Status == RunStatus.Shop && s.Pending is null;
 		bool opened = run.Status == RunStatus.Pack && s.Pending is null;
@@ -548,7 +584,7 @@ sealed partial class Overlay
 			sideTitle.Text = "Déjà payé";
 			sideNote.Text = "Non remboursable";
 		}
-		else
+		else if (s.RoomDiscoveries == default)
 			detail.Text = "Récompense";
 		heading.Text = run.Offers.All(o => o.IsRelic) ? "Choisis une relique"
 			: run.Offers.All(o => o.Upgrade is not null) ? "Améliore un sort"

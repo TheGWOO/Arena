@@ -430,6 +430,9 @@ public sealed partial class FightScreen
 			case Key.Tab:
 				ToggleRunPanel();
 				break;
+			case Key.D:
+				ToggleDepot();
+				break;
 			case Key.Escape:
 				if (Pending is not null)
 					CancelReplace();

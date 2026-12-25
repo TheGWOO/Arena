@@ -157,6 +157,11 @@ sealed partial class Stage : Node2D
 			var sprite = Art.Sprite(S.ShownCrates.Contains(cell) ? "crate" : "rock");
 			Contact(Centre(cell) + Vector2.Down * 10);
 			DrawTexture(sprite, (Centre(cell) - sprite.GetSize() / 2).Round());
+			if (S.ShownCrates.Contains(cell) && S.Run.IsDepotCrate(cell))
+			{
+				var centre = Centre(cell).Round();
+				Discoveries.Seal(this, centre.X, centre.Y + 1, 3);
+			}
 		}
 		DrawBlast();
 		DrawForecast();

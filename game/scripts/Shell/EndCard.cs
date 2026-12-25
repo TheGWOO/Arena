@@ -60,6 +60,12 @@ public partial class EndCard : Control
 			stats.AddChild(Stat("explosion", Ui.Number(Outcome.BestTurn), Ui.Gold));
 		stats.AddChild(Stat("coin", Outcome.Gold.ToString(), Ui.Gold));
 		column.AddChild(stats);
+		if (Outcome.Discoveries != default)
+		{
+			var signs = new Control { CustomMinimumSize = new Vector2(328, 32), MouseFilter = MouseFilterEnum.Ignore };
+			signs.Draw += () => Outcome.Discoveries.Draw(signs, MathF.Round(signs.Size.X / 2), 16);
+			column.AddChild(signs);
+		}
 		var opened = Unlocked();
 		if (opened is not null)
 		{

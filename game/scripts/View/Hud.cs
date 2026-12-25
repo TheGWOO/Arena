@@ -344,6 +344,7 @@ sealed partial class Hud : Control
 		undo.Disabled = s.Busy || !playing || !f.CanUndo;
 		end.Text = s.DoorsOpen ? "CHOISIS UNE PORTE"
 			: s.Pending is not null ? "ANNULER"
+			: s.RewardOpen && s.Run.CanChooseDepot ? s.Run.DepotSelected ? "VERS LE DÉPÔT" : "VERS LE COLOSSE"
 			: s.RewardOpen && s.Run.Status == RunStatus.Shop ? "FIN DES ACHATS"
 			: s.ConfirmSkip ? "OUI, RENONCER"
 			: s.RewardOpen ? "RENONCER"

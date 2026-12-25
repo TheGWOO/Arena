@@ -15,7 +15,7 @@ public class ExplorationTests
 		var errors = new List<ContentError>();
 		var samples = GameContent.ReadTrials(Source, errors);
 		Assert.Empty(errors);
-		Assert.Equal(["convoy", "last"], samples.Select(s => s.Id));
+		Assert.Equal(["draft", "last", "convoy"], samples.Select(s => s.Id));
 		var reference = GameContent.Load(Source);
 		foreach (var start in samples)
 		{
@@ -25,12 +25,67 @@ public class ExplorationTests
 			Assert.Equal(reference.Rules, content.Rules);
 			Assert.DoesNotContain(content.Tableaux, t => t.Passage is not null || t.PassageSpell is not null);
 			Assert.True(content.Enemies["poudrier"].Has(Quirk.Explodes));
-			var last = start.Id == "last";
+			var last = start.Id is "last" or "draft";
+			Assert.Equal(start.Id == "draft", content.Spells.ContainsKey("etau"));
+			Assert.Equal(start.Id == "draft", content.Spells.ContainsKey("appat"));
 			Assert.Equal(last ? 0 : 2, content.Enemies["corbeau"].AllyRange);
 			Assert.Equal(last, content.Relics["belier"].Effects.Any(e => e.Kind == EffectKind.ImpactMark));
 			Assert.Equal(last, content.Relics["fauve"].Effects.Any(e => e.Kind == EffectKind.PreyBlast));
 			Assert.Equal(!last, content.Run.Stages.Any(s => s.Interception is not null));
 		}
+	}
+
+	[Fact]
+	public void Ordinary_draws_keep_the_starter_bars_and_group_both_swaps()
+	{
+		var errors = new List<ContentError>();
+		var start = GameContent.ReadTrials(Source, errors).Single(s => s.Id == "draft");
+		var game = GameContent.LoadTrial(Source, start.Catalogue, errors);
+		Assert.Empty(errors);
+		Assert.Equal(0, start.StartAt);
+		Assert.Empty(start.Kit);
+		Assert.Equal(9, game.Run.Steps.Count);
+		Assert.Equal("echange", game.Shop.ActionOf(game.Spells["appat"]));
+		Assert.Equal("etau", game.Shop.ActionOf(game.Spells["etau"]));
+		foreach (var pair in GameContent.Load(Source).Shop.SharedActions)
+			Assert.Equal(pair.Value, game.Shop.SharedActions[pair.Key]);
+		foreach (var hero in game.Heroes)
+		{
+			var run = Start("draft", hero.Id);
+			Assert.Empty(run.Relics);
+			Assert.Equal(hero.Bar, run.Fight.Bar.Select(s => s.Id));
+		}
+	}
+
+	[Theory]
+	[InlineData("bretteur", "etau", 2)]
+	[InlineData("rodeur", "appat", 0)]
+	public void The_optional_free_draws_move_the_same_enemy_differently(string hero, string spell, int index)
+	{
+		var run = Start("draft", hero);
+		run.Win();
+		Assert.Equal(spell, run.Offers[index].Id);
+		run.Choose(index);
+		run.Leave();
+		run.ChooseDoor(0);
+		var fight = run.Fight;
+		var enemy = fight.UnitAt(new Cell(4, 5))!;
+		var start = fight.Hero;
+		var centre = new Cell(3, 5);
+		var swap = spell == "appat";
+		if (!swap)
+			fight.Move(new Cell(1, 5));
+		var target = swap ? enemy.Cell : centre;
+		var preview = fight.Preview(3, target);
+		if (swap)
+			Assert.Equal(target, preview.HeroTo);
+		else
+			Assert.Equal(centre, Assert.Single(preview.Pushes).To);
+		Assert.Equal(new Cell(4, 5), enemy.Cell);
+		fight.Cast(3, target);
+		Assert.Equal(swap ? start : centre, enemy.Cell);
+		Assert.Equal(swap, enemy.Prey);
+		Assert.Equal(swap ? target : new Cell(1, 5), fight.Hero);
 	}
 
 	static Run Start(string id, string heroId)

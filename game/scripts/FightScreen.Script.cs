@@ -35,6 +35,11 @@ public sealed partial class FightScreen
 					+ $"HP {Fight.Hp}, busy {Busy}, hero {Fight.Hero}, AP {Fight.ActionPoints}, gold {run.Gold}, "
 					+ $"standing loss {(ShowStandingRisk ? IncomingDamage.ToString() : "-")}, "
 					+ $"MP {Fight.MovementPoints}, trait {Fight.TraitReady}, mult {Fight.TurnMult}, total {Fight.TurnTotal}");
+				if (Draft)
+					GD.Print($"feats: DoubleChasse {run.DoubleChasse}, Detournement {run.Detournement}, hint {run.DoubleChasseHint}");
+				if (run.HasDepot)
+					GD.Print($"convoy: board {Fight.Tableau.Id}, crates {run.CrateMask}, known {run.DepotKnown}, "
+						+ $"choose {run.CanChooseDepot}, depot {run.DepotSelected}, boss {Route.Boss} {Route.Company} {Route.BossHp}");
 				if (Planning && Selected is null && Hovered is { } hover && DangerOrders.TryGetValue(hover, out var orders))
 					GD.Print($"threat {hover}: loss {DangerMap[hover]}, orders [{string.Join(" ", orders)}], tip {overlay.TipShown}");
 				if (RewardOpen)

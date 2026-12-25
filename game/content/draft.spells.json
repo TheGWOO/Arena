@@ -1,0 +1,14 @@
+{
+  "spells": [
+    {
+      "id": "etau", "name": "Étau", "rarity": "uncommon", "cost": 2, "range": [2, 4], "pattern": "line",
+      "aim": "empty", "area": "cross", "effect": "pull", "amount": 1, "zones": ["choc", "geomancien"],
+      "text": "Vise une case libre. Attire ses voisins de 1 case vers le centre."
+    },
+    {
+      "id": "appat", "name": "Appât", "rarity": "uncommon", "cost": 2, "range": [1, 3],
+      "effect": "swap", "status": "prey", "zones": ["ombre", "traque"],
+      "text": "Échange ta place avec un ennemi ou un objet. Seul l’ennemi devient ta {proie}."
+    }
+  ]
+}

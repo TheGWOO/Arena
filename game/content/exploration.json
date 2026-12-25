@@ -1,7 +1,8 @@
 {
   "trials": [
-    { "id": "convoy", "name": "Le convoi", "text": "Qui aide qui dans l’escorte ?", "seed": 30, "rodeur_seed": 3 },
-    { "id": "last", "name": "La dernière place", "text": "Que faire de ta Proie ?", "seed": 6181, "tableau": 3,
-      "kit": ["harpon", "bourrade", "flair", "hallali", "meute", "veteran", "pas_leger", "fragmentation"] }
+    { "id": "draft", "name": "Partie libre", "text": "Nouveau tirage à chaque partie", "seed": 10, "rodeur_seed": 2 },
+    { "id": "last", "name": "La dernière place", "text": "Défi fixe · Que faire de ta Proie ?", "seed": 6181, "tableau": 3,
+      "kit": ["harpon", "bourrade", "flair", "hallali", "meute", "veteran", "pas_leger", "fragmentation"] },
+    { "id": "convoy", "name": "Le convoi", "text": "Qui aide qui dans l’escorte ?", "seed": 30, "rodeur_seed": 3 }
   ]
 }
