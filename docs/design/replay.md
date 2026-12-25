@@ -1,82 +1,48 @@
 # What would you try after a win?
 
-**Team decision, 2026-12-25. Phase 1 study.** Keep the [two v5 starts](exploration.md#two-playable-starts)
-open as they are. Try the first two proposals together in a future experiment. Keep the
-third as a discovery test until its destination earns the extra time. The Windows build,
-classic rules, profile and [first unlocks](first-runs.md) are unchanged. Keep the solutions
-below out of the [first play](../playtests/exploration.md#returning-to-v5).
+**Owner direction, 2026-12-25.** In an ordinary run, skill includes recognising what the
+available choices can become. Players can hope to try a synergy and still find a more
+exciting one by chance. Drop « À essayer ». Passing up a spell gives the player no control
+over the next run's offers. Keep the [shop hold](shop-hold.md) within its current run.
 
-| What the player might say | Where to test it | What carries over |
+**Team decision, 2026-12-25. Phase 1.** Keep the [two v5 starts](exploration.md#two-playable-starts)
+open as they are. Double chasse remains a candidate for an optional challenge. Keep the
+two crates as a discovery test until the destination earns the extra time. Neither idea
+changes the Windows build, classic rules, profile or [first unlocks](first-runs.md).
+Keep the solutions below out of the [first play](../playtests/exploration.md#returning-to-v5).
+
+## What did the player see in the offer?
+
+**Same draw, two ways to get a blast.** On the v5 export, start Le Masque with
+`--trial last --hero bretteur --seed 4453559980987941522`. The first free deal is
+Pétard, Harpon and Onde. Take one, leave the shop without buying and enter Couloir.
+
+| Pick | First cast | Result in the recorded line |
 |---|---|---|
-| « J'aurais bien essayé ce sort. » | A normal start on the nine fights behind La dernière place | One offer on the next attempt |
-| « Et si j'en chassais deux dans le même tour ? » | A feat in those fights opens the prepared La dernière place | An optional starting position |
-| « J'ai vu le même signe sur l'autre route. » | Two crates in Le convoi lead to a different sixth fight | Access to that route |
+| Pétard | Detonate D4 beside the barrel | Two turns, 60 HP left |
+| Harpon | Step to E7, pull the Poudrier at E3 into the barrel | Three turns, 60 HP left |
 
-In [Path of Exile 2.0](https://www.pathofexile.com/forum/view-thread/1304441), vendors
-stocked gems after the quest choice. In [Edmund McMillen's account of Isaac](https://www.gamedeveloper.com/business/postmortem-mcmillen-and-himsl-s-i-the-binding-of-isaac-i-),
-one victory opened another destination and later victories unlocked characters and items.
-In Arena a discovery should give the player something specific to try while the last fight
-is fresh. Keep the first move immediate, the existing hand size and the usual victory.
+Both first casts triggered an explosion. In the Harpon line, a second pull marked
+the Arbalétrier on turn two. Both Javelots on turn three used the mark. That one pick
+served two purposes in the same room, before any relic. A player might still prefer
+Pétard for an explosion on demand. The headless replays show available lines. They
+cannot tell us whether someone would spot the interaction or which line is fastest.
+Inputs and traces are in `build/return25/same-draw/`.
 
-For example, keep a working blast build when Flair comes up late. Flag Flair for the
-next attempt. Try to take two prey in one turn, then use the prepared start to see
-what changes when the mark passes on its own. After a win with Fauve ardent, can the
-same player find a better reason to take Trophée on another door? That last replay is
-the test of lasting interest. Leave it unrewarded so we can see whether the choice holds.
+In an [earlier screen](trial-room.md#seek-a-particular-interaction), 998 of 1,000
+Le Masque starts with all families open offered a free spell sharing a family with
+the starting bar. That says little about the choices it opens. On the same draw, compare
+strengthening the current plan, finding a new use for an existing spell and declining.
+Check whether the trade changes a target, a position, a purchase or a door. Record
+when every reasonable choice leads to the same play.
+
+[McMillen's account of Isaac](https://www.gamedeveloper.com/business/postmortem-mcmillen-and-himsl-s-i-the-binding-of-isaac-i-)
+describes victories opening new destinations, characters and items. For Arena, keep
+a distinction between discovering a possibility and being handed the pieces to repeat it.
+A feat can arise during an ordinary run. Its reward can be a separate challenge or a
+different destination. The player still builds from the offers they find.
 
 ## La dernière place
-
-### Can I start with an idea?
-
-**À essayer.** Let the player flag one common or uncommon base spell they are passing up
-on a free or paid offer. A new flag replaces the old one. Keep this separate from [holding
-a shop card](shop-hold.md), which spends a place in this run. Clear the flag if the player
-equips that spell later. At victory or defeat, offer « Rejouer · Flair » next to the ordinary
-replay. Abandoning earns nothing. Keep the default key and endless unchanged.
-
-Play fight one with the normal hero. On the first free spell deal, keep the natural three
-if Flair is present. Otherwise replace the third card with Flair. Take one or pass. Spend
-the flag once, even on refusal. No extra slot, reroll, matching relic or upgrade. A locked
-spell, a different hero or a spell already in hand leaves the deal alone. An equipped
-favourite cannot nominate itself for the following run.
-
-**Why here?** From the [128 ordinary v5 runs](trial-room.md#without-the-prepared-kit),
-take the first eligible spell passed up in the first free deal and never equipped. Each run
-had two. On new starts, both buyers prioritise that spell on their first visit in all three
-conditions. The paid variant puts it in the third shop place at normal price if missing.
-Each row covers 128 starts. Boss one is fight three, inclusive.
-
-| Buyer | Offer | Equipped for fight 2 | Cast by boss one | Cast ever | Run won |
-|---|---|---:|---:|---:|---:|
-| Bold | Ordinary draw | 59 | 33 | 51 | 112 |
-| Bold | Paid | 128 | 71 | 107 | 111 |
-| Bold | Free deal | 128 | 62 | 103 | 107 |
-| Cautious | Ordinary draw | 30 | 16 | 28 | 113 |
-| Cautious | Paid | 30 | 16 | 25 | 114 |
-| Cautious | Free deal | 128 | 80 | 113 | 110 |
-
-The cautious buyer kept three gold in reserve and held the paid card in 98 cases.
-The free deal displaced another choice in 98 starts per buyer. Even then Bold left the
-spell unused through boss one 66 times. Choosing the first miss is a weak proxy for desire.
-
-**Which cards qualify?** Looking only at the first free deal would let Le Masque revisit
-Flair or Harpon in 11/64 runs. Counting all offers including paid ones gives 37/64.
-For Pétard or Bombe across both heroes the counts are 6/128 and 55/128. Let the player
-flag a card where they see it, including late in the run. Avoid a recap of 7–19 candidates.
-
-**Choose deliberately.** In a second comparison keep previous runs where Flair or Pétard
-was passed up and never equipped. Count each prior seed, hero and spell once across focuses.
-Try that spell on a fresh start with its matching focus. Each of the 55 Flair and 33 Pétard
-cases gets both buyers. Only the initial offer rule changes within a pair.
-
-| Target | Cast by boss one, ordinary → free | First spell cast in both fights 2 and 3 | Run won |
-|---|---:|---:|---:|
-| Flair | 37 → 110 of 110 | 0 → 1 | 99 → 96 |
-| Pétard | 12 → 66 of 66 | 6 → 46 | 62 → 65 |
-
-Pétard risks becoming the default opener. The same spell can still change aim or timing.
-Different buying focuses and starting opportunities prevent a direct power ranking.
-Interest in a declined spell and the effect of repeated attempts remain untested.
 
 ### Can a feat teach another way to play?
 
@@ -87,22 +53,22 @@ damaging two enemies, killing on different turns or losing the room cannot quali
 
 After two marked kills on separate turns, the ordinary result can hint « Deux proies.
 Dans le même tour ? » On success, make the [prepared fifth relic choice](trial-room.md#three-uses-for-one-mark-in-v5)
-available as an optional replay with either hero. This uses the existing Coque start.
+available as a separate optional challenge with either hero. Use the existing Coque
+start there only. An ordinary replay keeps the usual opening and random offers.
 The player can explore where to kill the prey for a chain, when to recover AP or when
 to concentrate attacks on one enemy. Only one of the 128 ordinary starts had Meute
 and one of those three relics equipped before fight five. The prepared start provides
 a reliable chance to try the interaction. Keep its equipment out of ordinary saves.
 
-| At least one won room in the ordinary draw above | Bold / 128 | Cautious / 128 |
+| At least one won room in the [ordinary draw](#rejected-experiment) | Bold / 128 | Cautious / 128 |
 |---|---:|---:|
 | Two marked deaths in the room | 89 | 86 |
 | Both in one player turn | 27 | 14 |
 | Both in one player turn without Meute | 19 | 10 |
 
-Neither buyer sought the feat. In the targeted Flair pairs above, runs achieving it went
-from 16 to 32 out of 110. Keep [single-room rewards](reliefs.md#one-room-challenges)
-separate. Credit once, with no AP, gold or permanent damage. Drop the hint if it makes
-players wait another turn to set up a kill.
+Neither buyer sought the feat. Keep [single-room rewards](reliefs.md#one-room-challenges)
+separate. Credit once, with no AP, gold or permanent damage. Reconsider the hint if it
+encourages stalling or makes players pass on good offers while waiting for one recipe.
 
 **Two input checks on v5.** Start `--trial last --seed 11605249764105477979` and take
 Flair. Neither hero has a relic. The fight scripts replayed on the Windows export.
@@ -174,19 +140,66 @@ first target. Avoid adding HP or another room to justify the secret.
 
 ## What would change the decision?
 
-First observe [v5 without hints](../playtests/exploration.md#watch-before-asking). After a
-voluntary stop, record the exact idea the player would retry and what prevented it. Keep
-the cases where nothing comes to mind. The current build can test that desire only.
+Observe [v5 without hints](../playtests/exploration.md#watch-before-asking). The prepared
+Coque start tests different uses of a synergy. Only an ordinary start can show how a player
+recognises the opportunity to put it together. After a voluntary stop, ask which offer
+made them hesitate and what they did with it. Leave room for an unexpected interaction,
+a deliberate refusal or no memorable choice. Counting build changes alone rewards needless
+switches and misses good decisions to stay the course.
 
-In a later trial, follow **the same player beyond the unlock**. Can they point to the
-card they missed, act differently when it returns, then start again after winning with
-it? Can they explain the second mark or find the matching crate without a walkthrough?
-Once the reward is known, do they revisit it with another plan or hero? Stop if the flag
-becomes routine, the feat invites stalling, the crate dictates one purchase or the last
-fight adds time without changing a decision. A completed checklist alone gives no evidence
-that the player wants another run.
+After a future unlock, watch whether the same player returns with a different plan or hero.
+Reconsider the secret if it dictates one purchase or adds time without changing a decision.
+Check whether the player still wants another run after earning the reward.
 
-### Rechecking the screens
+## Rejected experiment
+
+**À essayer, withdrawn 2026-12-25.** The offline experiment brought a previously
+declined spell back in the next run's first shop or first free deal. The historical comparison
+with [Path of Exile 2.0](https://www.pathofexile.com/forum/view-thread/1304441) concerned
+access to missed quest gems. These screens measured how readily a bot could get a chosen
+spell. They cannot establish whether a player recognised an unexpected synergy. Neither
+variant is a design candidate.
+
+**First comparison.** From the [128 ordinary v5 runs](trial-room.md#without-the-prepared-kit),
+take the first eligible spell passed up in the first free deal and never equipped. Each run
+had two. On new starts, both buyers prioritise that spell on their first visit in all three
+conditions. The paid variant puts it in the third shop place at normal price if missing.
+Each row covers 128 starts. Boss one is fight three, inclusive.
+
+| Buyer | Offer | Equipped for fight 2 | Cast by boss one | Cast ever | Run won |
+|---|---|---:|---:|---:|---:|
+| Bold | Ordinary draw | 59 | 33 | 51 | 112 |
+| Bold | Paid | 128 | 71 | 107 | 111 |
+| Bold | Free deal | 128 | 62 | 103 | 107 |
+| Cautious | Ordinary draw | 30 | 16 | 28 | 113 |
+| Cautious | Paid | 30 | 16 | 25 | 114 |
+| Cautious | Free deal | 128 | 80 | 113 | 110 |
+
+The cautious buyer kept three gold in reserve and held the paid card in 98 cases.
+The free deal displaced another choice in 98 starts per buyer. Even then Bold left the
+spell unused through boss one 66 times. Choosing the first miss is a weak proxy for desire.
+
+**Eligibility.** Looking only at the first free deal would let Le Masque revisit
+Flair or Harpon in 11/64 runs. Counting all offers including paid ones gives 37/64.
+For Pétard or Bombe across both heroes the counts are 6/128 and 55/128.
+
+**Targeted comparison.** In a second comparison keep previous runs where Flair or Pétard
+was passed up and never equipped. Count each prior seed, hero and spell once across focuses.
+Try that spell on a fresh start with its matching focus. Each of the 55 Flair and 33 Pétard
+cases gets both buyers. Only the initial offer rule changes within a pair.
+
+| Target | Cast by boss one, ordinary → free | First spell cast in both fights 2 and 3 | Run won |
+|---|---:|---:|---:|
+| Flair | 37 → 110 of 110 | 0 → 1 | 99 → 96 |
+| Pétard | 12 → 66 of 66 | 6 → 46 | 62 → 65 |
+
+Pétard became a repeated opener more often with the guaranteed offer. Aim and timing
+can still vary. Different focuses and initial opportunities prevent a direct power ranking.
+In the Flair pairs, runs achieving Double chasse went from 16 to 32 out of 110.
+Even the ordinary draw used buyers with an explicit target. These figures cannot measure
+spontaneous discovery.
+
+## Rechecking the screens
 
 At `1395025`, use the [revised planner](simulation.md#quick-screens), both heroes,
 all families, depth 5, width 14, HP weight 15 and a ceiling of 30 turns. Replay actions

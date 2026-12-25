@@ -23,9 +23,9 @@ well with the same opener. The [ordinary starts](trial-room.md#without-the-prepa
 rarely reproduced the prepared pairing. Neither test establishes that
 players will notice the choice or want another run.
 
-**Replay study, 2026-12-25.** [A spell to try, a feat and a hidden route](replay.md)
-explores what could bring a player back after winning. These are offline comparisons
-and proposals. Both v5 starts remain available without unlocks.
+**Replay study, 2026-12-25.** [Building from the draw, a feat and a hidden route](replay.md)
+explores what could bring a player back after winning. The owner ruled out reserving
+a spell across runs. Both v5 starts remain available without unlocks.
 
 **Windows v5 check, 2026-12-24.** Replay all four paths in Le convoi
 with both heroes, buying just Pétard or taking only the Javelot upgrade.
