@@ -137,7 +137,7 @@ public sealed partial class Fight
 				{
 					units.Remove(bomb);
 					action.Events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
-					action.Explosions.Enqueue((bomb.Id, bomb.Cell, null));
+					action.Explosions.Enqueue((bomb, bomb.Cell, null));
 				}
 				Explode(action);
 				break;
@@ -487,10 +487,13 @@ public sealed partial class Fight
 			action.Events.Add(centre switch
 			{
 				(null, var at, var source) => new RockBurst(at) { RelicId = source },
-				(int id, var at, string source) => new PreyExploded(id, at, source),
-				(int id, var at, _) => new Exploded(id, at),
+				(Unit unit, var at, string source) => new PreyExploded(unit.Id, at, source),
+				(Unit unit, var at, _) => new Exploded(unit.Id, at),
 			});
-			Blast(action, centre.Cell);
+			// Only the unit's own powder counts. A relic, a fuse or another blast in the chain has its own reach.
+			var original = centre.Source is { Def.Fuse: 0 } moved && centre.RelicId is null && action.HeroTurn
+				&& moved.TurnStartCell != centre.Cell ? moved.TurnStartCell : (Cell?)null;
+			Blast(action, centre.Cell, original);
 		}
 	}
 
@@ -498,7 +501,7 @@ public sealed partial class Fight
 	/// An explosion at a cell: a figure if a foe is caught, then a hit on its eight neighbours (the hero is hurt instead, unless a rule
 	/// spares the hero); with the blast rule, the four orthogonal neighbours left standing are pushed away.
 	/// </summary>
-	void Blast(Action action, Cell at)
+	void Blast(Action action, Cell at, Cell? original = null)
 	{
 		if (Around(at).Any(c => UnitAt(c) is { IsObject: false }))
 		{
@@ -517,7 +520,12 @@ public sealed partial class Fight
 					HurtHero(action.Events, Rules.ExplosionHeroDamage);
 			}
 			else if (UnitAt(cell) is { } unit)
-				Deal(action, unit, HitKind.Explosion, values, []);
+			{
+				var hit = Deal(action, unit, HitKind.Explosion, values, []);
+				if (original is { } from && !unit.IsObject && hit.HpLeft == 0
+					&& (Math.Abs(cell.X - from.X) > 1 || Math.Abs(cell.Y - from.Y) > 1))
+					Detournement = true;
+			}
 		}
 		var push = Sum(EffectKind.BlastPush);
 		if (push <= 0)
@@ -566,11 +574,11 @@ public sealed partial class Fight
 		if (unit.Hp > 0)
 			return hit;
 		units.Remove(unit);
-		action.Events.Add(new UnitDefeated(unit.Id, unit.Cell));
+		Defeated(action, unit);
 		if (unit.Def.Has(Quirk.Explodes))
-			action.Explosions.Enqueue((unit.Id, unit.Cell, null));
+			action.Explosions.Enqueue((unit, unit.Cell, null));
 		else if (unit.Prey && Source(EffectKind.PreyBlast) is { } powder)
-			action.Explosions.Enqueue((unit.Id, unit.Cell, powder.Id));
+			action.Explosions.Enqueue((unit, unit.Cell, powder.Id));
 		if (unit.IsObject)
 			return hit;
 		if (unit.Prey)

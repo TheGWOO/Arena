@@ -1,3 +1,5 @@
+using Arena.Core.Grid;
+
 namespace Arena.Core.Content;
 
 /// <summary>A kind of reward: what a won fight offers, or what a pact gives.</summary>
@@ -28,7 +30,16 @@ public sealed record StageDef(int HpPercent, int DamagePercent, IReadOnlyList<IR
 }
 
 /// <summary>Fighting the escort at this fork leaves the stage boss alone.</summary>
-public sealed record Interception(string Enemy, string Door, string SoloBoss);
+public sealed record Interception(string Enemy, string Door, string SoloBoss)
+{
+	public DepotDef? Depot { get; init; }
+}
+
+/// <summary>Alternative exit at the second convoy forge, with the same interception choice.</summary>
+public sealed record DepotDef(string Boss, string SoloBoss)
+{
+	internal static readonly Cell Crate = new(2, 2);
+}
 
 /// <summary>Boards that change together. Each alternative replaces the listed boards one for one.</summary>
 public sealed record Variation(IReadOnlyList<string> Boards, IReadOnlyList<IReadOnlyList<string>> Alternatives);

@@ -12,6 +12,7 @@ sealed class RunRoute
 	readonly TableauDef?[] bosses;
 	readonly long[] referenceHp;
 	readonly Dictionary<int, IReadOnlyList<TableauDef>> intercepted = [];
+	IReadOnlyList<TableauDef>? depot;
 
 	public RunRoute(GameContent content, Pcg32 random)
 	{
@@ -54,8 +55,8 @@ sealed class RunRoute
 	public IReadOnlyList<TableauDef> DoorsAt(int index)
 	{
 		var (stage, step, defined) = Place(index);
-		if (step == content.Run.Stages[defined].Steps.Count - 1 && intercepted.TryGetValue(stage, out var solo))
-			return solo;
+		if (step == content.Run.Stages[defined].Steps.Count - 1 && ChosenBoss(stage) is { } chosen)
+			return chosen;
 		return steps[index % FightCount].Doors;
 	}
 
@@ -67,8 +68,20 @@ sealed class RunRoute
 			intercepted[stage] = [content.Tableau(choice.SoloBoss)];
 	}
 
-	public TableauDef? BossOf(int stage) =>
-		intercepted.TryGetValue(stage, out var solo) ? solo[0] : bosses[stage % bosses.Length];
+	public DepotDef? Depot => content.Run.Stages[^1].Interception?.Depot;
+	public bool DepotSelected => depot is not null;
+
+	public void ToggleDepot(DepotDef choice)
+	{
+		var solo = intercepted.ContainsKey(bosses.Length - 1);
+		depot = DepotSelected ? null : [content.Tableau(solo ? choice.SoloBoss : choice.Boss)];
+	}
+
+	// Override only the first visit. Keep the fork choice intact when toggling back.
+	IReadOnlyList<TableauDef>? ChosenBoss(int stage) =>
+		stage == bosses.Length - 1 && depot is not null ? depot : intercepted.GetValueOrDefault(stage);
+
+	public TableauDef? BossOf(int stage) => ChosenBoss(stage)?[0] ?? bosses[stage % bosses.Length];
 
 	public long BossHp(int stage) => BossOf(stage) is { } boss ? EnemyHp(boss, stage) : 0;
 

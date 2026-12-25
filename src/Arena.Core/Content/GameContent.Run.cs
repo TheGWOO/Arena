@@ -44,7 +44,14 @@ public sealed partial class GameContent
 			if (stage.Has("interception"))
 			{
 				var i = stage.Object("interception");
-				definition = definition with { Interception = new Interception(i.String("enemy"), i.String("door"), i.String("solo_boss")) };
+				var choice = new Interception(i.String("enemy"), i.String("door"), i.String("solo_boss"));
+				if (i.Has("depot"))
+				{
+					var depot = i.Object("depot");
+					choice = choice with { Depot = new DepotDef(depot.String("boss"), depot.String("solo_boss")) };
+					depot.RejectUnknown();
+				}
+				definition = definition with { Interception = choice };
 				i.RejectUnknown();
 			}
 			stages.Add(definition);
@@ -271,8 +278,21 @@ public sealed partial class GameContent
 			return cells.Count(c => c == enemy.Glyph) == 1 && cells.Replace(enemy.Glyph, Floor) == string.Concat(without.Layout)
 				&& (withEscort with { Id = without.Id, Layout = without.Layout }) == without;
 		}
-		if (!AddsEscort(stop, earlier) || !AddsEscort(escorted, alone) || stop.HpPercent != escorted.HpPercent
-			|| string.Concat(alone.Layout).Count(c => content.EnemyByGlyph(c) is { IsObject: false }) != 1)
+		bool ValidPair(TableauDef pair, TableauDef solo) =>
+			AddsEscort(pair, solo) && stop.HpPercent == pair.HpPercent
+			&& string.Concat(solo.Layout).Count(c => content.EnemyByGlyph(c) is { IsObject: false }) == 1;
+		if (!AddsEscort(stop, earlier) || !ValidPair(escorted, alone))
 			Error("move exactly one escort between matching encounters and leave the boss alone");
+		if (choice.Depot is not { } depot)
+			return;
+		var crate = DepotDef.Crate;
+		if (content.Run.Stages is not [{ Steps.Count: 3, Interception: not null }, { Steps.Count: 3 } last] || stage != last
+			|| content.Run.Stages.SelectMany(s => s.Steps[1]).Any(id =>
+				Board(id) is not { Reward: Reward.Upgrade } room || room.Layout.Count <= crate.Y
+				|| room.Layout[crate.Y].Length <= crate.X || room.Layout[crate.Y][crate.X] != Crate))
+			Error("the depot needs two convoy forks with a crate at C3 and a forge");
+		if (Board(depot.Boss) is not { Boss: true } pair || Board(depot.SoloBoss) is not { Boss: true } solo
+			|| !ValidPair(pair, solo) || pair.LootKind != escorted.LootKind || pair.Id == escorted.Id)
+			Error("supply a different depot boss with and without the same escort, scale and reward");
 	}
 }

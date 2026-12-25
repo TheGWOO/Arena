@@ -61,6 +61,10 @@ public sealed partial class Fight
 		TurnMult = other.TurnMult;
 		TurnTotal = other.TurnTotal;
 		ChallengeMet = other.ChallengeMet;
+		DoubleChasse = other.DoubleChasse;
+		Detournement = other.Detournement;
+		MarkedKills = other.MarkedKills;
+		lastMarkedKill = other.lastMarkedKill;
 		BestTurn = other.BestTurn;
 		StartEnemyHp = other.StartEnemyHp;
 		Hero = other.Hero;
@@ -105,6 +109,15 @@ public sealed partial class Fight
 
 	/// <summary>The room's optional feat. It pays only on winning, in that visit's shop.</summary>
 	public bool ChallengeMet { get; private set; }
+
+	/// <summary>Two enemies died while marked on one hero turn, including indirect kills.</summary>
+	public bool DoubleChasse { get; private set; }
+
+	/// <summary>A displaced barrel or carrier killed beyond its original blast area on the same hero turn.</summary>
+	public bool Detournement { get; private set; }
+
+	internal int MarkedKills { get; private set; }
+	int lastMarkedKill;
 
 	/// <summary>The best turn's total in this fight.</summary>
 	public long BestTurn { get; private set; }
@@ -425,7 +438,7 @@ public sealed partial class Fight
 				continue;
 			units.Remove(bomb);
 			events.Add(new UnitDefeated(bomb.Id, bomb.Cell));
-			turn.Explosions.Enqueue((bomb.Id, bomb.Cell, null));
+			turn.Explosions.Enqueue((bomb, bomb.Cell, null));
 			Explode(turn);
 		}
 		Close(turn);
@@ -493,7 +506,7 @@ public sealed partial class Fight
 		public long Total { get; set; }
 		public List<FightEvent> Events { get; init; } = [];
 		/// <summary>Destroyed units and struck obstacles (no unit id), in the order they were spent.</summary>
-		public Queue<(int? UnitId, Cell Cell, string? RelicId)> Explosions { get; } = new();
+		public Queue<(Unit? Source, Cell Cell, string? RelicId)> Explosions { get; } = new();
 	}
 
 	Action HeroAction(List<FightEvent>? events = null) =>
@@ -565,6 +578,7 @@ public sealed partial class Fight
 	{
 		foreach (var unit in units)
 		{
+			unit.TurnStartCell = unit.Cell;
 			unit.Open = false;
 			unit.GuardReady = unit.Def.Has(Quirk.FrontGuard);
 		}
@@ -603,8 +617,19 @@ public sealed partial class Fight
 		unit.Hp = 0;
 		action.Total += damage;
 		action.Events.Add(new Hit(unit.Id, at, HitKind.Fall, damage, 1, damage, [Figure.Fall], Protection.None, 0, action.Total, action.HeroTurn));
-		action.Events.Add(new UnitDefeated(unit.Id, at));
+		Defeated(action, unit);
 		Trigger(action, TriggerEvent.Killed, unit, default);
+	}
+
+	// Each defeated unit is removed once. Read the actual mark before a relic passes it on.
+	void Defeated(Action action, Unit unit)
+	{
+		action.Events.Add(new UnitDefeated(unit.Id, unit.Cell));
+		if (!action.HeroTurn || unit.IsObject || !unit.Prey)
+			return;
+		MarkedKills++;
+		DoubleChasse |= lastMarkedKill == Turn;
+		lastMarkedKill = Turn;
 	}
 
 	/// <summary>A crate struck by a collision or an explosion breaks into floor.</summary>

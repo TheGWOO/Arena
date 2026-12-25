@@ -365,6 +365,8 @@ public sealed partial class Run
 			Status = RunStatus.Lost;
 			return;
 		}
+		if (Fight.Status == FightStatus.Won)
+			RecordDiscoveries();
 		LastClean = Fight.Hp >= Hp;
 		FreeReroll = Fight.ChallengeMet;
 		stacks = new Dictionary<string, int>(Fight.Stacks);

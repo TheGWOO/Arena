@@ -8,7 +8,9 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 	StageRoute.Budget? Plan, IReadOnlyList<long> DoorHp)
 {
 	public (string Door, string Escort, long SoloHp)? Fork { get; init; }
+	public (long EscortedHp, long SoloHp)? Depot { get; init; }
 	public string? Company { get; init; }
+	public bool PactIncluded { get; init; }
 
 	/// <summary>Prices to plan for, independent of the actual stock drawn after the next fight.</summary>
 	public sealed record Budget(int Win, int Clean, int? Forge, int? RarePack);
@@ -26,7 +28,10 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 			Prices(run.ShopRules, next), next.Select(run.DoorHp).ToList())
 		{
 			Fork = choice is null ? null : run.InterceptionAhead(),
-			Company = choice is null ? null : boss?.Id == choice.SoloBoss ? "seul" : $"et le {content.Enemies[choice.Enemy].Name}",
+			Depot = run.DepotAhead(),
+			Company = choice is null || boss is null ? null : boss.Id == choice.SoloBoss || boss.Id == choice.Depot?.SoloBoss
+				? "seul" : $"et le {content.Enemies[choice.Enemy].Name}",
+			PactIncluded = stage == run.Stage && hp != run.StageBossHp,
 		};
 	}
 
@@ -34,6 +39,8 @@ sealed record StageRoute(int Stage, int Step, int StepCount, string Boss, long B
 	{
 		if (boss?.Crumble == true)
 			return "Le bord du plateau s’effondre.";
+		if (lead?.Attack == Attack.Charge)
+			return "Sors de son axe pour éviter la charge.";
 		if (boss is not null && lead?.Has(Quirk.Carapace) == true)
 			return string.Concat(boss.Layout).Any(c => content.EnemyByGlyph(c)?.Id == "tonneau")
 				? "Brise sa carapace de dos ou avec un tonneau."

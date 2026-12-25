@@ -8,7 +8,10 @@
     {
       "hp_percent": 220, "damage_percent": 250,
       "steps": [{ "doors": ["retour"] }, { "doors": ["pont", "filet"] }, { "doors": ["colonne"] }],
-      "interception": { "enemy": "poudrier", "door": "filet", "solo_boss": "mur" }
+      "interception": {
+        "enemy": "poudrier", "door": "filet", "solo_boss": "mur",
+        "depot": { "boss": "depot", "solo_boss": "depot_seul" }
+      }
     }
   ],
   "endless": { "hp_percent": 130, "damage_percent": 175 },

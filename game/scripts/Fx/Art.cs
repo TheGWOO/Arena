@@ -38,6 +38,7 @@ static class Art
 		["poudrier"] = ("fauves", new Rect2(630, 661, 614, 560)),
 		["colosse"] = ("titans", new Rect2(19, 24, 591, 581)),
 		["scarabee"] = ("monstres", new Rect2(10, 5, 607, 604)),
+		["fourgon"] = ("monstres", new Rect2(637, 5, 612, 608)),
 		["behemoth"] = ("monstres", new Rect2(636, 652, 613, 582)),
 		["golem"] = ("titans", new Rect2(636, 659, 600, 557)),
 	};

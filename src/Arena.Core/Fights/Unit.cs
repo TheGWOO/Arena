@@ -9,6 +9,8 @@ public sealed class Unit(int id, EnemyDef def, Cell cell, Direction facing, int 
 	public int Id { get; } = id;
 	public EnemyDef Def { get; } = def;
 	public Cell Cell { get; internal set; } = cell;
+	/// <summary>Original blast reach, even after several displacements on this turn.</summary>
+	internal Cell TurnStartCell { get; set; } = cell;
 	public Direction Facing { get; internal set; } = facing;
 	public long Hp { get; internal set; } = hp;
 	public long MaxHp { get; } = hp;
@@ -50,6 +52,7 @@ public sealed class Unit(int id, EnemyDef def, Cell cell, Direction facing, int 
 
 	internal Unit Clone() => new(Id, Def, Cell, Facing, Order, MaxHp)
 	{
+		TurnStartCell = TurnStartCell,
 		Hp = Hp, Fuse = Fuse, Damage = Damage, Stage = Stage, Prey = Prey, Slowed = Slowed, Open = Open, GuardReady = GuardReady,
 	};
 }
