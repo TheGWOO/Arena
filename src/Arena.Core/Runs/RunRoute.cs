@@ -14,9 +14,10 @@ sealed class RunRoute
 	readonly Dictionary<int, IReadOnlyList<TableauDef>> intercepted = [];
 	IReadOnlyList<TableauDef>? depot;
 
-	public RunRoute(GameContent content, Pcg32 random)
+	public RunRoute(GameContent content, ulong seed)
 	{
 		this.content = content;
+		var random = new Pcg32(seed, stream: 1030);
 		var replacements = new Dictionary<string, string>();
 		foreach (var group in content.Run.Variations)
 		{
