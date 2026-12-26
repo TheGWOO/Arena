@@ -89,6 +89,56 @@ public sealed class RunTapeTests : IDisposable
 	}
 
 	[Fact]
+	public void A_portable_situation_checks_every_action_without_leaking_feedback_or_loosening_resume()
+	{
+		using var session = new LabSession(folder.FullName, false, Assert.Fail);
+		var run = Open();
+		session.Begin(TestRuns.Shipped, run, Start(run), "private-title", false);
+		var move = new RunCommand(Verb.Move, Target: run.Fight.ReachableCells().Keys.First());
+		move.Apply(run);
+		session.Record(run, move, "", 0);
+		session.Mark(run, "private-note", "private.png");
+		var undo = new RunCommand(Verb.Undo);
+		undo.Apply(run);
+		session.Record(run, undo, "", 0);
+		session.End(run, "quit");
+		var frames = RunTape.Read(Path.Combine(session.Folder, "run-001.jsonl")).ToArray();
+		Assert.Equal("observe", frames[0].Mode);
+		frames[0] = frames[0] with { View = frames[0].View with { Version = "1-other-0123456789ABCDEF" } };
+		Assert.Throws<InvalidDataException>(() => RunTape.Restore(source, frames));
+		var path = Path.Combine(folder.FullName, "move.json");
+		var item = Situation.Pin(source, frames, 2);
+		item.Save(path);
+		Assert.Throws<IOException>(() => item.Save(path));
+		Assert.DoesNotContain("private", File.ReadAllText(path));
+		var saved = Situation.Read(path);
+		var point = saved.Replay(source, "move");
+		Assert.Equal(RunTape.Check(run), RunTape.Check(point.Run));
+		Assert.Equal([move, undo], point.Start.Prefix);
+		// The undo would hide drift if we only compared the final board.
+		saved.Trail.Moves[0] = saved.Trail.Moves[0] with { Check = saved.Landing };
+		Assert.Contains("1 (Move)", Assert.Throws<InvalidDataException>(() => saved.Replay(source, "move")).Message);
+		Assert.Throws<InvalidDataException>(() => (item with { Landing = "wrong" }).Replay(source, "move"));
+	}
+
+	[Fact]
+	public void A_valid_marker_before_a_torn_write_is_still_available()
+	{
+		using var session = new LabSession(folder.FullName, true, Assert.Fail);
+		var run = Open();
+		session.Begin(TestRuns.Shipped, run, Start(run), "fork", true, resumed: true);
+		session.Mark(run, "test", "");
+		session.Dispose();
+		var path = Path.Combine(session.Folder, "run-001.jsonl");
+		File.AppendAllText(path, "{");
+		Assert.True(RunTape.Read(path).First().Resumed);
+		Assert.Throws<System.Text.Json.JsonException>(() => RunTape.Restore(source, RunTape.Read(path)));
+		var item = Situation.Pin(source, RunTape.Read(path), 0);
+		Assert.Empty(item.Trail.Moves);
+		Assert.Equal(RunTape.Check(run), RunTape.Check(item.Replay(source, "opening").Run));
+	}
+
+	[Fact]
 	public void A_marker_during_the_last_animation_resolves_the_result_once()
 	{
 		using var session = new LabSession(folder.FullName, true, Assert.Fail);
@@ -104,6 +154,9 @@ public sealed class RunTapeTests : IDisposable
 		var path = Path.Combine(session.Folder, "run-001.jsonl");
 		var before = RunTape.Restore(source, RunTape.Read(path));
 		Assert.Equal(RunStatus.Lost, before.Run.Status);
+		var pin = Situation.Pin(source, RunTape.Read(path), before.Start.Prefix.Length - 1);
+		Assert.NotEqual(pin.Trail.Moves[^1].Check, pin.Landing);
+		Assert.Equal(before.Start.Prefix, pin.Replay(source, "death").Start.Prefix);
 		run.FinishFight();
 		session.Record(run, new(Verb.Finish), "", 0);
 		var after = RunTape.Restore(source, RunTape.Read(path));

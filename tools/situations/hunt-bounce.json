@@ -1,0 +1,41 @@
+{
+  "Format": 1,
+  "Trail": {
+    "Version": "1-0.1.0\u002Ba565cc61ec7afccce388c4202291969534c61d1f-EF9920F1B3E7A675",
+    "Start": {
+      "Catalogue": "reference",
+      "Sample": null,
+      "Hero": "rodeur",
+      "Seed": 1,
+      "RoomIndex": 0,
+      "Door": 0,
+      "Kit": [
+        "piste",
+        "fauve",
+        "meute",
+        "tableau_de_chasse",
+        "trophee"
+      ],
+      "Bosses": 3,
+      "DepotKnown": false,
+      "Prefix": []
+    },
+    "Opening": "0564BABEED614B2D",
+    "Moves": [
+      {
+        "Command": {
+          "Verb": "Cast",
+          "Index": 1,
+          "Replace": -1,
+          "Target": {
+            "X": 3,
+            "Y": 1
+          },
+          "Edit": null
+        },
+        "Check": "BF6F9BC5D71BB810"
+      }
+    ]
+  },
+  "Landing": "BF6F9BC5D71BB810"
+}

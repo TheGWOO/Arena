@@ -8,10 +8,13 @@ using Arena.Core.Fights;
 using Arena.Core.Tests;
 using Arena.Simulation;
 
+if (args is ["pin" or "situations", ..])
+	return Situations.Execute(args);
+
 if (args is ["paired"])
 {
 	PairedRuns.Execute(Console.In, Console.Out);
-	return;
+	return 0;
 }
 
 // Keep the audit reproducible. The current variants use the revised search on the same starts.
@@ -23,7 +26,7 @@ if (args is ["probe" or "probe-current" or "swaps" or "swaps-current" or "offers
 		Offers.Measure();
 	else
 		Swaps.Run(legacy: args[0] == "swaps");
-	return;
+	return 0;
 }
 if (args is not [("cross" or "fresh" or "narrow" or "smoke"), _])
 	throw new ArgumentException("Expected paired, probe[-current], swaps[-current], offers, or cross|fresh|narrow|smoke and a new .jsonl path.");
@@ -97,6 +100,7 @@ foreach (var line in jobs.AsParallel().AsOrdered().WithDegreeOfParallelism(Math.
 }
 if (completed != blocks * 18 * (panel == "cross" ? 8 : 1))
 	throw new InvalidDataException("Incomplete panel.");
+return 0;
 
 record Arm(string Status, List<Room> Rooms);
 record Room(string Board, int Hp, string Status, int Turns, int HpLost, long Best, long EnemyHp, string Bar, string Casts);

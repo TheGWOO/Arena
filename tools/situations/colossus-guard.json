@@ -1,0 +1,35 @@
+{
+  "Format": 1,
+  "Trail": {
+    "Version": "1-0.1.0\u002Ba565cc61ec7afccce388c4202291969534c61d1f-EF9920F1B3E7A675",
+    "Start": {
+      "Catalogue": "reference",
+      "Sample": null,
+      "Hero": "bretteur",
+      "Seed": 1,
+      "RoomIndex": 2,
+      "Door": 0,
+      "Kit": [],
+      "Bosses": 3,
+      "DepotKnown": false,
+      "Prefix": []
+    },
+    "Opening": "369E960968EE0FBD",
+    "Moves": [
+      {
+        "Command": {
+          "Verb": "Cast",
+          "Index": 2,
+          "Replace": -1,
+          "Target": {
+            "X": 3,
+            "Y": 2
+          },
+          "Edit": null
+        },
+        "Check": "1F24CC4DB6CF11A7"
+      }
+    ]
+  },
+  "Landing": "1F24CC4DB6CF11A7"
+}

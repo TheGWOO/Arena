@@ -23,6 +23,7 @@
 		<Compile Include="..\..\game\scripts\Lab\SessionReport.cs" Link="Lab\SessionReport.cs" />
 		<Compile Include="..\..\game\scripts\Lab\RunCommand.cs" Link="Lab\RunCommand.cs" />
 		<Compile Include="..\..\game\scripts\Lab\RunTape.cs" Link="Lab\RunTape.cs" />
+		<Compile Include="..\..\game\scripts\Lab\Situation.cs" Link="Lab\Situation.cs" />
 		<Compile Include="..\..\game\scripts\Lab\LabSession.cs" Link="Lab\LabSession.cs" />
 	</ItemGroup>
 

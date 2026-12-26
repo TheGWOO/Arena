@@ -1,0 +1,68 @@
+{
+  "Format": 1,
+  "Trail": {
+    "Version": "1-0.1.0\u002Ba565cc61ec7afccce388c4202291969534c61d1f-EF9920F1B3E7A675",
+    "Start": {
+      "Catalogue": "reference",
+      "Sample": null,
+      "Hero": "bretteur",
+      "Seed": 1,
+      "RoomIndex": 5,
+      "Door": 0,
+      "Kit": [
+        "ombre",
+        "rempart",
+        "petard",
+        "elan",
+        "fragmentation",
+        "reaction_en_chaine"
+      ],
+      "Bosses": 3,
+      "DepotKnown": false,
+      "Prefix": []
+    },
+    "Opening": "D85BB0AF7C3A5482",
+    "Moves": [
+      {
+        "Command": {
+          "Verb": "Cast",
+          "Index": 3,
+          "Replace": -1,
+          "Target": {
+            "X": 3,
+            "Y": 3
+          },
+          "Edit": null
+        },
+        "Check": "E97887F2A1B926BD"
+      },
+      {
+        "Command": {
+          "Verb": "Cast",
+          "Index": 4,
+          "Replace": -1,
+          "Target": {
+            "X": 4,
+            "Y": 2
+          },
+          "Edit": null
+        },
+        "Check": "373B9E0D518F516B"
+      },
+      {
+        "Command": {
+          "Verb": "Move",
+          "Index": 0,
+          "Replace": -1,
+          "Target": {
+            "X": 2,
+            "Y": 5
+          },
+          "Edit": null
+        },
+        "Check": "982ECBEAA8E41354"
+      }
+    ]
+  },
+  "Landing": "982ECBEAA8E41354"
+}

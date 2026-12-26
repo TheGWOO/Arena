@@ -1,0 +1,74 @@
+{
+  "Format": 1,
+  "Trail": {
+    "Version": "1-0.1.0\u002Ba565cc61ec7afccce388c4202291969534c61d1f-EF9920F1B3E7A675",
+    "Start": {
+      "Catalogue": "reference",
+      "Sample": null,
+      "Hero": "bretteur",
+      "Seed": 1,
+      "RoomIndex": 0,
+      "Door": 0,
+      "Kit": [],
+      "Bosses": 3,
+      "DepotKnown": false,
+      "Prefix": []
+    },
+    "Opening": "B81AB0CBA74CDF00",
+    "Moves": [
+      {
+        "Command": {
+          "Verb": "Win",
+          "Index": 0,
+          "Replace": -1,
+          "Target": {
+            "X": 0,
+            "Y": 0
+          },
+          "Edit": null
+        },
+        "Check": "1A5AE1255083E858"
+      },
+      {
+        "Command": {
+          "Verb": "Choose",
+          "Index": 0,
+          "Replace": -1,
+          "Target": {
+            "X": 0,
+            "Y": 0
+          },
+          "Edit": null
+        },
+        "Check": "8EB131A4B77C14F7"
+      },
+      {
+        "Command": {
+          "Verb": "Reserve",
+          "Index": 1,
+          "Replace": -1,
+          "Target": {
+            "X": 0,
+            "Y": 0
+          },
+          "Edit": null
+        },
+        "Check": "7A026193F14739F9"
+      },
+      {
+        "Command": {
+          "Verb": "OpenPack",
+          "Index": 0,
+          "Replace": -1,
+          "Target": {
+            "X": 0,
+            "Y": 0
+          },
+          "Edit": null
+        },
+        "Check": "288FD492DD92CD56"
+      }
+    ]
+  },
+  "Landing": "288FD492DD92CD56"
+}

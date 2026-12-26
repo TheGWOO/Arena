@@ -16,7 +16,7 @@ namespace Arena.Game;
 /// <see cref="Settings"/>. F11 toggles full screen, M the music.
 /// <para>
 	/// <c>--lab</c> enables local playtest tools, <c>--observe</c> records without editing and
-	/// <c>--resume FILE [--step N]</c> forks an earlier session. See docs/playtests/lab.md.
+	/// <c>--resume FILE [--step N]</c> forks an earlier session. <c>--situation FILE</c> replays a checked fixture.
 	/// Options (after "--") for working on the game skip the menus and play in a 1280×720 window: <c>--smoke</c> boots,
 /// validates all content and its art and quits (non-zero on any problem; used by <c>tools/check.ps1</c>).
 /// <c>--trial ID</c> selects one experimental catalogue. <c>--sample ID</c> reproduces
@@ -198,9 +198,9 @@ public partial class Main : Node
 		Apply(dev);
 
 		var open = Arg(args, "--open");
-		if (Arg(args, "--resume") is { } path)
+		if ((Arg(args, "--resume") ?? Arg(args, "--situation")) is { } path)
 		{
-			if (!ResumeRecording(path, int.TryParse(Arg(args, "--step"), out var step) ? step : null))
+			if (!ResumeRecording(path, int.TryParse(Arg(args, "--step"), out var step) ? step : null, args.Contains("--situation")))
 				GetTree().Quit(1);
 			else
 				_ = Script(run!, Arg(args, "--play"), Arg(args, "--shot"));

@@ -19,16 +19,19 @@ public partial class Main
 	bool ConfigureLab(string[] args, bool dev)
 	{
 		var resume = args.Contains("--resume");
+		var situation = args.Contains("--situation");
+		var replay = resume || situation;
 		var observe = args.Contains("--observe");
-		if (!resume && !observe && !args.Contains("--lab") && !args.Contains("--step")
+		if (!replay && !observe && !args.Contains("--lab") && !args.Contains("--step")
 			&& !ProjectSettings.GetSetting("arena/lab", false).AsBool())
 			return true;
-		if (observe && (resume || args.Contains("--lab")) || resume && Arg(args, "--resume") == null
+		if (observe && (replay || args.Contains("--lab")) || args.Count(a => a is "--resume" or "--situation") > 1
+			|| replay && Arg(args, resume ? "--resume" : "--situation") == null
 			|| args.Contains("--step") && (!resume || !int.TryParse(Arg(args, "--step"), out var step) || step < 0)
-			|| resume && args.Any(a => a is "--classic" or "--sample" or "--trial" or "--open" or "--kit" or "--seed"
+			|| replay && args.Any(a => a is "--classic" or "--sample" or "--trial" or "--open" or "--kit" or "--seed"
 				or "--hero" or "--unlock" or "--tableau" or "--stage" or "--screen"))
 		{
-			GD.PrintErr("Expected --observe, --lab or --resume FILE [--step N] without start overrides.");
+			GD.PrintErr("Expected --observe, --lab, --situation FILE or --resume FILE [--step N] without start overrides.");
 			GetTree().Quit(1);
 			return false;
 		}
@@ -61,20 +64,23 @@ public partial class Main
 		var title = sample?.Name ?? catalogue;
 		if (point != null)
 			title += $" ↳ {point.Source}";
-		lab!.Begin(content, current, start, title, scripted || point != null);
+		lab!.Begin(content, current, start, title, scripted || point != null, resumed: point != null);
 		UpdateRecordingClock();
 		if (point != null)
 			Callable.From(screen.ShowResult).CallDeferred();
 	}
 
-	bool ResumeRecording(string path, int? step)
+	bool ResumeRecording(string path, int? step) => ResumeRecording(path, step, false);
+
+	bool ResumeRecording(string path, int? step, bool situation)
 	{
 		ResumePoint point;
 		Discoveries? prior = null;
 		try
 		{
-			point = RunTape.Restore(new GodotContent(), RunTape.Read(path), step,
-				(r, trial) => prior = Discoveries.Read(r, trial == "draft"));
+			void Remember(Run run, string trial) => prior = Discoveries.Read(run, trial == "draft");
+			point = situation ? Situation.Read(path).Replay(new GodotContent(), Path.GetFileNameWithoutExtension(path), Remember)
+				: RunTape.Restore(new GodotContent(), RunTape.Read(path), step, Remember);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
 			or ArgumentException or InvalidOperationException or IndexOutOfRangeException or KeyNotFoundException or OverflowException)

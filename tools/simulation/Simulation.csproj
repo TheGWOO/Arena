@@ -8,5 +8,9 @@
 		<Compile Include="../../tests/Arena.Core.Tests/BotMoves.cs" />
 		<Compile Include="../../tests/Arena.Core.Tests/FightBot.cs" />
 		<Compile Include="../../tests/Arena.Core.Tests/RunBot.cs" />
+		<Compile Include="../../game/scripts/Lab/Observation.cs" />
+		<Compile Include="../../game/scripts/Lab/RunCommand.cs" />
+		<Compile Include="../../game/scripts/Lab/RunTape.cs" />
+		<Compile Include="../../game/scripts/Lab/Situation.cs" />
 	</ItemGroup>
 </Project>

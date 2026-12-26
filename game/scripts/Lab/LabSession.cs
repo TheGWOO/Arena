@@ -21,7 +21,7 @@ internal sealed class LabSession(string root, bool tools, Action<string> warning
 	internal string Folder { get; } = Path.Combine(root, "sessions", $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}"[..22]);
 	internal bool Recording => writer != null;
 
-	internal void Begin(GameContent content, Run run, RunStart start, string title, bool modified)
+	internal void Begin(GameContent content, Run run, RunStart start, string title, bool modified, bool resumed = false)
 	{
 		assisted = modified;
 		id = $"run-{++count:000}";
@@ -36,7 +36,7 @@ internal sealed class LabSession(string root, bool tools, Action<string> warning
 			{
 				Hero = run.Hero.Name, Seed = run.Seed.ToString(), Version = RunTape.Version(content)
 			};
-			Append(run, row, start: start);
+			Append(run, row, start: start, resumed: resumed);
 			Outcome(run);
 		});
 		clock.Start();
@@ -119,13 +119,14 @@ internal sealed class LabSession(string root, bool tools, Action<string> warning
 			offers, detail, Assisted: assisted, Mp: fighting ? f.MovementPoints : run.Loadout.MovementPoints);
 	}
 
-	void Append(Run run, Observation row, RunCommand? command = null, RunStart? start = null)
+	void Append(Run run, Observation row, RunCommand? command = null, RunStart? start = null, bool resumed = false)
 	{
 		if (writer is null)
 			return;
 		WithStorage(() =>
 		{
-			writer.WriteLine(JsonSerializer.Serialize(new RunFrame(row, RunTape.Check(run), command, start)));
+			var mode = start is null ? null : tools ? "tools" : "observe";
+			writer.WriteLine(JsonSerializer.Serialize(new RunFrame(row, RunTape.Check(run), command, start, mode, resumed)));
 			rows.Add(row);
 		});
 	}

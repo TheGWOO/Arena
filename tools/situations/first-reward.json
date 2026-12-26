@@ -1,0 +1,100 @@
+{
+  "Format": 1,
+  "Trail": {
+    "Version": "1-0.1.0\u002Ba565cc61ec7afccce388c4202291969534c61d1f-EF9920F1B3E7A675",
+    "Start": {
+      "Catalogue": "reference",
+      "Sample": null,
+      "Hero": "rodeur",
+      "Seed": 1,
+      "RoomIndex": 0,
+      "Door": 0,
+      "Kit": [],
+      "Bosses": 3,
+      "DepotKnown": false,
+      "Prefix": []
+    },
+    "Opening": "8F0B848530BBCB60",
+    "Moves": [
+      {
+        "Command": {
+          "Verb": "Cast",
+          "Index": 1,
+          "Replace": -1,
+          "Target": {
+            "X": 3,
+            "Y": 1
+          },
+          "Edit": null
+        },
+        "Check": "53FEC21925C02072"
+      },
+      {
+        "Command": {
+          "Verb": "Cast",
+          "Index": 2,
+          "Replace": -1,
+          "Target": {
+            "X": 3,
+            "Y": 3
+          },
+          "Edit": null
+        },
+        "Check": "9AFF9F3029442F47"
+      },
+      {
+        "Command": {
+          "Verb": "Move",
+          "Index": 0,
+          "Replace": -1,
+          "Target": {
+            "X": 0,
+            "Y": 6
+          },
+          "Edit": null
+        },
+        "Check": "CB8463909AC3F016"
+      },
+      {
+        "Command": {
+          "Verb": "EndTurn",
+          "Index": 0,
+          "Replace": -1,
+          "Target": {
+            "X": 0,
+            "Y": 0
+          },
+          "Edit": null
+        },
+        "Check": "136EC1E379588F32"
+      },
+      {
+        "Command": {
+          "Verb": "Cast",
+          "Index": 2,
+          "Replace": -1,
+          "Target": {
+            "X": 3,
+            "Y": 4
+          },
+          "Edit": null
+        },
+        "Check": "18A2177DB3C47226"
+      },
+      {
+        "Command": {
+          "Verb": "Finish",
+          "Index": 0,
+          "Replace": -1,
+          "Target": {
+            "X": 0,
+            "Y": 0
+          },
+          "Edit": null
+        },
+        "Check": "33C6FE30C1526ED8"
+      }
+    ]
+  },
+  "Landing": "33C6FE30C1526ED8"
+}
