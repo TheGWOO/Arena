@@ -3,6 +3,19 @@
 [Play or build](../README.md) · [Which version?](roadmap.md#playable-versions) ·
 [What the owner wants](vision.md) · [Current investigation](design/exploration.md)
 
+## Les Archives d’Arena
+
+The [offline reader](../tools/archives/) is a French companion to Exploration v6. Open the generated
+HTML file directly in a modern browser. It includes the three catalogues, spoilers, selected playtest
+moments and an illustrated turn. A catalogue lists possible entries, not guaranteed encounters.
+Bookmarks stay in the browser for that file when local storage is available.
+
+Run `python -B -m unittest discover -s tools/archives` and
+`python -B tools/archives/build.py build/Archives-Arena.html` with Python 3.11+ and a new filename.
+The builder reads the current trial overlays, content and artwork without starting the game.
+Review the short French selections in `notes.js` and the walkthrough in `reader.js` against the
+dated sources before changing editions. The generated file is a snapshot.
+
 ## Read the evidence
 
 | Question | Source | Limit |
