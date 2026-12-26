@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<OutputType>Exe</OutputType>
+		<RootNamespace>Arena.Synergy</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="../../src/Arena.Core/Arena.Core.csproj" />
+		<Compile Include="../../tests/Arena.Core.Tests/BotMoves.cs" />
+		<Compile Include="../../tests/Arena.Core.Tests/FightBot.cs" />
+		<Compile Include="../../game/scripts/Lab/Observation.cs" />
+		<Compile Include="../../game/scripts/Lab/RunCommand.cs" />
+		<Compile Include="../../game/scripts/Lab/RunTape.cs" />
+		<Compile Include="../../game/scripts/Lab/Situation.cs" />
+		<EmbeddedResource Include="report.html" />
+	</ItemGroup>
+</Project>

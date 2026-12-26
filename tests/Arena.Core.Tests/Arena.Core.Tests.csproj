@@ -26,6 +26,7 @@
 		<Compile Include="..\..\game\scripts\Lab\RunTape.cs" Link="Lab\RunTape.cs" />
 		<Compile Include="..\..\game\scripts\Lab\Situation.cs" Link="Lab\Situation.cs" />
 		<Compile Include="..\..\game\scripts\Lab\LabSession.cs" Link="Lab\LabSession.cs" />
+		<Compile Include="..\..\tools\synergy\*.cs" Exclude="..\..\tools\synergy\Program.cs" Link="Synergy\%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

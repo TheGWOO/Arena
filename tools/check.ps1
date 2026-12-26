@@ -37,6 +37,9 @@ $godot = Get-Godot
 Invoke-Step 'Build' { dotnet build $solution --nologo -v quiet }
 Invoke-Step 'Simulation driver' { dotnet build (Join-Path $RepoRoot 'tools/simulation') --nologo -v quiet }
 Invoke-Step 'Test' { dotnet test $solution --nologo --no-build -v quiet }
+Invoke-Step 'Synergy explorer' {
+	dotnet run --project "$RepoRoot/tools/synergy" -c Release -- run "$RepoRoot/tools/synergy/study.json" "$profileDir/synergy"
+}
 Invoke-Step 'Replay situations' {
 	$cases = Get-ChildItem -LiteralPath "$RepoRoot/tools/situations" -Filter '*.json' -File
 	if (!$cases) { throw 'Empty situation library.' }

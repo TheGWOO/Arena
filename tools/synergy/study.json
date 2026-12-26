@@ -1,0 +1,53 @@
+{
+  "turns": 2,
+  "width": 4,
+  "cases": [
+    {
+      "title": "Le ricochet finit-il la salle ?",
+      "a": "piste", "b": "meute", "setup": ["harpon D2"], "actions": ["javelot @1"],
+      "with": "trophee"
+    },
+    {
+      "title": "Quand le surplus de dégâts est perdu",
+      "a": "piste", "b": "fauve", "setup": ["harpon D2"], "actions": ["javelot @1"]
+    },
+    {
+      "title": "Même cible, une case de plus",
+      "a": "harpon", "b": "elan", "setup": ["move D6"], "actions": ["harpon D2"]
+    },
+    {
+      "title": "La cible reste-t-elle à portée de tir ?",
+      "a": "harpon", "b": "elan", "setup": ["move D6"], "actions": ["harpon D2", "javelot @1"]
+    },
+    {
+      "title": "La cible arrive-t-elle au contact ?",
+      "a": "harpon", "b": "elan", "setup": ["move D6"], "actions": ["harpon D2", "entaille @1"]
+    },
+    {
+      "title": "Récupérer un angle en reculant",
+      "a": "harpon", "b": "elan", "setup": ["move D6"], "actions": ["harpon D2", "move D7", "javelot @1"]
+    },
+    {
+      "title": "La chasse face aux renforts",
+      "catalogue": "draft", "a": "piste", "b": "meute", "rooms": [2,3,5], "with": "fauve"
+    },
+    {
+      "title": "Un pas de trop au centre ?",
+      "catalogue": "draft", "hero": "bretteur", "a": "etau", "b": "elan", "rooms": [3], "actions": ["etau D4"]
+    },
+    {
+      "title": "Les rochers alimentent-ils la chaîne ?",
+      "hero": "bretteur", "a": "fragmentation", "b": "reaction_en_chaine", "rooms": [6],
+      "kit": ["ombre", "rempart", "petard", "elan"],
+      "setup": ["ombre D4", "rempart E3", "move C6"], "actions": ["petard C3"]
+    },
+    {
+      "title": "Transformer les PV en actions",
+      "hero": "bretteur", "a": "saignee", "b": "vampire", "rooms": [1,3], "with": "sang_chaud"
+    },
+    {
+      "title": "À quel moment un rocher devient une arme ?",
+      "hero": "bretteur", "a": "rempart", "b": "eclat", "rooms": [1,2,4]
+    }
+  ]
+}
