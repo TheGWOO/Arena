@@ -7,7 +7,7 @@
 
 | Question | Source | Limit |
 |---|---|---|
-| What does one piece change for another? | [Explore interactions and replay a comparison](design/synergies.md) | Mechanical hypotheses and chosen starts. The player judges the discovery. |
+| What does one piece change for another? | [Explore interactions](design/synergies.md) · [V6 findings and replays](research/v6-interactions.md) | Mechanical hypotheses and chosen starts. The player judges the discovery. |
 | How far can we trust the bots? | [Run a paired study](design/simulation.md) · [Historical audit](research/simulation.md) | A winning script can be verified. Search failures, raw scores and repeated starts need separate checks. |
 | What can I play now? | [Exploration v6](design/exploration.md#playtest-freeze) and [what to test](playtests/exploration.md#owner-playtest-in-v6) | The two [fixed starts in v5](playtests/exploration.md#returning-to-v5) remain available for comparison. |
 | Why start again after a win? | [Unexpected synergies, feats and the two crates](design/replay.md) · [Étau and the Dépôt](research/discovery.md) | The new cards and destination are offline trials. The prepared start tests how to use a synergy. Discovery needs an ordinary draw. |

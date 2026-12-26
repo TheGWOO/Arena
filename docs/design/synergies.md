@@ -8,6 +8,11 @@ changes no rule, offer, fight duration or player-facing explanation.
 
 ## Try a question
 
+For the [v6 study](../research/v6-interactions.md), use `tools/synergy/v6.json`
+for selected experiments or `tools/synergy/v6-screen.json` for the larger screen.
+Use the [V6 situations](../playtests/lab.md#situations) in F4 when a purchase, a previous
+crate or accumulated charges matter. The explorer prepares a fresh room.
+
 Run from the lab checkout. Use a fresh folder each time.
 
 ```powershell

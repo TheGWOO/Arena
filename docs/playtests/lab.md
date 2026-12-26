@@ -10,10 +10,10 @@ No telemetry goes off the machine. Ask before recording a visitor's session.
 
 ## Play
 
-The separate Windows export under `build/Arena-Lab-v2/` in the original checkout opens the
-lab with **Arena.exe**. Keep the data folder and `override.cfg` beside it. **Observation.cmd**
+The Windows candidate under `build/Arena-Exploration-v6-Test/` in the original checkout opens
+the lab with **Arena.exe**. Keep the data folder and `override.cfg` beside it. **Observation.cmd**
 opens the same starts with recording and markers only. Both start at the usual menu.
-The [owner's v6 test](exploration.md#owner-playtest-in-v6) still uses Arena-Exploration-v6.
+Keep `Arena-Lab-v2/` for earlier journals and the original v6 for unrecorded comparisons.
 
 | Key | During a run |
 |---|---|
@@ -42,7 +42,12 @@ for an unaided playtest. Merely looking at the inspector does not flag the run a
 F4 → **Épingler** keeps the selected state even if the original recording is later removed.
 F4 → **Situations** → **Rejouer** forks a new assisted run. Rename a personal JSON file
 via **Mes situations** to label a useful case. Pin just before a cast to inspect its effects
-by playing it again. The five [shipped examples](../../tools/situations/) come from scripted
+by playing it again. Eight [V6 examples](../../tools/situations/) follow ordinary decisions
+from the three menu starts, including purchases, doors and Vétéran growth. The
+[study](../research/v6-interactions.md) explains the alternatives. Separately,
+`Synergies/index.html` compares prepared loadouts in the candidate export.
+
+The five earlier examples come from scripted
 v1 recordings. Try Javelot on D4 in Chasse, Pétard on C3 in Tonneaux, a second Javelot on
 D3 against the Colossus, or compare the cards in the first reward and the paid pack.
 Boutique used a forced win to reach the shop.
@@ -61,9 +66,11 @@ Boutique used a forced win to reach the shop.
 
 ## What stays on disk
 
-On Windows the lab export uses `%APPDATA%\Arena-Lab\lab\`. The source flags below use
+The Windows test candidate uses `%APPDATA%\Arena-Exploration-v6-Test\lab\`. Its
+`discoveries.cfg` keeps discoveries earned in ordinary play across launches, including
+observation mode. The separate lab export uses `%APPDATA%\Arena-Lab\lab\`. The source flags below use
 `%APPDATA%\Arena-Exploration\lab\`. Settings and favourites live here. Normal saves remain
-separate. Discoveries stay in memory for the session. A numbered `--classic N` seat has
+separate. In the standalone lab, discoveries stay in memory for the session. A numbered `--classic N` seat has
 separate progress in each mode. Assisted runs do not award progress.
 Lab v1 and v2 share the lab folder. Keep v1 for exact resumes of v1 recordings.
 Personal pins live in `situations/` beside `sessions/`.
@@ -91,6 +98,9 @@ pwsh tools/play.ps1 --resume 'C:\path\to\run-001.jsonl' --step 12
 pwsh tools/play.ps1 --situation (Resolve-Path 'tools/situations/Chasse - avant le ricochet.json').Path
 pwsh tools/export.ps1 -Lab -OutDir build/Arena-Lab-new
 pwsh tools/lab-check.ps1 -Exe build/Arena-Lab-new/Arena.exe
+pwsh tools/export.ps1 -Candidate -OutDir build/Arena-candidate-new
+pwsh tools/exploration.ps1 -Exe build/Arena-candidate-new/Arena.exe
+pwsh tools/lab-check.ps1 -Candidate -Exe build/Arena-candidate-new/Arena.exe
 ```
 
 Step 0 is the opening of that recording. Omit the step to replay the entire file.

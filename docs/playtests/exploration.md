@@ -2,7 +2,11 @@
 
 ## Owner playtest in v6
 
-Launch `build/Arena-Exploration-v6/Arena.exe`. Both heroes work on every start.
+Launch `build/Arena-Exploration-v6-Test/Arena.exe` for the instrumented candidate.
+`Observation.cmd` keeps recording and markers while disabling the workshop, inspection
+and replays. Use F8 for a moment, F9 for a note. Keep the [interaction examples](lab.md#situations)
+until after first play. The original `build/Arena-Exploration-v6/Arena.exe` remains
+available without recording. Both heroes work on every start.
 The [v6 menu](../design/exploration.md#playtest-freeze) covers the current questions.
 No earlier build is needed for this pass.
 

@@ -4,6 +4,13 @@
 
 ## Playtest freeze
 
+**Team decision, 2026-12-26.** At the owner's request integrate the [lab](../playtests/lab.md)
+on the test branch. Package a separate instrumented v6 with the same three starts, both
+heroes and its own discoveries. The original executable and its profile stay intact.
+Recording is local. Inspecting a move can give away a solution and taking a screenshot
+can cost a frame. Keep the [interaction study](../research/v6-interactions.md) for after
+the blind pass. No content or balance change follows from the bots alone.
+
 **Team decision, 2026-12-25.** Package v6 separately and pause exploration for the
 owner's full playtest. Keep both fixed v5 starts available. On the build axis add
 **Partie libre** with fresh ordinary offers, Étau and the Appât comparison, plus

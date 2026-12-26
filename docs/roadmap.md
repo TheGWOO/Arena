@@ -9,7 +9,8 @@ depend on the executable and launch mode.
 | Use | Source | Windows folder | Evidence |
 |---|---|---|---|
 | **Reference on `main`** | Silence `3498f83`, recorded at `0dcdfa0` | `Arena-Silence/` | [Ranged ricochet](design/signature-plays.md#silence-after-reliefs) after the owner played Reliefs |
-| **Current playtest** | Exploration v6 on `codex/arena-exploration` | `Arena-Exploration-v6/` | [Free draws and two fixed starts](playtests/exploration.md#owner-playtest-in-v6), both heroes |
+| **Current playtest** | Exploration v6 with [local tools](playtests/lab.md) on `codex/arena-exploration` | `Arena-Exploration-v6-Test/` | [Free draws and two fixed starts](playtests/exploration.md#owner-playtest-in-v6), both heroes |
+| Frozen comparison | Original Exploration v6 at `c0fa50e` | `Arena-Exploration-v6/` | Separate progress, no recording |
 | Previous pair | Exploration v5 | `Arena-Exploration-v5/` | [Changing targets and three uses for Proie](design/exploration.md#two-playable-starts), both heroes |
 | Previous pair | Exploration v4 | `Arena-Exploration-v4/` | [Meneur and the first relic comparison](design/exploration.md#the-v4-comparison) |
 | Optional follow-up after v4 | Parcours, isolated study based on `c68f460` | `Arena-Parcours-24/` | [Same two starts without equipment](design/exploration.md#two-runs-from-a-bare-start), six and eight fights |

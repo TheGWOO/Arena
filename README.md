@@ -22,12 +22,14 @@ to hold a paid offer through the next visit.
 For the existing Windows builds, see [versions and folders](docs/roadmap.md#playable-versions).
 Keep each executable with its data. A fresh checkout contains source only.
 
-The separate [playtest lab](docs/playtests/lab.md) records local sessions. In the lab,
+The current test build under `build/Arena-Exploration-v6-Test/` includes the
+[playtest lab](docs/playtests/lab.md) and records sessions locally.
 F8 marks a moment, F9 adds a note, F2 opens the workshop, F3 explains combat and F4 lets
 you resume an action or pin a situation.
 Ordinary launches from source keep recording off.
 The [offline synergy explorer](docs/design/synergies.md) compares four loadouts and
-exports their playable starting positions for the lab.
+exports their playable starting positions for the lab. Open `Synergies/index.html`
+in the test build after your first play.
 
 ## From source on Windows
 
