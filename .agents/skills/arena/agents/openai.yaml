@@ -1,0 +1,3 @@
+interface:
+  display_name: "Arena"
+  short_description: "Reproduce playtests and compare Arena iterations"

@@ -10,7 +10,7 @@ No telemetry goes off the machine. Ask before recording a visitor's session.
 
 ## Play
 
-The separate Windows export under `build/Arena-Lab-v1/` in the original checkout opens the
+The separate Windows export under `build/Arena-Lab-v2/` in the original checkout opens the
 lab with **Arena.exe**. Keep the data folder and `override.cfg` beside it. **Observation.cmd**
 opens the same starts with recording and markers only. Both start at the usual menu.
 The [owner's v6 test](exploration.md#owner-playtest-in-v6) still uses Arena-Exploration-v6.
@@ -20,13 +20,32 @@ The [owner's v6 test](exploration.md#owner-playtest-in-v6) still uses Arena-Expl
 | F8 | Mark the last accepted action and save a PNG of the game. Keep playing. |
 | F9 | Capture first, then pause for a short note. Enter saves it. Escape keeps only the marker and image. |
 | F2 | Open the workshop between decisions. Finish a pending replacement or animation first. Close with F2 or Escape. |
-| F4 | Browse the current and earlier runs. Available at the menu too. Pick an action or a gold marker, then **Reprendre ici**. **Dossier de la session** opens that run's folder. |
+| F3 | Inspect the fight, last cast or turn transition. **Si je finis mon tour** resolves the turn on a copy. Use the arrows to switch tabs or scroll. |
+| F4 | Browse current and earlier runs, also from the menu. Pick an action or gold marker, then **Reprendre ici** or **Épingler**. **Situations** opens the library even before a first run. |
 
 To compare two purchases, mark the shop **before** buying. Try one offer, use F4 to return
 to the marker, then try another. Each fork opens a new recording and leaves its parent
 readable. Replaying a marker during an animation lands after the committed action, including
 any resulting payout. Cursor position, an unconfirmed replacement and animation frames
 are outside the replay. Use the screenshot for what was visible.
+
+**Team decision, 2026-12-26.** Pause only when the player opens a tool. Keep the last cast
+and last turn change in memory for this fight. Changing rooms, restarting or resuming clears
+these two traces. F3 uses the [core events](../../game/scripts/Lab/CombatInspection.cs)
+for each impact and bonus. It shows the effective base after protection and separates damage
+from HP removed. One test Javelot dealt 108 + 156 to two enemies with just 29 + 46 HP left.
+Opening F3 stops the active clock and reveals tactical information. Use **Observation.cmd**
+for an unaided playtest. Merely looking at the inspector does not flag the run as edited.
+
+### Situations
+
+F4 → **Épingler** keeps the selected state even if the original recording is later removed.
+F4 → **Situations** → **Rejouer** forks a new assisted run. Rename a personal JSON file
+via **Mes situations** to label a useful case. Pin just before a cast to inspect its effects
+by playing it again. The five [shipped examples](../../tools/situations/) come from scripted
+v1 recordings. Try Javelot on D4 in Chasse, Pétard on C3 in Tonneaux, a second Javelot on
+D3 against the Colossus, or compare the cards in the first reward and the paid pack.
+Boutique used a forced win to reach the shop.
 
 ### Workshop
 
@@ -46,6 +65,8 @@ On Windows the lab export uses `%APPDATA%\Arena-Lab\lab\`. The source flags belo
 `%APPDATA%\Arena-Exploration\lab\`. Settings and favourites live here. Normal saves remain
 separate. Discoveries stay in memory for the session. A numbered `--classic N` seat has
 separate progress in each mode. Assisted runs do not award progress.
+Lab v1 and v2 share the lab folder. Keep v1 for exact resumes of v1 recordings.
+Personal pins live in `situations/` beside `sessions/`.
 
 Each launch with play creates one `sessions/<date-time-id>/` folder. Keep the folder together
 for review. Remove a session folder to discard its local notes, captures and recordings.
@@ -67,6 +88,7 @@ for review. Remove a session folder to discard its local notes, captures and rec
 pwsh tools/play.ps1 --lab
 pwsh tools/play.ps1 --observe
 pwsh tools/play.ps1 --resume 'C:\path\to\run-001.jsonl' --step 12
+pwsh tools/play.ps1 --situation (Resolve-Path 'tools/situations/Chasse - avant le ricochet.json').Path
 pwsh tools/export.ps1 -Lab -OutDir build/Arena-Lab-new
 pwsh tools/lab-check.ps1 -Exe build/Arena-Lab-new/Arena.exe
 ```
@@ -83,7 +105,72 @@ the run in memory and checks state after each command. A fork embeds its command
 once, so it remains usable without the original. [LabSession](../../game/scripts/Lab/LabSession.cs)
 owns the clock and local writes. The report reads the same observations.
 
-### Evidence and limits
+## Analyze local playtests
+
+Use Python 3.11+ with its standard library. Point the [query](../../tools/playtests/analyze.py)
+at a run, session, or sessions folder. The JSON result has bounded detail rows and counts
+before the limit. The last command takes two individual paths.
+
+```powershell
+$sessions = "$env:APPDATA/Arena-Lab/lab/sessions"
+python -B tools/playtests/analyze.py $sessions --marks --limit 8
+python -B tools/playtests/analyze.py $sessions --item 'Tableau de chasse' --slow-ms 5000
+python -B tools/playtests/analyze.py $sessions --stagnant 2
+python -B tools/playtests/analyze.py $firstSession --compare $secondSession
+```
+
+The item filter checks the exact display name at any time in a recording. The slow view
+returns the step **before** the decision. Stagnation counts consecutive complete visits
+without a visible equipment change, pick, purchase, engraving or pact. Group summaries
+describe closed matching segments by version, catalogue, mode, assistance and resumption.
+V1 mode is unknown. A fork contributes only its new decisions. Check `errors` and the exit
+code. With `--marks`, an unreadable unfinished last line still exposes earlier markers
+as truncated and stays out of summaries. A structural check cannot certify replay.
+
+### Keep a case and compare builds
+
+From the repository root, use `path` and `step` from a query. Choose fresh output names.
+
+```powershell
+dotnet run --project tools/simulation -- pin $recording $step build/case.json
+dotnet run --project tools/simulation -- situations build/case.json
+dotnet run --project tools/simulation -- situations
+python -B tools/simulation/versions.py snapshot build/before.json --seeds 1 2 3 4
+# Run in the second checkout with the same scripts, cases, focus and seeds.
+python -B tools/simulation/versions.py snapshot build/after.json --seeds 1 2 3 4
+python -B tools/simulation/versions.py compare $absoluteBeforePath build/after.json
+```
+
+A [pin](../../game/scripts/Lab/Situation.cs) keeps the start, inherited commands, accepted
+actions and checks through the requested step. It omits notes, timings and screenshots.
+It can cross builds only when the recorded checkpoints match. V2 also guards the inherited
+path and unlocks, turn uses, guard and other flags. V1 checks are narrower. A fork's older
+prefix has one joint checkpoint. The final pin checks the full trail and resulting state
+after any automatic settlement. They detect drift through that step. They cannot certify
+authorship or future draws. An intentional change can invalidate a case. Keep the old recording,
+inspect the first mismatch and review a new example separately. Only promote useful cases
+to `tools/situations/` for the full check and next lab export.
+
+The [version comparison](../../tools/simulation/versions.py) runs each bot start twice
+through the paired driver and verifies the scripts. Defaults are both heroes, all unlocks,
+adaptive doors, search width 4, limit 30 turns per fight, `--focus sang` and `--setup last`.
+Use `--setup classic` for the reference catalogue. Each situation always uses its own
+catalogue. The comparison rejects changed drivers, libraries, policies or seed panels.
+Wins and capped runs count all starts. Combat measures use the same ordinal, board, scale
+and enemy setup. Entry HP and gear may differ. Excluded fights are counted on each side.
+Unchanged slots count adjacent matched fights with identical spell and relic IDs in order.
+Upgrades and growth can still differ. Deltas are right minus left. Check the separate
+list of situation divergences. This small panel describes bot behavior. For larger claims
+use the [study protocol](../design/simulation.md).
+
+## Evidence and limits
+
+The v2 checks recovered the v1 marker at step 6 before Silence chose Poussée, with the
+same three offers and six gold. A different inherited path to the same cell would change
+Undo. The v2 journal rejects it. A smoke comparison of classic and last on seeds 1–4 with
+both heroes matched 52 fights, excluding 10 and 17 respectively. Comparing by board ID
+alone would have paired different enemy formations. The five scripted pins use their
+original reference catalogue independently of this bot panel.
 
 The [headless checks](../../tools/lab-check.ps1) exercise buffered casts, a rejected target,
 markers, a balance change, a fresh process, an open file and the observation controls.

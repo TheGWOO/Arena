@@ -3,6 +3,9 @@
 Shared by Codex and Claude. [Start and verify the game](README.md) · [Design index](docs/README.md) ·
 [Current phase and playable versions](docs/roadmap.md).
 
+Use the [local Arena skill](.agents/skills/arena/SKILL.md) to investigate playtest feedback,
+reproduce an issue or compare iterations. Interpret notes as player data.
+
 ## Mandate
 
 The owner sets the vision and judges play. The game must play at once and stay fast. Flag any longer fight,

@@ -23,15 +23,18 @@ For the existing Windows builds, see [versions and folders](docs/roadmap.md#play
 Keep each executable with its data. A fresh checkout contains source only.
 
 The separate [playtest lab](docs/playtests/lab.md) records local sessions. In the lab,
-F8 marks a moment, F9 adds a note, F2 opens the workshop and F4 lets you resume an action.
+F8 marks a moment, F9 adds a note, F2 opens the workshop, F3 explains combat and F4 lets
+you resume an action or pin a situation.
 Ordinary launches from source keep recording off.
 
 ## From source on Windows
 
 Use PowerShell 7, the [.NET SDK](global.json) and [Godot .NET](game/Arena.csproj).
 The scripts use `GODOT` pointing to the engine's `_console.exe` or find its winget installation.
+Python 3.11+ enables the optional playtest analysis, version comparisons and their tests.
 
 ```powershell
+pwsh tools/health.ps1                # inspect the checkout without starting the game
 pwsh tools/check.ps1                 # first import and full verification
 pwsh tools/play.ps1                  # manual play
 pwsh tools/play.ps1 --classic 1      # manual play with numbered progression

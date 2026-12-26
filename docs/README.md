@@ -34,12 +34,25 @@ holds actual tuning and the [core](../src/Arena.Core/) implements it.
 
 ## Verification
 
-For manual playtests see [the local lab](playtests/lab.md) for recording, marking,
-resuming and changing a situation. Keep the owner's frozen v6 available separately.
+See [the local lab](playtests/lab.md) for recording, combat inspection, replay,
+[journal queries and version comparisons](playtests/lab.md#analyze-local-playtests).
+Keep the owner's frozen v6 available separately.
+
+Run `pwsh tools/health.ps1` or add `-Json` for a read-only inventory. It checks SDKs,
+dependencies, resource paths, sidecars and duplicate UIDs, then reports worktrees, local
+export folders, profile presence, space, the latest three checks and latest headless failure.
+An error gives exit 1. Warnings include missing export templates or optional tools.
+File presence alone cannot verify a working build. A running record may be stale after an
+interruption. Inspect `build/check-*/check.json` for the step and revision. The headless
+launcher saves failures in `build/diagnostics/headless-*.json` with expected and actual
+exit, command arguments, output and profile. Treat diagnostics as private. Preserve the
+referenced profile and log before any retry.
 
 Run [the full check](../tools/check.ps1) from the repository root. It builds the solution, runs the
 C# tests and offline sound checks, imports the project and checks startup, combat, offers, tooltips
-and [all exploration starts](design/exploration.md#reproduce-the-checks). On an empty cache Godot
+and [all exploration starts](design/exploration.md#reproduce-the-checks). It also replays
+the situation library, exercises the diagnostics, and runs analysis tests if Python 3.11+
+is on PATH. On an empty cache Godot
 may open the theme before its imports exist. The check preserves that first report under `build/`
 and requires the next import to be clean. See the [automation rules](../AGENTS.md#unattended-checks-and-captures).
 
