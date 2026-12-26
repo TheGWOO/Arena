@@ -11,6 +11,91 @@ public class SynergyTests
 {
 	static readonly IContentSource Source = DirectorySource.FindRepositoryContent();
 
+	static Run FromMenu(string name)
+	{
+		var source = DirectorySource.FindRepositoryContent();
+		var pin = Situation.Read(Path.Combine(source.Directory, "..", "..", "tools", "situations", $"V6 - {name}.json"));
+		var start = pin.Trail.Start;
+		var sample = GameContent.ReadTrials(source, []).Single(s => s.Id == start.Sample);
+		var point = pin.Replay(source, name);
+		Assert.Equal(sample.Catalogue, start.Catalogue);
+		Assert.Equal(sample.StartAt, start.RoomIndex);
+		Assert.Equal(sample.Extras(point.Run.Hero), start.Kit);
+		if (start.Catalogue != "draft") Assert.Equal(sample.SeedFor(point.Run.Hero), start.Seed);
+		Assert.False(start.DepotKnown);
+		Assert.Empty(start.Prefix);
+		Assert.DoesNotContain(pin.Trail.Moves, m => m.Command.Verb is Verb.Win or Verb.Edit);
+		return point.Run;
+	}
+
+	[Fact]
+	public void Equal_kills_and_damage_can_leave_different_routes_open()
+	{
+		var f = FromMenu("Guet").Fight;
+		var direct = Tactics.Measure(f, ["petard C5", "move B5", "entaille B4"]);
+		var detour = Tactics.Measure(f, ["move C7", "petard C4", "move C4", "entaille B4"]);
+		Assert.Equal(("Won", direct.Removed, direct.Hp, direct.Kills, direct.Damage),
+			(detour.Status, detour.Removed, detour.Hp, detour.Kills, detour.Damage));
+		Assert.DoesNotContain("Caisse brisée en C3", direct.Events);
+		Assert.Contains("Caisse brisée en C3", detour.Events);
+		Assert.True(f.IsCrate(new Cell(2, 2)));
+
+		var earned = FromMenu("Filet");
+		Assert.False(earned.DepotKnown);
+		var line = Tactics.Measure(earned.Fight, ["move E7", "petard E5", "eclat E3", "move F6", "entaille F5"]);
+		Assert.Equal("Won", line.Status);
+		var view = new CombatInspection(earned.Fight);
+		foreach (var command in line.Commands)
+		{
+			var before = new CombatInspection.Before(earned.Fight);
+			var events = command.Apply(earned);
+			if (events.OfType<CellChanged>().Any()) view.Remember(before, events, false);
+		}
+		Assert.Contains(view.Read(CombatInspection.Page.Cast, false), r => r.Label == "Caisse brisée" && r.Value == "C3");
+		earned.FinishFight();
+		Assert.True(earned.DepotKnown);
+	}
+
+	[Fact]
+	public void Buying_more_displacement_changes_the_safe_opening()
+	{
+		foreach (var buy in new[] { false, true })
+		{
+			var run = FromMenu("Avant de prendre Élan");
+			Assert.Equal("elan", run.Cards[0]?.Id);
+			Assert.True(run.CanBuy(0));
+			if (buy) run.Buy(0);
+			run.Leave();
+			var pull = Tactics.Measure(run.Fight, ["etau D4", "bourrade D6"]);
+			var push = Tactics.Measure(run.Fight, ["bourrade D6", "javelot D3", "move E7", "etau E3"]);
+			Assert.Equal("Won", pull.Status);
+			Assert.Equal(buy ? 52 : 60, pull.Hp);
+			Assert.Equal(buy ? "Won" : "Playing", push.Status);
+			Assert.Equal(60, push.Hp);
+		}
+	}
+
+	[Fact]
+	public void Existing_charges_and_turn_history_survive_the_candidate_examples()
+	{
+		foreach (var name in new[] { "Quatre reliques", "Cinquième relique" })
+		{
+			var r = FromMenu(name);
+			Assert.True(r.StacksOf(r.Relics.Single(x => x.Id == "veteran")) > 0);
+			var line = Tactics.Measure(r.Fight, ["harpon D2", "hallali D4"]);
+			Assert.Equal(r.Relics.Count == 5 ? "Won" : "Playing", line.Status);
+		}
+		var setup = FromMenu("Étau et Runes").Fight;
+		var refund = Tactics.Measure(FromMenu("Trophée").Fight,
+			["move D5", "harpon B5", "move E4", "hallali C5", "bourrade D4", "javelot F5"]);
+		Assert.True(refund is { Status: "Won", Turns: 1 });
+		var step = FromMenu("Un pas avant la fin").Fight;
+		Assert.Equal(setup.Tableau.Id, step.Tableau.Id);
+		Assert.Equal(1, step.MovementPoints);
+		Assert.Equal("Playing", Tactics.Measure(step, ["end"]).Status);
+		Assert.Equal("Won", Tactics.Measure(step, ["move D5", "end"]).Status);
+	}
+
 	[Fact]
 	public void Links_follow_the_mechanic_even_when_the_same_id_changes_meaning()
 	{

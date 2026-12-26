@@ -167,6 +167,8 @@ const catalogs = new Map(data.maps.map(map => [map.catalogue, map]));
 function catalogueName(id) {
 	if (id === "reference") return "Référence";
 	if (id === "draft") return "Partie libre (draft)";
+	if (id === "last") return "La dernière place (last)";
+	if (id === "convoy") return "Le convoi (convoy)";
 	return id;
 }
 for (const map of data.maps) {
@@ -318,6 +320,8 @@ function showTrial(trial) {
 		el("div.pieces", piece("A", trial.a), piece("B", trial.b))
 	);
 	if (trial.kit.length) detail.append(el("p", "Kit commun · ", trial.kit.map(id => map.index.get(id)?.name ?? id).join(", ")));
+	if (trial.room > 1) detail.append(el("p", "Départ préparé en salle ", trial.room,
+		" · Sans les achats, les blessures ni les charges gagnées en chemin."));
 	if (trial.setup.length) detail.append(el("p", "Préparation · ", el("code", trial.setup.join(" → "))));
 	const other = trial.counterpart && data.cases.find(t => t.id === trial.counterpart);
 	if (other) detail.append(link("Comparer → " + other.title, () => {
@@ -351,8 +355,7 @@ function showTrial(trial) {
 			el("h3", "Actions et événements"), ...trial.arms.map(arm => trace(arm, mode)),
 			fold("Rejouer les départs",
 				el("p", "Si le dossier Jouer est présent, ouvre le raccourci de l’essai ", trial.id.split("-")[0], " avec la variante souhaitée. La variante Ø porte le nom base."),
-				el("p", "Copie les fichiers JSON de ", el("code", "situations/"), " dans ",
-					el("code", "%APPDATA%\\Arena-Lab\\lab\\situations"), ". Dans le labo, ouvre F4 → Situations → Rejouer."),
+				el("p", "Dans le jeu, ouvre F4 → Situations → Mes situations. Copie le départ JSON choisi dans le dossier qui s’ouvre. Rouvre Situations et choisis Rejouer."),
 				el("p", "Depuis les sources, utilise ", el("code", 'pwsh tools/play.ps1 --situation "C:\\…\\départ.json"'),
 					" avec la même version et le même catalogue."), el("p", "Version · ", data.version))
 		);

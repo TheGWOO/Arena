@@ -1,0 +1,25 @@
+{
+  "turns": 2, "width": 4,
+  "cases": [
+    {"title": "Partie libre · le centre", "hero": "bretteur", "catalogue": "draft", "a": "etau", "b": "*", "rooms": [2,3,5]},
+    {"title": "Partie libre · la place laissée", "hero": "bretteur", "catalogue": "draft", "a": "appat", "b": "*", "rooms": [2,3,5]},
+    {"title": "Le convoi · le Poudrier", "hero": "bretteur", "catalogue": "convoy", "a": "petard", "b": "*", "seeds": [30], "rooms": [2,5], "door": 1},
+    {"title": "Le convoi · le Poudrier", "hero": "bretteur", "catalogue": "convoy", "a": "petard", "b": "*", "seeds": [30], "rooms": [2,5], "door": 2},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "bretteur", "catalogue": "last", "a": "meute", "b": "fauve", "seeds": [6181], "rooms": [5], "door": 1, "kit": ["harpon", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "bretteur", "catalogue": "last", "a": "meute", "b": "fauve", "seeds": [6181], "rooms": [5], "door": 2, "kit": ["harpon", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "bretteur", "catalogue": "last", "a": "meute", "b": "mise_a_nu", "seeds": [6181], "rooms": [5], "door": 1, "kit": ["harpon", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "bretteur", "catalogue": "last", "a": "meute", "b": "mise_a_nu", "seeds": [6181], "rooms": [5], "door": 2, "kit": ["harpon", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "bretteur", "catalogue": "last", "a": "meute", "b": "trophee", "seeds": [6181], "rooms": [5], "door": 1, "kit": ["harpon", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "bretteur", "catalogue": "last", "a": "meute", "b": "trophee", "seeds": [6181], "rooms": [5], "door": 2, "kit": ["harpon", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "Partie libre · le centre", "hero": "rodeur", "catalogue": "draft", "a": "etau", "b": "*", "rooms": [2,3,5]},
+    {"title": "Partie libre · la place laissée", "hero": "rodeur", "catalogue": "draft", "a": "appat", "b": "*", "rooms": [2,3,5]},
+    {"title": "Le convoi · le Poudrier", "hero": "rodeur", "catalogue": "convoy", "a": "petard", "b": "*", "seeds": [3], "rooms": [2,5], "door": 1},
+    {"title": "Le convoi · le Poudrier", "hero": "rodeur", "catalogue": "convoy", "a": "petard", "b": "*", "seeds": [3], "rooms": [2,5], "door": 2},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "rodeur", "catalogue": "last", "a": "meute", "b": "fauve", "seeds": [6181], "rooms": [5], "door": 1, "kit": ["bourrade", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "rodeur", "catalogue": "last", "a": "meute", "b": "fauve", "seeds": [6181], "rooms": [5], "door": 2, "kit": ["bourrade", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "rodeur", "catalogue": "last", "a": "meute", "b": "mise_a_nu", "seeds": [6181], "rooms": [5], "door": 1, "kit": ["bourrade", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "rodeur", "catalogue": "last", "a": "meute", "b": "mise_a_nu", "seeds": [6181], "rooms": [5], "door": 2, "kit": ["bourrade", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "rodeur", "catalogue": "last", "a": "meute", "b": "trophee", "seeds": [6181], "rooms": [5], "door": 1, "kit": ["bourrade", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]},
+    {"title": "La dernière place · cinquième relique à froid", "hero": "rodeur", "catalogue": "last", "a": "meute", "b": "trophee", "seeds": [6181], "rooms": [5], "door": 2, "kit": ["bourrade", "flair", "hallali", "veteran", "pas_leger", "fragmentation"]}
+  ]
+}

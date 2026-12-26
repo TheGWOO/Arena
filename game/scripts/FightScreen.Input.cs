@@ -149,7 +149,7 @@ public sealed partial class FightScreen
 	public override void _Input(InputEvent e)
 	{
 		// Marking a moment must not hurry its animation.
-		if (Journal != null && e is InputEventKey { Keycode: Key.F2 or Key.F4 or Key.F8 or Key.F9 })
+		if (Journal != null && e is InputEventKey { Keycode: Key.F2 or Key.F3 or Key.F4 or Key.F8 or Key.F9 })
 			return;
 		// The pointer in the screen's own pixels: the shell may place the screen anywhere on a wider canvas.
 		if (MakeInputLocal(e) is InputEventMouse mouse)

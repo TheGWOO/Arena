@@ -1,0 +1,188 @@
+{
+  "turns": 2, "width": 8,
+  "cases": [
+    {
+      "title": "Atelier · la rune amorce les tonneaux",
+      "catalogue": "draft",
+      "hero": "bretteur",
+      "a": "runes",
+      "b": "sol_vivant",
+      "kit": ["etau"],
+      "rooms": [3],
+      "seeds": [161],
+      "actions": ["etau D4", "move E6", "bourrade E5"]
+    },
+    {
+      "title": "Partie libre · un piège à la sortie du tour",
+      "catalogue": "draft",
+      "hero": "bretteur",
+      "seeds": [161],
+      "rooms": [3],
+      "a": "etau",
+      "b": "runes",
+      "actions": ["etau D4", "move E6", "bourrade E5", "javelot D4", "move E5", "end", "move C5", "etau C1", "move D5", "end"]
+    },
+    {
+      "title": "Partie libre · rester dans la ligne de tir",
+      "catalogue": "draft",
+      "hero": "bretteur",
+      "seeds": [161],
+      "rooms": [3],
+      "a": "etau",
+      "b": "runes",
+      "actions": ["etau D4", "move E6", "bourrade E5", "javelot D4", "move E5", "end", "move C5", "etau C1", "end"]
+    },
+    {
+      "title": "Atelier · regrouper ou dépasser le centre",
+      "catalogue": "draft",
+      "hero": "bretteur",
+      "seeds": [161],
+      "rooms": [3],
+      "a": "etau",
+      "b": "elan",
+      "actions": ["etau D4"]
+    },
+    {
+      "title": "Atelier · un second choc sur le Meneur",
+      "catalogue": "draft",
+      "hero": "rodeur",
+      "seeds": [1],
+      "rooms": [5],
+      "a": "etau",
+      "b": "elan",
+      "actions": ["move D6", "harpon D4", "move E7", "etau E5"]
+    },
+    {
+      "title": "Atelier · le tir remboursé",
+      "catalogue": "draft",
+      "hero": "bretteur",
+      "seeds": [1],
+      "rooms": [2],
+      "a": "appat",
+      "b": "execution",
+      "actions": ["appat E6", "javelot D7", "javelot B4"]
+    },
+    {
+      "title": "Atelier · le coût du souffle",
+      "catalogue": "draft",
+      "hero": "bretteur",
+      "seeds": [1],
+      "rooms": [2],
+      "a": "appat",
+      "b": "fauve",
+      "actions": ["appat E6", "javelot D7"]
+    },
+    {
+      "title": "Atelier · transmettre la marque avant le rebond",
+      "catalogue": "draft",
+      "hero": "rodeur",
+      "a": "meute",
+      "b": "fauve",
+      "kit": ["hallali"],
+      "rooms": [1],
+      "seeds": [1],
+      "setup": ["harpon D2"],
+      "actions": ["hallali D4"],
+      "with": "piste"
+    },
+    {
+      "title": "Atelier · qui a vraiment subi le choc ?",
+      "catalogue": "draft",
+      "hero": "bretteur",
+      "a": "belier",
+      "b": "piste",
+      "kit": ["etau"],
+      "rooms": [3],
+      "seeds": [161],
+      "actions": ["etau D4", "javelot D4"]
+    },
+    {
+      "title": "Le convoi · même victoire, caisse intacte",
+      "catalogue": "convoy",
+      "hero": "rodeur",
+      "seeds": [3],
+      "rooms": [2],
+      "door": 2,
+      "a": "petard",
+      "b": "entaille",
+      "actions": ["petard C5", "move B5", "entaille B4"]
+    },
+    {
+      "title": "Le convoi · un pas de côté pour la caisse",
+      "catalogue": "convoy",
+      "hero": "rodeur",
+      "seeds": [3],
+      "rooms": [2],
+      "door": 2,
+      "a": "petard",
+      "b": "entaille",
+      "actions": ["move C7", "petard C4", "move C4", "entaille B4"]
+    },
+    {
+      "title": "Le convoi · une case de trop dans le souffle",
+      "catalogue": "convoy",
+      "hero": "rodeur",
+      "seeds": [3],
+      "rooms": [2],
+      "door": 2,
+      "a": "petard",
+      "b": "entaille",
+      "actions": ["move C6", "petard C4", "move C4", "entaille B4"]
+    },
+    {
+      "title": "Le convoi · le Poudrier fait le relais",
+      "catalogue": "convoy",
+      "hero": "rodeur",
+      "seeds": [3],
+      "rooms": [5],
+      "door": 2,
+      "a": "petard",
+      "b": "eclat",
+      "actions": ["move E7", "petard E5", "eclat E3", "move F6", "entaille F5"]
+    },
+    {
+      "title": "Le convoi · même geste sans Poudrier",
+      "catalogue": "convoy",
+      "hero": "rodeur",
+      "seeds": [3],
+      "rooms": [5],
+      "door": 1,
+      "a": "petard",
+      "b": "eclat",
+      "actions": ["move E7", "petard E5", "eclat E3", "move F6", "entaille F5"]
+    },
+    {
+      "title": "Coque · marquer le Corbeau",
+      "catalogue": "last",
+      "hero": "rodeur",
+      "seeds": [6181],
+      "rooms": [3],
+      "a": "meute",
+      "b": "hallali",
+      "kit": ["bourrade", "flair", "veteran", "pas_leger", "fragmentation"],
+      "actions": ["flair C3", "bourrade D6", "hallali D3"]
+    },
+    {
+      "title": "Coque · marquer directement le Scarabée",
+      "catalogue": "last",
+      "hero": "rodeur",
+      "seeds": [6181],
+      "rooms": [3],
+      "a": "meute",
+      "b": "hallali",
+      "kit": ["bourrade", "flair", "veteran", "pas_leger", "fragmentation"],
+      "actions": ["flair D3", "bourrade D6", "hallali D3"]
+    },
+    {
+      "title": "Coque · changer la cible du ricochet",
+      "catalogue": "last",
+      "hero": "rodeur",
+      "seeds": [6181],
+      "rooms": [3],
+      "a": "fragmentation",
+      "b": "pas_leger",
+      "kit": ["bourrade", "flair", "meute", "veteran", "hallali"],
+      "actions": ["harpon D3", "move B4", "bourrade C4", "javelot @2"]
+    }
+  ]
+}

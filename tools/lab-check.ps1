@@ -1,6 +1,7 @@
 # Exercise the real bindings, the open journal, and a fresh process restoring its first cast.
-param([string] $Exe)
+param([string] $Exe, [switch] $Candidate)
 $ErrorActionPreference = 'Stop'
+if ($Candidate -and !$Exe) { throw 'Pass the exported candidate with -Exe.' }
 . "$PSScriptRoot/common.ps1"
 $project = @()
 $mode = @()
@@ -31,7 +32,11 @@ $start = @('--hero','rodeur','--seed','1')
 # An invalid first target must not become a played action. A held input that fires must be recorded once.
 $play = 'key:2;cell:3,1;key:3;cell:3,1;cell:3,3;idle;keyname:F8;keyname:F2;wait:0.2;click:450,182;keyname:Escape'
 $folder = Invoke-LabTrial 'record' ($start + $mode) $play 'step quit: .*AP 1, gold 12.*total 52'
-if (!$project -and $folder -notmatch '[\\/]Arena-Lab[\\/]lab[\\/]sessions[\\/]') { throw 'Incorrect lab profile.' }
+$userFolder = if ($Candidate) { 'Arena-Exploration-v6-Test' } else { 'Arena-Lab' }
+$labRoot = Join-Path $profile $userFolder 'lab'
+if (!$project -and [IO.Path]::GetFullPath((Split-Path -Parent $folder)) -ne (Join-Path $labRoot 'sessions')) {
+	throw 'Incorrect lab profile.'
+}
 $file = Join-Path $folder 'run-001.jsonl'
 $rows = (Get-Content -LiteralPath $file | ConvertFrom-Json).View
 if (($rows.Action -join ',') -ne 'start,cast,cast,mark,edit,quit' -or $rows[3].Step -ne 2 -or
@@ -77,6 +82,36 @@ if ($project) {
 	$plain = (New-Item -ItemType Directory -Path "$profile/ordinary").FullName
 	Invoke-ArenaHeadless $Exe $plain ($project + @('--fixed-fps','60','--quit-after','300','--','--seed','1','--play','wait:0.6;keyname:F3;keyname:F8;quit')) | Out-Null
 	if (Test-Path -LiteralPath "$plain/Arena-Exploration/lab") { throw 'Recording was not opt-in.' }
+}
+if ($Candidate) {
+	$release = Split-Path -Parent $Exe
+	foreach ($asset in 'Essais facultatifs/Appat - Silence.cmd','Essais facultatifs/Etau - Le Masque.cmd','Synergies/index.html') {
+		if (!(Test-Path -LiteralPath "$release/$asset" -PathType Leaf)) { throw "Missing $asset" }
+	}
+	# Check the actual menu boot without a developer argument. This is a private test profile.
+	$save = Join-Path $labRoot 'discoveries.cfg'
+	if (Test-Path -LiteralPath $save) { throw 'Scripted lab session wrote a discovery.' }
+	Set-Content -LiteralPath $save -Value @('[earned]', 'depot=true')
+	$before = (Get-FileHash -LiteralPath $save).Hash
+	foreach ($launch in 'tools','observe') {
+		$log = "$profile/boot-$launch.log"
+		$options = @('--fixed-fps','60','--log-file',$log,'--quit-after','150')
+		if ($launch -eq 'observe') { $options += '--','--observe' }
+		Invoke-ArenaHeadless $Exe $profile $options | Out-Null
+		$trace = Get-Content -Raw -LiteralPath $log
+		Assert-ArenaLog $trace
+		if ($trace -notmatch 'lab: discoveries 1 loaded') { throw "Discovery did not persist for $launch." }
+	}
+	$shot = 'cell:2,6;idle;key:4;cell:2,3;idle;keyname:F3;keyname:Right;wait:0.2;keyname:Escape'
+	$guet = Invoke-LabTrial 'crate' @('--situation',"$library/V6 - Guet.json") $shot 'lab inspector: Cast / Pétard .*Caisse brisée.*C3'
+	$first = (Get-Content -LiteralPath "$guet/run-001.jsonl" -First 1 | ConvertFrom-Json)
+	if (!$first.Resumed -or !$first.View.Assisted -or $first.Mode -ne 'tools') { throw 'Missing assistance flag.' }
+	$results = Get-Content -Raw -LiteralPath "$release/Synergies/results.json" | ConvertFrom-Json
+	$case = $results.cases | Where-Object { $_.board -eq 'guet' -and $_.actions[0] -eq 'move C7' }
+	if (@($case).Count -ne 1) { throw 'Missing unique Guet comparison.' }
+	$pin = Join-Path "$release/Synergies" ($case.arms | Where-Object label -eq 'AB').start
+	Invoke-LabTrial 'panel' @('--situation',$pin) "$shot;cell:2,3;idle;key:1;cell:1,3;idle;wait:1" 'step quit: .*Won, run Reward, HP 50, .*total 164' | Out-Null
+	if ((Get-FileHash -LiteralPath $save).Hash -ne $before) { throw 'Assisted replay changed discoveries.' }
 }
 if (Get-ChildItem -LiteralPath $profile -Recurse -Filter '*.cfg' | Where-Object Name -Match '^(run|playtest-\d+|exploration-v6)\.cfg$') {
 	throw 'The laboratory touched ordinary progression.'

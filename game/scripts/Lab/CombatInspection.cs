@@ -14,6 +14,7 @@ internal sealed class CombatInspection(Fight fight)
 	{
 		internal readonly int Turn = fight.Turn, Hp = fight.Hp;
 		internal readonly long Mult = fight.TurnMult;
+		internal readonly Cell[] Crates = [.. fight.Crates];
 		internal readonly Dictionary<int, (EnemyDef Def, long Hp, int Order)> Units =
 			fight.Units.ToDictionary(u => u.Id, u => (u.Def, u.Hp, u.Order));
 	}
@@ -185,8 +186,11 @@ internal sealed class CombatInspection(Fight fight)
 				case Exploded blast:
 					yield return new("Explosion", $"{Name(blast.UnitId)}   {At(blast.Cell)}" + (blast is PreyExploded prey ? Via(prey.RelicId) : ""));
 					break;
+				case CellChanged cell when start.Crates.Contains(cell.Cell):
+					yield return new("Caisse brisée", At(cell.Cell));
+					break;
 				case RockBurst rock:
-					yield return new("Rocher détruit", At(rock.Cell) + Via(rock.RelicId));
+					yield return new(start.Crates.Contains(rock.Cell) ? "Caisse brisée" : "Rocher détruit", At(rock.Cell) + Via(rock.RelicId));
 					break;
 				case RuneTriggered rune:
 					yield return new("Rune", At(rune.Cell) + Via(rune.RelicId));

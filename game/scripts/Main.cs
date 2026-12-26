@@ -57,7 +57,7 @@ public partial class Main : Node
 
 	// Numbered classic seats and exploration discoveries never touch each other's saves.
 	string? runFile;
-	const string DiscoveryFile = "user://exploration-v6.cfg";
+	string DiscoveryFile => lab == null ? "user://exploration-v6.cfg" : "user://lab/discoveries.cfg";
 	readonly ConfigFile discoveries = new();
 	bool saveDiscoveries;
 	bool draft;
@@ -163,9 +163,15 @@ public partial class Main : Node
 		if (!ConfigureLab(args, dev))
 			return;
 		Settings.Load();
-		saveDiscoveries = !dev && runFile is null && lab is null;
+		// The instrumented candidate has its own profile. Ordinary labs remain session-only.
+		saveDiscoveries = !dev && runFile is null &&
+			(lab is null || ProjectSettings.GetSetting("arena/keep_discoveries", false).AsBool());
 		if (saveDiscoveries)
+		{
 			discoveries.Load(DiscoveryFile);
+			if (lab != null)
+				GD.Print($"lab: discoveries {(discoveries.HasSection("earned") ? discoveries.GetSectionKeys("earned").Length : 0)} loaded");
+		}
 		bosses = runFile is not null ? Bosses(runFile)
 			: Arg(args, "--unlock") is { } unlock && unlock != "all" ? int.Parse(unlock) : Unlocks.All(content);
 		hero = runFile is not null ? LastHero(runFile) : Unlocks.Heroes(content, bosses).First();

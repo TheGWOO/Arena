@@ -1,0 +1,34 @@
+{
+  "Format": 1,
+  "Trail": {
+    "Version": "2-0.1.0+344ce91356925a3fe07790471ef2f47e5eb78164-3BC97BF75D3CCCC4",
+    "Start": {"Catalogue": "last", "Sample": "last", "Hero": "rodeur", "Seed": 6181, "RoomIndex": 2, "Door": 0, "Kit": ["bourrade", "flair", "hallali", "meute", "veteran", "pas_leger", "fragmentation"], "Bosses": 3, "DepotKnown": false, "Prefix": []},
+    "Opening": "1A30FE5B135B2329",
+    "Moves": [
+      {"Command": {"Verb": "Move", "Index": 0, "Replace": -1, "Target": {"X": 2, "Y": 6}, "Edit": null}, "Check": "F1CEB502CF7140DE"},
+      {"Command": {"Verb": "Cast", "Index": 1, "Replace": -1, "Target": {"X": 2, "Y": 2}, "Edit": null}, "Check": "4C41CD47EA6F23DD"},
+      {"Command": {"Verb": "Cast", "Index": 5, "Replace": -1, "Target": {"X": 3, "Y": 2}, "Edit": null}, "Check": "E39E3770E9472520"},
+      {"Command": {"Verb": "Move", "Index": 0, "Replace": -1, "Target": {"X": 2, "Y": 4}, "Edit": null}, "Check": "2BFB0CFFBA8BEB73"},
+      {"Command": {"Verb": "EndTurn", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "D8A15A6E9E427DC3"},
+      {"Command": {"Verb": "Move", "Index": 0, "Replace": -1, "Target": {"X": 2, "Y": 2}, "Edit": null}, "Check": "04518C1D388F7F9C"},
+      {"Command": {"Verb": "Cast", "Index": 2, "Replace": -1, "Target": {"X": 3, "Y": 3}, "Edit": null}, "Check": "48860B7359234BE2"},
+      {"Command": {"Verb": "Finish", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "D2176A4C9E7DC184"},
+      {"Command": {"Verb": "Choose", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "5D704EA31ACCA6A9"},
+      {"Command": {"Verb": "Leave", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "005E425E49D42F49"},
+      {"Command": {"Verb": "Move", "Index": 0, "Replace": -1, "Target": {"X": 2, "Y": 5}, "Edit": null}, "Check": "DB06B3E2337C0605"},
+      {"Command": {"Verb": "Cast", "Index": 3, "Replace": -1, "Target": {"X": 2, "Y": 4}, "Edit": null}, "Check": "37FB1064D8978181"},
+      {"Command": {"Verb": "Move", "Index": 0, "Replace": -1, "Target": {"X": 1, "Y": 4}, "Edit": null}, "Check": "B3F2CD060CB82565"},
+      {"Command": {"Verb": "Cast", "Index": 1, "Replace": -1, "Target": {"X": 3, "Y": 4}, "Edit": null}, "Check": "9A15247AF520BCE9"},
+      {"Command": {"Verb": "Move", "Index": 0, "Replace": -1, "Target": {"X": 1, "Y": 3}, "Edit": null}, "Check": "60910D3EFB2DA169"},
+      {"Command": {"Verb": "Cast", "Index": 5, "Replace": -1, "Target": {"X": 2, "Y": 4}, "Edit": null}, "Check": "741D0B4AE7475A4E"},
+      {"Command": {"Verb": "EndTurn", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "BC9F6C96C27FA5EA"},
+      {"Command": {"Verb": "Move", "Index": 0, "Replace": -1, "Target": {"X": 1, "Y": 2}, "Edit": null}, "Check": "F187ACA03CE6F736"},
+      {"Command": {"Verb": "Cast", "Index": 2, "Replace": -1, "Target": {"X": 1, "Y": 4}, "Edit": null}, "Check": "47EAA20D0D6328AA"},
+      {"Command": {"Verb": "Finish", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "D4D6F7D6E223B107"},
+      {"Command": {"Verb": "Skip", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "C5F10A0FB8C57DC5"},
+      {"Command": {"Verb": "Leave", "Index": 0, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "A18041C1DF1478F3"},
+      {"Command": {"Verb": "Door", "Index": 1, "Replace": -1, "Target": {"X": 0, "Y": 0}, "Edit": null}, "Check": "D53392DD2F5788B1"}
+    ]
+  },
+  "Landing": "B849B4A2EC943F45"
+}

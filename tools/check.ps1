@@ -40,6 +40,9 @@ Invoke-Step 'Test' { dotnet test $solution --nologo --no-build -v quiet }
 Invoke-Step 'Synergy explorer' {
 	dotnet run --project "$RepoRoot/tools/synergy" -c Release -- run "$RepoRoot/tools/synergy/study.json" "$profileDir/synergy"
 }
+Invoke-Step 'Candidate interactions' {
+	dotnet run --project "$RepoRoot/tools/synergy" -c Release --no-build -- run "$RepoRoot/tools/synergy/v6.json" "$profileDir/candidate"
+}
 Invoke-Step 'Replay situations' {
 	$cases = Get-ChildItem -LiteralPath "$RepoRoot/tools/situations" -Filter '*.json' -File
 	if (!$cases) { throw 'Empty situation library.' }

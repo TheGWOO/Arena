@@ -141,7 +141,9 @@ internal static class Tactics
 			StatusApplied s => $"{By(s.RelicId)}{(s.Status == SpellStatus.Prey ? "Proie" : "Ralentissement")} → {Name(s.UnitId)}",
 			Ricochet r => $"Ricochet {Square(r.From)} → {Square(r.To)}{(r.Missed ? " manqué" : "")}",
 			Exploded x => $"{(x is PreyExploded prey ? By(prey.RelicId) : "")}Explosion de {Name(x.UnitId)} en {Square(x.Cell)}",
+			RockBurst b when start.IsCrate(b.Cell) => $"{By(b.RelicId)}Caisse brisée en {Square(b.Cell)}",
 			RockBurst b => $"{By(b.RelicId)}Explosion en {Square(b.Cell)}",
+			CellChanged c when start.IsCrate(c.Cell) => $"Caisse brisée en {Square(c.Cell)}",
 			Hit h when start.UnitById(h.UnitId) is { IsObject: false } =>
 				$"{Name(h.UnitId)} en {Square(h.Cell)} · {h.Base} × {h.Mult} = {h.Damage} · {h.HpLeft} PV" +
 				Sources(h.Contributions.Select(c => c.RelicId ?? "Proie").ToArray()),
