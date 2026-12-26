@@ -135,15 +135,24 @@ public partial class Main
 			return;
 		switch (key.Keycode)
 		{
-			case Key.F2 when lab.Tools && run != null && end == null:
+			case Key.F2 or Key.F3 when lab.Tools && run != null && end == null:
 				if (!run.CanExperiment)
 				{
 					Notify("Termine l’action ou le choix en cours");
 					break;
 				}
-				var panel = new DebugPanel();
-				OpenTool(panel);
-				panel.Open(content, run.Run, lab.Root, run.Experiment, Jump, CloseTool);
+				if (key.Keycode == Key.F3)
+				{
+					var inspector = new InspectorPanel();
+					OpenTool(inspector);
+					inspector.Open(run.Inspection, run.Run, CloseTool);
+				}
+				else
+				{
+					var panel = new DebugPanel();
+					OpenTool(panel);
+					panel.Open(content, run.Run, lab.Root, run.Experiment, Jump, CloseTool);
+				}
 				break;
 			case Key.F4 when lab.Tools && end == null && (menu != null || run?.CanExperiment == true):
 				lab.Report();

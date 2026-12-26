@@ -13,6 +13,9 @@ public sealed partial class FightScreen
 	internal bool CanExperiment => !Busy && !victory && !Flow.Covering && !RunOpen && Pending is null
 		&& run.Status is not (RunStatus.Lost or RunStatus.Won);
 
+	CombatInspection? inspection;
+	internal CombatInspection Inspection => inspection?.Fight == Fight ? inspection : inspection = new(Fight);
+
 	// Record after the core accepts the action and before playback can dispatch a buffered order.
 	IReadOnlyList<FightEvent> Act(RunCommand command)
 	{
@@ -22,7 +25,10 @@ public sealed partial class FightScreen
 		// The phase change can resolve fuses and delayed strikes. Attribute those to the
 		// transition, not to the last spell cast. Destroyed enemies disappear during Apply.
 		var enemies = command.Verb is Verb.Cast or Verb.EndTurn ? Fight.Enemies.Select(u => u.Id).ToHashSet() : null;
+		var before = log.Tools && enemies != null ? new CombatInspection.Before(Fight) : null;
 		var events = command.Apply(run);
+		if (before != null)
+			Inspection.Remember(before, events, command.Verb == Verb.EndTurn);
 		var damage = enemies == null ? 0 : events.OfType<Hit>().Where(h => enemies.Contains(h.UnitId)).Sum(h => h.Damage);
 		log.Record(run, command, detail, damage);
 		return events;
