@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Arena · Synergies</title>
+<style>
+:root {
+	color-scheme: dark;
+	--ink: #160f1d; --panel: #241826; --line: #503547; --hot: #3a2531;
+	--paper: #ffecd2; --muted: #d3b9b1; --amber: #ffbd52; --mint: #78e1bc; --red: #ff9083;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+	background: var(--ink); color: var(--paper); margin: 0 auto; max-width: 1540px;
+	font: 15px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+	height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr);
+}
+header, nav, .row, h1, .switch { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+header { padding: 14px 2%; gap: 3vw; border-bottom: 1px solid var(--line) }
+h1, h2, h3, p { margin: 0 }
+h1 { color: var(--amber); font-size: 15px; letter-spacing: 2px; text-transform: uppercase }
+h1 span { color: var(--paper); letter-spacing: -.5px; font-size: 23px; text-transform: none }
+h2 { font-size: clamp(24px, 2.4vw, 36px); line-height: 1.15; letter-spacing: -.02em }
+h3, .label { font-size: 12px; letter-spacing: 1.35px; text-transform: uppercase; color: var(--amber); font-weight: 700 }
+h3 { margin: 21px 0 9px }
+p, small, th, .muted, li { color: var(--muted); font-size: 14px }
+strong, code { color: var(--paper) }
+code { font: 14px/1.6 Consolas, monospace }
+button, select, input {
+	background: var(--panel); color: var(--paper); border: 1px solid var(--line);
+	padding: 8px 11px; border-radius: 6px; font: inherit; max-width: 100%;
+}
+button, select, summary { cursor: pointer }
+button, summary { font-weight: 600 }
+button:hover { background: var(--hot) }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px }
+input::placeholder { color: var(--muted) }
+button[aria-pressed=true] { border-color: var(--amber); color: var(--ink); background: var(--amber) }
+nav, .switch { gap: 5px }
+nav button { background: transparent; border-color: transparent; padding: 7px 15px }
+summary, a, .link { color: var(--mint); text-underline-offset: 3px }
+summary:hover, a:hover, .link:hover { color: white; text-decoration: underline }
+.link { border: 0; border-radius: 0; background: none; padding: 2px 0; text-align: left }
+.link:hover { background: none }
+#scope { margin-left: auto }
+main { display: grid; grid-template-columns: clamp(270px, 24vw, 355px) minmax(0, 1fr) }
+aside, .panel, .list { min-height: 0 }
+aside { background: #1d1321; border-right: 1px solid var(--line) }
+.panel { display: flex; flex-direction: column; height: 100%; gap: 10px; padding: 20px 14px 0 }
+.list, article, .scroll { overflow: auto; scrollbar-color: #78505e transparent; scrollbar-width: thin }
+.list { padding-bottom: 10px }
+.list button {
+	display: block; width: 100%; text-align: left; background: transparent; padding: 13px;
+	border: 0; border-left: 3px solid transparent; border-radius: 0;
+}
+.list button + button { border-top: 1px solid #392637 }
+.list button:hover { background: var(--panel) }
+.list [aria-current=true] { background: var(--hot); color: var(--amber); border-left-color: var(--amber) }
+.list small { display: block; margin-top: 3px; font-weight: 400; font-size: 13px }
+.board { float: right; color: var(--muted); font: 13px/1.7 Consolas, monospace; margin-left: 6px }
+article { padding: clamp(18px, 2.4vw, 36px); padding-bottom: 55px }
+article > p, details > p { margin-top: 6px }
+details { border-bottom: 1px solid var(--line); padding: 10px 0 }
+details summary { font-size: 14px }
+.pieces, .grades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px }
+.pieces > div, .grades > div { background: var(--panel); padding: 10px 14px; border-radius: 6px }
+.pieces .link { font-size: 18px; color: var(--paper) }
+.pieces .link::after { content: " ↗"; color: var(--mint); font-size: 14px }
+.pieces .label { margin-right: 10px }
+.switch { margin: 20px 0 9px }
+.scroll { margin: 10px 0 6px }
+table { width: 100%; text-align: right; border-collapse: collapse; font-size: 14px }
+th, td { padding: 8px 10px; white-space: nowrap; border-bottom: 1px solid var(--line) }
+th { font-weight: 500; font-size: 13px }
+tr > :first-child, .links { text-align: left }
+table:not(.links) tr > :first-child { position: sticky; left: 0; background: var(--ink) }
+tbody th { color: var(--paper); font-weight: 700 }
+tbody tr:hover, .combined, table:not(.links) .combined th { background: var(--panel) }
+tfoot { color: var(--amber); background: var(--hot); font-weight: 600 }
+table:not(.links) tfoot th:first-child { color: inherit; background: var(--hot) }
+.plus { color: var(--mint) }
+.minus { color: var(--red) }
+.grades { margin-top: 0 }
+.grades strong { float: right; margin-left: 8px; color: var(--muted) }
+.grades .plus { color: var(--mint) }
+.grades .minus { color: var(--red) }
+.grades p { margin-top: 4px }
+.trace summary { display: flex; gap: 12px }
+.trace summary::before { content: "+" }
+.trace[open] summary::before { content: "−" }
+.trace code { font-weight: 400 }
+ol { margin: 8px 0; padding-left: 32px }
+li { margin-top: 3px }
+.links td { white-space: normal; overflow-wrap: normal }
+.links tr > :first-child { white-space: nowrap }
+.links tr > :last-child { color: var(--muted); width: 27% }
+@media (max-width: 900px) {
+	#scope { display: none }
+	.pieces, .grades { grid-template-columns: 1fr }
+}
+@media (max-width: 730px) {
+	body, main { display: block; height: auto }
+	header { padding: 10px 14px; justify-content: space-between }
+	.panel { padding: 12px; display: grid; grid-template-columns: 1fr 1fr }
+	.panel > :is(.list, .label) { grid-column: 1 / -1 }
+	.panel > :is(select, input) { min-width: 0; width: 100% }
+	.list { max-height: 155px }
+	article { padding: 16px 12px 40px }
+	.links tr > :first-child { white-space: normal }
+}
+</style>
+</head>
+<body>
+<header>
+	<h1>
+		<svg width="26" height="28" viewBox="0 0 26 28" fill="currentColor" aria-hidden="true">
+			<path d="M13 0 26 8 13 16 0 8Zm0 4L6.5 8l6.5 4 6.5-4Z" fill-rule="evenodd"/>
+			<path d="M0 12 13 20 26 12V16L13 24 0 16Z"/>
+			<path d="M10 26 13 24 16 26 13 28Z"/>
+		</svg>
+		Arena <span>Synergies</span>
+	</h1>
+	<nav aria-label="Explorer">
+		<button id="trials">Essais</button>
+		<button id="theory">Hypothèses</button>
+	</nav>
+	<small id="scope"></small>
+</header>
+<main>
+	<aside>
+		<div class="panel" id="cases">
+			<input id="search" type="search" aria-label="Chercher un essai" placeholder="Paire, héros, plateau…">
+			<select id="filter" aria-label="Filtrer les essais">
+				<option value="all">Tous les essais</option>
+				<option value="plus">Au moins un axe positif</option>
+				<option value="minus">Au moins un axe négatif</option>
+				<option value="mixed">Au moins un axe mixte</option>
+				<option value="blocked">Ligne bloquée</option>
+				<option value="member" id="member" hidden></option>
+			</select>
+			<div class="label" id="count" aria-live="polite"></div>
+			<div class="list" id="results"></div>
+		</div>
+		<div class="panel" id="graph" hidden>
+			<select id="catalogue" aria-label="Catalogue"></select>
+			<input id="find" type="search" aria-label="Chercher un élément" placeholder="Nom, type, zone…">
+			<div class="label" id="total" aria-live="polite"></div>
+			<div class="list" id="items"></div>
+		</div>
+	</aside>
+	<article id="detail">
+		<p>Rapport illisible. Ouvre le fichier généré avec JavaScript activé.</p>
+	</article>
+</main>
+<script id="data" type="application/json"><!--ARENA_DATA--></script>
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("data").textContent);
+const detail = $("detail");
+const axes = {power: "Puissance", access: "Accès", efficiency: "Efficacité", tactics: "Tactique"};
+const catalogs = new Map(data.maps.map(map => [map.catalogue, map]));
+function catalogueName(id) {
+	if (id === "reference") return "Référence";
+	if (id === "draft") return "Partie libre (draft)";
+	return id;
+}
+for (const map of data.maps) {
+	for (const item of map.items) item.zones ??= [];
+	map.index = new Map(map.items.map(item => [item.id, item]));
+	$("catalogue").add(new Option(catalogueName(map.catalogue), map.catalogue));
+}
+function el(selector, ...children) {
+	const [tag, style] = selector.split(".");
+	const element = document.createElement(tag);
+	if (style) element.className = style;
+	element.append(...children);
+	return element;
+}
+function link(text, click) {
+	const button = el("button.link", text);
+	button.onclick = click;
+	return button;
+}
+function fold(title, ...content) {
+	return el("details", el("summary", title), ...content);
+}
+function row(values, header = false) {
+	return el("tr", ...values.map((cell, i) => el(header || i === 0 ? "th" : "td", cell)));
+}
+function plain(text) {
+	return text.replace(/\{(?:[^{}|]*\|)?([^{}]+)\}/g, "$1");
+}
+function normalize(text) {
+	return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("œ", "oe");
+}
+function query(input) {
+	const words = normalize($(input).value).split(/[\s,+]+/);
+	return parts => {
+		const haystack = normalize(parts.join(" "));
+		return words.every(word => haystack.includes(word));
+	};
+}
+function signed(n) {
+	return n > 0 ? "+" + n : String(n);
+}
+function entries(list, rows, current, label, render) {
+	list.replaceChildren();
+	if (!rows.length) {
+		detail.replaceChildren(el("p", "Aucun résultat. Essaie un autre nom ou élargis le filtre."));
+		return;
+	}
+	function select(button, item) {
+		list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+		button.setAttribute("aria-current", "true");
+		detail.scrollTop = 0;
+		render(item);
+	}
+	for (const item of rows) {
+		const button = el("button", ...label(item));
+		button.onclick = () => select(button, item);
+		list.append(button);
+	}
+	const index = Math.max(0, rows.indexOf(current));
+	const active = list.children[index];
+	select(active, rows[index]);
+	active.scrollIntoView({block: "nearest"});
+}
+
+function tally(pair) {
+	const body = el("tbody");
+	for (const [mode, title] of [["fixed", "Imposée"], ["free", "Replanifiée"]]) {
+		if (!pair[mode]) continue;
+		for (const [key, axis] of Object.entries(axes)) {
+			const n = pair[mode][key];
+			body.append(row([title, axis, n.positive, n.negative, n.neutral, n.mixed, n.unknown]));
+		}
+	}
+	const labels = ["Ligne", "Axe", "Positifs", "Négatifs", "Neutres", "Mixtes", "Indéterminés"];
+	return fold("Bilan de la paire · " + pair.count + " essais",
+		el("p", "Une ligne imposée compte une fois. Les replanifications comptent une fois par départ distinct. ",
+			"Ces cas choisis ne mesurent aucune fréquence en jeu."),
+		el("div.scroll", el("table", el("thead", row(labels, true)), body)));
+}
+function startFile(arm) {
+	const match = /^situations[/\\]([^/\\]+\.json)$/.exec(arm.start);
+	if (!match) return "—";
+	const a = el("a", "↓ JSON");
+	a.href = "situations/" + encodeURIComponent(match[1]);
+	a.download = match[1];
+	a.title = arm.start;
+	a.setAttribute("aria-label", "Télécharger le départ " + arm.label);
+	return a;
+}
+function measurements(trial, mode) {
+	const labels = ["Variante", "Issue", "Tours", "Dégâts", "PV retirés", "Tués", "PV héros", "PA", "PM", "Départ"];
+	const values = line => [line.turns, line.damage, line.removed, line.kills, line.hp, line.ap, line.mp];
+	const status = {Won: "Victoire", Lost: "Défaite", Playing: "En cours"};
+	const body = el("tbody");
+	const table = el("table", el("thead", row(labels, true)), body);
+	for (const arm of trial.arms) {
+		const line = arm[mode];
+		const end = line.blocked ? el("span.minus", "Blocage") : status[line.status];
+		const tr = row([arm.label, end, ...values(line), startFile(arm)]);
+		if (arm.label === "AB") tr.className = "combined";
+		body.append(tr);
+	}
+	const delta = trial[mode].delta;
+	if (delta) table.append(el("tfoot", row(["Écart", signed(delta.wins), ...values(delta).map(signed), ""])));
+	return [
+		el("div.scroll", table),
+		el("p", "Ø sans A ni B. Dégâts bruts hors objets. PV retirés aux ennemis. ",
+			delta ? "Écart = AB − A − B + Ø. L’issue compte 1 par victoire." :
+				"Mesures partielles au point de blocage. Écart non calculé.")
+	];
+}
+function grades(effect) {
+	const grid = el("div.grades");
+	for (const [key, title] of Object.entries(axes)) {
+		const {score, mixed, reason} = effect[key];
+		const text = mixed ? "Mixte" : score === null ? "Indéterminé" : signed(score);
+		const grade = el("strong", text);
+		if (!mixed && score) grade.className = score > 0 ? "plus" : "minus";
+		grid.append(el("div", grade, el("b", title), el("p", reason)));
+	}
+	return grid;
+}
+function trace(arm, mode) {
+	const {actions, blocked, events} = arm[mode];
+	const title = el("summary", arm.label, el("code", actions.join(" → ") || "Aucune action"));
+	if (blocked) title.append(el("span.minus", "Blocage"));
+	const details = el("details.trace", title);
+	if (blocked) details.append(el("p.minus", "Blocage · ", blocked));
+	if (events.length) details.append(el("ol", ...events.map(event => el("li", event))));
+	else details.append(el("p", "Aucun événement relevé."));
+	return details;
+}
+
+let currentTrial;
+function showTrial(trial) {
+	currentTrial = trial;
+	const map = catalogs.get(trial.catalogue);
+	function piece(letter, id) {
+		const item = map.index.get(id);
+		return el("div", el("span.label", letter), link(item.name, () => openItem(map, item)),
+			el("p", plain(item.text)));
+	}
+	const room = "Salle " + trial.room + (trial.door ? " · Porte " + trial.door : "");
+	detail.replaceChildren(
+		el("h2", trial.title),
+		el("p", [catalogueName(trial.catalogue), trial.hero, room, trial.board, "Graine " + trial.seed].join("  ·  ")),
+		el("div.pieces", piece("A", trial.a), piece("B", trial.b))
+	);
+	if (trial.kit.length) detail.append(el("p", "Kit commun · ", trial.kit.map(id => map.index.get(id)?.name ?? id).join(", ")));
+	if (trial.setup.length) detail.append(el("p", "Préparation · ", el("code", trial.setup.join(" → "))));
+	const pair = data.summary.find(p => p.catalogue === trial.catalogue && p.a === trial.a && p.b === trial.b);
+	if (pair?.count > 1) detail.append(tally(pair));
+
+	const fixed = el("button", "Ligne imposée");
+	const free = el("button", "Replanification");
+	const results = el("section");
+	fixed.hidden = !trial.fixed;
+	detail.append(el("div.switch", fixed, free), results);
+	function analyze(mode) {
+		fixed.setAttribute("aria-pressed", mode === "fixed");
+		free.setAttribute("aria-pressed", mode === "free");
+		results.replaceChildren(
+			mode === "fixed" ? el("p", "Intentions communes · ", el("code", trial.actions.join(" → "))) :
+				el("p", "Le simulateur cherche une suite d’actions pour chaque variante. Largeur ", data.width,
+					", limite de tours ", data.turns, ". L’optimum reste inconnu."),
+			el("h3", "Mesures"), ...measurements(trial, mode),
+			el("h3", "Interprétation de cet essai · de −3 à +3 par axe"), grades(trial[mode]),
+			el("h3", "Actions et événements"), ...trial.arms.map(arm => trace(arm, mode)),
+			fold("Rejouer les départs",
+				el("p", "Copie les fichiers JSON de ", el("code", "situations/"), " dans ",
+					el("code", "%APPDATA%\\Arena-Lab\\lab\\situations"), ". Dans le labo, ouvre F4 → Situations → Rejouer."),
+				el("p", "Depuis les sources, utilise ", el("code", 'pwsh tools/play.ps1 --situation "C:\\…\\départ.json"'),
+					" avec la même version et le même catalogue."), el("p", "Version · ", data.version))
+		);
+	}
+	fixed.onclick = () => analyze("fixed");
+	free.onclick = () => analyze("free");
+	analyze(trial.fixed && matchesEffect(trial.fixed) ? "fixed" : "free");
+}
+
+function matchesEffect(effect) {
+	const filter = $("filter").value;
+	if (!["plus", "minus", "mixed"].includes(filter)) return true;
+	return Object.keys(axes).some(axis => {
+		const {mixed, score} = effect[axis];
+		return filter === "mixed" ? mixed : !mixed && (filter === "plus" ? score > 0 : score < 0);
+	});
+}
+let itemTrials = [];
+function matchesFilter(trial) {
+	const filter = $("filter").value;
+	if (filter === "member") return itemTrials.includes(trial);
+	if (filter === "blocked") return trial.arms.some(arm => arm.fixed?.blocked);
+	return matchesEffect(trial.free) || trial.fixed && matchesEffect(trial.fixed);
+}
+function pairName(trial) {
+	const index = catalogs.get(trial.catalogue).index;
+	return index.get(trial.a).name + " + " + index.get(trial.b).name;
+}
+function listTrials() {
+	const match = query("search");
+	const cases = data.cases.filter(t => matchesFilter(t) &&
+		match([t.id, pairName(t), t.a, t.b, catalogueName(t.catalogue), t.title, t.hero, t.seed, t.board]));
+	$("count").textContent = "Essais sélectionnés · " + cases.length + " / " + data.cases.length;
+	entries($("results"), cases, currentTrial,
+		t => [el("span.board", t.board), pairName(t), el("small", t.title)], showTrial);
+}
+
+function zones(item) {
+	return item.zones.map(zone => zone === "geomancien" ? "géomancien" : zone).join(", ") || "sans zone";
+}
+function neighbors(map, item) {
+	const links = map.links.filter(l => l.from === item.id || l.to === item.id).map(link => {
+		const from = map.index.get(link.from);
+		const to = map.index.get(link.to);
+		const peer = from === item ? to : from;
+		const bridge = from.zones.length && to.zones.length && !from.zones.some(zone => to.zones.includes(zone));
+		return {...link, from, to, peer, bridge};
+	});
+	links.sort((a, b) => a.peer.name.localeCompare(b.peer.name, "fr"));
+	const input = el("input");
+	input.type = "search";
+	input.placeholder = "Voisin, mécanisme…";
+	input.setAttribute("aria-label", "Rechercher un voisin ou un mécanisme");
+	const filter = el("select");
+	filter.setAttribute("aria-label", "Filtrer les liens");
+	for (const text of ["Tous les liens", "Ponts", "Favorables", "Défavorables", "Sortants", "Entrants"])
+		filter.add(new Option(text));
+	const count = el("small");
+	const results = el("div.scroll");
+	function refresh() {
+		const rows = links.filter(l =>
+			[true, l.bridge, l.sign > 0, l.sign < 0, l.from === item, l.to === item][filter.selectedIndex] &&
+			normalize([l.peer.name, zones(l.peer), l.via, l.kind].join(" ")).includes(normalize(input.value.trim())));
+		count.textContent = rows.length + " / " + links.length;
+		if (!rows.length) {
+			results.replaceChildren(el("p", "Aucun lien répertorié dans cette sélection."));
+			return;
+		}
+		const body = el("tbody");
+		for (const l of rows) {
+			function name(node) {
+				return node === item ? node.name : link(node.name, () => openItem(map, node));
+			}
+			const sign = l.sign > 0 ? el("b.plus", "+") : el("b.minus", "−");
+			const zone = el("span", zones(l.peer));
+			if (l.bridge) zone.prepend(el("b.label", "Pont"), " · ");
+			body.append(row([el("span", name(l.from), " → ", name(l.to)), sign, l.via, l.kind, zone]));
+		}
+		results.replaceChildren(el("table.links",
+			el("thead", row(["Source → Cible", "Effet", "Par", "Type", "Zones du voisin"], true)), body));
+	}
+	input.oninput = filter.onchange = refresh;
+	refresh();
+	return [el("div.row", input, filter, count), results];
+}
+let currentItem;
+function showItem(map, item) {
+	currentItem = item;
+	detail.replaceChildren(
+		el("h2", item.name),
+		el("p", [catalogueName(map.catalogue), item.kind, zones(item)].filter(Boolean).join("  ·  ")),
+		el("p", el("strong", plain(item.text)))
+	);
+	const trials = data.cases.filter(t => t.catalogue === map.catalogue && [t.a, t.b].includes(item.id));
+	if (trials.length) detail.append(link("Essais avec " + item.name + " →", () => {
+		itemTrials = trials;
+		$("search").value = "";
+		$("member").textContent = item.name + " · " + catalogueName(map.catalogue);
+		$("member").hidden = false;
+		$("filter").value = "member";
+		currentTrial = trials[0];
+		view(false);
+	}));
+	detail.append(el("h3", "Liens théoriques"),
+		el("p", "La source peut aider (+) ou gêner (−) la cible. Un pont relie deux éléments de zones distinctes."),
+		el("p", "Ces pistes restent à vérifier en combat. Choisis un voisin pour explorer ses liens."),
+		el("br"), ...neighbors(map, item));
+}
+function listItems() {
+	const map = catalogs.get($("catalogue").value);
+	const match = query("find");
+	const items = map.items.filter(item => match([item.name, item.id, item.kind, zones(item)]));
+	items.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+	$("total").textContent = "Éléments · " + items.length + " / " + map.items.length;
+	entries($("items"), items, currentItem, item => [item.name, el("small", item.kind, " · ", zones(item))],
+		item => showItem(map, item));
+}
+function openItem(map, item) {
+	$("catalogue").value = map.catalogue;
+	$("find").value = "";
+	currentItem = item;
+	view(true);
+}
+function view(graph) {
+	$("graph").hidden = !graph;
+	$("cases").hidden = graph;
+	$("theory").setAttribute("aria-pressed", graph);
+	$("trials").setAttribute("aria-pressed", !graph);
+	if (graph) listItems();
+	else listTrials();
+}
+$("trials").onclick = () => view(false);
+$("theory").onclick = () => view(true);
+$("search").oninput = $("filter").onchange = listTrials;
+$("find").oninput = $("catalogue").onchange = listItems;
+$("scope").textContent = "Cas choisis · fréquences en jeu inconnues";
+$("scope").title = data.version;
+view(!data.cases.length);
+</script>
+</body>
+</html>
