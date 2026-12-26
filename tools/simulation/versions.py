@@ -99,7 +99,8 @@ def compare(a, b):
 	require(len(a["cases"]) == len(a["runs"]) == len(b["runs"]) and
 		len(set(map(study.canonical, a["cases"]))) == len(a["cases"]), "Incomplete or repeated starts")
 	pairs = {(i, j) for i, (x, y) in enumerate(zip(a["runs"], b["runs"]))
-		for j, (u, v) in enumerate(zip(x["rooms"], y["rooms"])) if u["board"] == v["board"]}
+		for j, (u, v) in enumerate(zip(x["rooms"], y["rooms"]))
+		if u["board"] == v["board"] and u["encounter"] == v["encounter"]}
 	require(pairs, "No common boards")
 	left, right = measures(a, pairs), measures(b, pairs)
 	return dict(kind="bots", starts=len(a["cases"]), matchedFights=len(pairs), left=left, right=right,

@@ -8,9 +8,14 @@ namespace Arena.Game.Lab;
 /// <summary>A portable sequence of checked decisions. Landing also checks any automatic settlement.</summary>
 internal sealed record Situation(int Format, Trail Trail, string Landing)
 {
+	internal static bool IsInputError(Exception ex) => ex is IOException or UnauthorizedAccessException or JsonException
+		or InvalidDataException or ArgumentException or InvalidOperationException or IndexOutOfRangeException
+		or KeyNotFoundException or OverflowException;
+
 	static readonly JsonSerializerOptions Json = new()
 	{
 		WriteIndented = true,
+		NewLine = "\n",
 		RespectNullableAnnotations = true,
 		RespectRequiredConstructorParameters = true,
 		UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -21,8 +26,10 @@ internal sealed record Situation(int Format, Trail Trail, string Landing)
 	{
 		var (trail, id) = RunTape.Extract(frames, step);
 		var point = RunTape.Rebuild(RunTape.Load(source, trail.Start), trail, id, null);
-		return new(1, trail, RunTape.Check(point.Run));
+		return new(1, trail, Result(trail, point.Run));
 	}
+
+	static string Result(Trail trail, Run run) => RunTape.Digest(new { trail, state = RunTape.Check(run) });
 
 	public void Save(string path)
 	{
@@ -41,7 +48,7 @@ internal sealed record Situation(int Format, Trail Trail, string Landing)
 			throw new InvalidDataException("Invalid situation file.");
 		using var input = file.OpenRead();
 		var item = JsonSerializer.Deserialize<Situation>(input, Json);
-		if (item is not { Format: 1 } || !item.Trail.Version.StartsWith("1-", StringComparison.Ordinal))
+		if (item is not { Format: 1 } || !RunTape.Supported(item.Trail.Version))
 			throw new InvalidDataException("Unsupported situation format.");
 		return item;
 	}
@@ -49,7 +56,7 @@ internal sealed record Situation(int Format, Trail Trail, string Landing)
 	public ResumePoint Replay(IContentSource source, string name, Action<Run, string>? beforeSettlement = null)
 	{
 		var point = RunTape.Rebuild(RunTape.Load(source, Trail.Start), Trail, name, beforeSettlement);
-		if (RunTape.Check(point.Run) != Landing)
+		if (Result(Trail, point.Run) != Landing)
 			throw new InvalidDataException("Divergence après résolution.");
 		return point;
 	}

@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Arena.Core.Content;
 using Arena.Core.Fights;
 using Arena.Core.Tests;
+using Arena.Game.Lab;
 
 namespace Arena.Simulation;
 
@@ -123,6 +124,10 @@ static class PairedRuns
 				rooms.Add(new
 				{
 					Board = fight.Tableau.Id, entry.Hp, EnemyHp = entry.StartEnemyHp,
+					Encounter = RunTape.Digest(new
+					{
+						entry.Tableau, entry.Scale, units = entry.Units.Select(u => new { u.Def, u.Cell, u.Hp, u.Facing })
+					}),
 					Bar = entry.Bar.Select(s => s.Id), Relics = entry.Loadout.Relics.Select(s => s.Id),
 					Casts = events.OfType<SpellCast>().Select(c => new
 					{

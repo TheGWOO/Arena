@@ -10,7 +10,8 @@ else:
 
 
 def snapshot():
-	first = dict(board="opener", status="Won", turns=1, bar=["a", "b"], relics=[], casts=[dict(id="a")] * 2)
+	first = dict(board="opener", encounter="original", status="Won", turns=1,
+		bar=["a", "b"], relics=[], casts=[dict(id="a")] * 2)
 	second = first | dict(board="fork", turns=3, status="Lost", casts=[dict(id="a"), dict(id="b")])
 	return dict(format=1, engine="driver", library="cases", revision="old", game="content",
 		policy=dict(setup="last", width=4), cases=[dict(seed=7, hero="rodeur")], limit=30,
@@ -38,6 +39,11 @@ class VersionTests(unittest.TestCase):
 		b["runs"][0]["status"] = "Won"
 		delta = versions.compare(a, b)["delta"]
 		self.assertEqual((1, 1, -1, -1), tuple(delta[k] for k in ("wins", "oneTurnWins", "turnsPerFight", "unchangedSlots")))
+
+	def test_same_board_id_with_changed_enemies_is_not_an_identical_encounter(self):
+		a, b = snapshot(), snapshot()
+		b["runs"][0]["rooms"][1]["encounter"] = "different"
+		self.assertEqual(1, versions.compare(a, b)["matchedFights"])
 
 	def test_reject_incomplete_or_incomparable_panels(self):
 		a = snapshot()

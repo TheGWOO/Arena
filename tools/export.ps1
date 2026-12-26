@@ -34,6 +34,7 @@ try {
 	}
 }
 if ($Lab) {
+	Copy-Item -LiteralPath "$RepoRoot/tools/situations" -Destination "$out/situations" -Recurse
 	# Only this isolated export defaults to recording. The project and other builds stay opt-in.
 	@'
 [application]
@@ -53,7 +54,9 @@ Garde override.cfg et le dossier de données avec Arena.exe.
 F8    Marquer le moment avec une capture du jeu, sans pause.
 F9    Ajouter un repère avec une note. Entrée valide, Échap garde la capture seule.
 F2    Ouvrir l’atelier entre deux actions. Changer d’équipement relance le combat.
+F3    Inspecter le combat, le calcul du dernier sort et les conséquences de la fin de tour.
 F4    Parcourir les parties, ouvrir leur dossier ou reprendre à l’action sélectionnée.
+      Épingler garde une action dans Situations. Les exemples sont déjà disponibles.
 
 La reprise crée une nouvelle partie. Conserve cet exécutable pour relire ses journaux.
 Pour comparer deux choix, marque la situation avant le premier choix et reprends au repère.

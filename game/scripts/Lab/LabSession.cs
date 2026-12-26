@@ -126,7 +126,8 @@ internal sealed class LabSession(string root, bool tools, Action<string> warning
 		WithStorage(() =>
 		{
 			var mode = start is null ? null : tools ? "tools" : "observe";
-			writer.WriteLine(JsonSerializer.Serialize(new RunFrame(row, RunTape.Check(run), command, start, mode, resumed)));
+			writer.WriteLine(JsonSerializer.Serialize(new RunFrame(row, RunTape.Check(run), command, start, mode, resumed,
+				start is null ? null : RunTape.Digest(start))));
 			rows.Add(row);
 		});
 	}

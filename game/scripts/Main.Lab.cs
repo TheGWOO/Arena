@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Arena.Core.Fights;
 using Arena.Core.Runs;
 using Arena.Game.Lab;
@@ -70,8 +69,6 @@ public partial class Main
 			Callable.From(screen.ShowResult).CallDeferred();
 	}
 
-	bool ResumeRecording(string path, int? step) => ResumeRecording(path, step, false);
-
 	bool ResumeRecording(string path, int? step, bool situation)
 	{
 		ResumePoint point;
@@ -82,8 +79,7 @@ public partial class Main
 			point = situation ? Situation.Read(path).Replay(new GodotContent(), Path.GetFileNameWithoutExtension(path), Remember)
 				: RunTape.Restore(new GodotContent(), RunTape.Read(path), step, Remember);
 		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
-			or ArgumentException or InvalidOperationException or IndexOutOfRangeException or KeyNotFoundException or OverflowException)
+		catch (Exception ex) when (Situation.IsInputError(ex))
 		{
 			GD.Print($"lab: cannot resume: {ex.Message}");
 			Notify("Reprise impossible · vérifie la version et le journal");
@@ -141,15 +137,24 @@ public partial class Main
 			return;
 		switch (key.Keycode)
 		{
-			case Key.F2 when lab.Tools && run != null && end == null:
+			case Key.F2 or Key.F3 when lab.Tools && run != null && end == null:
 				if (!run.CanExperiment)
 				{
 					Notify("Termine l’action ou le choix en cours");
 					break;
 				}
-				var panel = new DebugPanel();
-				OpenTool(panel);
-				panel.Open(content, run.Run, lab.Root, run.Experiment, Jump, CloseTool);
+				if (key.Keycode == Key.F3)
+				{
+					var inspector = new InspectorPanel();
+					OpenTool(inspector);
+					inspector.Open(run.Inspection, run.Run, CloseTool);
+				}
+				else
+				{
+					var panel = new DebugPanel();
+					OpenTool(panel);
+					panel.Open(content, run.Run, lab.Root, run.Experiment, Jump, CloseTool);
+				}
 				break;
 			case Key.F4 when lab.Tools && end == null && (menu != null || run?.CanExperiment == true):
 				lab.Report();

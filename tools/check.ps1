@@ -4,15 +4,52 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/common.ps1"
 
+$profileDir = (New-Item -ItemType Directory (Join-Path $RepoRoot "build/check-$([guid]::NewGuid())")).FullName
+$report = [ordered]@{ startedUtc = [datetime]::UtcNow; revision = Get-ArenaRevision; step = 'Prerequisites' }
+
+function Write-CheckResult([string] $Status, [string] $Message) {
+	$report.status = $Status
+	$report.updatedUtc = [datetime]::UtcNow
+	$report.error = Format-ArenaDiagnostic $Message
+	$report | ConvertTo-Json | Set-Content -LiteralPath "$profileDir/check.json"
+}
+
+trap {
+	if ($report) {
+		try { Write-CheckResult 'failed' $_.Exception.Message }
+		catch { Write-Warning "Could not record check result: $_" }
+	}
+	break
+}
+
+function Invoke-Step([string] $Name, [scriptblock] $Body) {
+	Write-Host "==> $Name" -ForegroundColor Cyan
+	$report.step = $Name
+	Write-CheckResult 'running'
+	& $Body
+	if ($LASTEXITCODE -ne 0) { throw "$Name failed (exit code $LASTEXITCODE)." }
+}
+
+Write-CheckResult 'running'
 $solution = Join-Path $RepoRoot 'Arena.sln'
 $godot = Get-Godot
 
 Invoke-Step 'Build' { dotnet build $solution --nologo -v quiet }
 Invoke-Step 'Simulation driver' { dotnet build (Join-Path $RepoRoot 'tools/simulation') --nologo -v quiet }
 Invoke-Step 'Test' { dotnet test $solution --nologo --no-build -v quiet }
+Invoke-Step 'Replay situations' {
+	$cases = Get-ChildItem -LiteralPath "$RepoRoot/tools/situations" -Filter '*.json' -File
+	if (!$cases) { throw 'Empty situation library.' }
+	dotnet run --project "$RepoRoot/tools/simulation" --no-build -- situations @($cases.FullName)
+}
+$python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($python.Version -ge [version]'3.11') {
+	foreach ($suite in 'playtests','simulation') {
+		Invoke-Step "Python $suite" { & $python.Source -B -m unittest discover -s "$PSScriptRoot/$suite" }
+	}
+} else { Write-Warning 'Skipping the optional playtest and simulation analysis tests. Install Python 3.11+ to run them.' }
+Invoke-Step 'Headless diagnostics' { & "$PSScriptRoot/health-check.ps1" }
 Invoke-Step 'Sound and score' { dotnet run --project (Join-Path $RepoRoot 'tools/sound') -c Release -- --verify }
-
-$profileDir = (New-Item -ItemType Directory (Join-Path $RepoRoot "build/check-$([guid]::NewGuid())")).FullName
 
 Invoke-Step 'Godot import' {
 	$import = @('--path', $GameDir, '--import')
@@ -313,4 +350,5 @@ Invoke-Step 'Tooltips' {
 
 Invoke-Step 'Exploration' { & "$PSScriptRoot/exploration.ps1" }
 Invoke-Step 'Local playtest tools' { & "$PSScriptRoot/lab-check.ps1" }
+Write-CheckResult 'passed'
 Write-Host 'All checks passed.' -ForegroundColor Green

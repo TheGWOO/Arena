@@ -39,17 +39,43 @@ if (($rows.Action -join ',') -ne 'start,cast,cast,mark,edit,quit' -or $rows[3].S
 # F4 must also read the current file while its writer is still open. Swapping the scene ends --play.
 $fork = Invoke-LabTrial 'resume' @('--resume',$file,'--step','1') 'key:3;cell:3,3;idle;keyname:F4;wait:0.3;click:487,316' 'lab: resumed run-001 · 1'
 $branch = (Get-Content -LiteralPath "$fork/run-002.jsonl" | ConvertFrom-Json)[0]
-if ($branch.Check -ne (Get-Content -LiteralPath $file | ConvertFrom-Json)[2].Check -or !$branch.View.Assisted) {
+if ($branch.Check -ne (Get-Content -LiteralPath $file | ConvertFrom-Json)[2].Check -or !$branch.View.Assisted -or
+		!$branch.Resumed -or $branch.Mode -ne 'tools') {
 	throw 'Restoring the same shot diverged.'
 }
-$observed = Invoke-LabTrial 'observe' ($start + '--observe') 'keyname:F2;key:3;cell:3,1;idle;keyname:F9;wait:0.2;keyname:Enter' 'step quit: .*AP 3, gold 2.*total 24'
-if (((Get-Content -LiteralPath "$observed/run-001.jsonl" | ConvertFrom-Json).View.Action -join ',') -ne 'start,cast,mark,quit') {
+$observed = Invoke-LabTrial 'observe' ($start + '--observe') 'keyname:F2;keyname:F3;key:3;cell:3,1;idle;keyname:F9;wait:0.2;keyname:Enter' 'step quit: .*AP 3, gold 2.*total 24'
+$log = Get-Content -LiteralPath "$observed/run-001.jsonl" | ConvertFrom-Json
+if ($log[0].Mode -ne 'observe' -or ($log.View.Action -join ',') -ne 'start,cast,mark,quit') {
 	throw 'Observation blocked play, lost a marker or accepted an unintended action.'
+}
+# Replay a shipped situation through the real lab profile. The simulated turn must not change the live shot.
+$library = if ($project) { "$RepoRoot/tools/situations" } else { "$(Split-Path -Parent $Exe)/situations" }
+$hunt = (Get-Item -LiteralPath "$library/Chasse - avant le ricochet.json").FullName
+$inspect = 'keyname:F3;keyname:Left;wait:0.1;keyname:Escape;key:3;cell:3,3;idle;keyname:F3;keyname:Right;wait:0.1;keyname:Escape'
+$chain = Invoke-LabTrial 'inspect' @('--situation',$hunt) $inspect 'step quit: .*AP 5, .*mult 2, total 268'
+$trace = Get-Content -Raw -LiteralPath "$profile/inspect.log"
+if ($trace -notmatch 'lab inspector: Forecast / .*50 > 30 PV' -or
+		$trace -notmatch 'lab inspector: Cast / Javelot .*264 dégâts .*75 PV retirés.*12 × 9 = 108.*12 × 13 = 156' -or
+		((Get-Content -LiteralPath "$chain/run-001.jsonl" | ConvertFrom-Json).View.Action -join ',') -ne 'start,cast,finish,quit') {
+	throw 'Inspector lost a hit, changed the fight or recorded a forecast.'
+}
+$pin = Invoke-LabTrial 'pin' ($start + $mode) 'key:2;cell:3,1;idle;keyname:F8;keyname:F4;wait:0.3;click:507,70;wait:0.3;click:487,316' 'lab: resumed .*Action 1 · 1'
+$pinned = Get-Content -LiteralPath "$pin/run-002.jsonl" | ConvertFrom-Json
+if (!$pinned[0].Resumed -or $pinned[0].Check -ne (Get-Content -LiteralPath $file | ConvertFrom-Json)[1].Check) {
+	throw 'The pinned marker did not restore the recorded state.'
 }
 # The source checkout must still be silent by default.
 if ($project) {
+	$python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+	if ($python.Version -ge [version]'3.11') {
+		$marks = & $python.Source -B "$PSScriptRoot/playtests/analyze.py" "$profile/Arena-Exploration/lab/sessions" --marks | ConvertFrom-Json
+		if ($LASTEXITCODE -or $marks.count -ne 3 -or ($marks.rows | Where-Object mode -EQ 'observe').step -ne 1 -or
+				($marks.rows | Where-Object path -EQ ([IO.Path]::GetFullPath($file))).step -ne 2) {
+			throw 'The analyzer could not recover the recorded markers.'
+		}
+	}
 	$plain = (New-Item -ItemType Directory -Path "$profile/ordinary").FullName
-	Invoke-ArenaHeadless $Exe $plain ($project + @('--fixed-fps','60','--quit-after','300','--','--seed','1','--play','wait:0.6;keyname:F8;quit')) | Out-Null
+	Invoke-ArenaHeadless $Exe $plain ($project + @('--fixed-fps','60','--quit-after','300','--','--seed','1','--play','wait:0.6;keyname:F3;keyname:F8;quit')) | Out-Null
 	if (Test-Path -LiteralPath "$plain/Arena-Exploration/lab") { throw 'Recording was not opt-in.' }
 }
 if (Get-ChildItem -LiteralPath $profile -Recurse -Filter '*.cfg' | Where-Object Name -Match '^(run|playtest-\d+|exploration-v6)\.cfg$') {

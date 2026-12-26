@@ -37,7 +37,7 @@ static class Situations
 						phase = run.Status.ToString(), turn = run.Fight.Turn, gold = run.Gold, damage = run.Fight.TurnTotal
 					}));
 				}
-				catch (Exception ex) when (IsInputError(ex))
+				catch (Exception ex) when (Situation.IsInputError(ex))
 				{
 					failed = true;
 					Console.WriteLine(JsonSerializer.Serialize(new { name, ok = false, error = ex.Message }));
@@ -45,14 +45,10 @@ static class Situations
 			}
 			return failed ? 1 : 0;
 		}
-		catch (Exception ex) when (IsInputError(ex))
+		catch (Exception ex) when (Situation.IsInputError(ex))
 		{
 			Console.Error.WriteLine(ex.Message);
 			return 2;
 		}
 	}
-
-	static bool IsInputError(Exception ex) => ex is IOException or UnauthorizedAccessException or JsonException
-		or InvalidDataException or ArgumentException or InvalidOperationException or IndexOutOfRangeException
-		or KeyNotFoundException or OverflowException;
 }

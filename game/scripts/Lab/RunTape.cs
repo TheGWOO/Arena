@@ -14,14 +14,22 @@ internal sealed record RunStart(string Catalogue, string? Sample, string Hero, u
 
 internal sealed record RunFrame(Observation View, string Check, RunCommand? Command = null, RunStart? Start = null,
 	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Mode = null,
-	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Resumed = false);
+	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Resumed = false,
+	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? StartCheck = null);
 internal sealed record ResumePoint(GameContent Content, Run Run, RunStart Start, string Source);
 internal readonly record struct CheckedAction(RunCommand Command, string Check);
 internal sealed record Trail(string Version, RunStart Start, string Opening, CheckedAction[] Moves);
 
 internal static class RunTape
 {
-	static string Digest<T>(T value) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)))[..16];
+	internal static string Digest<T>(T value) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value)))[..16];
+	internal static bool Supported(string? version) => version is ['1' or '2', '-', _, ..];
+	static readonly JsonSerializerOptions Journal = new()
+	{
+		AllowDuplicateProperties = false,
+		RespectNullableAnnotations = true,
+		RespectRequiredConstructorParameters = true
+	};
 
 	// A build includes its actual catalogue. JSON-only iterations also invalidate older recordings.
 	public static string Version(GameContent content)
@@ -30,14 +38,14 @@ internal static class RunTape
 		{
 			core = typeof(Run).Module.ModuleVersionId, game = typeof(RunTape).Module.ModuleVersionId, content
 		});
-		return $"1-{CoreInfo.Version}-{build}";
+		return $"2-{CoreInfo.Version}-{build}";
 	}
 
 	// Catch drift at the first differing action, including a different target with identical damage.
-	public static string Check(Run run)
+	public static string Check(Run run, bool legacy = false)
 	{
 		var f = run.Fight;
-		return Digest(new
+		var state = new
 		{
 			run.Status, run.FightIndex, run.Gold, run.Hp, run.Seed, run.BestTurn, run.DepotKnown, run.DepotSelected,
 			run.CrateMask, run.Invincible, run.Bar, relics = run.Relics.Select(r => new { r.Id, growth = run.StacksOf(r) }),
@@ -45,6 +53,14 @@ internal static class RunTape
 			f.Tableau.Id, f.Hero, f.Turn, f.TurnTotal, f.TurnMult, health = f.Hp, f.ActionPoints, f.MovementPoints,
 			f.Rocks, f.Crates, f.Holes, f.Cracks, f.Runes, f.Delayed, f.Stacks,
 			units = f.Units.Select(u => new { u.Id, kind = u.Def.Id, u.Cell, u.Hp, u.Facing, u.Prey, u.Slowed, u.Fuse })
+		};
+		// V1 recordings can still be checked when explicitly pinning a situation.
+		return legacy ? Digest(state) : Digest(new
+		{
+			state, run.Hearts, run.BossesBeaten, run.Victory, run.MaxHpLost, run.Rested, run.RerollCost, run.OpenedPack,
+			f.Status, f.TurnStartCell, f.TraitReady, f.RicochetReady, f.ChallengeMet, f.BestTurn, f.CanUndo,
+			uses = Enumerable.Range(0, f.Bar.Count).Select(f.UsesThisTurn),
+			flags = f.Units.Select(u => new { u.GuardReady, u.Open })
 		});
 	}
 
@@ -56,7 +72,7 @@ internal static class RunTape
 		// The current run stays open for writing while browsing its history on Windows.
 		using var reader = new StreamReader(file.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
 		while (reader.ReadLine() is { } line)
-			yield return JsonSerializer.Deserialize<RunFrame>(line) ?? throw new InvalidDataException("Empty frame.");
+			yield return JsonSerializer.Deserialize<RunFrame>(line, Journal) ?? throw new InvalidDataException("Empty frame.");
 	}
 
 	public static ResumePoint Restore(IContentSource source, IEnumerable<RunFrame> frames, int? step = null,
@@ -74,8 +90,11 @@ internal static class RunTape
 	{
 		using var cursor = frames.GetEnumerator();
 		if (!cursor.MoveNext() || cursor.Current is not { Start: { } start, Command: null, View: { Step: 0, Action: "start" } first }
-			|| first.Version?.StartsWith("1-", StringComparison.Ordinal) != true)
+			|| !Supported(first.Version))
 			throw new InvalidDataException("Missing run start.");
+		// Different unlocks or undo histories can give the same visible board.
+		if (first.Version[0] == '2' && cursor.Current.StartCheck != Digest(start))
+			throw new InvalidDataException("Départ ou historique modifié.");
 		var opening = cursor.Current.Check;
 		var expected = opening;
 		var moves = new List<CheckedAction>();
@@ -127,13 +146,14 @@ internal static class RunTape
 		}
 		foreach (var command in start.Prefix)
 			Replay(command);
-		if (trail.Opening != Check(run))
+		var legacy = trail.Version[0] == '1';
+		if (trail.Opening != Check(run, legacy))
 			throw new InvalidDataException("Divergence à l’action 0.");
 		for (var i = 0; i < trail.Moves.Length; i++)
 		{
 			var move = trail.Moves[i];
 			Replay(move.Command);
-			if (move.Check != Check(run))
+			if (move.Check != Check(run, legacy))
 				throw new InvalidDataException($"Divergence à l’action {i + 1} ({move.Command.Verb}).");
 		}
 

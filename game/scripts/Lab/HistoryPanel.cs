@@ -12,7 +12,7 @@ internal sealed partial class HistoryPanel : Control
 	readonly VBoxContainer body = new();
 	Action cancel = null!;
 
-	void Build(string title, Vector2 size)
+	Label Build(string title, Vector2 size)
 	{
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(Look.Veil());
@@ -21,7 +21,9 @@ internal sealed partial class HistoryPanel : Control
 		area.AddChild(panel);
 		panel.CustomMinimumSize = size;
 		panel.AddChild(body);
-		body.AddChild(Look.Heading(title));
+		var heading = Look.Heading(title);
+		body.AddChild(heading);
+		return heading;
 	}
 
 	internal void Note(Action<string> save)
@@ -43,14 +45,37 @@ internal sealed partial class HistoryPanel : Control
 		line.GrabFocus();
 	}
 
-	internal void Open(string root, Func<string, int?, bool> restore, Action close)
+	static FileInfo[] Situations(string personal)
+	{
+		var examples = OS.HasFeature("editor")
+			? Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "tools", "situations")
+			: Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "situations");
+		var mine = Directory.CreateDirectory(personal).EnumerateFiles("*.json").OrderByDescending(f => f.LastWriteTimeUtc);
+		var included = Directory.Exists(examples) ? new DirectoryInfo(examples).GetFiles("*.json") : [];
+		return [.. mine, .. included.OrderBy(f => f.Name, StringComparer.Ordinal)];
+	}
+
+	internal void Open(string root, Func<string, int?, bool, bool> restore, Action close)
 	{
 		cancel = close;
-		Build("Historique des essais", new(580, 314));
-		var files = new OptionButton { FitToLongestItem = false, ClipText = true };
+		const string history = "Historique des essais";
+		var heading = Build(history, new(580, 314));
+		var nav = new HBoxContainer();
+		var files = new OptionButton { FitToLongestItem = false, ClipText = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		var pin = new Button { Text = "Épingler", Disabled = true, TooltipText = "Garder cette action dans les situations" };
+		var toggle = new Button { Text = "Situations" };
+		var guide = new Label
+		{
+			Text = "Rejouer crée un nouvel essai. La partie d’origine reste disponible.",
+			ThemeTypeVariation = "PixelDim", SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false
+		};
+		nav.AddChild(guide);
+		nav.AddChild(files);
+		nav.AddChild(pin);
+		nav.AddChild(toggle);
 		var list = new ItemList { SizeFlagsVertical = SizeFlags.ExpandFill };
 		var hint = new Label { ClipText = true, Modulate = Ui.Teal };
-		body.AddChild(files);
+		body.AddChild(nav);
 		body.AddChild(list);
 		body.AddChild(hint);
 		var footer = new HBoxContainer();
@@ -79,19 +104,34 @@ internal sealed partial class HistoryPanel : Control
 		}
 		foreach (var file in paths)
 			files.AddItem($"{file.Directory!.Name}   /   {file.Name}");
-		folder.Pressed += () => OS.ShellOpen(files.Selected < 0 ? sessions.FullName : paths[files.Selected].DirectoryName!);
+		var personal = Path.GetFullPath(Path.Combine(root, "situations"));
+		FileInfo[]? library = null;
+		folder.Pressed += () => OS.ShellOpen(library != null ? personal
+			: files.Selected < 0 ? sessions.FullName : paths[files.Selected].DirectoryName!);
 		var rows = new List<Observation>();
 		void Select(long i)
 		{
+			if (library != null)
+			{
+				hint.Text = library[i].DirectoryName == personal ? "Situation épinglée  /  Tu peux renommer son fichier." : "Situation fournie avec le labo";
+				play.Disabled = false;
+				return;
+			}
 			var row = rows[(int)i];
-			hint.Text = $"#{row.Step}   /   {row.Hp} PV   {row.Ap} PA   {row.Gold} or   /   {string.Join(" · ", row.Relics)}";
-			play.Disabled = false;
+			hint.Text = $"#{row.Step}   /   {row.Hp} PV   {row.Ap} PA   {row.Gold} or"
+				+ (row.Relics.Length > 0 ? $"   /   {string.Join(" · ", row.Relics)}" : "");
+			play.Disabled = pin.Disabled = false;
 		}
 		void Load(long index)
 		{
-			play.Disabled = true;
+			play.Disabled = pin.Disabled = true;
 			rows.Clear();
 			list.Clear();
+			if (index < 0)
+			{
+				hint.Text = "Aucun essai enregistré";
+				return;
+			}
 			try
 			{
 				foreach (var frame in RunTape.Read(paths[index].FullName))
@@ -121,17 +161,73 @@ internal sealed partial class HistoryPanel : Control
 				hint.Text = "Journal incomplet ou illisible";
 			}
 		}
+		void ShowLibrary()
+		{
+			// Only read the chosen file. A bad or incompatible example must not hide the rest.
+			library = Situations(personal);
+			files.Visible = pin.Visible = false;
+			guide.Visible = play.Disabled = true;
+			heading.Text = "Situations";
+			toggle.Text = "Parties";
+			folder.Text = "Mes situations";
+			play.Text = "Rejouer";
+			list.Clear();
+			foreach (var file in library)
+				list.AddItem(Path.GetFileNameWithoutExtension(file.Name));
+			if (library.Length > 0)
+			{
+				list.Select(0);
+				Select(0);
+			}
+			else
+				hint.Text = "Aucune situation disponible";
+		}
+		toggle.Pressed += () =>
+		{
+			if (library == null)
+			{
+				try { ShowLibrary(); }
+				catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { hint.Text = "Dossier de situations inaccessible"; }
+				return;
+			}
+			library = null;
+			files.Visible = pin.Visible = true;
+			guide.Visible = false;
+			heading.Text = history;
+			toggle.Text = "Situations";
+			folder.Text = "Dossier de la session";
+			play.Text = "Reprendre ici";
+			Load(files.Selected);
+		};
+		pin.Pressed += () =>
+		{
+			if (library != null || list.GetSelectedItems() is not [var i])
+				return;
+			try
+			{
+				var row = rows[i];
+				var item = Situation.Pin(new GodotContent(), RunTape.Read(paths[files.Selected].FullName), row.Step);
+				var file = $"{DateTime.Now:yyyy-MM-dd HH.mm.ss.fff} - Salle {row.Room} - Tour {row.Turn} - Action {row.Step}.json";
+				item.Save(Path.Combine(Directory.CreateDirectory(personal).FullName, file));
+				ShowLibrary();
+			}
+			catch (Exception ex) when (Situation.IsInputError(ex))
+			{
+				GD.Print($"lab: cannot pin: {ex.Message}");
+				hint.Text = "Épinglage impossible. Vérifie le journal et la version.";
+			}
+		};
 		list.ItemSelected += Select;
 		files.ItemSelected += Load;
 		play.Pressed += () =>
 		{
-			if (list.GetSelectedItems() is [var i] && !restore(paths[files.Selected].FullName, rows[i].Step))
-				hint.Text = "Journal incompatible ou modifié. La partie en cours est intacte.";
+			if (list.GetSelectedItems() is not [var i])
+				return;
+			var ok = library != null ? restore(library[i].FullName, null, true) : restore(paths[files.Selected].FullName, rows[i].Step, false);
+			if (!ok)
+				hint.Text = "Reprise incompatible. La partie en cours est intacte.";
 		};
-		if (paths.Length > 0)
-			Load(0);
-		else
-			hint.Text = "Aucun essai enregistré";
+		Load(paths.Length == 0 ? -1 : 0);
 		Look.Middle(panel);
 	}
 

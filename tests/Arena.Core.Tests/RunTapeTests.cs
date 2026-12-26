@@ -104,7 +104,10 @@ public sealed class RunTapeTests : IDisposable
 		session.End(run, "quit");
 		var frames = RunTape.Read(Path.Combine(session.Folder, "run-001.jsonl")).ToArray();
 		Assert.Equal("observe", frames[0].Mode);
-		frames[0] = frames[0] with { View = frames[0].View with { Version = "1-other-0123456789ABCDEF" } };
+		var changed = frames[0] with { Start = frames[0].Start! with { Bosses = 3 } };
+		Assert.Throws<InvalidDataException>(() => RunTape.Restore(source, [changed]));
+		Assert.Throws<InvalidDataException>(() => Situation.Pin(source, [changed], 0));
+		frames[0] = frames[0] with { View = frames[0].View with { Version = "2-other-0123456789ABCDEF" } };
 		Assert.Throws<InvalidDataException>(() => RunTape.Restore(source, frames));
 		var path = Path.Combine(folder.FullName, "move.json");
 		var item = Situation.Pin(source, frames, 2);
@@ -115,10 +118,35 @@ public sealed class RunTapeTests : IDisposable
 		var point = saved.Replay(source, "move");
 		Assert.Equal(RunTape.Check(run), RunTape.Check(point.Run));
 		Assert.Equal([move, undo], point.Start.Prefix);
+		var edited = item with { Trail = item.Trail with { Start = item.Trail.Start with { Bosses = 3 } } };
+		Assert.Throws<InvalidDataException>(() => edited.Replay(source, "move"));
 		// The undo would hide drift if we only compared the final board.
 		saved.Trail.Moves[0] = saved.Trail.Moves[0] with { Check = saved.Landing };
 		Assert.Contains("1 (Move)", Assert.Throws<InvalidDataException>(() => saved.Replay(source, "move")).Message);
 		Assert.Throws<InvalidDataException>(() => (item with { Landing = "wrong" }).Replay(source, "move"));
+	}
+
+	[Fact]
+	public void Reject_a_fork_with_a_different_undo_path_to_the_same_cell()
+	{
+		var run = Open();
+		using var session = new LabSession(folder.FullName, true, Assert.Fail);
+		var first = new RunCommand(Verb.Move, Target: new(2, 6));
+		var second = new RunCommand(Verb.Move, Target: new(2, 5));
+		first.Apply(run);
+		second.Apply(run);
+		session.Begin(TestRuns.Shipped, run, Start(run) with { Prefix = [first, second] }, "branch", true, resumed: true);
+		var frames = RunTape.Read(Path.Combine(session.Folder, "run-001.jsonl")).ToArray();
+		var point = RunTape.Restore(source, frames);
+		point.Run.Fight.Undo();
+		Assert.Equal(first.Target, point.Run.Fight.Hero);
+		var other = Open();
+		var replacement = first with { Target = new(3, 5) };
+		replacement.Apply(other);
+		second.Apply(other);
+		Assert.Equal(RunTape.Check(run), RunTape.Check(other));
+		frames[0].Start!.Prefix[0] = replacement;
+		Assert.Throws<InvalidDataException>(() => RunTape.Restore(source, frames));
 	}
 
 	[Fact]
@@ -155,7 +183,7 @@ public sealed class RunTapeTests : IDisposable
 		var before = RunTape.Restore(source, RunTape.Read(path));
 		Assert.Equal(RunStatus.Lost, before.Run.Status);
 		var pin = Situation.Pin(source, RunTape.Read(path), before.Start.Prefix.Length - 1);
-		Assert.NotEqual(pin.Trail.Moves[^1].Check, pin.Landing);
+		Assert.NotEqual(pin.Trail.Moves[^1].Check, RunTape.Check(before.Run));
 		Assert.Equal(before.Start.Prefix, pin.Replay(source, "death").Start.Prefix);
 		run.FinishFight();
 		session.Record(run, new(Verb.Finish), "", 0);
