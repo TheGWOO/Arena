@@ -21,6 +21,10 @@ owner's frozen test are separate. See docs/roadmap.md for the active mandate.
   with a fresh name, then `dotnet run --project tools/simulation -- situations build/case.json`.
   Pin just before the decision to try another choice. Keep the original when a checkpoint
   differs. Report the first divergent action and version before considering a new fixture.
+- For a suspected interaction, see docs/design/synergies.md. Use
+  `dotnet run -c Release --project tools/synergy -- paths draft FROM TO` for hypotheses.
+  Probe Ø, A, B and AB at the same start. Compare the imposed line and transferred plans,
+  check the four traces, and keep mixed or missing evidence distinct from neutral results.
 
 ## Isolate one change
 

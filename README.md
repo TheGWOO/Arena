@@ -26,6 +26,8 @@ The separate [playtest lab](docs/playtests/lab.md) records local sessions. In th
 F8 marks a moment, F9 adds a note, F2 opens the workshop, F3 explains combat and F4 lets
 you resume an action or pin a situation.
 Ordinary launches from source keep recording off.
+The [offline synergy explorer](docs/design/synergies.md) compares four loadouts and
+exports their playable starting positions for the lab.
 
 ## From source on Windows
 

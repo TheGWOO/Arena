@@ -205,6 +205,9 @@ configuration the other exploits. How strongly depends on **reliability**: a swa
 right board. So the map has three grades, set by hand first and checked by the bot later: **strong**, **possible**
 (needs the right board), **against**.
 
+The [lab explorer](synergies.md) checks those hypotheses on chosen boards. It reports the
+direction and degree of each observed effect separately from the number of cases supporting it.
+
 ### The pool, mapped
 
 The content data (`game/content/spells.json`, `relics.json`) holds each item's archetypes and text. What each

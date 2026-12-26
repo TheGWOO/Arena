@@ -7,6 +7,7 @@
 
 | Question | Source | Limit |
 |---|---|---|
+| What does one piece change for another? | [Explore interactions and replay a comparison](design/synergies.md) | Mechanical hypotheses and chosen starts. The player judges the discovery. |
 | How far can we trust the bots? | [Run a paired study](design/simulation.md) · [Historical audit](research/simulation.md) | A winning script can be verified. Search failures, raw scores and repeated starts need separate checks. |
 | What can I play now? | [Exploration v6](design/exploration.md#playtest-freeze) and [what to test](playtests/exploration.md#owner-playtest-in-v6) | The two [fixed starts in v5](playtests/exploration.md#returning-to-v5) remain available for comparison. |
 | Why start again after a win? | [Unexpected synergies, feats and the two crates](design/replay.md) · [Étau and the Dépôt](research/discovery.md) | The new cards and destination are offline trials. The prepared start tests how to use a synergy. Discovery needs an ordinary draw. |
@@ -51,8 +52,8 @@ referenced profile and log before any retry.
 Run [the full check](../tools/check.ps1) from the repository root. It builds the solution, runs the
 C# tests and offline sound checks, imports the project and checks startup, combat, offers, tooltips
 and [all exploration starts](design/exploration.md#reproduce-the-checks). It also replays
-the situation library, exercises the diagnostics, and runs analysis tests if Python 3.11+
-is on PATH. On an empty cache Godot
+the situation library, generates and replays the synergy panel, exercises the diagnostics,
+and runs analysis tests if Python 3.11+ is on PATH. On an empty cache Godot
 may open the theme before its imports exist. The check preserves that first report under `build/`
 and requires the next import to be clean. See the [automation rules](../AGENTS.md#unattended-checks-and-captures).
 
