@@ -39,8 +39,9 @@ class WikiTests(unittest.TestCase):
 		self.assertEqual("Colosse", self.items["bestiaire/colosse"]["name"])
 		for item in self.rows:
 			self.assertNotRegex(item["text"], "[{}]")
-			for slug in item.get("spells", []):
-				self.assertIn(slug, self.items)
+			for trial, bar in item.get("spells", {}).items():
+				for slug in bar:
+					self.assertIn(trial, self.items[slug]["modes"])
 		for file in ("notes.js", "reader.js"):
 			text = build.read(build.HERE / file)
 			for key in re.findall(r'"((?:heros|sorts|reliques|bestiaire)/[\w-]+)"', text):
@@ -50,6 +51,36 @@ class WikiTests(unittest.TestCase):
 		notes = build.read(build.HERE / "notes.js").split("const experiments = [", 1)[1]
 		starts = re.findall(r'\bid: "([\w-]+)", title: "([^"]+)"', notes)
 		self.assertCountEqual(starts, self.data["trials"].items())
+
+	def test_lab_links_use_the_candidate_and_shipped_situations(self):
+		reader = build.read(build.HERE / "reader.js")
+		candidate = "Arena-Exploration-v6-Test"
+		self.assertIn(candidate, build.read(build.ROOT / "tools/export.ps1"))
+		for expected in (candidate, "Arena.exe", "F4", "Observation"):
+			self.assertIn(expected, reader.split("function lab(", 1)[1].split("function log(", 1)[0])
+		notes = build.read(build.HERE / "notes.js").split("const experiments = [", 1)[1]
+		pins = re.findall(r'id: "(\w+)".*?pin: "([^"]+)"', notes, re.S)
+		self.assertCountEqual([trial for trial, _ in pins], self.data["trials"])
+		for trial, name in pins:
+			path = build.ROOT / "tools/situations" / f"V6 - {name}.json"
+			self.assertEqual(trial, json.loads(build.read(path))["Trail"]["Start"]["Sample"])
+
+	def test_encounters_before_victory_include_the_optional_depot(self):
+		def enemies(trial):
+			return {r["name"] for r in self.rows if r["group"] == "bestiaire" and trial in r["modes"]}
+
+		self.assertEqual({"Brute", "Lanceuse", "Meneur", "Chien", "Poudrier", "Colosse", "Scarabée",
+			"Guetteur", "Fourgon"}, enemies("convoy"))
+		self.assertEqual({"Brute", "Arbalétrier"}, enemies("draft") - enemies("last"))
+		self.assertIn("Charge", self.items["bestiaire/fourgon"]["keywords"])
+
+	def test_last_adds_each_missing_spell_once(self):
+		for hero, special, extra in (("bretteur", "bourrade", "harpon"), ("rodeur", "harpon", "bourrade")):
+			bars = self.items["heros/" + hero]["spells"]
+			base = ["sorts/entaille", "sorts/" + special, "sorts/javelot"]
+			self.assertEqual(base, bars["draft"])
+			self.assertEqual(base, bars["convoy"])
+			self.assertEqual(base + ["sorts/" + extra, "sorts/flair", "sorts/hallali"], bars["last"])
 
 	def test_explicit_zero_is_not_a_missing_field(self):
 		self.assertEqual(0, self.items["sorts/saignee"]["cost"])

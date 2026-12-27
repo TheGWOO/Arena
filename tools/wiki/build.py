@@ -55,6 +55,8 @@ def keywords(row, text, labels):
 		ids.add("tourner")
 	if "heavy" in row.get("quirks", []):
 		ids.add("lourd")
+	if row.get("attack") == "charge":
+		ids.add("charge")
 	return sorted(labels[k] for k in ids)
 
 
@@ -78,8 +80,6 @@ def catalogue():
 
 		for (key, raw), modes in variants.items():
 			row = json.loads(raw)
-			if row.get("object"):
-				continue
 			slug = group + "/" + key
 			if key in base and row != base[key]:
 				slug += "-" + modes[0]
@@ -92,8 +92,8 @@ def catalogue():
 			item = dict(slug=slug, group=group, keywords=tags, name=row["name"], modes=modes, art=art,
 				text=description.replace("'", "’"), zones=[zones[z] for z in row.get("zones", [])])
 			if kind == "heroes":
-				item.update(trait=trait["name"], hp=row["hp"], ap=row["action_points"],
-					mp=row["movement_points"], spells=["sorts/" + s for s in row["bar"]])
+				item.update(trait=trait["name"], hp=row["hp"], ap=row["action_points"], mp=row["movement_points"])
+				item["spells"] = {mode: index[mode]["bars"][key] for mode in modes}
 			if kind == "spells":
 				item.update(cost=row["cost"], base=row.get("base", 0), reach=row.get("range", [1, 1]),
 					uses=row.get("uses", 1), pattern=row.get("pattern"))
@@ -109,6 +109,9 @@ def catalogue():
 				item.update(boss=key in ("colosse", "scarabee", "behemoth", "fourgon"),
 					quirks=row.get("quirks", []), attack=row["attack"])
 			rows.append(item)
+	for hero in (row for row in rows if row["group"] == "heros"):
+		for mode, bar in hero["spells"].items():
+			hero["spells"][mode] = [by_id[mode][spell] for spell in bar]
 	# Merge identical edges, retaining the trials where each pairing actually exists.
 	edges = {}
 	for trial, data in index.items():

@@ -4,7 +4,7 @@ const journal = [
 	{
 		id: "v6", day: "26", title: "Les départs de la v6", tag: "Exploration v6",
 		lead: "Le Masque et Silence ont accès à la partie libre et à deux départs fixes.",
-		body: "Les deux départs fixes sont « La dernière place » et « Le convoi ». Pendant un essai, F8 marque un moment de la partie et F9 ajoute une note.",
+		body: "Les deux départs fixes sont « La dernière place » et « Le convoi ». Dans la v6-Test, F8 marque un moment de la partie et F9 ajoute une note.",
 		links: ["heros/bretteur", "heros/rodeur"], next: "laboratoire"
 	},
 	{

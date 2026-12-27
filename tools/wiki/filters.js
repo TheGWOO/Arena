@@ -10,14 +10,15 @@ const combos = (row, mode) => unique(relatedLinks(row, mode).filter(l => l.sign 
 const capital = word => word[0].toLocaleUpperCase("fr") + word.slice(1);
 const price = row => row.cost != null ? row.cost + " PA" :
 	row.gold != null ? row.gold + " or" : row.rarity === "legendary" ? "Butin de boss" : "";
-const rank = row => row.boss ? "Boss" : {melee: "Contact", ranged: "Distance", charge: "Charge"}[row.attack];
+const attack = row => ({melee: "Contact", ranged: "Distance", charge: "Charge"})[row.attack];
+const rank = row => row.boss ? "Boss" : attack(row);
 const facets = {
 	mot: {label: "Mot-clé", values: r => r.keywords},
 	synergie: {label: "Synergie", values: combos},
 	famille: {label: "Archétype", values: r => r.zones},
 	cout: {label: "Coût", values: r => [price(r)]},
 	rarete: {label: "Rareté", values: r => [rarity[r.rarity]]},
-	type: {label: "Adversaire", values: r => [rank(r)]}
+	type: {label: "Adversaire", values: r => r.boss ? ["Boss", attack(r)] : [attack(r)]}
 };
 const searchable = r => [r.name, r.text, r.trait, context[r.slug], tier(r), rank(r), price(r),
 	...r.keywords, ...r.zones].filter(Boolean).join(" ");
@@ -90,7 +91,7 @@ function showCodex(group, bookmarks, start, query) {
 		<option value="">${label}</option>${Object.entries(options).map(([v, n]) => `<option value="${escapeText(v)}">${escapeText(n)}</option>`).join("")}</select></label>`;
 	const controls = Object.entries(choices).filter(([, values]) => values.length).map(([k, values]) =>
 		select(k, facets[k].label, Object.fromEntries(values.map(v => [v, capital(v)])))).join("");
-	main.innerHTML = pageTitle("Exploration v6", bookmarks ? "Mes signets" : "Codex",
+	main.innerHTML = pageTitle(edition, bookmarks ? "Mes signets" : "Codex",
 		bookmarks ? next("codex", "Voir le codex") :
 		`<button class="text-btn" id="random">${icon("shuffle")} Une fiche au hasard</button>`) +
 		(bookmarks ? "" : `<div class="filters"><div class="tabs">${tab("", "Tout")}${Object.entries(sections).map(([k, v]) => tab(k, v)).join("")}</div>

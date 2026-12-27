@@ -2,6 +2,7 @@ const $ = selector => document.querySelector(selector);
 const main = $("#main");
 const detail = $("#detail");
 const lookup = $("#lookup");
+const edition = "Exploration v6-Test";
 const items = new Map(library.rows.map(row => [row.slug, row]));
 const sections = {heros: "Héros", sorts: "Sorts", reliques: "Reliques", bestiaire: "Bestiaire"};
 const chapter = {vision: "Vision", chronique: "Chronique", laboratoire: "Laboratoire"};
@@ -76,7 +77,7 @@ function home() {
 	return `<section class="cover">
 		<div class="cover-art" style="background-image:url(${png("cover")})"></div>
 		<div class="cover-text">
-			<h1>Exploration v6</h1>
+			<h1>${edition}</h1>
 			<p>Trois départs avec Le Masque ou Silence.</p>
 			<div class="starts">${experiments.map(n =>
 				`<a href="#laboratoire/${n.id}">${icon(symbols[n.id] || "book")}${n.title}</a>`).join("")}</div>
@@ -110,10 +111,13 @@ function tier(row) {
 	}
 	return rarity[row.rarity];
 }
+function cardArt(slug) {
+	return art(slug) + (saved.has(slug) ? icon("save") : "");
+}
 function card(row) {
 	const meta = row.trait || (row.rarity ? price(row) + " · " + tier(row) : rank(row));
 	return `<button class="card ${row.group}" data-item="${row.slug}">
-		<div class="plate">${art(row.slug)}${saved.has(row.slug) ? icon("save") : ""}</div>
+		<div class="plate">${cardArt(row.slug)}</div>
 		<div class="card-text"><strong>${displayName(row)}</strong><small>${escapeText(meta)}</small></div>
 	</button>`;
 }
@@ -129,6 +133,30 @@ function stats(row) {
 	if (!facts.length) return "";
 	return `<dl>${facts.map(([v, k]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 }
+function startingLinks(row, selected) {
+	if (!row.spells && row.group !== "sorts") return "";
+	const modes = row.modes.includes(selected) ? [selected] : row.modes;
+	const links = new Map();
+	for (const mode of modes) {
+		const slugs = row.spells?.[mode] || family("heros")
+			.filter(hero => hero.spells[mode]?.includes(row.slug)).map(hero => hero.slug);
+		for (const slug of slugs) {
+			if (!links.has(slug)) links.set(slug, []);
+			links.get(slug).push(mode);
+		}
+	}
+	// With no filter, distinguish the shared bar from additions specific to a start.
+	const groups = new Map();
+	for (const [slug, starts] of links) {
+		const label = starts.length === Object.keys(library.trials).length ? "" :
+			" · " + starts.map(m => escapeText(library.trials[m])).join(" · ");
+		if (!groups.has(label)) groups.set(label, []);
+		groups.get(label).push(slug);
+	}
+	const title = row.spells ? "Sorts de départ" : "Héros équipés au départ";
+	return [...groups].map(([label, slugs]) =>
+		`<div class="related">${eye(title + label)}${slugs.map(strip).join("")}</div>`).join("");
+}
 function itemBody(row) {
 	const on = saved.has(row.slug);
 	const modes = row.modes.map(m => escapeText(library.trials[m])).join(" · ");
@@ -137,7 +165,6 @@ function itemBody(row) {
 	const glossary = context[row.slug] || (row.quirks?.includes("heavy") ? "Un trou l’arrête comme un mur." : "");
 	const reading = [...journal, ...experiments].filter(n => n.id !== "v6" && n.links.includes(row.slug)).slice(0, 2);
 	const variant = library.rows.find(r => r.slug !== row.slug && r.slug.split("-")[0] === row.slug.split("-")[0]);
-	const related = row.spells || library.rows.filter(r => r.spells?.includes(row.slug)).map(r => r.slug);
 	const aim = {line: "En ligne droite", diagonal: "En diagonale"}[row.pattern];
 	const detailText = row.slug === "bestiaire/colosse" || row.slug === "bestiaire/scarabee" ?
 		glossary : row.text;
@@ -159,7 +186,7 @@ function itemBody(row) {
 		${row.gold != null ? `<p class="hint">Boutique · ${price(row)}</p>` : row.rarity === "legendary" ? `<p class="hint">Butin de boss</p>` : ""}
 		<div id="interactions"></div>
 		${row.modes.length < Object.keys(library.trials).length ? `<p class="availability">${icon("book")} Catalogue &nbsp;·&nbsp; ${modes}</p>` : ""}
-		${related.length ? `<div class="related">${eye(row.trait ? "Sorts de départ" : "Sort de départ de")}${related.map(strip).join("")}</div>` : ""}
+		${startingLinks(row, $("#mode")?.value)}
 		${variant ? `<div class="related">${eye("Autre version")}${strip(variant.slug)}</div>` : ""}
 		${reading.map(n => `<a class="aside" href="#${n.pin ? "laboratoire" : "chronique"}/${n.id}">${eye(n.pin ? "Au laboratoire" : "Dans la chronique")}<span>${n.title}</span></a>`).join("")}
 	</div>`;
@@ -195,8 +222,7 @@ function bookmark(button) {
 	if (location.hash === "#signets") showCodex("", true);
 	else if ($("#mode")) {
 		const plate = document.querySelector(`[data-item="${slug}"].card .plate`);
-		plate?.querySelector("svg:not(.cut)")?.remove();
-		if (saved.has(slug)) plate?.insertAdjacentHTML("beforeend", icon("save"));
+		if (plate) plate.innerHTML = cardArt(slug);
 	}
 }
 
@@ -247,8 +273,9 @@ function turn(n) {
 }
 
 function lab(selected) {
-	return `${pageTitle("Exploration v6", "Laboratoire")}
-	<p class="intro">Pour chaque départ, l’équipe a rejoué une situation accessible depuis le menu F4.</p>
+	return `${pageTitle(edition, "Laboratoire")}
+	<p class="intro">Pour rejouer ces situations, lance <b>Arena.exe</b> dans <b>Arena-Exploration-v6-Test</b>, puis appuie sur F4.
+	La v6 d’origine et le mode Observation ne donnent pas accès à ce menu.</p>
 	<div class="tests">
 		${experiments.map(n => `<details id="${n.id}" ${selected === n.id ? "open" : ""}>
 			<summary>${picture(n.art)}<div>${eye(n.tag)}<h2>${n.title}</h2><p>${n.lead}</p></div></summary>

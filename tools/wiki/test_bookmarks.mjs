@@ -43,3 +43,61 @@ test("retain the in-memory list if saving is blocked", () => {
 	store.set = () => { throw new Error("storage unavailable"); };
 	assert.deepEqual(start(store), { saved: [slug], persistent: false });
 });
+
+// Exercise the reader without a browser or a filesystem-backed bookmark store.
+function preview(rows) {
+	const plate = {innerHTML: ""};
+	const mode = {value: "draft"};
+	const document = {querySelector: s => s.endsWith(".plate") ? plate : s === "#mode" ? mode : {}};
+	const trials = {draft: "Partie libre", last: "La dernière place"};
+	const library = {trials, rows, links: [], sizes: {sheet: [100, 100]}};
+	for (const row of rows) Object.assign(row, {
+		name: row.slug, group: row.slug.split("/")[0], modes: Object.keys(trials),
+		art: ["sheet", 5, 5, 10, 10], keywords: [], zones: []
+	});
+	const filters = readFileSync(new URL("./filters.js", import.meta.url), "utf8");
+	const code = filters + "\n" + reader.slice(0, reader.indexOf('$("#search").onclick'));
+	const ui = runInNewContext(code + "\n({ bookmark, card, itemBody, matches })", {
+		library, document, images: {sheet: "art/sheet.png"}, location: {hash: "#codex"},
+		experiments: [], journal: [], context: {}
+	});
+	return {plate, mode, ...ui};
+}
+
+test("toggling a bookmark on a card preserves its nested illustration", () => {
+	const spell = {slug, cost: 2, rarity: "common"};
+	const {plate, bookmark, card} = preview([spell]);
+	const button = {dataset: {bookmark: slug}, setAttribute() {}};
+	const before = card(spell).split('class="plate">')[1].split("</div>")[0];
+	assert.match(before, /<image /);
+	plate.innerHTML = before;
+	bookmark(button);
+	assert.ok(plate.innerHTML.includes(before));
+	assert.equal(plate.innerHTML.match(/href="#save"/g).length, 1);
+	bookmark(button);
+	assert.equal(plate.innerHTML, before);
+});
+
+test("hero and spell links follow the selected start in both directions", () => {
+	const hero = {slug: "heros/rodeur", spells: {draft: [], last: [slug]}};
+	const spell = {slug};
+	const {mode, itemBody} = preview([hero, spell]);
+	for (const [from, to] of [[hero, spell], [spell, hero]]) {
+		const link = `data-item="${to.slug}"`;
+		mode.value = "draft";
+		assert.ok(!itemBody(from).includes(link));
+		mode.value = "last";
+		assert.ok(itemBody(from).includes(link));
+		mode.value = "";
+		assert.ok(itemBody(from).includes(link));
+		assert.match(itemBody(from), /La dernière place/);
+	}
+});
+
+test("bosses can also be found by their attack", () => {
+	const enemy = {slug: "bestiaire/fourgon", boss: true, attack: "charge"};
+	const {matches} = preview([enemy]);
+	for (const type of ["Boss", "Charge", "Contact"]) {
+		assert.equal(matches(enemy, "draft", new URLSearchParams({type})), type !== "Contact");
+	}
+});

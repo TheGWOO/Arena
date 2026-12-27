@@ -5,8 +5,10 @@
 
 ## Arena Wiki
 
-The [French wiki](../tools/wiki/) covers Exploration v6, with spoilers. The three starts
-list possible encounters. Filters distinguish game keywords, archetypes, positive [mechanical
+The [French wiki](../tools/wiki/) covers [Exploration v6-Test](playtests/lab.md), with spoilers.
+Each start lists its initial spells and possible encounters up to victory. The bestiary includes
+all free-draw variants, both heroes' fixed routes and the optional depot.
+Filters distinguish game keywords, archetypes, positive [mechanical
 interactions](design/synergies.md) and prices. Sheets also show potential conflicts.
 The [private Site](https://arena-wiki.brainy-rhino-5845.chatgpt.site) and single-file edition share a generator.
 Bookmarks are local to the browser and origin. The wiki reads the previous storage key once

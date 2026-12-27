@@ -13,6 +13,7 @@ ROOT = HERE.parents[1]
 WIKI = HERE.relative_to(ROOT).as_posix()
 GAME_INPUTS = (
 	"Directory.Build.props", "global.json", "src/Arena.Core", "tools/synergy/Mechanisms.cs",
+	"tools/situations", "tools/export.ps1",
 	"game/content", "game/scripts/Fx/Art.cs", "game/scripts/Fx/Prints.cs", "game/scripts/View/Keywords.cs",
 	"game/art/blocks", "game/art/portraits", "game/art/sprites/hero.png", "game/art/sprites/brute.png",
 )
