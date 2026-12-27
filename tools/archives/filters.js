@@ -113,8 +113,8 @@ function showCodex(group, bookmarks, start, query) {
 		if (bookmarks) {
 			$("#grid").insertAdjacentHTML("beforeend", saved.size ?
 				`<p class="hint">${persistent ? "Signets conservés dans ce navigateur." : "Les signets restent disponibles dans cet onglet."}</p>` :
-				`<div class="empty">${icon("save")}<h2>Un coin pour tes trouvailles</h2>
-				<p>Sur une fiche, touche le signet pour la garder ici.</p>${next("codex", "Ouvrir le codex")}</div>`);
+				`<div class="empty">${icon("save")}<h2>Aucun signet</h2>
+				<p>Pour retrouver une fiche ici, sélectionne le signet en haut de la fiche.</p>${next("codex", "Ouvrir le codex")}</div>`);
 			return;
 		}
 		$("#random").disabled = !selected.length;

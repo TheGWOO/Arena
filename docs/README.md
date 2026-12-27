@@ -20,9 +20,11 @@ Add `--web` with a new directory instead of a filename for a static preview.
 1. Check the [current playtest](roadmap.md#playable-versions) in the game checkout. Use its local
    committed branch, currently `codex/arena-exploration`. Review relevant changes since the last
    successful refresh (initial game revision `00e286e`). Keep the French selections in `notes.js`,
-   the walkthrough, dates and edition labels concise and accurate. Preserve the dates of past
-   observations. Review version-specific assertions if the edition changes. Commit reader edits
-   only on `codex/arena-archives` after checks. Leave the game checkout and exports alone.
+   the walkthrough, dates and edition labels concise and accurate. Use plain French and descriptive
+   headings. Avoid promotional language and teaser questions. Distinguish player feedback from
+   team replays and preserve the dates of past observations. Review version-specific assertions if
+   the edition changes. Commit reader edits only on `codex/arena-archives` after checks. Leave the
+   game checkout and exports alone.
 2. Open the existing owner-only Site through Sites. Verify current source and access. From the
    clean Archives worktree, run `python -B tools/archives/refresh.py --ref refs/heads/codex/arena-exploration --compare ../../site-archives/dist build/candidate`.
    Use the actual Site checkout and a fresh candidate path. The command tests an isolated snapshot

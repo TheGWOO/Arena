@@ -73,7 +73,7 @@ function home() {
 		<div class="cover-text">
 			<div class="eyebrow">${icon("star")} Phase I &nbsp;·&nbsp; Exploration</div>
 			<h1>Les Archives<br><em>d’Arena</em></h1>
-			<p>La v6 est prête pour ton prochain essai.</p>
+			<p>La v6 se joue avec Le Masque ou Silence.</p>
 			<a href="#laboratoire" class="cta">Voir les trois départs ${icon("arrow")}</a>
 		</div>
 	</section>
@@ -84,11 +84,11 @@ function home() {
 		${block("reliques", art("reliques/couronne"))}
 		${block("bestiaire", art("bestiaire/behemoth"))}
 	</div>
-	${heading("Au fil du projet")}
+	${heading("Repères")}
 	<div class="stories">
-		${storyLink("vision", "Tes intentions", "Le placement fait la différence", "sorts/feinte")}
-		${storyLink("laboratoire/convoy", "Au laboratoire", "Le secret du Dépôt", "bestiaire/poudrier")}
-		${storyLink("chronique/places", "Ton retour", "Quand tout va bien ensemble", "reliques/fauve-draft")}
+		${storyLink("vision/dos", "Vision", "Les attaques de dos", "sorts/feinte")}
+		${storyLink("laboratoire/convoy", "Laboratoire", "L’accès au Dépôt", "bestiaire/poudrier")}
+		${storyLink("chronique/places", "Chronique", "Le choix des reliques", "reliques/fauve-draft")}
 	</div>`;
 }
 function storyLink(href, label, title, slug) {
@@ -197,39 +197,39 @@ function bookmark(button) {
 
 function vision() {
 	const tile = (key, title, lead) => `<div class="principle">${picture(key)}<h3>${title}</h3><p>${lead}</p></div>`;
-	return `${pageTitle("Tes intentions", "La vision")}
-		<p class="intro">Un petit plateau, des combats courts et cette envie de relancer une partie pour essayer une autre idée.</p>
+	return `${pageTitle("Conception", "La vision")}
+		<p class="intro">Arena est un roguelike tactique au tour par tour. Les combats se jouent sur une petite grille.</p>
 		<div class="principles">
-			${tile("sorts/retour", "Garder le rythme", "Un combat, une récompense, une décision. Puis le prochain tableau.")}
-			${tile("sorts/entaille", "Sentir la puissance", "Le bon angle fait exploser les dégâts. Un ennemi autrefois intouchable finit par tomber en un coup.")}
-			${tile("reliques/hydre", "Se laisser surprendre", "Une trouvaille peut donner une autre vie à un sort que tu pensais connaître.")}
+			${tile("sorts/retour", "Rythme", "Les combats sont courts. Entre deux salles, le joueur choisit une récompense ou passe à la suite.")}
+			${tile("sorts/entaille", "Placement", "Les dégâts dépendent de la position du héros par rapport à sa cible.")}
+			${tile("reliques/hydre", "Progression", "Les reliques modifient les sorts et les façons de les combiner au fil de la partie.")}
 		</div>
-		${heading("Un tour en trois coups")}
+		${heading("Les attaques de dos")}
 		<div class="example">
 			<div class="board"><div id="fight"></div><div class="choices" aria-label="Choisir le coup">
 				${[1, 2, 3].map(n => `<button data-turn="${n}">Coup ${n}</button>`).join("")}
 			</div></div>
-			<div class="explain">${eye("Mécanique · Le dos")}<h3>Trois Entailles, 48 dégâts</h3>
+			<div class="explain">${eye("Exemple avec Le Masque")}<h3>Entaille sur la Brute</h3>
 				<p id="turn" aria-live="polite"></p>
 				${strip("heros/bretteur")}
 			</div>
 		</div>
-		${heading("Les règles en bref")}
+		${heading("Règles actuelles")}
 		<div class="rules">
-			<details id="points"><summary>PA, PM, PV… à quoi servent-ils ?</summary><p>Les points d’action paient les sorts. Les points de mouvement permettent de marcher. Ces deux réserves reviennent au début du tour. À zéro point de vie, la partie s’arrête.</p></details>
-			<details id="mult"><summary>Comment lire « Base × Mult » ?</summary><p>La Base donne la force du coup. Le Mult la multiplie. Frapper de dos augmente le Mult dès ce coup et pour la suite du tour. Le bonus de la Proie s’applique seulement aux coups de sort sur la cible marquée.</p></details>
-			<details><summary>Que peut-on emporter ?</summary><p>Jusqu’à six sorts et cinq reliques. Les sorts dépensent tes points d’action ou ta vie. Les reliques changent les effets de tes gestes.</p></details>
-			<details><summary>Comment se déroule une partie ?</summary><p>En partie libre, trois combats par étage, dont un boss. Bats celui du troisième étage pour gagner. Tu peux ensuite poursuivre l’ascension. Le convoi a son propre parcours de deux étages.</p></details>
-			<details><summary>Qu’est-ce qui reste à décider ?</summary><p>Les règles et les chiffres restent à l’essai. La phase d’exploration cherche ce qui donnerait encore plus envie de lancer la dixième partie que la première.</p>${next("laboratoire", "Voir les essais")}</details>
+			<details id="points"><summary>PA, PM et PV</summary><p>Les points d’action (PA) servent à lancer des sorts et les points de mouvement (PM) à se déplacer. Ils se renouvellent au début du tour. À zéro point de vie (PV), la partie se termine.</p></details>
+			<details id="mult"><summary>Dégâts = Base × Mult</summary><p>La Base est la puissance du coup et le Mult son multiplicateur. Frapper de dos augmente le Mult dès ce coup et jusqu’à la fin du tour. Le bonus de Proie s’applique uniquement aux coups de sort sur la cible marquée.</p></details>
+			<details><summary>Sorts et reliques</summary><p>Le héros peut avoir jusqu’à six sorts et cinq reliques. Certains sorts coûtent des PV. Les reliques modifient les effets des actions.</p></details>
+			<details><summary>Déroulement d’une partie</summary><p>En partie libre, chaque étage compte trois combats, dont un boss. La victoire contre le boss du troisième étage permet de terminer la partie ou de continuer. Le convoi se joue sur deux étages.</p></details>
+			<details><summary>Éléments encore à l’essai</summary><p>Les règles et les valeurs peuvent encore changer. Les essais portent sur la variété des parties et l’intérêt des choix au fil des combats.</p>${next("laboratoire", "Voir les essais")}</details>
 		</div>`;
 }
 
 // Replayed opening in docs/design/signature-plays.md, "Ways to open".
 function turn(n) {
 	const captions = [
-		"Vise la case libre derrière la Brute. Le Masque frappe de face et passe dans son dos. Il reste 4 PA.",
+		"Le Masque vise la case libre derrière la Brute. Il frappe de face et passe dans son dos. Il reste 4 PA.",
 		"Le Masque frappe de dos. Le multiplicateur du tour monte à ×2 dès ce coup. Il reste 2 PA.",
-		"Un nouveau coup de dos fait monter le multiplicateur à ×3. Les 6 PA du tour ont suffi pour abattre la Brute."
+		"Le deuxième coup de dos porte le multiplicateur à ×3. Le Masque a dépensé 6 PA pour infliger 48 dégâts et vaincre la Brute."
 	];
 	document.querySelectorAll("[data-turn]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.turn === n));
 	$("#fight").innerHTML = `<div class="damage">8 × ${n} <span>${8 * n} dégâts</span></div>
@@ -242,15 +242,15 @@ function turn(n) {
 }
 
 function lab(selected) {
-	return `${pageTitle("Exploration v6 · Prête à jouer", "Le laboratoire")}
-	<p class="intro">Trois départs pour découvrir ce qui donne envie de rejouer. Chaque exemple vient d’une partie reproduite par l’équipe.</p>
+	return `${pageTitle("Exploration v6", "Le laboratoire")}
+	<p class="intro">Pour chaque départ, l’équipe a rejoué une situation accessible depuis le menu F4.</p>
 	<div class="tests">
-		${experiments.map((n, i) => `<details id="${n.id}" ${selected === n.id ? "open" : ""}>
-			<summary>${picture(n.art)}<div>${eye("0" + (i + 1) + " · " + n.tag)}<h2>${n.title}</h2><p>${n.lead}</p></div></summary>
+		${experiments.map(n => `<details id="${n.id}" ${selected === n.id ? "open" : ""}>
+			<summary>${picture(n.art)}<div>${eye(n.tag)}<h2>${n.title}</h2><p>${n.lead}</p></div></summary>
 			<div class="observation">${eye("Exemple rejoué")}<p>${n.body}</p>
 				<p class="hint">F4 &nbsp;›&nbsp; Situations &nbsp;›&nbsp; V6 - ${n.pin}</p>
 				<div class="crosslinks">${n.links.map(strip).join("")}</div>
-				${next("codex/tous/" + n.id, "Parcourir ce catalogue")}
+				${next("codex/tous/" + n.id, "Voir les fiches de ce départ")}
 			</div></details>`).join("")}
 	</div>
 	<div class="footnote">${icon("book")}<p><b>Pendant le test</b> &nbsp; F8 marque un instant. F9 ajoute une note. Les situations rejouées sont signalées comme assistées.</p></div>`;
@@ -279,9 +279,9 @@ const index = [
 	...notes.map(n => ({href: (n.pin ? "laboratoire/" : "chronique/") + n.id, slug: noteArt(n),
 		title: n.title, type: n.pin ? "Laboratoire" : "Chronique", body: [n.lead, n.body, n.tag, n.pin].join(" ")})),
 	{title: "La vision", type: "Intentions", href: "vision", slug: "sorts/retour", body: "combats courts puissance rythme découverte placement"},
-	{title: "PA, PM, PV", type: "Mécanique", href: "vision/points", slug: "reliques/pas_leger", body: "points de vie action mouvement"},
+	{title: "PA, PM et PV", type: "Mécanique", href: "vision/points", slug: "reliques/pas_leger", body: "points de vie action mouvement"},
 	{title: "Base × Mult", type: "Mécanique", href: "vision/mult", slug: "sorts/entaille", body: "proie dégâts multiplicateur dos"},
-	{title: "Un tour en trois coups", type: "Mécanique", href: "vision/dos", slug: "sorts/entaille", body: "dos dégâts multiplicateur Entaille PA Le Masque"}
+	{title: "Les attaques de dos", type: "Mécanique", href: "vision/dos", slug: "sorts/entaille", body: "dos dégâts multiplicateur Entaille PA Le Masque"}
 ];
 function results() {
 	const term = normalize($("#query").value);
@@ -290,17 +290,17 @@ function results() {
 		const text = normalize([r.type, r.title, r.body].join(" "));
 		return words.every(w => text.includes(w));
 	}).sort((a, b) => score(b) - score(a)) :
-		["Silence", "Étau", "Le convoi", "Encore ce javelot"].map(title => index.find(r => r.title === title));
+		["heros/rodeur", "sorts/etau", "laboratoire/convoy", "chronique/javelot"].map(key => index.find(r => (r.href || r.slug) === key)).filter(Boolean);
 	function score(r) {
 		const title = normalize(r.title);
 		return title === term ? 4 : title.startsWith(term) ? 3 : title.includes(term) ? 2 : 1;
 	}
-	$("#results").innerHTML = eye(term ? matches.length + " résultat" + (matches.length > 1 ? "s" : "") : "À découvrir") +
+	$("#results").innerHTML = eye(term ? matches.length + " résultat" + (matches.length > 1 ? "s" : "") : "Suggestions") +
 		(matches.length ? matches.map(r => {
 			const content = picture(r.slug) + `<span>${escapeText(r.title)}</span><small>${r.type}</small>${icon("arrow")}`;
 			return r.href ? `<a class="strip" href="#${r.href}">${content}</a>` :
 				`<button class="strip" data-item="${r.slug}">${content}</button>`;
-		}).join("") : `<p>Essaie un autre mot, comme « tir » ou « collision ».</p>`);
+		}).join("") : `<p>Essaie un autre terme, par exemple « collision ».</p>`);
 	$("#results").scrollTop = 0;
 }
 function search() {

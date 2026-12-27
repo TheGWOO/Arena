@@ -2,45 +2,45 @@
 // docs/vision.md, docs/history.md, docs/roadmap.md and docs/playtests/2026-12-2{1,2,3}.md
 const journal = [
 	{
-		id: "v6", day: "26", title: "Trois départs, deux héros", tag: "Exploration v6",
-		lead: "La version de test est prête. La suite attend ton retour.",
-		body: "Tu peux suivre le tirage en partie libre ou retrouver deux situations fixes. Pendant ta partie, F8 marque un instant et F9 permet de noter une impression.",
+		id: "v6", day: "26", title: "Les départs de la v6", tag: "Exploration v6",
+		lead: "Le Masque et Silence ont accès à la partie libre et à deux départs fixes.",
+		body: "Les deux départs fixes sont « La dernière place » et « Le convoi ». Pendant un essai, F8 marque un moment de la partie et F9 ajoute une note.",
 		links: ["heros/bretteur", "heros/rodeur"], next: "laboratoire"
 	},
 	{
-		id: "places", day: "23", title: "Quand tout va bien ensemble", tag: "Exploration", feedback: true,
-		lead: "Tu avais envie de prendre une nouvelle pièce, mais aussi de garder toutes les autres.",
-		body: "Les explosions t’ont particulièrement plu. Avec cinq emplacements de reliques, que faudrait-il pour te faire lâcher une pièce qui fonctionne déjà ? La dernière place remet ce choix entre tes mains.",
+		id: "places", day: "23", title: "Le choix des reliques", tag: "Exploration", feedback: true,
+		lead: "Tu hésitais à remplacer une relique quand toutes se combinaient bien.",
+		body: "Tu as particulièrement aimé les explosions. Dans la v6, « La dernière place » permet de comparer les effets d’une cinquième relique.",
 		links: ["reliques/fauve-draft", "reliques/trophee"], next: "laboratoire"
 	},
 	{
-		id: "ricochet", day: "23", title: "Un ricochet dès le départ", tag: "Exploration", feedback: true,
-		lead: "Avec Silence, tu as aimé faire rebondir ton tir sans devoir marquer une cible.",
-		body: "La première description insistait sur l’attraction. Ton repère, c’était la marque. La fiche de Silence explique maintenant ce que le tir fait tout seul et ce que la Proie lui apporte.",
+		id: "ricochet", day: "23", title: "Le rôle de la marque", tag: "Exploration", feedback: true,
+		lead: "Avec Silence, tu as apprécié de pouvoir faire rebondir un tir sans marquer la cible.",
+		body: "La description de Ricochet insistait sur l’attraction. Elle précise désormais que le rebond conserve toute sa Base si le tir initial touche une Proie. La limite reste d’un ricochet par tour.",
 		links: ["heros/rodeur", "sorts/harpon", "sorts/flair"]
 	},
 	{
-		id: "silence", day: "22", title: "Silence prend ses distances", tag: "Reliefs", feedback: true,
-		lead: "Tu as gagné aux explosifs. Le tir signature de Silence restait difficile à placer.",
-		body: "Au départ, pour faire rebondir un tir, il fallait marquer sa cible. Or le seul sort disponible pour la marquer la rapprochait aussi. Après ta partie, l’équipe a ajouté un rebond à longue distance.",
+		id: "silence", day: "22", title: "Le ricochet à distance", tag: "Reliefs", feedback: true,
+		lead: "Tu as gagné avec les explosifs, mais tu as eu du mal à déclencher le ricochet de Silence.",
+		body: "Dans Reliefs, le ricochet exigeait une marque. Harpon, le seul sort de départ qui marquait la cible, la rapprochait aussi. Depuis cet essai, un tir à quatre cases ou plus peut rebondir sans marque.",
 		links: ["heros/rodeur", "sorts/harpon", "sorts/javelot"]
 	},
 	{
-		id: "javelot", day: "22", title: "Encore ce javelot", tag: "Angles", feedback: true,
-		lead: "Avec Le Masque, les dégâts grimpaient. Ton enchaînement, lui, restait le même.",
-		body: "Marquer, tourner, lancer. Le premier gros coup faisait plaisir, puis les ennemis te laissaient le répéter. Dans Reliefs, l’équipe a essayé des défis facultatifs pour donner une raison de changer de geste.",
+		id: "javelot", day: "22", title: "L’enchaînement au javelot", tag: "Angles", feedback: true,
+		lead: "Avec Le Masque, tu répétais le même enchaînement à mesure que les dégâts augmentaient.",
+		body: "Tu marquais la cible, tu la retournais avec Feinte puis tu lançais Javelot. Dans Reliefs, l’équipe a testé des défis facultatifs pour inciter à varier les attaques.",
 		links: ["heros/bretteur", "sorts/feinte", "sorts/javelot"]
 	},
 	{
-		id: "rythme", day: "21", title: "Un coup d’avance", tag: "Prototype", feedback: true,
+		id: "rythme", day: "21", title: "L’enchaînement des actions", tag: "Prototype", feedback: true,
 		lead: "Tu devais attendre la fin d’une animation pour lancer le sort suivant.",
-		body: "Le 21, le jeu a commencé à retenir ton prochain geste pendant l’animation. Le lendemain, sur Angles, tu tenais à garder cette vitesse d’enchaînement.",
+		body: "Le jeu enregistre désormais la prochaine action pendant l’animation. Le lendemain, sur Angles, tu as demandé à conserver ce rythme.",
 		links: ["sorts/entaille"]
 	},
 	{
-		id: "score", day: "20", title: "Le dernier ennemi tombe", tag: "Premier prototype",
-		lead: "Le combat se termine quand la salle est vide. La limite de trois tours disparaît.",
-		body: "Le premier essai demandait d’atteindre un score. Après cette partie, la victoire a pris une forme plus concrète. Vaincre les ennemis libère le passage vers la salle suivante.",
+		id: "score", day: "20", title: "La condition de victoire", tag: "Premier prototype",
+		lead: "Le premier prototype demandait d’atteindre un score en trois tours.",
+		body: "Après le premier essai, l’équipe a retiré la limite de tours. Il faut désormais vaincre tous les ennemis pour passer à la salle suivante.",
 		links: ["bestiaire/brute"], next: "vision"
 	}
 ];
@@ -50,20 +50,20 @@ const journal = [
 const experiments = [
 	{
 		id: "draft", title: "Partie libre", tag: "Tirage libre", art: "sorts/etau",
-		lead: "Une trouvaille peut-elle changer ta façon de finir un tour ?",
-		body: "Avec Étau et Runes, Le Masque peut gagner en faisant un dernier pas. La Lanceuse perd sa ligne de tir, avance sur une rune et tombe. En restant sur place, il encaisse son tir.",
+		lead: "Avec Étau et Runes, le dernier déplacement du Masque détermine si la Lanceuse peut tirer.",
+		body: "Si Le Masque reste en C5, la Lanceuse lui inflige 8 dégâts. S’il passe en D5, elle perd sa ligne de tir, avance sur une rune et meurt.",
 		pin: "Un pas avant la fin", links: ["sorts/etau", "reliques/runes", "bestiaire/lanceur"]
 	},
 	{
 		id: "last", title: "La dernière place", tag: "Départ fixe", art: "reliques/fauve-draft",
-		lead: "Quelle relique garder quand il ne reste qu’une place ?",
-		body: "Avec Silence, une victoire en un tour a été trouvée grâce à Trophée. Derrière l’autre porte, c’est Fauve ardent qui a permis ce coup d’éclat.",
+		lead: "Le héros commence avec quatre reliques. Il peut en choisir une cinquième ou laisser la place libre.",
+		body: "Silence a gagné en un tour avec Trophée à la première porte et avec Fauve ardent à la seconde. La situation ci-dessous reprend le second cas.",
 		pin: "Cinquième relique", links: ["heros/rodeur", "reliques/trophee", "reliques/fauve-draft"]
 	},
 	{
 		id: "convoy", title: "Le convoi", tag: "Départ fixe", art: "bestiaire/fourgon",
-		lead: "Et si l’ennemi le plus dangereux ouvrait le chemin ?",
-		body: "Sur Filet, l’explosion du Poudrier peut tuer le Meneur et briser la caisse en C3. Casse une caisse en C3 à chacun des deux étages et gagne les deux combats pour ouvrir le Dépôt.",
+		lead: "Le Dépôt est accessible si on gagne les combats 2 et 5 de la même partie en brisant la caisse en C3 à chaque fois.",
+		body: "Sur Filet, l’explosion du Poudrier a tué le Meneur et brisé la seconde caisse. Le Dépôt est alors apparu parmi les destinations de la forge.",
 		pin: "Filet", links: ["bestiaire/poudrier", "bestiaire/garde-draft", "bestiaire/fourgon"]
 	}
 ];
