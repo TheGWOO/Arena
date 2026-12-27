@@ -10,6 +10,7 @@ const rarity = {common: "Commun", uncommon: "Peu commun", rare: "Rare", legendar
 const notes = [...experiments, ...journal];
 const plates = new Map();
 const saved = new Set();
+// Keep existing bookmarks across the rename.
 const storage = "arena.archives.signets.v1";
 let persistent = true;
 try {
@@ -23,8 +24,8 @@ function escapeText(value) {
 }
 const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
 const eye = word => `<span class="eyebrow">${word}</span>`;
-const next = (href, title) => `<a class="link" href="#${href}">${title} ${icon("arrow")}</a>`;
-const heading = (title, right = "") => `<div class="section"><h2>${title}</h2><i></i>${right}</div>`;
+const next = (href, title) => `<a class="link" href="#${href}">${title}</a>`;
+const heading = (title, right = "") => `<div class="section"><h2>${title}</h2>${right}</div>`;
 const category = row => row.boss ? "Boss" : names[row.group];
 const byName = (a, b) => a.name.localeCompare(b.name, "fr");
 const family = key => library.rows.filter(r => r.group === key);
@@ -59,25 +60,26 @@ function displayName(row) {
 }
 function strip(slug) {
 	const row = items.get(slug);
-	return `<button class="strip" data-item="${slug}">${picture(slug)}<span>${displayName(row)}</span>${icon("arrow")}</button>`;
+	return `<button class="strip" data-item="${slug}">${picture(slug)}<span>${displayName(row)}</span></button>`;
 }
 function block(key, cover) {
 	return `<a href="#codex/${key}" class="volume ${key}">
-		<div class="plate"><div class="halo"></div>${cover}</div>
-		<div class="caption"><h3>${sections[key]}</h3><span>${family(key).length}</span>${icon("arrow")}</div>
+		<div class="plate">${cover}</div>
+		<div class="caption"><h3>${sections[key]}</h3><span>${family(key).length}</span></div>
 	</a>`;
 }
 function home() {
+	const symbols = {draft: "shuffle", last: "gem", convoy: "wagon"};
 	return `<section class="cover">
 		<div class="cover-art" style="background-image:url(${png("cover")})"></div>
 		<div class="cover-text">
-			<div class="eyebrow">${icon("star")} Phase I &nbsp;·&nbsp; Exploration</div>
-			<h1>Les Archives<br><em>d’Arena</em></h1>
-			<p>La v6 se joue avec Le Masque ou Silence.</p>
-			<a href="#laboratoire" class="cta">Voir les trois départs ${icon("arrow")}</a>
+			<h1>Exploration v6</h1>
+			<p>Trois départs avec Le Masque ou Silence.</p>
+			<div class="starts">${experiments.map(n =>
+				`<a href="#laboratoire/${n.id}">${icon(symbols[n.id] || "book")}${n.title}</a>`).join("")}</div>
 		</div>
 	</section>
-	${heading("Le codex", next("codex", "Tout parcourir"))}
+	${heading("Codex", next("codex", "Voir les " + items.size + " fiches"))}
 	<div class="volumes">
 		${block("heros", art("heros/rodeur") + art("heros/bretteur"))}
 		${block("sorts", art("sorts/javelot"))}
@@ -92,10 +94,10 @@ function home() {
 	</div>`;
 }
 function storyLink(href, label, title, slug) {
-	return `<a class="story" href="#${href}">${picture(slug)}<div>${eye(label)}<h3>${title}</h3></div>${icon("arrow")}</a>`;
+	return `<a class="story" href="#${href}">${picture(slug)}<div>${eye(label)}<h3>${title}</h3></div></a>`;
 }
 function pageTitle(label, title, extra = "") {
-	return `<div class="page-title"><div>${eye(label)}<h1>${title}</h1></div>${extra}</div>`;
+	return `<div class="page-title"><div><h1>${title}</h1>${label ? eye(label) : ""}</div>${extra}</div>`;
 }
 
 function tier(row) {
@@ -156,7 +158,7 @@ function itemBody(row) {
 		${row.modes.length < Object.keys(library.trials).length ? `<p class="availability">${icon("book")} Catalogue &nbsp;·&nbsp; ${modes}</p>` : ""}
 		${related.length ? `<div class="related">${eye(row.trait ? "Sorts de départ" : "Sort de départ de")}${related.map(strip).join("")}</div>` : ""}
 		${variant ? `<div class="related">${eye("Autre version")}${strip(variant.slug)}</div>` : ""}
-		${reading.map(n => `<a class="aside" href="#${n.pin ? "laboratoire" : "chronique"}/${n.id}">${eye(n.pin ? "Au laboratoire" : "Dans la chronique")}<span>${n.title} ${icon("arrow")}</span></a>`).join("")}
+		${reading.map(n => `<a class="aside" href="#${n.pin ? "laboratoire" : "chronique"}/${n.id}">${eye(n.pin ? "Au laboratoire" : "Dans la chronique")}<span>${n.title}</span></a>`).join("")}
 	</div>`;
 }
 
@@ -168,7 +170,7 @@ function openItem(slug) {
 	detail.innerHTML = itemBody(items.get(slug));
 	pairings(items.get(slug));
 	if (trail.length > 1) $(".corners").insertAdjacentHTML("afterbegin",
-		`<button class="round back" data-prev aria-label="Fiche précédente">${icon("arrow")}</button>`);
+		`<button class="round back" data-prev aria-label="Fiche précédente">${icon("back")}</button>`);
 	if (!detail.open) detail.showModal();
 	detail.querySelector("[data-close]").focus({preventScroll: true});
 	detail.scrollTop = 0;
@@ -197,7 +199,7 @@ function bookmark(button) {
 
 function vision() {
 	const tile = (key, title, lead) => `<div class="principle">${picture(key)}<h3>${title}</h3><p>${lead}</p></div>`;
-	return `${pageTitle("Conception", "La vision")}
+	return `${pageTitle("", "Vision")}
 		<p class="intro">Arena est un roguelike tactique au tour par tour. Les combats se jouent sur une petite grille.</p>
 		<div class="principles">
 			${tile("sorts/retour", "Rythme", "Les combats sont courts. Entre deux salles, le joueur choisit une récompense ou passe à la suite.")}
@@ -242,7 +244,7 @@ function turn(n) {
 }
 
 function lab(selected) {
-	return `${pageTitle("Exploration v6", "Le laboratoire")}
+	return `${pageTitle("Exploration v6", "Laboratoire")}
 	<p class="intro">Pour chaque départ, l’équipe a rejoué une situation accessible depuis le menu F4.</p>
 	<div class="tests">
 		${experiments.map(n => `<details id="${n.id}" ${selected === n.id ? "open" : ""}>
@@ -257,7 +259,7 @@ function lab(selected) {
 }
 function log(selected) {
 	const feedback = selected === "retours";
-	return `${pageTitle("Décembre 2026", "La chronique")}
+	return `${pageTitle("Décembre 2026", "Chronique")}
 		<div class="tabs"><a href="#chronique" ${!feedback ? 'aria-current="page"' : ""}>Tout</a>
 		<a href="#chronique/retours" ${feedback ? 'aria-current="page"' : ""}>Tes retours</a></div>
 		<div class="timeline">
@@ -297,7 +299,7 @@ function results() {
 	}
 	$("#results").innerHTML = eye(term ? matches.length + " résultat" + (matches.length > 1 ? "s" : "") : "Suggestions") +
 		(matches.length ? matches.map(r => {
-			const content = picture(r.slug) + `<span>${escapeText(r.title)}</span><small>${r.type}</small>${icon("arrow")}`;
+			const content = picture(r.slug) + `<span>${escapeText(r.title)}</span><small>${r.type}</small>`;
 			return r.href ? `<a class="strip" href="#${r.href}">${content}</a>` :
 				`<button class="strip" data-item="${r.slug}">${content}</button>`;
 		}).join("") : `<p>Essaie un autre terme, par exemple « collision ».</p>`);
@@ -326,7 +328,7 @@ function route() {
 		else a.removeAttribute("aria-current");
 	});
 	const title = chapter[page] || ({codex: "Codex", signets: "Mes signets"})[page];
-	document.title = (title ? title + " · " : "") + "Les Archives d’Arena";
+	document.title = (title ? title + " · " : "") + "Arena Wiki";
 	if (page === "codex" || page === "signets") {
 		showCodex(Object.hasOwn(sections, sub) ? sub : "", page === "signets", mode, query);
 	} else if (page === "laboratoire") main.innerHTML = lab(sub);

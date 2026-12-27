@@ -3,22 +3,20 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="theme-color" content="#151419">
+	<meta name="theme-color" content="#111318">
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
-	<title>Les Archives d’Arena</title>
+	<title>Arena Wiki</title>
+	<meta name="description" content="Héros, sorts, reliques et adversaires d’Arena. Consulte les règles, les synergies et les départs de la version en test.">
 	<style>/*STYLE*/</style>
-	<link rel="icon" href="data:,">
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffac6e' d='M2 5h5v4l6 2V7h6v4l6-2V5h5v20l-5 2V15l-4 1v12l-3 1v-8a2 2 0 0 0-4 0v8l-3-1V16l-4-1v12l-5-2Z'/%3E%3C/svg%3E">
 </head>
 <body>
 	<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 		<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
-		<symbol id="seal" viewBox="0 0 48 48" fill="currentColor" stroke="none">
-			<path d="M24 0q1 10 8 12-7 1-8 12-1-11-8-12 7-2 8-12M10 6l5 4-2 2zm28 0-5 4 2 2zM5 13q11 1 17 10v17Q16 32 5 31zm38 0q-11 1-17 10v17q6-8 17-9zM0 19l3 2v12q12 1 20 11Q12 36 0 36zm48 0-3 2v12q-12 1-20 11 11-8 23-8z"/>
-		</symbol>
-		<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
-		<symbol id="star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-			<path d="M12 0l1.8 7.7L20.5 3l-4.1 7.1L24 12l-7.6 1.9 4.1 7.1-6.7-4.7L12 24l-1.8-7.7L3.5 21l4.1-7.1L0 12l7.6-1.9L3.5 3l6.7 4.7z"/>
-		</symbol>
+		<symbol id="arena" viewBox="0 0 32 32" fill="currentColor" stroke="none"><path d="M2 5h5v4l6 2V7h6v4l6-2V5h5v20l-5 2V15l-4 1v12l-3 1v-8a2 2 0 0 0-4 0v8l-3-1V16l-4-1v12l-5-2Z"/></symbol>
+		<symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+		<symbol id="gem" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10Zm-4 6h20M12 4l-4 6 4 11 4-11Z"/></symbol>
+		<symbol id="wagon" viewBox="0 0 24 24"><path d="M4 15 3 6h16l-1 9m-15 0h16l3-5M8 6l.5 9m5-9-.5 9"/><circle cx="7" cy="18" r="2.5"/><circle cx="16" cy="18" r="2.5"/></symbol>
 		<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
 		<symbol id="save" viewBox="0 0 24 24"><path d="M5 4q0-2 2-2h10q2 0 2 2v18l-7-5-7 5z"/></symbol>
 		<symbol id="find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></symbol>
@@ -32,7 +30,7 @@
 	<a class="skip" href="#main">Aller au contenu</a>
 	<header>
 		<div class="wrap bar">
-			<a href="#accueil" class="brand" aria-label="Arena · Accueil"><svg aria-hidden="true"><use href="#seal"/></svg>Arena</a>
+			<a href="#accueil" class="brand" aria-label="Arena Wiki · Accueil"><svg aria-hidden="true"><use href="#arena"/></svg><span>Arena <b>Wiki</b></span></a>
 			<nav aria-label="Navigation principale" id="navigation">
 				<a href="#accueil">Accueil</a>
 				<a href="#codex">Codex</a>
@@ -41,7 +39,7 @@
 				<a href="#chronique">Chronique</a>
 			</nav>
 			<div class="actions">
-				<button id="search" aria-label="Rechercher dans les archives" aria-keyshortcuts="/" aria-haspopup="dialog">
+				<button id="search" aria-label="Rechercher dans le wiki" aria-keyshortcuts="/" aria-haspopup="dialog">
 					<svg aria-hidden="true"><use href="#find"/></svg><span>Rechercher</span><kbd>/</kbd>
 				</button>
 				<a class="round" href="#signets" aria-label="Mes signets" title="Mes signets"><svg aria-hidden="true"><use href="#save"/></svg></a>
@@ -49,13 +47,13 @@
 			</div>
 		</div>
 	</header>
-	<main class="wrap" id="main" tabindex="-1"><noscript>Active JavaScript dans ton navigateur pour feuilleter les Archives.</noscript></main>
-	<footer class="wrap"><a href="#accueil"><svg aria-hidden="true"><use href="#seal"/></svg> Les Archives d’Arena</a><span>Exploration v6 &nbsp; · &nbsp; 27 décembre 2026</span></footer>
+	<main class="wrap" id="main" tabindex="-1"><noscript>Active JavaScript pour consulter Arena Wiki.</noscript></main>
+	<footer class="wrap"><a href="#accueil">Arena Wiki</a><span>Exploration v6 &nbsp; · &nbsp; 27 décembre 2026</span></footer>
 	<dialog id="detail" aria-labelledby="entry-title"></dialog>
-	<dialog id="lookup" aria-label="Rechercher dans les archives">
+	<dialog id="lookup" aria-label="Rechercher dans le wiki">
 		<div class="query">
 			<svg aria-hidden="true"><use href="#find"/></svg>
-			<input id="query" type="search" placeholder="Rechercher dans les archives…" aria-label="Recherche" autocomplete="off">
+			<input id="query" type="search" placeholder="Rechercher dans le wiki…" aria-label="Recherche" autocomplete="off">
 			<button class="round" data-close aria-label="Fermer"><svg aria-hidden="true"><use href="#cross"/></svg></button>
 		</div>
 		<div id="results"></div>

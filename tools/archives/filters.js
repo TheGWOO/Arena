@@ -90,7 +90,7 @@ function showCodex(group, bookmarks, start, query) {
 		<option value="">${label}</option>${Object.entries(options).map(([v, n]) => `<option value="${escapeText(v)}">${escapeText(n)}</option>`).join("")}</select></label>`;
 	const controls = Object.entries(choices).filter(([, values]) => values.length).map(([k, values]) =>
 		select(k, facets[k].label, Object.fromEntries(values.map(v => [v, capital(v)])))).join("");
-	main.innerHTML = pageTitle("Exploration v6", bookmarks ? "Mes signets" : "Le codex",
+	main.innerHTML = pageTitle("Exploration v6", bookmarks ? "Mes signets" : "Codex",
 		bookmarks ? next("codex", "Voir le codex") :
 		`<button class="text-btn" id="random">${icon("shuffle")} Une fiche au hasard</button>`) +
 		(bookmarks ? "" : `<div class="filters"><div class="tabs">${tab("", "Tout")}${Object.entries(sections).map(([k, v]) => tab(k, v)).join("")}</div>

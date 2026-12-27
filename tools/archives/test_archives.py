@@ -46,6 +46,11 @@ class ArchiveTests(unittest.TestCase):
 			for key in re.findall(r'"((?:heros|sorts|reliques|bestiaire)/[\w-]+)"', text):
 				self.assertIn(key, self.items)
 
+	def test_home_links_cover_the_playable_starts(self):
+		notes = build.read(build.HERE / "notes.js").split("const experiments = [", 1)[1]
+		starts = re.findall(r'\bid: "([\w-]+)", title: "([^"]+)"', notes)
+		self.assertCountEqual(starts, self.data["trials"].items())
+
 	def test_explicit_zero_is_not_a_missing_field(self):
 		self.assertEqual(0, self.items["sorts/saignee"]["cost"])
 		self.assertEqual(0, self.items["sorts/entaille"]["uses"])

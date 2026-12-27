@@ -3,16 +3,17 @@
 [Play or build](../README.md) · [Which version?](roadmap.md#playable-versions) ·
 [What the owner wants](vision.md) · [Current investigation](design/exploration.md)
 
-## Les Archives d’Arena
+## Arena Wiki
 
 The [French reader](../tools/archives/) covers Exploration v6, with spoilers. The three starts
 list possible encounters. Filters distinguish game keywords, archetypes, positive [mechanical
 interactions](design/synergies.md) and prices. Sheets also show potential conflicts. Bookmarks
-stay in the current browser. The hosted and single-file editions share a generator.
+stay in the current browser. The hosted and single-file editions share a generator. Keep the
+existing Site URL and browser storage key so saved links and bookmarks keep working.
 
-Use Python 3.11+ and the .NET 10 SDK in the Archives worktree. Run
+Use Python 3.11+ and the .NET 10 SDK in the wiki worktree. Run
 `python -B -m unittest discover -s tools/archives` and
-`python -B tools/archives/build.py build/Archives-Arena.html` with a new filename for offline use.
+`python -B tools/archives/build.py build/Arena-Wiki.html` with a new filename for offline use.
 Add `--web` with a new directory instead of a filename for a static preview.
 
 ### Refresh the private Site
@@ -26,7 +27,7 @@ Add `--web` with a new directory instead of a filename for a static preview.
    the edition changes. Commit reader edits only on `codex/arena-archives` after checks. Leave the
    game checkout and exports alone.
 2. Open the existing owner-only Site through Sites. Verify current source and access. From the
-   clean Archives worktree, run `python -B tools/archives/refresh.py --ref refs/heads/codex/arena-exploration --compare ../../site-archives/dist build/candidate`.
+   clean wiki worktree, run `python -B tools/archives/refresh.py --ref refs/heads/codex/arena-exploration --compare ../../site-archives/dist build/candidate`.
    Use the actual Site checkout and a fresh candidate path. The command tests an isolated snapshot
    of both commits and writes a candidate only for changed output. It never deploys.
 3. Review any differences and check navigation, filters and artwork on small and large screens.
