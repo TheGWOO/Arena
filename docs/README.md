@@ -5,16 +5,32 @@
 
 ## Les Archives d’Arena
 
-The [offline reader](../tools/archives/) is a French companion to Exploration v6. Open the generated
-HTML file directly in a modern browser. It includes the three catalogues, spoilers, selected playtest
-moments and an illustrated turn. A catalogue lists possible entries, not guaranteed encounters.
-Bookmarks stay in the browser for that file when local storage is available.
+The [French reader](../tools/archives/) covers Exploration v6, with spoilers. The three starts
+list possible encounters. Filters distinguish game keywords, archetypes, positive [mechanical
+interactions](design/synergies.md) and prices. Sheets also show potential conflicts. Bookmarks
+stay in the current browser. The hosted and single-file editions share a generator.
 
-Run `python -B -m unittest discover -s tools/archives` and
-`python -B tools/archives/build.py build/Archives-Arena.html` with Python 3.11+ and a new filename.
-The builder reads the current trial overlays, content and artwork without starting the game.
-Review the short French selections in `notes.js` and the walkthrough in `reader.js` against the
-dated sources before changing editions. The generated file is a snapshot.
+Use Python 3.11+ and the .NET 10 SDK in the Archives worktree. Run
+`python -B -m unittest discover -s tools/archives` and
+`python -B tools/archives/build.py build/Archives-Arena.html` with a new filename for offline use.
+Add `--web` with a new directory instead of a filename for a static preview.
+
+### Refresh the private Site
+
+1. Check the [current playtest](roadmap.md#playable-versions) in the game checkout. Use its local
+   committed branch, currently `codex/arena-exploration`. Review relevant changes since the last
+   successful refresh (initial game revision `00e286e`). Keep the French selections in `notes.js`,
+   the walkthrough, dates and edition labels concise and accurate. Preserve the dates of past
+   observations. Review version-specific assertions if the edition changes. Commit reader edits
+   only on `codex/arena-archives` after checks. Leave the game checkout and exports alone.
+2. Open the existing owner-only Site through Sites. Verify current source and access. From the
+   clean Archives worktree, run `python -B tools/archives/refresh.py --ref refs/heads/codex/arena-exploration --compare ../../site-archives/dist build/candidate`.
+   Use the actual Site checkout and a fresh candidate path. The command tests an isolated snapshot
+   of both commits and writes a candidate only for changed output. It never deploys.
+3. Review any differences and check navigation, filters and artwork on small and large screens.
+   Only publish the reviewed static `dist` through Sites to the same owner-only audience.
+   Keep the previous version on errors, ambiguous sources or unexpected edits. Retry from the last
+   verified version. Never upload the game repository, saves, raw notes or logs.
 
 ## Read the evidence
 
