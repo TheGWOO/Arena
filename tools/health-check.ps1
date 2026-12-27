@@ -25,6 +25,8 @@ Copy-Item -LiteralPath "$PSScriptRoot/health.ps1","$PSScriptRoot/common.ps1" -De
 New-Item -ItemType File -Path "$game/scene.tscn","$game/icon.svg" | Out-Null
 'uid://same' | Set-Content -LiteralPath "$game/A.cs.uid","$game/B.cs.uid"
 '{' | Set-Content -LiteralPath "$game/broken.json"
+$candidate = New-Item -ItemType Directory -Path "$RepoRoot/build/Arena-Exploration-v6-Test"
+New-Item -ItemType File -Path "$candidate/Arena.exe" | Out-Null
 try {
 	$env:APPDATA = $env:LOCALAPPDATA = $isolated
 	$inventory = & "$tools/health.ps1" -Json | ConvertFrom-Json
@@ -33,6 +35,9 @@ try {
 	$env:APPDATA, $env:LOCALAPPDATA = $before
 }
 $issues = ($inventory | Where-Object level -EQ error).detail
+if (!($inventory.detail -like '*Arena-Exploration-v6-Test missing override.cfg')) {
+	throw 'Missing candidate profile override went unnoticed.'
+}
 foreach ($needle in 'res://Scene.tscn','icon.svg.import','uid://same','broken.json') {
 	if (!($issues -cmatch [regex]::Escape($needle))) { throw "Health report missed $needle." }
 }

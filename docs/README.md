@@ -110,6 +110,24 @@ and requires the next import to be clean. See the [automation rules](../AGENTS.m
   and `v5-final-view` (verified private desktop stills).
   `build/Arena-Ecoute*/` holds renders, measurements and listening notes.
 
+### Recover the v6 playtest locally
+
+On the original checkout, `build/archives/v6-00e286e/SHA256SUMS.txt` lists the test
+ZIP, the original v6 ZIP two directories up, the offline readers and study data,
+and `Arena.bundle`. Check the hashes relative to that directory. The test ZIP's
+Windows shortcuts use absolute paths. Keep the original folder layout.
+
+To inspect the bundle, run `git init --bare restore.git` in a fresh directory, then
+`git -C restore.git fetch <absolute-path-to-Arena.bundle> 'refs/*:refs/*'`.
+The two frozen sources are `refs/archive/playtest/v6-test` and
+`refs/archive/playtest/v6-comparison`. Earlier drafts are under
+`refs/archive/2026-12-22/drafts/`. Keep the old worktree archives for ignored
+files and renders. This local snapshot excludes player profiles and unstaged notes.
+
+The wiki generator has its own checkout on `codex/arena-wiki`. See
+`build/worktrees/wiki/docs/README.md` there for the refresh procedure and the
+game revision used to generate the site.
+
 ### What a passing test means
 
 **Team decision, 2026-12-23.** A failing default check should point to a rule, an observable

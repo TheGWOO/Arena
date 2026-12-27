@@ -44,6 +44,9 @@ Test-Section 'Worktrees' {
 			if (!(Test-Path -LiteralPath "$dir/Arena.exe") -and !(Test-Path -LiteralPath $data)) { continue }
 			$required = "$dir/Arena.exe", "$data/Arena.dll", "$data/Arena.Core.dll", "$data/GodotSharp.dll"
 			if ($dir.Name -like 'Arena-Lab*') { $required += "$dir/override.cfg" }
+			if ($dir.Name -eq 'Arena-Exploration-v6-Test') {
+				$required += "$dir/override.cfg", "$dir/Observation.cmd", "$dir/Synergies/results.json"
+			}
 			foreach ($file in $required) {
 				if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
 					Add-Finding warning Build "$(Split-Path -Leaf $tree)/build/$($dir.Name) missing $(Split-Path -Leaf $file)"
@@ -149,7 +152,7 @@ Test-Section 'Resources' {
 }
 
 Test-Section 'Profiles' {
-	foreach ($name in 'Arena-Convergence','Arena-Exploration','Arena-Lab') {
+	foreach ($name in 'Arena-Convergence','Arena-Exploration','Arena-Exploration-v6-Test','Arena-Lab') {
 		$exists = Test-Path -LiteralPath "$env:APPDATA/$name" -PathType Container
 		Add-Finding info Profile "%APPDATA%/$name present=$exists"
 	}
