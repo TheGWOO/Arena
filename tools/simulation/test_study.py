@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 if __package__:
 	from . import paired, study
@@ -21,6 +22,15 @@ def run(status, turns=2):
 class StudyTests(unittest.TestCase):
 	def setUp(self):
 		self.plan = study.read(study.HERE / "search.json")
+
+	def test_a_change_in_the_compiled_replay_code_invalidates_a_frozen_study(self):
+		before = study.sources()
+		read = Path.read_bytes
+		tape = study.ROOT / "game/scripts/Lab/RunTape.cs"
+		with patch.object(Path, "read_bytes", lambda p: read(p) + (b"\n" if p == tape else b"")):
+			after = study.sources()
+		self.assertEqual(before["game"], after["game"])
+		self.assertNotEqual(before["engine"], after["engine"])
 
 	def test_panels_are_disjoint_and_routes_balance_within_each_hero_and_focus(self):
 		frozen = study.manifest(self.plan, "fixture")

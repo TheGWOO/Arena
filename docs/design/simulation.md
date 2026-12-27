@@ -83,7 +83,9 @@ python -B $tool report $study confirmation
 ```
 
 * `manifest.json` records the question, normalized options, primary endpoint, revision, game
-  and study source fingerprints, and two disjoint lists of unsigned 64-bit seeds. Keep the
+  and study source fingerprints, and two disjoint lists of unsigned 64-bit seeds. The driver
+  fingerprint includes linked bot and replay sources from `Simulation.csproj`. Use the original
+  checkout for earlier manifests, or freeze a new study with the corrected driver. Keep the
   actual sources when working on an uncommitted revision. Each seed is the first eight bytes,
   little-endian, of SHA-256 on `arena/{study ID}/{phase}/{zero-based index}`. A new directory
   alone does **not** make new seeds. Use a unique study name for a fresh plan and check overlap

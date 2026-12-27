@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from xml.etree import ElementTree
 
 if __package__:
 	from .report import boards, require
@@ -50,8 +51,11 @@ def sources():
 	core = ROOT / "src/Arena.Core"
 	game = [*ROOT.glob("game/content/*.json"), *core.glob("*.csproj"),
 		*(p for p in core.rglob("*.cs") if not {"obj", "bin"}.intersection(p.parts))]
-	engine = [*HERE.glob("*.cs"), HERE / "Simulation.csproj", HERE / "study.py", HERE / "report.py",
-		HERE / "paired.py", *(ROOT / f"tests/Arena.Core.Tests/{x}.cs" for x in ("BotMoves", "FightBot", "RunBot"))]
+	project = HERE / "Simulation.csproj"
+	# Follow the driver's linked bot and replay sources, including uncommitted edits.
+	linked = [(HERE / node.attrib["Include"]).resolve()
+		for node in ElementTree.parse(project).iterfind(".//Compile[@Include]")]
+	engine = [*HERE.glob("*.cs"), project, HERE / "study.py", HERE / "report.py", HERE / "paired.py", *linked]
 	return dict(game=fingerprint(game), engine=fingerprint(engine))
 
 

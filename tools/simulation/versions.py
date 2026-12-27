@@ -23,9 +23,7 @@ def digest(value):
 def identity():
 	# Include uncommitted changes and compiled-in replay code. Keep the bot fixed across revisions.
 	sources = study.sources()
-	lab = ROOT / "game/scripts/Lab"
-	engine = study.fingerprint([Path(__file__), *(lab / f"{name}.cs"
-		for name in ("Observation", "RunCommand", "RunTape", "Situation"))])
+	engine = study.fingerprint([Path(__file__)])
 	library = sorted((ROOT / "tools/situations").glob("*.json"))
 	require(library, "Empty situation library")
 	return dict(game=sources["game"], engine=digest([sources["engine"], engine]),
