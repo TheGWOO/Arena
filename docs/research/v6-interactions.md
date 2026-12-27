@@ -124,26 +124,36 @@ give 366 cases. Each case tests Ø, A, B and AB. These are deliberately prepared
 contexts. V6 uses the draft, last and convoy catalogues. The same relic ID can
 have different effects between them.
 
-Repeat the whole screen on identical starts at width 18. The interaction on
-efficiency changed as follows. A spell the chosen plan never cast is a common
+**Team decision, 2026-12-27.** Keep the original Windows report at `00e286e`.
+Use the [revised comparison](../design/synergies.md#prepare-a-panel) for new studies.
+Swapping the labels on Entaille and Longue-vue with Pétard changed power from +2
+to 0 at width 2. Two plans tied on victory, turns, kills and health but differed
+in overkill. Swapping two added spells also changed slot order on Passage.
+Stable slots and a tie-break on the actions leave all 18 imposed outcomes intact.
+Four of the 18 replanned efficiency grades move from undetermined to neutral.
+This changes the tool only. It adds no time to play and leaves search incomplete.
+
+The original width 18 screen had 52 positive, 4 negative, 120 neutral, 1 mixed
+and 189 undetermined results. The table compares both widths after rerunning the
+366 cases with the revised tool. A spell the chosen plan never cast is a common
 reason for missing evidence.
 
 | Width 4 ↓ / Width 18 → | Positive | Negative | Neutral | Mixed | Undetermined |
 |---|---:|---:|---:|---:|---:|
 | Positive | 26 | 0 | 7 | 0 | 4 |
 | Negative | 0 | 4 | 0 | 0 | 0 |
-| Neutral | 7 | 0 | 97 | 0 | 5 |
-| Undetermined | 19 | 0 | 16 | 1 | 180 |
-| Total | 52 | 4 | 120 | 1 | 189 |
+| Neutral | 8 | 0 | 103 | 0 | 2 |
+| Undetermined | 18 | 0 | 20 | 1 | 173 |
+| Total | 52 | 4 | 130 | 1 | 179 |
 
 - Of the first 41 signed results, 30 retain their sign. Étau retains 22 of 22,
   Appât six of 15, Meute two of four. The wider search also finds 26 new positives,
   including 17 for Appât. Neither search is exhaustive.
 - The mixed case is Silence with Étau and Tourbillon on the first Colosse. Only
-  the pair found a two-turn win, at the cost of 8 HP. In five other cases a
+  the pair found a two-turn win, at the cost of 8 HP. In six other cases a
   negative raw damage interaction came with positive efficiency. For example
   Pétard and Poudrière on Passage clear the room in one turn with 82 raw damage
-  where each control takes two turns with 90. All four remove the same 76 HP.
+  where the controls take two turns with 90, 104 and 90. All four remove the same 76 HP.
 - At width 4 Pétard's 72 cases produced 65 neutral and seven undetermined outcomes.
   At width 18 the four positives all concern Silence on Passage. None of those
   partners appeared in the first free offer or shop on the actual convoy start.

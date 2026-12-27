@@ -76,7 +76,8 @@ in two rooms. Omit `actions` when you only want the search.
 - Use content IDs. `catalogue` defaults to `reference`, `hero` to `rodeur`, `seeds` and
   `rooms` to `[1]`, `door` to 1. Rooms and doors are one-based. Study all combinations
   of the given seeds and rooms. The hero keeps the starting bar except for tested spells
-  removed in the appropriate controls. `kit` adds common pieces in order. `with` repeats
+  removed in the appropriate controls. `kit` adds common pieces in order. The two tested
+  additions follow in ordinal ID order so swapping A and B preserves the slots. `with` repeats
   the whole comparison with a third piece. Lab starts bypass acquisition and unlocks.
 - `"b": "*"` expands the direct neighbours of A in either direction, excluding the common
   and third pieces. `scan` uses that shorthand. `paths` prints directed, cycle-free hypotheses
@@ -93,7 +94,8 @@ in two rooms. Omit `actions` when you only want the search.
   and 4. Replay each of the four plans on all variants, keeping spell IDs and click
   coordinates. Rank complete legal lines within each variant by win, ongoing fight,
   loss, then earlier win or longer survival, kills, enemy HP removed and hero HP.
-  Inspect the plan's origin in the trace. Search can miss a good line. Different
+  Break ties by fewer actions, then the ordinal action sequence. Inspect the plan's
+  origin in the trace. Search can miss a good line. Different
   strategies mix the interaction with the search policy.
 
 ## Read the evidence

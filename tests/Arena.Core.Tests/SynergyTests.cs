@@ -176,6 +176,28 @@ public class SynergyTests
 		Assert.Equal(1, totals.Positive + totals.Negative + totals.Neutral + totals.Mixed + totals.Unknown);
 	}
 
+	[Theory]
+	[InlineData("entaille", "longue_vue", "petard")]
+	[InlineData("petard", "eclat", "runes")]
+	[InlineData("meute", "fauve", "flair")]
+	public void Swapping_the_control_labels_preserves_slots_and_plans(string a, string b, string common)
+	{
+		// Entaille already has its slot. Its tied winning plans differ in overkill.
+		// A pair of new spells or relics must also keep its slot order.
+		var probe = new Probe("départage", a, b, Kit: [common]);
+		var pins = new Dictionary<string, Situation>();
+		var cases = Study.RunPanel(Source, new([probe, probe with { A = probe.B, B = probe.A }], 2, 2), pins.Add).Cases;
+		foreach (var (i, j) in new[] { (0, 0), (1, 2), (2, 1), (3, 3) })
+		{
+			var left = cases[0].Arms[i];
+			var right = cases[1].Arms[j];
+			Assert.Equal(pins[left.Start].Trail.Opening, pins[right.Start].Trail.Opening);
+			Assert.Equal(left.Free.Actions, right.Free.Actions);
+		}
+		Assert.Equal(cases[0].Free.Delta, cases[1].Free.Delta);
+		Assert.Equal(cases[0].Free.Power.Score, cases[1].Free.Power.Score);
+	}
+
 	[Fact]
 	public void A_third_piece_creates_another_start_and_does_not_replace_a_control()
 	{

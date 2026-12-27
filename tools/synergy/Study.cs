@@ -69,7 +69,8 @@ internal static class Study
 		string id, string title, HeroDef hero, ulong seed, int room, string[] kit, string[] setup, string[] actions,
 		Action<string, Situation> save)
 	{
-		var order = hero.Bar.Concat(kit).Concat([p.A, p.B]).Distinct().ToArray();
+		// Slot order affects the search. Only the two additions are independent of the supplied kit.
+		var order = hero.Bar.Concat(kit).Concat(new[] { p.A, p.B }.Order(StringComparer.Ordinal)).Distinct().ToArray();
 		var allowed = order.Where(content.Spells.ContainsKey).ToHashSet();
 		if (room < 1 || room > content.Run.Steps.Count || p.Door > content.Run.Steps[room-1].Count ||
 			hero.Bar.Intersect(kit).Any() || p.With != null && hero.Bar.Contains(p.With) ||
@@ -104,7 +105,11 @@ internal static class Study
 			var winner = transfers.Select((row, origin) => new { Line = row[i], Origin = labels[origin] })
 				.Where(x => x.Line.Blocked == null && (x.Line.Status != "Playing" ||
 					x.Line.Actions.Count(a => a == "end") == plan.Turns))
-				.MaxBy(x => Rank(x.Line)) ?? throw new InvalidDataException($"No complete plan for {id} {labels[i]}.");
+				.OrderByDescending(x => Rank(x.Line))
+				// Exchanging A and B must not select a different plan on the same board.
+				.ThenBy(x => x.Line.Actions.Length)
+				.ThenBy(x => string.Join(';', x.Line.Actions), StringComparer.Ordinal)
+				.FirstOrDefault() ?? throw new InvalidDataException($"No complete plan for {id} {labels[i]}.");
 			arms[i] = new(labels[i], files[i], common?[i], winner.Line, winner.Origin);
 		}
 
