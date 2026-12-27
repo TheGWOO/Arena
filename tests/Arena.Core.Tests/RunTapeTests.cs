@@ -17,6 +17,20 @@ public sealed class RunTapeTests : IDisposable
 	static Run Open() => Run.Start(TestRuns.Shipped, 71, open: Unlocks.Archetypes(TestRuns.Shipped, 0));
 
 	[Fact]
+	public void The_end_card_can_restart_a_prepared_comparison_from_the_matching_menu_entry()
+	{
+		var samples = GameContent.ReadTrials(source, []);
+		var start = new RunStart("last", null, "rodeur", 1, 0, 0, [], 0, false, []);
+		var last = Assert.Single(samples, s => s.Id == "last");
+		Assert.Same(last, start.MenuStart(samples));
+		Assert.Same(last, (start with { Sample = "last" }).MenuStart(samples));
+		Assert.Null(start.Sample);
+		Assert.Equal("convoy", (start with { Catalogue = "convoy" }).MenuStart(samples)?.Id);
+		Assert.Null((start with { Catalogue = "reference" }).MenuStart(samples));
+		Assert.Null((start with { Sample = "draft" }).MenuStart(samples));
+	}
+
+	[Fact]
 	public void Fork_an_open_recording_in_a_paid_pack_then_replay_the_branch_alone()
 	{
 		using var session = new LabSession(folder.FullName, true, Assert.Fail);

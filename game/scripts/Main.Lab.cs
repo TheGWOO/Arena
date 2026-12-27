@@ -98,7 +98,7 @@ public partial class Main
 		var start = point.Start;
 		content = point.Content;
 		catalogue = start.Catalogue;
-		sample = samples.FirstOrDefault(s => s.Id == start.Sample);
+		sample = start.MenuStart(samples);
 		hero = point.Run.Hero;
 		draft = catalogue == "draft";
 		bosses = start.Bosses;

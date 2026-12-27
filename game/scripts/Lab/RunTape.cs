@@ -10,7 +10,13 @@ namespace Arena.Game.Lab;
 
 /// <summary>A fork carries its own prefix. Deleting the parent never breaks the new recording.</summary>
 internal sealed record RunStart(string Catalogue, string? Sample, string Hero, ulong Seed, int RoomIndex, int Door,
-	string[] Kit, int Bosses, bool DepotKnown, RunCommand[] Prefix);
+	string[] Kit, int Bosses, bool DepotKnown, RunCommand[] Prefix)
+{
+	// Prepared comparisons have a catalogue but no menu selection. Rejouer starts the corresponding
+	// trial from its own opening. The restored run keeps its recorded position and provenance.
+	public TrialStart? MenuStart(IReadOnlyList<TrialStart> samples) =>
+		samples.FirstOrDefault(s => s.Catalogue == Catalogue && s.Id == (Sample ?? Catalogue));
+}
 
 internal sealed record RunFrame(Observation View, string Check, RunCommand? Command = null, RunStart? Start = null,
 	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Mode = null,

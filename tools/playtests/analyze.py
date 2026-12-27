@@ -35,6 +35,7 @@ def validate(frame, previous):
 			raise ValueError("missing recording metadata")
 		if (action != "start" or v["Step"] or v["Ms"] or command is not None
 			or not all(isinstance(x, str) and x for x in (v["RunId"], v["Hero"], start["Catalogue"]))
+			or (start.get("Sample") is not None and not isinstance(start["Sample"], str))
 			or type(start["Seed"]) is not int or not 0 <= start["Seed"] < 2**64 or v["Seed"] != str(start["Seed"])
 			or not isinstance(start["Prefix"], list)
 			or frame.get("Mode", "tools") not in ("tools", "observe") or type(frame.get("Resumed", False)) is not bool):
@@ -111,7 +112,7 @@ class Unchanged:
 	def observe(self, last, v):
 		if last["Phase"] not in ("Shop", "Pack", "Reward") and v["Phase"] in ("Reward", "Shop"):
 			self.opening = v
-		if (v["Action"] in ("choose", "buy", "engrave", "pact") or v["Spells"] != last["Spells"]
+		if (v["Action"] in ("choose", "buy", "openPack", "engrave", "pact") or v["Spells"] != last["Spells"]
 			or v["Relics"] != last["Relics"]):
 			self.opening = self.streak = None
 		if v["Action"] == "leave" and self.opening:
@@ -129,8 +130,9 @@ def scan(path, args, errors):
 	start, v = first["Start"], first["View"]
 	# V1 didn't record the mode. Its title also identifies a fork at step zero.
 	resumed = first.get("Resumed", False) or bool(start["Prefix"]) or " ↳ " in v["Detail"]
-	group = dict(version=v["Version"], catalogue=start["Catalogue"], mode=first.get("Mode", "unknown"),
-		assisted=resumed or v["Assisted"], resumed=resumed)
+	# In the frozen candidate a replay from a prepared kit can reuse a catalogue without its menu start.
+	group = dict(version=v["Version"], catalogue=start["Catalogue"], sample=start.get("Sample"),
+		mode=first.get("Mode", "unknown"), assisted=resumed or v["Assisted"], resumed=resumed)
 	info = dict(path=str(path), hero=v["Hero"], seed=v["Seed"])
 	stats = dict(marks=0, retries=0, decisions=0, decisionMs=0)
 	hits = Matches(args.limit)

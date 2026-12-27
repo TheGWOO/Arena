@@ -91,6 +91,22 @@ class PlaytestQueries(unittest.TestCase):
 				self.assertEqual((row["room"], row["throughRoom"], row["visits"]), (4, 5, 2))
 				self.assertEqual(self.query(path, "--stagnant", 3)["matched"], 0)
 
+	def test_paying_for_a_pack_breaks_a_streak_even_if_all_cards_are_refused(self):
+		path = (Tape(Gold=6).visit(1).add("finish", Phase="Reward").add("skip", Phase="Shop")
+			.add("openPack", Phase="Pack", Gold=3).add("skip", Phase="Shop")
+			.add("leave", Phase="Fighting", Room=3).visit(3).visit(4).add("quit").write(self.root))
+		row, = self.query(path, "--stagnant", 2)["rows"]
+		self.assertEqual((row["room"], row["visits"]), (3, 2))
+		self.assertEqual(self.query(path, "--stagnant", 3)["matched"], 0)
+
+	def test_a_catalogue_only_restart_is_not_a_menu_start(self):
+		for i, sample in enumerate(("last", None), 1):
+			tape = Tape(mode="tools").add("quit")
+			tape.frames[0]["Start"].update(Catalogue="last", Sample=sample)
+			tape.write(self.root, f"run-{i:03}")
+		groups = self.query(self.root)["groups"]
+		self.assertEqual({g["sample"]: g["runs"] for g in groups}, {"last": 1, None: 1})
+
 	def test_distinct_sessions_overlapping_paths_and_global_limit(self):
 		a = Tape().add("move", 300).add("retry", 100).add("quit").write(self.root / "a")
 		b = Tape().add("move", 400).add("retry", 500).add("abandon").write(self.root / "b")

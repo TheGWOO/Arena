@@ -15,6 +15,13 @@ the lab with **Arena.exe**. Keep the data folder and `override.cfg` beside it. *
 opens the same starts with recording and markers only. Both start at the usual menu.
 Keep `Arena-Lab-v2/` for earlier journals and the original v6 for unrecorded comparisons.
 
+**Team decision, 2026-12-27.** Keep the Windows candidate at `00e286e` for the pending
+playtest. After losing a prepared Synergies comparison in that build, return to the menu.
+The end card's **Rejouer** can start the right catalogue in the wrong room with an empty
+kit. We reproduced this with comparison 016 AB. In updated source, **Rejouer** starts the
+matching menu trial with the same hero. For the exact position, reopen the situation.
+The change adds no step to a normal run.
+
 | Key | During a run |
 |---|---|
 | F8 | Mark the last accepted action and save a PNG of the game. Keep playing. |
@@ -122,7 +129,7 @@ at a run, session, or sessions folder. The JSON result has bounded detail rows a
 before the limit. The last command takes two individual paths.
 
 ```powershell
-$sessions = "$env:APPDATA/Arena-Lab/lab/sessions"
+$sessions = "$env:APPDATA/Arena-Exploration-v6-Test/lab/sessions"
 python -B tools/playtests/analyze.py $sessions --marks --limit 8
 python -B tools/playtests/analyze.py $sessions --item 'Tableau de chasse' --slow-ms 5000
 python -B tools/playtests/analyze.py $sessions --stagnant 2
@@ -131,8 +138,10 @@ python -B tools/playtests/analyze.py $firstSession --compare $secondSession
 
 The item filter checks the exact display name at any time in a recording. The slow view
 returns the step **before** the decision. Stagnation counts consecutive complete visits
-without a visible equipment change, pick, purchase, engraving or pact. Group summaries
-describe closed matching segments by version, catalogue, mode, assistance and resumption.
+without a visible equipment change, pick, purchase, engraving or pact. Opening a paid pack
+counts as a purchase even when all its cards are declined. Group summaries describe closed
+matching segments by version, catalogue, menu start (`sample`), mode, assistance and resumption.
+Keep a missing menu start separate from the named trial, especially on the frozen candidate.
 V1 mode is unknown. A fork contributes only its new decisions. Check `errors` and the exit
 code. With `--marks`, an unreadable unfinished last line still exposes earlier markers
 as truncated and stays out of summaries. A structural check cannot certify replay.
