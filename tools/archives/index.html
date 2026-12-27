@@ -3,13 +3,15 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="theme-color" content="#f8f3e7">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+	<meta name="theme-color" content="#151419">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 	<title>Les Archives d’Arena</title>
 	<style>/*STYLE*/</style>
+	<link rel="icon" href="data:,">
 </head>
 <body>
 	<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+		<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
 		<symbol id="seal" viewBox="0 0 48 48" fill="currentColor" stroke="none">
 			<path d="M24 0q1 10 8 12-7 1-8 12-1-11-8-12 7-2 8-12M10 6l5 4-2 2zm28 0-5 4 2 2zM5 13q11 1 17 10v17Q16 32 5 31zm38 0q-11 1-17 10v17q6-8 17-9zM0 19l3 2v12q12 1 20 11Q12 36 0 36zm48 0-3 2v12q-12 1-20 11 11-8 23-8z"/>
 		</symbol>
@@ -48,7 +50,7 @@
 		</div>
 	</header>
 	<main class="wrap" id="main" tabindex="-1"><noscript>Active JavaScript dans ton navigateur pour feuilleter les Archives.</noscript></main>
-	<footer class="wrap"><a href="#accueil"><svg aria-hidden="true"><use href="#seal"/></svg> Les Archives d’Arena</a><span>Exploration v6 &nbsp; · &nbsp; 26 décembre 2026</span></footer>
+	<footer class="wrap"><a href="#accueil"><svg aria-hidden="true"><use href="#seal"/></svg> Les Archives d’Arena</a><span>Exploration v6 &nbsp; · &nbsp; 27 décembre 2026</span></footer>
 	<dialog id="detail" aria-labelledby="entry-title"></dialog>
 	<dialog id="lookup" aria-label="Rechercher dans les archives">
 		<div class="query">
@@ -63,6 +65,7 @@
 		const library = /*DATA*/;
 		const images = /*IMAGES*/;
 		/*NOTES*/
+		/*FILTERS*/
 		/*READER*/
 	</script>
 </body>

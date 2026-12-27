@@ -32,6 +32,7 @@ const noteArt = n => n.art || n.links[0];
 
 // Keep one URL per full atlas. SVG viewports display the original game crops at any scale.
 function png(key) {
+	if (images[key]?.startsWith("art/")) return images[key];
 	if (!plates.has(key)) {
 		const raw = atob(images[key]);
 		const bytes = new Uint8Array(raw.length);
@@ -105,54 +106,12 @@ function tier(row) {
 	return rarity[row.rarity];
 }
 function card(row) {
-	const meta = row.trait || (row.group === "sorts" ? row.cost + " PA" :
-		row.rarity ? tier(row) :
-		row.boss ? "Boss" : {melee: "Contact", ranged: "Distance", charge: "Charge"}[row.attack]);
+	const meta = row.trait || (row.rarity ? price(row) + " · " + tier(row) : rank(row));
 	return `<button class="card ${row.group}" data-item="${row.slug}">
 		<div class="plate">${art(row.slug)}${saved.has(row.slug) ? icon("save") : ""}</div>
 		<div class="card-text"><strong>${displayName(row)}</strong><small>${escapeText(meta)}</small></div>
 	</button>`;
 }
-function showCodex(group, bookmarks, start) {
-	const current = Object.hasOwn(library.trials, start) ? start : "";
-	const address = (key, mode) => mode ? "#codex/" + (key || "tous") + "/" + mode : "#codex" + (key ? "/" + key : "");
-	const tab = (key, title) => `<a data-group="${key}" href="${address(key, current)}" ${key === group ? 'aria-current="page"' : ""}>${title}</a>`;
-	const select = Object.entries(library.trials).map(([v, n]) => `<option value="${v}">${escapeText(n)}</option>`).join("");
-	main.innerHTML = pageTitle(bookmarks ? "Exploration v6" : "Exploration v6 · Variantes incluses", bookmarks ? "Mes signets" : "Le codex",
-		bookmarks ? next("codex", "Voir le codex") :
-		`<button class="text-btn" id="random">${icon("shuffle")} Une fiche au hasard</button>`) +
-		(bookmarks ? "" : `<div class="filters"><div class="tabs">${tab("", "Tout")}${Object.entries(sections).map(([k, v]) => tab(k, v)).join("")}</div>
-		<label class="select"><select aria-label="Catalogue du départ" id="mode"><option value="">Tous les départs</option>${select}</select></label></div>`) +
-		`<div id="grid"></div>`;
-	function refresh() {
-		const mode = $("#mode")?.value;
-		const groups = group ? [group] : Object.keys(sections);
-		const selection = groups.map(k => family(k).filter(r => (!bookmarks || saved.has(r.slug)) &&
-			(!mode || r.modes.includes(mode))).sort(byName));
-		$("#grid").innerHTML = selection.map((rows, index) => !rows.length ? "" :
-			heading(sections[groups[index]], `<small>${rows.length} fiche${rows.length > 1 ? "s" : ""}</small>`) +
-			`<div class="cards ${groups[index] === "heros" ? "duo" : ""}">${rows.map(card).join("")}</div>`
-		).join("") || `<div class="empty">${icon("save")}<h2>Un coin pour tes trouvailles</h2>
-			<p>Sur une fiche, touche le signet pour la garder ici.</p>${next("codex", "Ouvrir le codex")}</div>`;
-		if (bookmarks && saved.size) $("#grid").insertAdjacentHTML("beforeend",
-			`<p class="hint">${persistent ? "Signets conservés dans ce navigateur." : "Les signets restent disponibles dans cet onglet."}</p>`);
-		if (!bookmarks) {
-			const choices = selection.flat();
-			$("#random").onclick = () => openItem(choices[Math.floor(Math.random() * choices.length)].slug);
-		}
-	}
-	if (!bookmarks) {
-		$("#mode").value = current;
-		$("#mode").onchange = () => {
-			const mode = $("#mode").value;
-			history.replaceState(null, "", address(group, mode));
-			document.querySelectorAll("[data-group]").forEach(a => a.hash = address(a.dataset.group, mode));
-			refresh();
-		};
-	}
-	refresh();
-}
-
 function stats(row) {
 	const facts = [];
 	if (row.trait) facts.push([row.hp, "Vie"], [row.ap, "Action"], [row.mp, "Mouvement"]);
@@ -190,8 +149,11 @@ function itemBody(row) {
 		${row.trait ? `<h3>${escapeText(row.trait)}</h3>` : ""}
 		<p>${escapeText(detailText)}</p>
 		${glossary && glossary !== detailText ? `<p class="hint">${glossary}</p>` : ""}
-		${aim || row.zones.length ? `<p class="hint">${[aim, ...row.zones].filter(Boolean).map(escapeText).join(" · ")}</p>` : ""}
-		${row.modes.length < 3 ? `<p class="availability">${icon("book")} Catalogue &nbsp;·&nbsp; ${modes}</p>` : ""}
+		${aim ? `<p class="hint">${aim}</p>` : ""}
+		${entryTags(row)}
+		${row.gold != null ? `<p class="hint">Boutique · ${price(row)}</p>` : row.rarity === "legendary" ? `<p class="hint">Butin de boss</p>` : ""}
+		<div id="interactions"></div>
+		${row.modes.length < Object.keys(library.trials).length ? `<p class="availability">${icon("book")} Catalogue &nbsp;·&nbsp; ${modes}</p>` : ""}
 		${related.length ? `<div class="related">${eye(row.trait ? "Sorts de départ" : "Sort de départ de")}${related.map(strip).join("")}</div>` : ""}
 		${variant ? `<div class="related">${eye("Autre version")}${strip(variant.slug)}</div>` : ""}
 		${reading.map(n => `<a class="aside" href="#${n.pin ? "laboratoire" : "chronique"}/${n.id}">${eye(n.pin ? "Au laboratoire" : "Dans la chronique")}<span>${n.title} ${icon("arrow")}</span></a>`).join("")}
@@ -204,6 +166,7 @@ function openItem(slug) {
 	if (!detail.open) trail = [];
 	trail.push(slug);
 	detail.innerHTML = itemBody(items.get(slug));
+	pairings(items.get(slug));
 	if (trail.length > 1) $(".corners").insertAdjacentHTML("afterbegin",
 		`<button class="round back" data-prev aria-label="Fiche précédente">${icon("arrow")}</button>`);
 	if (!detail.open) detail.showModal();
@@ -312,7 +275,7 @@ const normalize = value => value.toLocaleLowerCase("fr").normalize("NFD").replac
 	.replaceAll("œ", "oe").replace(/[^a-z0-9]+/g, " ").trim();
 const index = [
 	...library.rows.map(r => ({slug: r.slug, title: r.name, type: category(r),
-		body: [r.text, r.trait, context[r.slug], rarity[r.rarity], ...r.zones].join(" ")})),
+		body: [searchable(r), ...combos(r)].join(" ")})),
 	...notes.map(n => ({href: (n.pin ? "laboratoire/" : "chronique/") + n.id, slug: noteArt(n),
 		title: n.title, type: n.pin ? "Laboratoire" : "Chronique", body: [n.lead, n.body, n.tag, n.pin].join(" ")})),
 	{title: "La vision", type: "Intentions", href: "vision", slug: "sorts/retour", body: "combats courts puissance rythme découverte placement"},
@@ -355,7 +318,8 @@ function route() {
 	menu(false);
 	detail.close();
 	lookup.close();
-	const [key, sub, mode] = location.hash.slice(1).split("/");
+	const [path, query] = location.hash.slice(1).split("?");
+	const [key, sub, mode] = path.split("/");
 	const page = ["codex", "signets", ...Object.keys(chapter)].includes(key) ? key : "accueil";
 	document.querySelectorAll("header a:not(.brand)").forEach(a => {
 		if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
@@ -364,7 +328,7 @@ function route() {
 	const title = chapter[page] || ({codex: "Codex", signets: "Mes signets"})[page];
 	document.title = (title ? title + " · " : "") + "Les Archives d’Arena";
 	if (page === "codex" || page === "signets") {
-		showCodex(Object.hasOwn(sections, sub) ? sub : "", page === "signets", mode);
+		showCodex(Object.hasOwn(sections, sub) ? sub : "", page === "signets", mode, query);
 	} else if (page === "laboratoire") main.innerHTML = lab(sub);
 	else if (page === "chronique") main.innerHTML = log(sub);
 	else if (page === "vision") {
@@ -383,6 +347,7 @@ $("#toggle").onclick = () => menu(!$("#navigation").classList.contains("open"));
 $("#query").oninput = results;
 document.addEventListener("keydown", e => {
 	if (e.key === "Escape") menu(false);
+	if (e.target === $("#q")) return;
 	if (e.target === $("#query")) {
 		if (e.key === "Enter") $("#results .strip")?.click();
 		if (e.key === "ArrowDown") { e.preventDefault(); $("#results .strip")?.focus(); }
