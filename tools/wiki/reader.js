@@ -10,13 +10,16 @@ const rarity = {common: "Commun", uncommon: "Peu commun", rare: "Rare", legendar
 const notes = [...experiments, ...journal];
 const plates = new Map();
 const saved = new Set();
-// Keep existing bookmarks across the rename.
-const storage = "arena.archives.signets.v1";
+const storage = "arena.wiki.signets.v1";
 let persistent = true;
 try {
-	for (const slug of JSON.parse(localStorage.getItem(storage) || "[]")) {
+	// Migrate on the same origin only. An empty wiki list is an intentional choice.
+	const current = localStorage.getItem(storage);
+	const source = current ?? localStorage.getItem("arena.archives.signets.v1");
+	for (const slug of JSON.parse(source ?? "[]")) {
 		if (items.has(slug)) saved.add(slug);
 	}
+	if (current === null && source !== null) localStorage.setItem(storage, JSON.stringify([...saved]));
 } catch { persistent = false; }
 
 function escapeText(value) {

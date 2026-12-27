@@ -9,7 +9,7 @@ import unittest
 import build
 
 
-class ArchiveTests(unittest.TestCase):
+class WikiTests(unittest.TestCase):
 	@classmethod
 	def setUpClass(cls):
 		data = build.catalogue()

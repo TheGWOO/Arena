@@ -5,16 +5,18 @@
 
 ## Arena Wiki
 
-The [French reader](../tools/archives/) covers Exploration v6, with spoilers. The three starts
+The [French wiki](../tools/wiki/) covers Exploration v6, with spoilers. The three starts
 list possible encounters. Filters distinguish game keywords, archetypes, positive [mechanical
-interactions](design/synergies.md) and prices. Sheets also show potential conflicts. Bookmarks
-stay in the current browser. The hosted and single-file editions share a generator. Keep the
-existing Site URL and browser storage key so saved links and bookmarks keep working.
+interactions](design/synergies.md) and prices. Sheets also show potential conflicts.
+The [private Site](https://arena-wiki.brainy-rhino-5845.chatgpt.site) and single-file edition share a generator.
+Bookmarks are local to the browser and origin. The wiki reads the previous storage key once
+when available on the same origin. A different domain cannot read the original bookmarks.
 
-Use Python 3.11+ and the .NET 10 SDK in the wiki worktree. Run
-`python -B -m unittest discover -s tools/archives` and
-`python -B tools/archives/build.py build/Arena-Wiki.html` with a new filename for offline use.
+Use Python 3.11+ and the .NET 10 SDK in `build/worktrees/wiki`. Run
+`python -B -m unittest discover -s tools/wiki` and
+`python -B tools/wiki/build.py build/Arena-Wiki.html` with a new filename for offline use.
 Add `--web` with a new directory instead of a filename for a static preview.
+Check bookmark migration with `node --test tools/wiki/test_bookmarks.mjs`.
 
 ### Refresh the private Site
 
@@ -24,10 +26,10 @@ Add `--web` with a new directory instead of a filename for a static preview.
    the walkthrough, dates and edition labels concise and accurate. Use plain French and descriptive
    headings. Avoid promotional language and teaser questions. Distinguish player feedback from
    team replays and preserve the dates of past observations. Review version-specific assertions if
-   the edition changes. Commit reader edits only on `codex/arena-archives` after checks. Leave the
+   the edition changes. Commit wiki edits only on `codex/arena-wiki` after checks. Leave the
    game checkout and exports alone.
 2. Open the existing owner-only Site through Sites. Verify current source and access. From the
-   clean wiki worktree, run `python -B tools/archives/refresh.py --ref refs/heads/codex/arena-exploration --compare ../../site-archives/dist build/candidate`.
+   clean wiki worktree, run `python -B tools/wiki/refresh.py --ref refs/heads/codex/arena-exploration --compare ../../site-wiki/dist build/candidate`.
    Use the actual Site checkout and a fresh candidate path. The command tests an isolated snapshot
    of both commits and writes a candidate only for changed output. It never deploys.
 3. Review any differences and check navigation, filters and artwork on small and large screens.
